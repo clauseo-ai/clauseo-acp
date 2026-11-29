@@ -1,7 +1,8 @@
 // Set-up first (Rohan's run of the signed Mac build, 2026-11-29: the first screen asked for a folder before the sign-in
-// a lawyer can't skip): until a plan is ready, the first screen asks for the sign-in first, in the question's place under
-// the lede, then the Documents folder (the permissions step), and only then the folder, both its buttons quiet. Once a
-// plan is ready, or while the new matter form is open, the plans are back at the foot and Open the folder leads.
+// a lawyer can't skip): until a plan can answer (installed and signed in), the first screen holds the set-up in the
+// question's place under the lede, one step after another under headings in one face: the sign-in, then the Documents
+// folder (the permissions step); and only then the folder, both its buttons quiet. Once a plan can answer, or while the
+// new matter form is open, the plans are back at the foot and Open the folder leads.
 // @vitest-environment happy-dom
 import { expect, test } from "vitest";
 import type { PermissionRow, PermissionsHost } from "./permissions-host.ts";
@@ -60,6 +61,15 @@ test("a fresh computer: the sign-in comes first under the lede, then Documents, 
   expect(setUp?.textContent).toContain(
     "Sign in with the plan you pay for: Claude, ChatGPT or both.",
   );
+  // one set-up, its steps one after another, each under its own heading in the same face: the sign-in, then Documents
+  expect(
+    [...(setUp?.querySelectorAll("h2") ?? [])].map((h) => [h.className, h.textContent]),
+  ).toEqual([
+    ["fl-step-head", "Sign in with the plan you pay for: Claude, ChatGPT or both."],
+    ["fl-perms-head", "Before your first matter"],
+  ]);
+  expect(setUp?.contains(byId("permissions-step"))).toBe(true);
+  expect(setUp?.contains(byId("open-folder"))).toBe(false);
   // the order on the page: Sign in, the Documents folder's Allow, then Open the folder and Start a new matter
   const claude = button("Sign in with Claude");
   const step = byId("permissions-step");
@@ -88,7 +98,22 @@ test("a sign-in that failed is still set-up: its row stays first, and the folder
   expect(leads()).toBe(false);
 });
 
-test("once a plan is ready the plans go back to the foot and Open the folder leads", async () => {
+test("a download that finished here before the sign-in is still set-up: Claude's Sign in stays first", async () => {
+  await mountFirstRun({
+    matters: [],
+    first: [
+      install(CLAUDE, "installing"),
+      install(CLAUDE, READY),
+      signIn(CLAUDE, { signed_out: {} }),
+      ...FRESH.slice(2),
+    ],
+  });
+  expect(rowsIn(column())).toEqual([CLAUDE, CODEX]);
+  expect(column()?.contains(button("Sign in with Claude"))).toBe(true);
+  expect(leads()).toBe(false);
+});
+
+test("once a plan can answer the plans go back to the foot and Open the folder leads", async () => {
   await mountFirstRun({
     matters: [],
     first: [install(CLAUDE, READY), signIn(CLAUDE, SIGNED_IN), ...FRESH.slice(2)],

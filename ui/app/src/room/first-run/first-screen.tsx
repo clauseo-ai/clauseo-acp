@@ -1,5 +1,5 @@
 // The first screen (UD1), apart from first-run.tsx to keep it under the size limit: the question, and both plans side
-// by side at its foot (under the lede, first, until a plan is ready: welcome.tsx's set-up first), Claude's working line
+// by side at its foot (under the lede, first, until a plan can answer: welcome.tsx's set-up first), Claude's working line
 // then ChatGPT's, each with its own "Sign in with {name}". A press makes that
 // plan the chosen one and starts its install and sign-in at once, beside the other plan's download; only its sign-in
 // waits, for the other plan's sign-in under way (the setup store's queue: one sign-in at a time, and nothing dropped).
@@ -72,6 +72,10 @@ const keyUnreadable = (setup: AgentSetup | undefined): boolean => {
   return typeof signIn === "object" && isKeyNotRead(signIn.failed?.code);
 };
 
+/** Whether the plan can answer: installed here or by the firm, and signed in. */
+const answers = (setup: AgentSetup | undefined): boolean =>
+  (isReady(setup?.install) || setup?.install === "managed") && isSignedIn(setup?.signIn);
+
 /** A row without its note: the first screen says the note under the row instead. */
 function unnoted(row: WorkingState | null): WorkingState | null {
   if (row?.kind !== "wait" || row.note === undefined) return row;
@@ -79,7 +83,7 @@ function unnoted(row: WorkingState | null): WorkingState | null {
   return rest;
 }
 
-/** The first screen: the question, both plans (first under the lede until one is ready, then at its foot), the
+/** The first screen: the question, both plans (first under the lede until one can answer, then at its foot), the
  * counts switch. Its acts make the first matter: a folder chosen opens it at once (the room opens the moment it is
  * made); a new matter takes U2's form, in place. */
 export function FirstScreen({
@@ -139,10 +143,8 @@ export function FirstScreen({
       // ready here, or installed and signed in wherever that happened (D-012: Settings' sign-in left this window
       // with no row for the plan, since its install was never seen turning ready here); never while
       // its saved key is unreadable (a plan the firm locks has no row then, and no tick either)
-      ready:
-        !keyUnreadable(setup) &&
-        (setup?.readyHere === true ||
-          ((isReady(setup?.install) || setup?.install === "managed") && isSignedIn(setup?.signIn))),
+      ready: !keyUnreadable(setup) && (setup?.readyHere === true || answers(setup)),
+      answers: !keyUnreadable(setup) && answers(setup),
     };
   });
   // the papers line names the one plan in play, else both

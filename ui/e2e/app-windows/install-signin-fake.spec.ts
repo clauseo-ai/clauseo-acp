@@ -1,6 +1,6 @@
 // A sign-in pressed on the first screen before Claude is installed: the e2e build's scripted install
 // (E2E_FAKE_INSTALL, crates/desktop/src/setup/fake_install.rs) starts Claude missing, so the
-// install line in Claude's row, first under the lede until a plan is ready, offers "Sign in with Claude" (ChatGPT's row stands beside it, UD1-94); the press starts the install, desktop keeps it
+// install line in Claude's row, first under the lede until a plan can answer, offers "Sign in with Claude" (ChatGPT's row stands beside it, UD1-94); the press starts the install, desktop keeps it
 // (crates/desktop/src/setup/backend/pending.rs) and runs it at Ready, where the scripted sign-in
 // (E2E_FAKE_SIGNIN) plays. The matter opened afterwards shows the account, with no gate.
 //

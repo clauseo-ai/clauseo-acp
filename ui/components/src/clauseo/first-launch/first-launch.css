@@ -61,10 +61,18 @@
     justify-items: start;
     gap: var(--s3);
   }
-  /* set-up first: the plans in the question's place take the column's full width, as they do in the foot */
-  .fl-setup {
+  /* set-up first: its steps in one group across the column's full width, closer to each other than to the folder */
+  .fl-steps {
     justify-self: stretch;
     min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s4);
+  }
+  /* a set-up step's heading: the permissions step's face, its words on the edge of the step card's words */
+  .fl-step-head {
+    @apply text-ui font-chip text-primary;
+    padding: 0 0 var(--s2) var(--s4);
   }
   /* Open the folder, quiet while set-up comes first: its words line up with Start a new matter's */
   .fl-open-quiet {

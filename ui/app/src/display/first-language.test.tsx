@@ -137,8 +137,14 @@ function missing(name: string, mb: number): WorkingState {
 
 /** Both plans, Claude then ChatGPT, as the first screen builds them. */
 const plans: FootPlan[] = [
-  { key: "claude", name: "Claude", install: missing("Claude", 110), ready: false },
-  { key: "chatgpt", name: "ChatGPT", install: missing("ChatGPT", 95), ready: false },
+  { key: "claude", name: "Claude", install: missing("Claude", 110), ready: false, answers: false },
+  {
+    key: "chatgpt",
+    name: "ChatGPT",
+    install: missing("ChatGPT", 95),
+    ready: false,
+    answers: false,
+  },
 ];
 
 function Recorded() {
