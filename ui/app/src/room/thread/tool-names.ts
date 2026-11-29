@@ -96,6 +96,10 @@ const CASE_LAW_TOOLS: Readonly<Record<string, CaseLaw>> = {
  * ChatGPT does ("mcp.case-law.search_law"): its tool's name. */
 const CASE_LAW = /^(?:mcp__case-law__|mcp\.case-law\.)([a-z_]+)$/;
 
+/** Whether a title or tool name names any tool of the case-law connector's server, one Clauseo knows or not. */
+export const ofCaseLawServer = (name: string): boolean =>
+  /^(?:mcp__case-law__|mcp\.case-law\.)[a-z_]+$/.test(name.trim().replace(/^`+|`+$/g, ""));
+
 /** What a title naming a case-law tool does; null for any other title. */
 export function caseLawOf(title: string): CaseLaw | null {
   const tool = CASE_LAW.exec(title.trim().replace(/^`+|`+$/g, ""))?.[1];
