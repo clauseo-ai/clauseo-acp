@@ -5,7 +5,15 @@
 // thread fills through a portal (helper-pane-view.tsx), so the helper's steps and words render inside the thread's
 // own contexts (its store, its Markdown host, the matter's folder). A helper belongs to its conversation: opening
 // another conversation, or another matter, closes it. Opening one shows the papers' pane where it was hidden.
-import { createContext, useContext, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { EntryId, StreamId, ViewEntry } from "../../transport/protocol.ts";
 
 /** The helper the pane shows: its entry, its conversation's stream and the older page it came from, and the tab's
@@ -46,21 +54,27 @@ export function useHelperPaneState(scope: string | null, reveal: () => void): He
   const [held, setHeld] = useState<{ scope: string | null; shown: HelperShown } | null>(null);
   const [tab, setTab] = useState<PaneTab>("papers");
   const [slot, setSlot] = useState<HTMLElement | null>(null);
+  // the newest reveal, read only on a press: the value below stays the same object while nothing it shows changes,
+  // so the room rendering again (a streamed chunk) renders no helper's line again
+  const revealing = useRef(reveal);
+  useEffect(() => {
+    revealing.current = reveal;
+  }, [reveal]);
   const shown = held !== null && held.scope === scope ? held.shown : null;
-  return {
-    shown,
-    tab: shown === null ? "papers" : tab,
-    setTab,
-    show: (helper) => {
+  const show = useCallback(
+    (helper: HelperShown) => {
       setHeld({ scope, shown: helper });
       setTab("helper");
-      reveal();
+      revealing.current();
     },
-    close: () => {
-      setHeld(null);
-      setTab("papers");
-    },
-    slot,
-    setSlot,
-  };
+    [scope],
+  );
+  const close = useCallback(() => {
+    setHeld(null);
+    setTab("papers");
+  }, []);
+  return useMemo(
+    () => ({ shown, tab: shown === null ? "papers" : tab, setTab, show, close, slot, setSlot }),
+    [shown, tab, show, close, slot],
+  );
 }
