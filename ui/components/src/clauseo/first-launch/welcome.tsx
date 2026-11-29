@@ -5,9 +5,11 @@
 // downloads before then, then its progress, failures and "{name} is ready"), with the fine print under them;
 // and the anonymous counts Clauseo sends by default, said plainly, with the switch. The sample matter waits (UD1's
 // brief), and so does the Safe workspace's line: no screen names it before UC.
-// Set-up first: until a plan is ready, the plans and the tools' line stand in the question's place under the lede, then
-// what macOS or Windows needs answered (`ahead`), and only then the folder, both its buttons quiet; the foot keeps the
-// fine print. Once a plan is ready, or while the new matter form is open, the plans are back at the foot.
+// Set-up first: until a plan can answer (installed and signed in), the question's place under the lede holds the set-up, one step after another in
+// one group: the sign-in (both plans and the tools' line, under its own heading), then each step in `ahead` (what macOS
+// or Windows needs answered), each heading on the same edge in the same face; and only then the folder, both its buttons
+// quiet. The foot keeps the fine print. Once a plan can answer, or while the new matter form is open, the plans are back
+// at the foot.
 import { useId, type ReactNode, type Ref } from "react";
 import { IconNewMatter, IconOpen } from "../../icons/icons.tsx";
 import { useDisplay } from "../../lib/display.ts";
@@ -27,7 +29,7 @@ import { cn } from "../../lib/cn.ts";
 /** The counts switch: on by default; `locked` when the firm's policy keeps counts off: shown off, with no control. */
 export type CountsSwitch = { on: boolean; locked: boolean; onChange: (on: boolean) => void };
 
-/** One plan's row, at the foot or, until a plan is ready, under the lede. */
+/** One plan's row, at the foot or, until a plan can answer, under the lede. */
 export type FootPlan = {
   /** Its agent id, for the row's data-agent. */
   key: string;
@@ -37,6 +39,9 @@ export type FootPlan = {
   install: WorkingState | null;
   /** Its install finished in this window: "{name} is ready" in the line's place. */
   ready: boolean;
+  /** It can answer: installed and signed in, its saved key read. The set-up comes first until a plan can; `ready`
+   * alone is the download, which can finish before the sign-in does. */
+  answers: boolean;
   /** A muted line under its row (Claude's browser sign-in note); null or left out with none. */
   note?: string | null | undefined;
   /** false when its line offers no sign-in (a saved key the keychain didn't give: its Try again reads the
@@ -71,8 +76,9 @@ export function Welcome({
   papersPlan?: string | null | undefined;
   /** The document tools' line under the plans (tools.tsx); null with none. */
   tools?: ReactNode;
-  /** What macOS or Windows needs answered before the first matter, between the lede and the question's buttons
-   * (permissions.tsx); null with none. */
+  /** The steps after the sign-in and before the first matter, in order, between the lede and the question's buttons:
+   * what macOS or Windows needs answered (permissions.tsx). Until a plan can answer they follow the sign-in in the set-up's
+   * group, each under its own heading; null with none. */
   ahead?: ReactNode;
   counts: CountsSwitch;
   onOpenFolder: () => void;
@@ -90,23 +96,26 @@ export function Welcome({
   /** What's sent, where the app can show the privacy settings. */
   onWhatsSent?: (() => void) | undefined;
   testIds?: { counts?: string; open?: string; newMatter?: string };
-  /** Open the folder for a matter, as it mounts (the primary button once a plan is ready): the app's start-up mark. */
+  /** Open the folder for a matter, as it mounts (the primary button once a plan can answer): the app's start-up mark. */
   openRef?: Ref<HTMLButtonElement> | undefined;
 }) {
   const w = useFirstLaunchWords();
   const { lang } = useDisplay();
   const heading = useId();
-  // set-up first: no plan ready yet and one with a line to show, outside the form (which keeps the plans at the foot)
+  const signHeading = useId();
+  // set-up first: no plan can answer yet and one has a row to show, outside the form (which keeps the plans at the foot)
   const setUp =
     form === undefined &&
-    !plans.some((plan) => plan.ready) &&
-    plans.some((plan) => plan.install !== null);
+    !plans.some((plan) => plan.answers) &&
+    plans.some((plan) => plan.install !== null || plan.ready);
+  // the lead while a plan still offers its sign-in: either, or both; in the set-up, the sign-in step's heading
+  const signs = plans.some((plan) => plan.install !== null && plan.signs !== false);
+  const lead = w("Sign in with the plan you pay for: Claude, ChatGPT or both.");
   const planRows = (
     <>
-      {/* the lead while a plan still offers its sign-in: either, or both */}
-      {plans.some((plan) => plan.install !== null && plan.signs !== false) && (
+      {signs && !setUp && (
         <p className="fl-plans-lead">
-          <Say>{w("Sign in with the plan you pay for: Claude, ChatGPT or both.")}</Say>
+          <Say>{lead}</Say>
         </p>
       )}
       {plans.map((plan) =>
@@ -161,12 +170,21 @@ export function Welcome({
                   )}
                 </Say>
               </p>
-              {setUp && (
-                <div className="fl-setup" data-testid="first-setup">
-                  {planRows}
+              {setUp ? (
+                <div className="fl-steps" data-testid="first-setup">
+                  <section className="fl-step" aria-labelledby={signs ? signHeading : undefined}>
+                    {signs && (
+                      <h2 id={signHeading} className="fl-step-head">
+                        <Say>{lead}</Say>
+                      </h2>
+                    )}
+                    {planRows}
+                  </section>
+                  {ahead}
                 </div>
+              ) : (
+                ahead
               )}
-              {ahead}
               <div className="fl-open">
                 <Button
                   kind={setUp ? "quiet" : "tone"}
