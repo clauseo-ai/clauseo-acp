@@ -3,8 +3,9 @@
 // and its headers. A secret's value lives only in its password field's own DOM state: Save reads it from the form as
 // it sends, puts it in the one save and keeps it nowhere else (as connectors-key.tsx does). A saved value is never
 // shown: its row says Saved, with Replace (a new value, kept as it was when left empty) and Remove. The host's refusal
-// shows under its field; Escape and Cancel leave without saving. Focus starts in Name. Adding, a line under the switch
-// says which side fits, and the fold under it says how to read a provider's set-up (mcp-tools-help.tsx).
+// shows under its field; Escape and Cancel leave without saving. Focus starts in Name. Adding opens on Address, the
+// common case (Rohan, 2026-11-29), with Command beside it; a line under the switch says which side fits, and the fold
+// under it says how to read a provider's set-up (mcp-tools-help.tsx).
 import { useDisplay } from "@clauseo/components/lib/display.ts";
 import { cn } from "@clauseo/components/lib/cn.ts";
 import { cw } from "@clauseo/components/lib/words-connectors.ts";
@@ -263,7 +264,9 @@ export function ToolForm({
   const nextKey = () => (counter.current += 1);
   const rowsOf = (secrets: McpServerView["env"], from: number): Row[] =>
     secrets.map((s, i) => ({ key: from + i, name: s.name, saved: s.saved, replacing: false }));
-  const [kind, setKind] = useState<"local" | "remote">(editing?.kind ?? "local");
+  const [kind, setKind] = useState<"local" | "remote">(
+    editing?.kind ?? (remote ? "remote" : "local"),
+  );
   const [name, setName] = useState(editing?.name ?? "");
   const [command, setCommand] = useState(editing?.command ?? "");
   const [args, setArgs] = useState((editing?.args ?? []).join("\n"));
@@ -368,26 +371,31 @@ export function ToolForm({
       data-testid="tools-form"
       data-kind={kind}
     >
-      {editing === null && remote && (
-        <div className="grid gap-s1-5 min-w-0">
-          <SegmentedSwitch
-            className="justify-self-start"
-            label={m("Add a tool")}
-            describedBy={hintId}
-            value={kind}
-            options={[
-              { value: "local", label: m("Command") },
-              { value: "remote", label: m("Address") },
-            ]}
-            onValueChange={(next) => {
-              setKind(next);
-              setRefusal(null);
-            }}
-          />
-          <KindHint kind={kind} id={hintId} />
+      {editing === null && (
+        // the start of adding, as one block: which side, the line for it, and the help right under them
+        <div className="grid gap-s2 min-w-0">
+          {remote && (
+            <>
+              <SegmentedSwitch
+                className="justify-self-start"
+                label={m("Add a tool")}
+                describedBy={hintId}
+                value={kind}
+                options={[
+                  { value: "remote", label: m("Address") },
+                  { value: "local", label: m("Command") },
+                ]}
+                onValueChange={(next) => {
+                  setKind(next);
+                  setRefusal(null);
+                }}
+              />
+              <KindHint kind={kind} id={hintId} />
+            </>
+          )}
+          <ToolHelp remote={remote} />
         </div>
       )}
-      {editing === null && <ToolHelp remote={remote} />}
       <FieldBox label={m("Name")} error={errorAt("name")}>
         {({ id, describedBy, invalid }) => (
           <input

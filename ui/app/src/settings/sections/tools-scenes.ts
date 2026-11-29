@@ -70,6 +70,8 @@ const LIST_IMPORTS: FakeImports = {
 };
 
 const ADD: ToolsStep[] = [{ click: '[data-testid="tools-add"]' }];
+/** Adding opens on Address: a program's scenes choose Command first. */
+const ADD_COMMAND: ToolsStep[] = [...ADD, { words: "Command" }];
 const typed = (testid: string, text: string): ToolsStep => ({
   type: [`[data-testid="${testid}"]`, text],
 });
@@ -81,7 +83,7 @@ export const TOOLS_SCENES = {
   "add-error": {
     view: EMPTY,
     steps: [
-      ...ADD,
+      ...ADD_COMMAND,
       typed("tools-name", "court-diary"),
       typed("tools-command", "court-diary-server"),
       { submit: true },
@@ -170,7 +172,7 @@ export const TOOLS_SCENES = {
   "command-invalid": {
     view: EMPTY,
     steps: [
-      ...ADD,
+      ...ADD_COMMAND,
       typed("tools-name", "court-diary"),
       typed("tools-command", "bin/server"),
       { submit: true },
@@ -179,7 +181,7 @@ export const TOOLS_SCENES = {
   "env-invalid": {
     view: EMPTY,
     steps: [
-      ...ADD,
+      ...ADD_COMMAND,
       typed("tools-name", "court-diary"),
       typed("tools-command", "npx"),
       { click: '[data-testid="tools-add-env"]' },
@@ -191,7 +193,7 @@ export const TOOLS_SCENES = {
   "name-taken": {
     view: EMPTY,
     steps: [
-      ...ADD,
+      ...ADD_COMMAND,
       typed("tools-name", "browser"),
       typed("tools-command", "/opt/homebrew/bin/npx"),
       { submit: true },
@@ -200,7 +202,7 @@ export const TOOLS_SCENES = {
   "name-invalid": {
     view: EMPTY,
     steps: [
-      ...ADD,
+      ...ADD_COMMAND,
       typed("tools-name", "court diary"),
       typed("tools-command", "/opt/homebrew/bin/npx"),
       { submit: true },
@@ -218,8 +220,8 @@ export const TOOLS_SCENES = {
   },
   // the form's help, open, and the line under the switch for each side (UC-1585 to UC-1598)
   help: { view: EMPTY, steps: [...ADD, { click: '[data-testid="tools-help-open"]' }] },
-  "add-command": { view: EMPTY, steps: ADD },
-  "add-address": { view: EMPTY, steps: [...ADD, { words: "Address" }] },
+  "add-command": { view: EMPTY, steps: ADD_COMMAND },
+  "add-address": { view: EMPTY, steps: ADD },
   "remove-confirm": {
     view: THREE,
     steps: [{ click: 'button[aria-label="Remove filings"]' }],
