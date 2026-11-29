@@ -9,6 +9,8 @@
 @import "@clauseo/components/clauseo/edge.css";
 @import "@clauseo/components/clauseo/lockup.css";
 @import "@clauseo/components/clauseo/settings-window.css";
+/* Settings › Tools' Suggested: the suggested tools' cards, which first start is to show too */
+@import "@clauseo/components/clauseo/suggested-tools.css";
 @import "./usage.css";
 @import "./privacy.css";
 @import "./connectors.css";

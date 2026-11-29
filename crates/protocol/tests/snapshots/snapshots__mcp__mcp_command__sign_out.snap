@@ -1,0 +1,9 @@
+---
+source: crates/protocol/tests/snapshots/mcp.rs
+expression: "McpCommand::SignOut { name: \"courtlistener\".to_owned() }"
+---
+{
+  "sign_out": {
+    "name": "courtlistener"
+  }
+}

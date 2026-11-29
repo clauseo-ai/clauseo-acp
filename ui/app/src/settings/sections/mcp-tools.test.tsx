@@ -221,6 +221,12 @@ test("each refusal the host sends shows in its place, in its words", async () =>
     ],
     ["mcp.server_unknown", "form", errorWords("en", "mcp.server_unknown")],
     ["mcp.import_too_large", "form", errorWords("en", "mcp.import_too_large")],
+    ["mcp.sign_in_failed", "form", "The sign-in didn't finish. Try again."],
+    [
+      "mcp.sign_in_unsupported",
+      "form",
+      "This tool's sign-in takes only apps it already knows, so Clauseo can't sign in to it.",
+    ],
   ];
   // every code the host may answer has its place
   // every code the host may answer has its place, but a declined confirm, which shows nothing

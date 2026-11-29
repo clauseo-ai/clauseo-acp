@@ -6,7 +6,8 @@ use super::*;
 use clauseo_protocol::{
     CommandEnvelope, McpCommand, McpControl, McpImportResult, McpImportServer, McpImportSource,
     McpImportable, McpSecretEdit, McpSecretName, McpSecretValue, McpServerEdit, McpServerKind,
-    McpServerView, McpSkipReason, McpSkipped, McpToolsView, RedactedString,
+    McpServerView, McpSignIn, McpSkipReason, McpSkipped, McpSuggestion, McpSuggestionAccess,
+    McpSuggestionCost, McpSuggestionId, McpSuggestionRegion, McpToolsView, RedactedString,
 };
 use zeroize::Zeroizing;
 
@@ -40,6 +41,7 @@ pub(super) fn tools_view() -> McpToolsView {
                 ],
                 headers: Vec::new(),
                 enabled: true,
+                sign_in: McpSignIn::NotUsed,
             },
             McpServerView {
                 name: "linear".to_owned(),
@@ -53,6 +55,18 @@ pub(super) fn tools_view() -> McpToolsView {
                     saved: true,
                 }],
                 enabled: false,
+                sign_in: McpSignIn::NotUsed,
+            },
+            McpServerView {
+                name: "courtlistener".to_owned(),
+                kind: McpServerKind::Remote,
+                command: None,
+                args: Vec::new(),
+                url: Some("https://mcp.courtlistener.com/".to_owned()),
+                env: Vec::new(),
+                headers: Vec::new(),
+                enabled: true,
+                sign_in: McpSignIn::SignedIn,
             },
         ],
         importable: vec![
@@ -82,6 +96,44 @@ pub(super) fn tools_view() -> McpToolsView {
             },
         ],
         last_import: Some(import_result()),
+        suggested: vec![
+            McpSuggestion {
+                id: McpSuggestionId::CourtlistenerUs,
+                name: "courtlistener".to_owned(),
+                region: Some(McpSuggestionRegion::UnitedStates),
+                url: "https://mcp.courtlistener.com/".to_owned(),
+                access: McpSuggestionAccess::SignIn,
+                key_page: None,
+                cost: McpSuggestionCost::Free,
+                first_start: true,
+                added: Some("courtlistener".to_owned()),
+            },
+            McpSuggestion {
+                id: McpSuggestionId::GovinfoUs,
+                name: "govinfo".to_owned(),
+                region: Some(McpSuggestionRegion::UnitedStates),
+                url: "https://api.govinfo.gov/mcp".to_owned(),
+                access: McpSuggestionAccess::Key {
+                    header: "x-api-key".to_owned(),
+                    bearer: false,
+                },
+                key_page: Some("https://api.data.gov/signup/".to_owned()),
+                cost: McpSuggestionCost::Free,
+                first_start: false,
+                added: None,
+            },
+            McpSuggestion {
+                id: McpSuggestionId::ChanceryLane,
+                name: "chancery-lane".to_owned(),
+                region: None,
+                url: "https://mcp.chancerylaneproject.org/mcp".to_owned(),
+                access: McpSuggestionAccess::Open,
+                key_page: None,
+                cost: McpSuggestionCost::Free,
+                first_start: false,
+                added: None,
+            },
+        ],
     }
 }
 
@@ -169,6 +221,11 @@ mod mcp_command {
         enabled: false,
     };
     Import => import: McpCommand::Import { source: McpImportSource::ClaudeCode };
+    SignIn => sign_in: McpCommand::SignIn { name: "courtlistener".to_owned() };
+    CancelSignIn => cancel_sign_in: McpCommand::CancelSignIn {
+        name: "courtlistener".to_owned(),
+    };
+    SignOut => sign_out: McpCommand::SignOut { name: "courtlistener".to_owned() };
     } }
 }
 
@@ -178,6 +235,17 @@ fn mcp_tools_view_and_controls() {
     snapshot!("mcp_controls", McpControl::ALL);
     round_trips(&McpControl::ALL);
     round_trips(&tools_view());
+    snapshot!(
+        "mcp_sign_in_states",
+        [
+            McpSignIn::NotUsed,
+            McpSignIn::Needed,
+            McpSignIn::Waiting,
+            McpSignIn::SignedIn,
+        ]
+    );
+    snapshot!("mcp_suggestion_ids", McpSuggestionId::ALL);
+    round_trips(&McpSuggestionId::ALL);
 }
 
 /// The apps an import reads and the reasons it skips a server, each in order; the empty view
@@ -191,7 +259,7 @@ fn mcp_import_sources_and_skip_reasons() {
     let empty = serde_json::to_value(McpToolsView::EMPTY).unwrap();
     assert_eq!(
         empty,
-        serde_json::json!({"control": "lawyer", "servers": [], "importable": []})
+        serde_json::json!({"control": "lawyer", "servers": [], "importable": [], "suggested": []})
     );
     round_trips(&McpToolsView::EMPTY);
 }

@@ -212,7 +212,7 @@ export const BARE_CHUNKS = [
   "words-hi",
 ];
 
-/** The settings window's lazy chunks, bare as BARE_CHUNKS' are: Connectors' body (U15, settings/sections/connectors.tsx), Plans' (UD2), the Safe workspace's (UC) and Tools' (settings/sections/mcp-tools.tsx, UC-169 on)
+/** The settings window's lazy chunks, bare as BARE_CHUNKS' are: Connectors' body (U15, settings/sections/connectors.tsx, which Tools' chunk imports for its Clauseo connectors panel), Plans' (UD2), the Safe workspace's (UC) and Tools' (settings/sections/mcp-tools.tsx, UC-169 on)
  * imports only the settings window's first load, and at most a part only they share (the alert dialog: the Safe workspace's and
  * Tools' confirms). vite-config.test.ts checks it carries no preload. */
 export const SETTINGS_BARE_CHUNKS = ["connectors", "plans", "workspace", "mcp-tools", "skills"];

@@ -1,6 +1,7 @@
 /* Settings › Tools (UC-169 to UC-189), apart from settings.css so the copy review page (review.css) can take it without
    the window's frame sheets: settings.css imports this file. The section's lines, a tool's row (its glyph, its name and
-   detail, Edit and Remove, its switch at the end), the form's fields one under another, and its help fold. */
+   detail, Edit and Remove, its switch at the end, its sign-in under them), the form's fields one under another, its
+   help fold, a suggested key tool's field and Clauseo connectors' panel. */
 @layer components {
   .set-tools {
     display: grid;
@@ -112,5 +113,31 @@
     padding: var(--s0-5) var(--s1-5);
     border-radius: var(--r-small);
     background: var(--inset);
+  }
+  /* a tool's browser sign-in, on its row's own line under its name: where it stands, then its one action */
+  .set-tools-sign {
+    display: flex;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s1) var(--s3);
+    min-width: 0;
+    /* under the tool's name, past its glyph */
+    padding-inline-start: calc(var(--size-icon) + var(--s3));
+  }
+  .set-tools-sign > .set-note {
+    margin-top: 0;
+  }
+  /* a suggested key tool's field, in its card under the tool's words */
+  .set-tools-key {
+    display: grid;
+    gap: var(--s3);
+    max-width: 44ch;
+  }
+  /* Clauseo connectors, in the section's place: Back, its card, then the connector's block */
+  .set-tools-panel {
+    display: grid;
+    gap: var(--s5);
+    min-width: 0;
   }
 }

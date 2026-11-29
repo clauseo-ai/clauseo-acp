@@ -1,19 +1,23 @@
 // Settings › Tools (UC-169 on): the lawyer's own MCP servers, called tools. The section's lead says plainly what a tool
-// can reach; under it, where this build has the Safe workspace, that the Safe workspace doesn't use them. Then one
-// Import button per app the host found with servers to import (the view's `importable`), leading; the pressed one says
-// Importing… while the host's confirm and the import run, and after it the lines on how it went (`last_import`), or the
-// host's refusal; Cancel in the confirm leaves the section as it was. Then the
-// list: each tool's name, a quiet detail (the program a launcher runs, else its program's file name, or its address's
-// host), its switch, Edit and Remove (through a confirm); or, with none, one line. Add a tool comes last, secondary
-// while there is something to import. The form (mcp-tools-form.tsx) stands in the list's
+// can reach; under it, where this build has the Safe workspace, that the Safe workspace doesn't use them. Then
+// Suggested (mcp-tools-suggested.tsx, UC-1600 on): the tools Clauseo suggests, not yet added, by country, with
+// Clauseo's own case-law card leading India's, whose action opens its panel in the section's place
+// (mcp-tools-clauseo.tsx; `#connectors` opens it too). Then the lawyer's list: each tool's name, a quiet detail (the
+// program a launcher runs, else its program's file name, or its address's host), its switch, Edit and Remove (through
+// a confirm), and for a tool with a browser sign-in where it stands (mcp-tools-sign-in.tsx); or, with none, one line.
+// Then one Import button per app the host found with servers to import (the view's `importable`); the pressed one says
+// Importing… while the host's confirm and the import run, and after it the lines on how it went (`last_import`), or
+// the host's refusal; Cancel in the confirm leaves the section as it was. Add a tool comes last, secondary while there
+// is something to import. A suggested sign-in tool's Add saves it, then signs in, and its row shows the wait. The form (mcp-tools-form.tsx) stands in the list's
 // place while open, and on Save or Cancel focus goes back to the row or the button that opened it. A firm's policy list
 // is read-only with the lock's treatment (its rows greyed, the switches off limits) and says the firm set it; the
-// firm's own MCP shows one line and no list. The view is the host's, sent at the catch-up and after every change
+// firm's own MCP shows one line and no list. Under either, Suggested holds only Clauseo's card. The view is the host's, sent at the catch-up and after every change
 // (mcp_tools_changed); every command goes through tools-model.ts's ToolsCommands.
 import { IconCommand } from "@clauseo/components/icons/icons.tsx";
 import { useDisplay } from "@clauseo/components/lib/display.ts";
 import { mt } from "@clauseo/components/lib/words-matters.ts";
 import { mw } from "@clauseo/components/lib/words-mcp-tools.ts";
+import { sg } from "@clauseo/components/lib/words-suggested-tools.ts";
 import { tw } from "@clauseo/components/lib/words-tools.ts";
 import { say, ui } from "@clauseo/components/lib/words-ui.ts";
 import {
@@ -24,8 +28,13 @@ import {
 import { Button } from "@clauseo/components/ui/button.tsx";
 import { settingLabel, settingNote } from "@clauseo/components/ui/recipes-controls.ts";
 import { Switch } from "@clauseo/components/ui/switch.tsx";
+import { guessRegion } from "@clauseo/components/clauseo/suggested-order.ts";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { SectionContext } from "../sections.tsx";
+import { ClauseoCard, ClauseoPanel } from "./mcp-tools-clauseo.tsx";
+import { SignIn } from "./mcp-tools-sign-in.tsx";
+import { Suggested, type AddTool } from "./mcp-tools-suggested.tsx";
+import { signInOf, suggestionEdit } from "./tools-suggested.ts";
 import { carriesProtectionWire } from "./workspace-shown.ts";
 import { ToolForm } from "./mcp-tools-form.tsx";
 import { importLines, refusalOf, SOURCE_NAME } from "./mcp-tools-refusal.ts";
@@ -37,6 +46,7 @@ import {
   SAFE_WORKSPACE_NOTE,
   toolsCommandsOf,
   type ImportSource,
+  type McpErrorCode,
   type McpServerView,
   type ToolsView,
   type ToolsAnswer,
@@ -45,6 +55,13 @@ import {
 
 /** The form's state: closed, adding, or editing a tool. */
 type Open = null | { editing: McpServerView | null };
+
+/** Where focus goes once the list is back: a tool's Edit (its name), Add a tool (""), or Clauseo's card. */
+const CLAUSEO_FOCUS = "\u0000clauseo";
+
+/** Clauseo's panel: whether it is open, the window's visit it follows (SectionContext.panel), and whether the card's
+ * action opened it. */
+type PanelState = { visit: number; open: boolean; pressed: boolean };
 
 /** A server's quiet detail: its program's file name, or its address's host. */
 const detailOf = (server: McpServerView): string =>
@@ -65,13 +82,39 @@ export function McpTools({ ctx }: { ctx: SectionContext }) {
   const commands = toolsCommandsOf(ctx.transport);
   if (commands === null) return null;
   return (
-    <Tools commands={commands} safe={SAFE_WORKSPACE_NOTE && carriesProtectionWire(ctx.transport)} />
+    <Tools
+      ctx={ctx}
+      commands={commands}
+      safe={SAFE_WORKSPACE_NOTE && carriesProtectionWire(ctx.transport)}
+    />
   );
 }
 
-function Tools({ commands, safe }: { commands: ToolsCommands; safe: boolean }) {
+function Tools({
+  ctx,
+  commands,
+  safe,
+}: {
+  ctx: SectionContext;
+  commands: ToolsCommands;
+  safe: boolean;
+}) {
   const { lang } = useDisplay();
   const view = useToolsView(commands);
+  const [region] = useState(guessRegion);
+  // Clauseo's panel: as the address asks, again at each visit, and as the card and Back open and close it
+  const asked = ctx.panel;
+  const [panel, setPanel] = useState<PanelState>(() => ({
+    visit: asked.visit,
+    open: asked.open === "connectors",
+    pressed: false,
+  }));
+  if (panel.visit !== asked.visit)
+    setPanel({ visit: asked.visit, open: asked.open === "connectors", pressed: false });
+  // the sign-ins this window has out, and the last refusal of each tool's, by name
+  const [signing, setSigning] = useState<ReadonlySet<string>>(() => new Set());
+  const [signLines, setSignLines] = useState<ReadonlyMap<string, string>>(() => new Map());
+  const cancelled = useRef(new Set<string>());
   const [open, setOpen] = useState<Open>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -86,9 +129,11 @@ function Tools({ commands, safe }: { commands: ToolsCommands; safe: boolean }) {
     if (open !== null || back.current === null || root.current === null) return;
     const name = back.current;
     const target =
-      [...root.current.querySelectorAll<HTMLElement>("[data-tool-edit]")].find(
-        (b) => b.dataset["toolEdit"] === name,
-      ) ?? root.current.querySelector<HTMLElement>('[data-testid="tools-add"]');
+      name === CLAUSEO_FOCUS
+        ? root.current.querySelector<HTMLElement>('[data-testid="tools-clauseo-open"]')
+        : ([...root.current.querySelectorAll<HTMLElement>("[data-tool-edit]")].find(
+            (b) => b.dataset["toolEdit"] === name,
+          ) ?? root.current.querySelector<HTMLElement>('[data-testid="tools-add"]'));
     if (target === null) return;
     back.current = null;
     target.focus();
@@ -107,14 +152,105 @@ function Tools({ commands, safe }: { commands: ToolsCommands; safe: boolean }) {
     );
   };
 
+  const signLine = (name: string, line: string | null) =>
+    setSignLines((lines) => {
+      const next = new Map(lines);
+      if (line === null) next.delete(name);
+      else next.set(name, line);
+      return next;
+    });
+  const signIn = async (name: string) => {
+    if (signing.has(name)) return;
+    signLine(name, null);
+    setSigning((s) => new Set(s).add(name));
+    const answer = await commands.signIn(name).catch(() => "mcp.sign_in_failed" as const);
+    setSigning((s) => {
+      const next = new Set(s);
+      next.delete(name);
+      return next;
+    });
+    // Cancel ended it: the row is back to Sign in, with no failure to say
+    if (cancelled.current.delete(name)) return;
+    if (answer !== null && answer !== "mcp.save_declined")
+      signLine(name, refusalOf(lang, answer).words);
+  };
+  const cancelSignIn = (name: string) => {
+    if (signing.has(name)) cancelled.current.add(name);
+    void commands.cancelSignIn(name).catch(() => {});
+  };
+  const signOut = async (name: string) => {
+    signLine(name, null);
+    const answer: ToolsAnswer | McpErrorCode = await commands
+      .signOut(name)
+      .catch(() => "mcp.secret_store_failed" as const);
+    if (answer !== null)
+      signLine(
+        name,
+        refusalOf(lang, answer === "mcp.save_declined" ? "command.invalid" : answer).words,
+      );
+  };
+  // a suggested tool's Add: the save, then, for a tool that asks for one, the browser sign-in on its row
+  const addSuggested: AddTool = async (tool, key) => {
+    setFailed(null);
+    const answer = await commands.save(null, suggestionEdit(tool, key));
+    if (answer !== null) return answer;
+    listChanged();
+    // focus goes to the new row's Edit: now, when the view that lists it has come; else once it comes
+    const edit = [...(root.current?.querySelectorAll<HTMLElement>("[data-tool-edit]") ?? [])].find(
+      (b) => b.dataset["toolEdit"] === tool.name,
+    );
+    if (edit === undefined) back.current = tool.name;
+    else edit.focus();
+    if (tool.access === "sign_in") void signIn(tool.name);
+    return null;
+  };
+
   if (view === null) return null;
+  const firm = view.control !== "lawyer";
+  // Clauseo's card, while the connectors state lists the connector, and its panel in the section's place
+  const clauseoListed = ctx.connectors.connectors.length > 0;
+  if (panel.open && clauseoListed)
+    return (
+      <div ref={root} className="set-tools" data-testid="tools-section" data-control={view.control}>
+        <ClauseoPanel
+          ctx={ctx}
+          lang={lang}
+          pressed={panel.pressed}
+          onBack={() => {
+            back.current = CLAUSEO_FOCUS;
+            setPanel((p) => ({ ...p, open: false, pressed: false }));
+          }}
+        />
+      </div>
+    );
+  const suggested = (
+    <Suggested
+      lang={lang}
+      suggested={firm ? [] : (view.suggested ?? [])}
+      clauseo={
+        clauseoListed ? (
+          <ClauseoCard
+            key="clauseo"
+            ctx={ctx}
+            lang={lang}
+            onOpen={() => setPanel((p) => ({ ...p, open: true, pressed: true }))}
+          />
+        ) : null
+      }
+      region={region}
+      add={addSuggested}
+      openPage={(url) => void ctx.transport.openExternal(url).catch(() => {})}
+    />
+  );
   if (view.control === "firm_managed")
     return (
-      <p className="set-note" data-testid="tools-section" data-control="firm_managed">
-        {say(mw(lang, "Your firm manages tools on this computer."))}
-      </p>
+      <div ref={root} className="set-tools" data-testid="tools-section" data-control="firm_managed">
+        <p className="set-note" data-testid="tools-firm-managed">
+          {say(mw(lang, "Your firm manages tools on this computer."))}
+        </p>
+        {suggested}
+      </div>
     );
-  const firm = view.control === "firm_list";
   const imports = firm ? [] : view.importable;
   const importFrom = async (source: ImportSource) => {
     if (importing !== null) return;
@@ -159,49 +295,9 @@ function Tools({ commands, safe }: { commands: ToolsCommands; safe: boolean }) {
         </Group>
       ) : (
         <>
-          {imports.length > 0 && (
-            <div className="set-cn-actions" data-testid="tools-imports">
-              {imports.map(({ source, count }) => (
-                <Button
-                  key={source}
-                  kind="tone"
-                  size="small"
-                  disabled={importing !== null}
-                  aria-busy={importing === source}
-                  data-testid={`tools-import-${source}`}
-                  onClick={() => void importFrom(source)}
-                >
-                  {importing === source
-                    ? mw(lang, "Importing…")
-                    : count === 1
-                      ? mw(lang, "Import 1 tool from {source}", { source: SOURCE_NAME[source] })
-                      : mw(lang, "Import {count} tools from {source}", {
-                          count,
-                          source: SOURCE_NAME[source],
-                        })}
-                </Button>
-              ))}
-            </div>
-          )}
-          {importFailed !== null && (
-            <p className="set-note" role="status" data-testid="tools-import-failed">
-              {say(importFailed)}
-            </p>
-          )}
-          {importedLines !== null && importedLines.length > 0 && (
-            <div className="set-tools-imported" role="status" data-testid="tools-imported">
-              {importedLines.map((line, i) => (
-                <p
-                  key={i}
-                  className="set-note"
-                  data-testid={i === 0 ? "tools-imported-head" : "tools-skipped"}
-                >
-                  {say(line)}
-                </p>
-              ))}
-            </div>
-          )}
+          {suggested}
           <Group
+            title={sg(lang, "Your tools")}
             note={
               firm
                 ? mw(lang, "Your firm set these tools.")
@@ -258,6 +354,15 @@ function Tools({ commands, safe }: { commands: ToolsCommands; safe: boolean }) {
                   label={server.name}
                   onCheckedChange={(next) => void answered(commands.setEnabled(server.name, next))}
                 />
+                <SignIn
+                  lang={lang}
+                  server={server}
+                  state={signInOf(server, signing.has(server.name))}
+                  line={signLines.get(server.name) ?? null}
+                  onSignIn={() => void signIn(server.name)}
+                  onCancel={() => cancelSignIn(server.name)}
+                  onSignOut={() => void signOut(server.name)}
+                />
               </PlateRow>
             ))}
           </Group>
@@ -265,6 +370,48 @@ function Tools({ commands, safe }: { commands: ToolsCommands; safe: boolean }) {
             <p className="set-note" role="status" data-testid="tools-failed">
               {say(failed)}
             </p>
+          )}
+          {imports.length > 0 && (
+            <div className="set-cn-actions" data-testid="tools-imports">
+              {imports.map(({ source, count }) => (
+                <Button
+                  key={source}
+                  kind="tone"
+                  size="small"
+                  disabled={importing !== null}
+                  aria-busy={importing === source}
+                  data-testid={`tools-import-${source}`}
+                  onClick={() => void importFrom(source)}
+                >
+                  {importing === source
+                    ? mw(lang, "Importing…")
+                    : count === 1
+                      ? mw(lang, "Import 1 tool from {source}", { source: SOURCE_NAME[source] })
+                      : mw(lang, "Import {count} tools from {source}", {
+                          count,
+                          source: SOURCE_NAME[source],
+                        })}
+                </Button>
+              ))}
+            </div>
+          )}
+          {importFailed !== null && (
+            <p className="set-note" role="status" data-testid="tools-import-failed">
+              {say(importFailed)}
+            </p>
+          )}
+          {importedLines !== null && importedLines.length > 0 && (
+            <div className="set-tools-imported" role="status" data-testid="tools-imported">
+              {importedLines.map((line, i) => (
+                <p
+                  key={i}
+                  className="set-note"
+                  data-testid={i === 0 ? "tools-imported-head" : "tools-skipped"}
+                >
+                  {say(line)}
+                </p>
+              ))}
+            </div>
           )}
           {!firm && (
             <div>

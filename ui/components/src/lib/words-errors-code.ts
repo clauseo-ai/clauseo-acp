@@ -123,6 +123,8 @@ export type ErrorCode =
   | "agent.program_blocked"
   | "agent.program_missing"
   | "agent.unreachable"
+  | "mcp.sign_in_failed"
+  | "mcp.sign_in_unsupported"
   | "mcp.import_too_large"
   | "matter.folder_backslash"
   | "agent.folder_inaccessible"

@@ -1,0 +1,13 @@
+---
+source: crates/protocol/tests/snapshots/mcp.rs
+expression: "McpSuggestionId::ALL"
+---
+[
+  "courtlistener_us",
+  "lex_uk",
+  "vaquill_us",
+  "a2aj_canada",
+  "india_cos",
+  "govinfo_us",
+  "chancery_lane"
+]

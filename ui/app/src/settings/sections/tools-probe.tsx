@@ -27,6 +27,7 @@ async function run(steps: readonly ToolsStep[]) {
         ?.click();
     else if ("submit" in step)
       document.querySelector<HTMLFormElement>('[data-testid="tools-form"]')?.requestSubmit();
+    else if ("send" in step) document.querySelector<HTMLFormElement>(step.send)?.requestSubmit();
     else {
       const field = document.querySelector<HTMLInputElement | HTMLTextAreaElement>(step.type[0]);
       if (field !== null) {
@@ -53,6 +54,7 @@ export function ToolsSceneOver({ page, lang }: { page: ToolsPage; lang: Lang }) 
     });
     fake.refuseNext = scene.refuse ?? null;
     fake.holdImport = scene.holdImport ?? false;
+    fake.holdSignIn = scene.holdSignIn ?? false;
     return fake;
   });
   const ran = useRef(false);
@@ -62,5 +64,12 @@ export function ToolsSceneOver({ page, lang }: { page: ToolsPage; lang: Lang }) 
     ran.current = true;
     void run(scene.steps ?? []);
   }, [scene]);
-  return <SettingsOver section="tools" lang={lang} mcpTools={tools} />;
+  return (
+    <SettingsOver
+      section="tools"
+      lang={lang}
+      mcpTools={tools}
+      {...(scene.connectors === undefined ? {} : { connectors: scene.connectors })}
+    />
+  );
 }

@@ -254,6 +254,10 @@ export const HI = {
     "Clauseo, {name} तक नहीं पहुँच सका। अब तक का उत्तर रखा गया है। फिर से कोशिश करें। अगर ऐसा बार-बार हो, तो अपनी फ़र्म की IT टीम से पूछें।",
   "Clauseo couldn't reach the AI. The answer so far is kept. Try again. If this keeps happening, ask your firm's IT.":
     "Clauseo, AI तक नहीं पहुँच सका। अब तक का उत्तर रखा गया है। फिर से कोशिश करें। अगर ऐसा बार-बार हो, तो अपनी फ़र्म की IT टीम से पूछें।",
+  // a tool's browser sign-in that didn't finish, or that the tool's sign-in service refuses (provisional Hindi)
+  "The sign-in didn't finish. Try again.": "साइन इन पूरा नहीं हुआ। फिर से कोशिश करें।",
+  "This tool's sign-in takes only apps it already knows, so Clauseo can't sign in to it.":
+    "इस टूल का साइन इन केवल उन्हीं ऐप को लेता है जिन्हें वह पहले से जानता है, इसलिए Clauseo इसमें साइन इन नहीं कर सकता।",
   // an MCP import too long to show whole in one native confirm (provisional Hindi)
   "There are too many tools to import at once, so nothing was imported. Add them one at a time.":
     "एक साथ आयात करने के लिए टूल बहुत अधिक हैं, इसलिए कुछ भी आयात नहीं हुआ। इन्हें एक-एक करके जोड़ें।",

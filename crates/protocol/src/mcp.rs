@@ -293,7 +293,7 @@ pub struct McpSuggestion {
 #[serde(rename_all = "snake_case")]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub enum McpSuggestionId {
-    /// CourtListener: US case law, dockets (RECAP) and citation checks, from Free Law Project.
+    /// `CourtListener`: US case law, dockets (RECAP) and citation checks, from Free Law Project.
     CourtlistenerUs,
     /// Lex: UK legislation, from the UK government's AI incubator (i.AI).
     LexUk,
@@ -302,9 +302,9 @@ pub enum McpSuggestionId {
     /// A2AJ: Canadian case law and statutes (York University and Toronto Metropolitan
     /// University).
     A2ajCanada,
-    /// IndiaCos: Indian company and LLP records (MCA) and GST registrations.
+    /// `IndiaCos`: Indian company and LLP records (MCA) and GST registrations.
     IndiaCos,
-    /// GovInfo: US federal publications, from the US Government Publishing Office.
+    /// `GovInfo`: US federal publications, from the US Government Publishing Office.
     GovinfoUs,
     /// The Chancery Lane Project: climate-aligned contract clauses.
     ChanceryLane,

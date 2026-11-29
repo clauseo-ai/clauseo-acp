@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
-// Settings, Connectors (U15), one test per state of the brief's Screens table: the words, the side's note, the buttons
-// offered, and each button sending exactly its one command with `id: "case-law"`. Then the window's `check` on open,
-// a section hidden when nothing is listed, and the lawyer's own switch apart from the account's actions. The packs,
-// the pay link's guard and the key are connectors-pay.test.tsx's.
+// Clauseo connectors (U15; Settings › Connectors until it folded into Tools), one test per state of the brief's
+// Screens table: the words, the Clauseo card's status, the buttons offered, and each button sending exactly its one
+// command with `id: "case-law"`. Then the window's `check` on open, no Clauseo card when nothing is listed, and the
+// lawyer's own switch apart from the account's actions. The packs, the pay link's guard and the key are
+// connectors-pay.test.tsx's.
 import { afterEach, expect, test, vi } from "vitest";
 import { stubFonts } from "../../room/thread/testing.ts";
 import type { ConnectorCommand } from "../../transport/protocol.ts";
@@ -36,7 +37,7 @@ async function sends(r: Rig, words: string, command: ConnectorCommand) {
   expect(sent(r).slice(before)).toEqual([command]);
 }
 
-test("not added: the name, what it covers, the price, Add with its line, the key link; the side says Not added", async () => {
+test("not added: the name, what it covers, the price, Add with its line, the key link; the card says Not added", async () => {
   const r = await open({});
   expect(r.text()).toContain("Indian Kanoon");
   expect(r.text()).toContain(
@@ -44,7 +45,7 @@ test("not added: the name, what it covers, the price, Add with its line, the key
   );
   expect(r.text()).toContain("Credits are bought in packs, from ₹23.60, including GST.");
   expect(r.text()).toContain("Your browser opens to sign in.");
-  expect(r.note("Connectors")).toBe("Not added");
+  expect(r.status()).toBe("Not added");
   expect(r.buttons()).toEqual(["Add", "Use an API key instead"]);
   await sends(r, "Add", { add: { id: ID } });
   // no price on the wire: no price line
@@ -54,20 +55,22 @@ test("not added: the name, what it covers, the price, Add with its line, the key
     connectors: [{ id: ID, name: "Indian Kanoon", packs: [], status: "not_added" }],
   });
   expect(r.text()).not.toContain("Credits are bought in packs");
-  // the section's head and its lead
-  expect(r.el.querySelector("h2")?.textContent).toBe("Connectors");
-  expect(r.text()).toContain("Paid sources Clauseo can search while it answers.");
+  // Settings › Tools' head, and Clauseo connectors' panel with its line
+  expect(r.el.querySelector("h2")?.textContent).toBe("Tools");
+  const panel = r.el.querySelector('[data-testid="tools-clauseo-panel"]');
+  expect(panel?.querySelector("h3")?.textContent).toBe("Clauseo connectors");
+  expect(panel?.textContent).toContain("Paid sources Clauseo can search while it answers.");
 });
 
 test("signing in: the line, and Open the sign-in page again sends add again", async () => {
   const r = await open({ status: "signing_in" });
   expect(r.text()).toContain("Finish signing in on the page your browser opened.");
-  expect(r.note("Connectors")).toBe("Signing in");
+  expect(r.status()).toBe("Signing in");
   expect(r.buttons()).toEqual(["Open the sign-in page again", "Turn off"]);
   await sends(r, "Open the sign-in page again", { add: { id: ID } });
 });
 
-test("signed in with a balance: credits as the numeral, the account's actions, the side gives the credits", async () => {
+test("signed in with a balance: credits as the numeral, the account's actions, the card gives the credits", async () => {
   const r = await open({ status: SIGNED_IN });
   expect(r.text()).toContain("Ready to search.");
   const tile = r.el.querySelector('[data-testid="connectors-balance"]');
@@ -75,12 +78,12 @@ test("signed in with a balance: credits as the numeral, the account's actions, t
   expect(tile?.querySelector(".set-window-used")?.getAttribute("aria-label")).toBe(
     "10,000 credits left",
   );
-  // the worth is the balance's gross rupees, GST included; the side keeps the credits
+  // the worth is the balance's gross rupees, GST included; the card keeps the credits
   expect(tile?.querySelector('[data-testid="connectors-worth"]')?.textContent).toBe(
     "Worth ₹1,180.",
   );
   expect(tile?.querySelector('[data-testid="connectors-as-of"]')).toBeNull();
-  expect(r.note("Connectors")).toBe("10,000 credits left");
+  expect(r.status()).toBe("10,000 credits left");
   expect(r.buttons()).toEqual(["Add credits", "Sign out", "Remove", "Turn off"]);
   await sends(r, "Sign out", { sign_out: { id: ID } });
   await sends(r, "Remove", { remove: { id: ID } });
@@ -90,14 +93,14 @@ test("signed in with no rupee figure: the same credits, no Worth line", async ()
   const r = await open({ status: { signed_in: { balance: { credits: 10_000 }, low: false } } });
   expect(r.text()).toContain("10,000");
   expect(r.text()).not.toContain("Worth");
-  expect(r.note("Connectors")).toBe("10,000 credits left");
+  expect(r.status()).toBe("10,000 credits left");
 });
 
-test("signed in before the first read: Balance not read yet, Check balance sends refresh_balance, no side note", async () => {
+test("signed in before the first read: Balance not read yet, Check balance sends refresh_balance, no card status", async () => {
   const r = await open({ status: { signed_in: { low: false } } });
   expect(r.text()).toContain("Ready to search.");
   expect(r.text()).toContain("Balance not read yet.");
-  expect(r.note("Connectors")).toBeUndefined();
+  expect(r.status()).toBeUndefined();
   await sends(r, "Check balance", { refresh_balance: { id: ID } });
 });
 
@@ -154,14 +157,14 @@ test("out of credit: the line, Add credits first, then Sign out and Remove; its 
     status: { out_of_credit: { pay_url: "https://data.clauseo.chat/pay/x" } },
   });
   expect(r.text()).toContain("Not enough credits for a search. Add credits to keep searching.");
-  expect(r.note("Connectors")).toBe("Out of credit");
+  expect(r.status()).toBe("Out of credit");
   expect(r.buttons()).toEqual(["Add credits", "Sign out", "Remove", "Turn off"]);
 });
 
 test("signed out: the line, Sign in sends add, the key link, and Remove", async () => {
   const r = await open({ status: "signed_out" });
   expect(r.text()).toContain("Signed out. Sign in to search case law again.");
-  expect(r.note("Connectors")).toBe("Signed out");
+  expect(r.status()).toBe("Signed out");
   expect(r.buttons()).toEqual(["Sign in", "Use an API key instead", "Remove", "Turn off"]);
   await sends(r, "Sign in", { add: { id: ID } });
   await sends(r, "Remove", { remove: { id: ID } });
@@ -170,7 +173,7 @@ test("signed out: the line, Sign in sends add, the key link, and Remove", async 
 test("key revoked: the line, Add a new key opens the key field, Sign in sends add, and Remove", async () => {
   const r = await open({ status: "key_revoked" });
   expect(r.text()).toContain("This API key no longer works. Add a new key, or sign in instead.");
-  expect(r.note("Connectors")).toBe("Key no longer works");
+  expect(r.status()).toBe("Key no longer works");
   expect(r.buttons()).toEqual(["Add a new key", "Sign in", "Remove", "Turn off"]);
   await sends(r, "Sign in", { add: { id: ID } });
   await r.press("Add a new key");
@@ -184,7 +187,7 @@ test("error: the line, Try again sends add, and the host's message only in the D
   expect(r.text()).toContain(
     "The sign-in didn't go through. Try again, or use an API key instead.",
   );
-  expect(r.note("Connectors")).toBe("Sign-in failed");
+  expect(r.status()).toBe("Sign-in failed");
   const fold = r.el.querySelector("details.set-cn-details");
   expect(fold?.querySelector("summary")?.textContent).toBe("Details");
   expect(fold?.querySelector('p[lang="en"]')?.textContent).toBe(message);
@@ -197,7 +200,7 @@ test("locked by the firm: the line, no Add, no packs, no switch; an added connec
   expect(r.el.querySelector('[data-testid="connectors-off"]')?.textContent).toBe(
     "Turned off by your firm.",
   );
-  expect(r.note("Connectors")).toBe("Turned off by your firm");
+  expect(r.status()).toBe("Turned off by your firm");
   expect(r.buttons()).toEqual([]);
   await r.play(stateOf({ status: SIGNED_IN }, { available: false, locked: true }));
   expect(r.buttons()).toEqual(["Sign out", "Remove"]);
@@ -208,7 +211,7 @@ test("locked by the firm: the line, no Add, no packs, no switch; an added connec
 test("the lawyer's own off: the line, Turn on sends set_tool_settings { connectors: true }; added still offers Sign out and Remove", async () => {
   const r = await open({ status: SIGNED_IN }, { available: false, locked: false });
   expect(r.text()).toContain("Turned off on this computer.");
-  expect(r.note("Connectors")).toBe("Turned off on this computer");
+  expect(r.status()).toBe("Turned off on this computer");
   expect(r.buttons()).toEqual(["Turn on", "Sign out", "Remove"]);
   await r.press("Turn on");
   expect(r.transport.only("next_command").map((c) => c.command)).toEqual([
@@ -233,9 +236,14 @@ test("on, added: Turn off sits in On this computer, apart from Sign out and Remo
     row.textContent?.includes("Sign out"),
   );
   expect(accountRow?.textContent).not.toContain("Turn off");
-  // the group stands after the block and before what each search sends
+  // the group stands after the block and before what each search sends, under the panel's own head
   const heads = [...r.el.querySelectorAll("main h3")].map((h) => h.textContent);
-  expect(heads).toEqual(["Indian Kanoon", "On this computer", "What each search sends"]);
+  expect(heads).toEqual([
+    "Clauseo connectors",
+    "Indian Kanoon",
+    "On this computer",
+    "What each search sends",
+  ]);
   await r.press("Turn off");
   expect(r.transport.only("next_command").map((c) => c.command)).toEqual([
     { set_tool_settings: { patch: { connectors: false } } },
@@ -260,24 +268,25 @@ test("what each search sends shows in every state, naming both agents when the w
   expect(r.el.querySelector('[data-testid="connectors-sends"]')).not.toBeNull();
 });
 
-test("not available: no Connectors on the side, and #connectors opens the first section", async () => {
+test("not available: no Connectors on the side, no Clauseo card, and #connectors opens Tools' list", async () => {
   rig = await mountSettings({
     state: { available: true, locked: false, connectors: [] },
     hash: "#connectors",
   });
   const names = [...rig.el.querySelectorAll(".set-nav-name")].map((n) => n.textContent);
   expect(names).not.toContain("Connectors");
-  expect(rig.el.querySelector("h2")?.textContent).toBe(names[0]);
+  expect(rig.el.querySelector("h2")?.textContent).toBe("Tools");
   expect(rig.el.querySelector('[data-testid="connectors-section"]')).toBeNull();
+  expect(rig.el.querySelector('[data-suggested="clauseo_case_law"]')).toBeNull();
 });
 
 test("check: one on mount, before any state, and none on a section change", async () => {
   rig = await mountSettings();
   expect(rig.transport.connectorCommands()).toEqual([{ check: {} }]);
   await rig.play(stateOf({ status: SIGNED_IN }));
-  await rig.side("Connectors");
+  await rig.openConnectors();
   await rig.side("Appearance");
-  await rig.side("Connectors");
+  await rig.openConnectors();
   expect(rig.transport.connectorCommands()).toEqual([{ check: {} }]);
 });
 

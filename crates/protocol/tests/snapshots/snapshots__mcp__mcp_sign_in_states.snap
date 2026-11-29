@@ -1,0 +1,10 @@
+---
+source: crates/protocol/tests/snapshots/mcp.rs
+expression: "[McpSignIn::NotUsed, McpSignIn::Needed, McpSignIn::Waiting,\nMcpSignIn::SignedIn,]"
+---
+[
+  "not_used",
+  "needed",
+  "waiting",
+  "signed_in"
+]

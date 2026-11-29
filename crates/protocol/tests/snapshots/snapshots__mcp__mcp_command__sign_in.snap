@@ -1,0 +1,9 @@
+---
+source: crates/protocol/tests/snapshots/mcp.rs
+expression: "McpCommand::SignIn { name: \"courtlistener\".to_owned() }"
+---
+{
+  "sign_in": {
+    "name": "courtlistener"
+  }
+}

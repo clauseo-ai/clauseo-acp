@@ -127,13 +127,16 @@ test(
       SETTINGS_BARE_CHUNKS.some((name) => c.fileName.startsWith(`assets/${name}-`)),
     );
     expect(lazy.map((c) => c.isDynamicEntry)).toEqual(SETTINGS_BARE_CHUNKS.map(() => true));
+    // Connectors' body is Clauseo connectors' panel now, inside Tools (UC-1600 on): Tools' chunk imports it
+    const tools = lazy.find((c) => c.fileName.startsWith("assets/mcp-tools-"))!;
     for (const name of SETTINGS_BARE_CHUNKS) {
       const chunk = lazy.find((c) => c.fileName.startsWith(`assets/${name}-`));
-      expect(settings[0]!.dynamicImports).toContain(chunk!.fileName);
+      const importer = name === "connectors" ? tools : settings[0]!;
+      expect(importer.dynamicImports).toContain(chunk!.fileName);
       // bare, so it owns no stylesheet: nothing would link it
       expect([...(chunk!.viteMetadata?.importedCss ?? [])], chunk!.fileName).toEqual([]);
-      expect(settings[0]!.code).not.toContain(`__vitePreload(() => import("./${name}-`);
-      expect(settings[0]!.code).toMatch(new RegExp(`import\\(.\\./${name}-`));
+      expect(importer.code).not.toContain(`__vitePreload(() => import("./${name}-`);
+      expect(importer.code).toMatch(new RegExp(`import\\(.\\./${name}-`));
       // each imports the first load, and at most a part the two share (TextField), which only they import
       for (const file of chunk!.imports) {
         if (file === settings[0]!.fileName) continue;

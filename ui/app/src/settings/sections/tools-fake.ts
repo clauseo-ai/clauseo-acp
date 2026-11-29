@@ -2,7 +2,10 @@
 // and after every change as A1's `mcp_tools_changed` does, and refusing with A1's codes. For tests, the copy review and
 // the probe; never shipped. A saved value is kept apart from the view, which says only that it is saved, and `saves`
 // records each save with its values replaced by "(set)", so no value reaches a test's output. An import adds what its
-// app holds and sends the view with `last_import`, as A3's host does; `holdImport` keeps one in flight for a test.
+// app holds and sends the view with `last_import`, as A3's host does; `holdImport` keeps one in flight for a test. The
+// view's `suggested` carries each one's `added` as the host works it out (the lawyer's server at the same host and
+// path), and a remote server at a sign-in tool's address waits for a sign-in until `signIn`, which `holdSignIn` keeps
+// waiting in the browser for a test.
 import {
   ENV_NAME,
   HEADER_NAME,
@@ -14,6 +17,8 @@ import {
   type McpSecretEdit,
   type McpServerEdit,
   type McpServerView,
+  type McpSignIn,
+  type McpSuggestion,
   type ToolsView,
   type Skipped,
   type ToolsAnswer,
@@ -49,6 +54,11 @@ export class FakeTools implements ToolsCommands {
   readonly removed: string[] = [];
   readonly toggled: { name: string; enabled: boolean }[] = [];
   readonly imported: ImportSource[] = [];
+  /** Each sign_in, cancel_sign_in and sign_out, in order, by the server's name. */
+  readonly signs: { command: "sign_in" | "cancel_sign_in" | "sign_out"; name: string }[] = [];
+  /** Keeps the next sign-in waiting in the browser until releaseSignIn or cancelSignIn. */
+  holdSignIn = false;
+  private letSignInGo: ((answer: ToolsAnswer) => void) | null = null;
   /** The next command's refusal, whatever it carries; cleared once used. */
   refuseNext: McpErrorCode | null = null;
   /** Keeps the next import in flight until releaseImport. */
@@ -61,7 +71,11 @@ export class FakeTools implements ToolsCommands {
   private readonly values = new Map<string, string>();
 
   constructor(view: FakeView, { imports = {} }: { imports?: FakeImports } = {}) {
-    this.view = { control: view.control, servers: [...view.servers] };
+    this.view = {
+      control: view.control,
+      servers: [...view.servers],
+      ...(view.suggested === undefined ? {} : { suggested: view.suggested }),
+    };
     this.imports = { ...imports };
   }
 
@@ -78,8 +92,16 @@ export class FakeTools implements ToolsCommands {
       // as the host counts: only the servers that would import
       .map(([source, found]) => ({ source, count: found.add.length }))
       .filter((i) => i.count > 0);
+    const servers = this.view.servers;
+    const suggested = this.view.suggested?.map((s) => {
+      const added = servers.find((v) => v.kind === "remote" && samePlace(v.url ?? "", s.url))?.name;
+      const next: McpSuggestion = { ...s };
+      delete next.added;
+      return added === undefined ? next : { ...next, added };
+    });
     return structuredClone({
       ...this.view,
+      ...(suggested === undefined ? {} : { suggested }),
       importable,
       ...(this.lastImport === null ? {} : { last_import: this.lastImport }),
     });
@@ -196,6 +218,7 @@ export class FakeTools implements ToolsCommands {
       env: server.kind === "local" ? secrets(env, "env") : [],
       headers: server.kind === "remote" ? secrets(headers, "header") : [],
       enabled: before?.enabled ?? server.enabled,
+      ...(server.kind === "remote" ? { sign_in: this.signInOf(server.url ?? "", before) } : {}),
     };
     for (const key of this.values.keys())
       if (key.startsWith(`${previousName ?? name} `) || key.startsWith(`${name} `))
@@ -226,6 +249,59 @@ export class FakeTools implements ToolsCommands {
     return Promise.resolve(null);
   }
 
+  /** A remote server's sign-in once saved: as it was, else waiting for one at a sign-in tool's address. */
+  private signInOf(url: string, before: McpServerView | undefined): McpSignIn {
+    if (before?.sign_in !== undefined && before.url === url) return before.sign_in;
+    const tool = this.view.suggested?.find((s) => samePlace(url, s.url));
+    return tool?.access === "sign_in" ? "needed" : "not_used";
+  }
+
+  private signed(name: string, sign_in: McpSignIn): void {
+    this.view.servers = this.view.servers.map((s) => (s.name === name ? { ...s, sign_in } : s));
+    this.changed();
+  }
+
+  async signIn(name: string): Promise<ToolsAnswer> {
+    this.signs.push({ command: "sign_in", name });
+    const refusal = this.refused();
+    if (refusal !== null) return refusal;
+    if (!this.view.servers.some((s) => s.name === name)) return "mcp.server_unknown";
+    if (this.holdSignIn) {
+      this.signed(name, "waiting");
+      const answer = await new Promise<ToolsAnswer>((go) => (this.letSignInGo = go));
+      if (answer !== null) {
+        this.signed(name, "needed");
+        return answer;
+      }
+    }
+    this.signed(name, "signed_in");
+    return null;
+  }
+
+  /** Ends a sign-in held by `holdSignIn`: the lawyer finished in the browser (null), or it failed with `refusal`. */
+  releaseSignIn(refusal: ToolsAnswer = null): void {
+    this.holdSignIn = false;
+    this.letSignInGo?.(refusal);
+    this.letSignInGo = null;
+  }
+
+  cancelSignIn(name: string): Promise<ToolsAnswer> {
+    this.signs.push({ command: "cancel_sign_in", name });
+    // the waiting sign-in ends as the host's does when cancelled: it failed, and the tool waits for a sign-in again
+    this.holdSignIn = false;
+    this.letSignInGo?.("mcp.sign_in_failed");
+    this.letSignInGo = null;
+    return Promise.resolve(null);
+  }
+
+  signOut(name: string): Promise<ToolsAnswer> {
+    this.signs.push({ command: "sign_out", name });
+    const refusal = this.refused();
+    if (refusal !== null) return Promise.resolve(refusal);
+    this.signed(name, "needed");
+    return Promise.resolve(null);
+  }
+
   /** Whether a value is saved under a server's secret name, for a test to check a kept value survived. */
   holds(server: string, kind: "env" | "header", name: string): boolean {
     return this.values.has(`${server} ${kind} ${name}`);
@@ -236,6 +312,40 @@ export class FakeTools implements ToolsCommands {
     this.values.set(`${server} ${kind} ${name}`, "seeded");
   }
 }
+
+/** Whether two addresses are the same tool's, as the host matches them: https, the same host and path, a trailing `/`
+ * and any query aside. */
+function samePlace(a: string, b: string): boolean {
+  const place = (url: string) => {
+    try {
+      const u = new URL(url);
+      return u.protocol === "https:"
+        ? `${u.host.toLowerCase()}${u.pathname.replace(/\/+$/, "")}`
+        : null;
+    } catch {
+      return null;
+    }
+  };
+  const pa = place(a);
+  return pa !== null && pa === place(b);
+}
+
+/** A remote server for fixtures. */
+export const remote = (
+  name: string,
+  url: string,
+  over: Partial<McpServerView> = {},
+): McpServerView => ({
+  name,
+  kind: "remote",
+  url,
+  args: [],
+  env: [],
+  headers: [],
+  enabled: true,
+  sign_in: "not_used",
+  ...over,
+});
 
 /** A local server for fixtures. */
 export const local = (
@@ -252,3 +362,70 @@ export const local = (
   enabled: true,
   ...over,
 });
+
+/** The host's suggested tools (crates/host/src/actor/mcp/suggested.rs), as its view lists them, none added. */
+export const SUGGESTED: McpSuggestion[] = [
+  {
+    id: "courtlistener_us",
+    name: "courtlistener",
+    region: "united_states",
+    url: "https://mcp.courtlistener.com/",
+    access: "sign_in",
+    cost: "free",
+    first_start: true,
+  },
+  {
+    id: "vaquill_us",
+    name: "vaquill-us",
+    region: "united_states",
+    url: "https://mcp.vaquill.ai/mcp",
+    access: "sign_in",
+    cost: "free_to_start",
+    first_start: true,
+  },
+  {
+    id: "lex_uk",
+    name: "lex-uk",
+    region: "united_kingdom",
+    url: "https://lex.lab.i.ai.gov.uk/mcp",
+    access: "open",
+    cost: "free",
+    first_start: true,
+  },
+  {
+    id: "a2aj_canada",
+    name: "a2aj-canada",
+    region: "canada",
+    url: "https://mcp.a2aj.ca/mcp",
+    access: "open",
+    cost: "free",
+    first_start: true,
+  },
+  {
+    id: "india_cos",
+    name: "indiacos",
+    region: "india",
+    url: "https://indiacos.com/mcp",
+    access: "sign_in",
+    cost: "free_to_start",
+    first_start: false,
+  },
+  {
+    id: "govinfo_us",
+    name: "govinfo",
+    region: "united_states",
+    url: "https://api.govinfo.gov/mcp",
+    access: { key: { header: "x-api-key", bearer: false } },
+    key_page: "https://api.data.gov/signup/",
+    cost: "free",
+    first_start: false,
+  },
+  {
+    id: "chancery_lane",
+    name: "chancery-lane",
+    url: "https://mcp.chancerylaneproject.org/mcp",
+    access: "open",
+    cost: "free",
+    first_start: false,
+  },
+];

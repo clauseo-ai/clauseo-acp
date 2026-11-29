@@ -265,6 +265,14 @@ fn mcp_failures() -> Vec<DomainEvent> {
             "the import is too long to show in one confirm",
         ),
         failed(
+            ErrorCode::McpSignInFailed,
+            "the tool's sign-in service could not be reached",
+        ),
+        failed(
+            ErrorCode::McpSignInUnsupported,
+            "the tool's sign-in service lets no new app register",
+        ),
+        failed(
             ErrorCode::BlacklineNestedTable,
             "stetdoc refused the compare over a table inside a table",
         ),

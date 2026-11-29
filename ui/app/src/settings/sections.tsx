@@ -12,13 +12,11 @@ import {
   IconLanguage,
   IconPlanLimit,
   IconSafeWorkspace,
-  IconSearch,
   IconSend,
   IconToolEdit,
   IconTryAgain,
 } from "@clauseo/components/icons/icons.tsx";
 import type { Display, Lang } from "@clauseo/components/lib/display.ts";
-import { cw } from "@clauseo/components/lib/words-connectors.ts";
 import { frame } from "@clauseo/components/lib/words-frame.ts";
 import { mw } from "@clauseo/components/lib/words-mcp-tools.ts";
 import { sk } from "@clauseo/components/lib/words-skills.ts";
@@ -45,7 +43,6 @@ import { Privacy } from "./sections/privacy.tsx";
 import { Usage } from "./sections/usage.tsx";
 import { Updates } from "./sections/updates.tsx";
 import { carriesUpdate } from "../store/update.ts";
-import { ConnectorsSection } from "./sections/connectors-load.tsx";
 import { PlansSection } from "./sections/plans-load.tsx";
 import { carriesSetup } from "./sections/plans-shown.ts";
 import { ToolsSection } from "./sections/mcp-tools-load.tsx";
@@ -54,14 +51,12 @@ import { SkillsSection } from "./sections/skills-load.tsx";
 import { skillsShown } from "./sections/skills-shown.ts";
 import { WorkspaceSection } from "./sections/workspace-load.tsx";
 import { carriesProtectionWire } from "./sections/workspace-shown.ts";
-import { connectorsNote } from "./sections/connectors-note.ts";
 import { usageNote } from "./sections/usage-note.ts";
 
 /** Every section the design has, in its order; only those with an entry in SECTIONS show. */
 export const SECTION_ORDER = [
   "plans",
   "usage",
-  "connectors",
   "tools",
   "skills",
   "matters",
@@ -74,6 +69,18 @@ export const SECTION_ORDER = [
 ] as const;
 
 export type SectionId = (typeof SECTION_ORDER)[number];
+
+/** A panel a section opens in place of its own body: Tools' Clauseo connectors (the case-law connector's sign-in,
+ * credits, spend and privacy), which `#connectors` opens (use-hash-section.ts). */
+export type Panel = "connectors";
+
+/** Where the window opens: a section, or a panel by its own name, which opens its section with the panel open. */
+export type SettingsPlace = SectionId | Panel;
+
+/** The panel the open section shows: the one the address named (null for none), and how many times a hash or a press
+ * on the side has opened a section, so a section shows the panel again each time it is asked for, and drops it when
+ * the lawyer chose the section on the side. */
+export type PanelAsked = { open: Panel | null; visit: number };
 
 /** What a section reads and does: the store, the transport, the settings and locks in force, the display shown, and
  * the lawyer's choice of one setting. */
@@ -94,9 +101,11 @@ export type SectionContext = {
   choose: <K extends keyof UiSettings>(key: K, value: UiSettings[K]) => void;
   /** Whether a firm's policy locks a tool's switch (`tools.web_search`, `tools.browser`). */
   toolLocked: (key: keyof ToolsSettingsView) => boolean;
-  /** The connectors' state from the window's connectors store (store/connectors.ts): Connectors reads it, and shows
-   * only while it lists a connector. */
+  /** The connectors' state from the window's connectors store (store/connectors.ts): Tools' Clauseo card and its
+   * panel read it, and show only while it lists a connector. */
   connectors: ConnectorsState;
+  /** The panel the address asked the open section for (use-hash-section.ts). */
+  panel: PanelAsked;
   /** The lawyer's choice of a tool's switch: one patch, unless the key is locked or already holds the value. The
    * connectors' switch (`connectors`, U15) reads both from the connectors' state, since ToolsSettingsView has none. */
   chooseTool: (key: keyof ToolsPatch, value: boolean) => void;
@@ -142,17 +151,9 @@ export const SECTIONS: readonly SectionEntry[] = [
     Body: Usage,
   },
   {
-    id: "connectors",
-    name: (lang) => cw(lang, "Connectors"),
-    icon: IconSearch,
-    lead: (lang) => cw(lang, "Paid sources Clauseo can search while it answers."),
-    note: (ctx, lang) => connectorsNote(ctx.connectors, lang),
-    shown: (ctx) => ctx.connectors.connectors.length > 0,
-    Body: ConnectorsSection,
-  },
-  {
     // UC-169 on: the lawyer's own MCP servers (tools-model.ts), from the empty list until the host sends one; the
-    // lead is the plain line on what a tool can reach. No side note, so the list stays out of the first load
+    // lead is the plain line on what a tool can reach. No side note, so the list stays out of the first load. Its
+    // Suggested holds Clauseo's case-law card, whose panel is what Connectors was (UC-1600 on)
     id: "tools",
     name: (lang) => mw(lang, "Tools"),
     icon: IconCommand,
@@ -245,6 +246,7 @@ export function contextOf(
   releaseDate: string | null = null,
   connectors: ConnectorsState = NO_CONNECTORS,
   notSetUp: NotSetUp = () => false,
+  panel: PanelAsked = { open: null, visit: 0 },
 ): SectionContext {
   const locked = (key: keyof UiSettings) => settings.locked.includes(lockKey(key));
   const toolLocked = (key: keyof ToolsSettingsView) => settings.locked.includes(`tools.${key}`);
@@ -258,6 +260,7 @@ export function contextOf(
     notSetUp,
     releaseDate,
     connectors,
+    panel,
     locked,
     choose: (key, value) => {
       if (locked(key) || settings.ui[key] === value) return;

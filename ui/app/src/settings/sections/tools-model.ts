@@ -5,7 +5,9 @@
 // Done, or a HostError with one of MCP_ERROR_CODES. The section reads and writes only through ToolsCommands. Secret
 // values go to the host in `set` alone and never come back: a view says only which names hold a saved value. Import
 // (A3): the view's `importable` names the apps with servers to import; `import` answers Done, and how it went comes
-// in a later view as `last_import`, carrying the command's id.
+// in a later view as `last_import`, carrying the command's id. Suggested tools: the view's `suggested` lists them, each
+// with the lawyer's server at its address (`added`); adding one is an ordinary save, then `sign_in` for a tool that asks
+// for a browser sign-in, whose state each remote server's `sign_in` carries.
 // Tests, the copy review and the probe hand a fake over with provideTools (tools-fake.ts, never shipped).
 import { useCallback, useSyncExternalStore } from "react";
 import { nextHostOf } from "../../room/host-next.ts";
@@ -23,6 +25,10 @@ import type {
 } from "../../transport/protocol.ts";
 
 export type {
+  McpSignIn,
+  McpSuggestion,
+  McpSuggestionId,
+  McpSuggestionRegion,
   McpControl,
   McpSecretEdit,
   McpSecretName,
@@ -64,6 +70,8 @@ export const MCP_ERROR_CODES = [
   "mcp.server_unknown",
   "mcp.save_declined",
   "mcp.import_too_large",
+  "mcp.sign_in_failed",
+  "mcp.sign_in_unsupported",
   "settings.locked",
   "command.invalid",
 ] as const satisfies readonly ErrorCode[];
@@ -89,6 +97,13 @@ export interface ToolsCommands {
   /** `import`: adds an app's servers, their saved values with them, behind the host's confirm. Answers how it went
    * (the view's `last_import` for this command), the host's refusal, or null when Done came but no result did. */
   mcpImport(source: ImportSource): Promise<ImportResult | McpErrorCode | null>;
+  /** `sign_in`: the host opens the tool's sign-in page in the browser, and answers once the lawyer finished there,
+   * cancelled, or it failed (`mcp.sign_in_failed`, `mcp.sign_in_unsupported`). */
+  signIn(name: string): Promise<ToolsAnswer>;
+  /** `cancel_sign_in`: stops a sign-in still waiting in the browser. */
+  cancelSignIn(name: string): Promise<ToolsAnswer>;
+  /** `sign_out`: forgets the tool's sign-in; it waits for a new one. */
+  signOut(name: string): Promise<ToolsAnswer>;
 }
 
 /** A refusal's code as the section maps it: one of MCP_ERROR_CODES, else `command.invalid`'s generic line. */
@@ -167,6 +182,9 @@ function hostTools(transport: HostTransport): ToolsCommands | null {
       }),
     remove: (name) => send({ remove_server: { name } }),
     setEnabled: (name, enabled) => send({ set_server_enabled: { name, enabled } }),
+    signIn: (name) => send({ sign_in: { name } }),
+    cancelSignIn: (name) => send({ cancel_sign_in: { name } }),
+    signOut: (name) => send({ sign_out: { name } }),
     mcpImport: async (source) => {
       const id = crypto.randomUUID();
       const answer = await send({ import: { source } }, id);

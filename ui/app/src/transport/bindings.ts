@@ -5346,7 +5346,7 @@ export type McpSuggestionCost =
 
 /**  The tools Clauseo suggests. */
 export type McpSuggestionId = 
-/**  CourtListener: US case law, dockets (RECAP) and citation checks, from Free Law Project. */
+/**  `CourtListener`: US case law, dockets (RECAP) and citation checks, from Free Law Project. */
 "courtlistener_us" | 
 /**  Lex: UK legislation, from the UK government's AI incubator (i.AI). */
 "lex_uk" | 
@@ -5357,9 +5357,9 @@ export type McpSuggestionId =
  *  University).
  */
 "a2aj_canada" | 
-/**  IndiaCos: Indian company and LLP records (MCA) and GST registrations. */
+/**  `IndiaCos`: Indian company and LLP records (MCA) and GST registrations. */
 "india_cos" | 
-/**  GovInfo: US federal publications, from the US Government Publishing Office. */
+/**  `GovInfo`: US federal publications, from the US Government Publishing Office. */
 "govinfo_us" | 
 /**  The Chancery Lane Project: climate-aligned contract clauses. */
 "chancery_lane";
