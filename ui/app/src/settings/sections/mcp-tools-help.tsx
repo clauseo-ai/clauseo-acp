@@ -1,9 +1,10 @@
-// Settings › Tools' help (UC-1585 to UC-1598): the form's fold "How do I add a tool?", which tells a lawyer how to read
-// a provider's set-up, written for developers, into the form's fields: Address for a web address, Command for a
-// program on this computer, a worked example for each, where keys go and Import; the plain line (UC-170) stands over
-// the form already. Under the
-// switch, one line for the side chosen. The examples are code as a provider prints it, never translated; the address is
-// the Address line's own example (URL_EXAMPLE).
+// Settings › Tools' help (UC-1581 to UC-1583, UC-1585 to UC-1598): the form's fold "How do I add a tool?". Adding a
+// tool follows Claude's own way (Rohan, 2026-11-29), so a provider's steps for Claude work here: Address takes what
+// Claude's custom connector takes, a name then the URL, and a key as a header; Command takes Claude Desktop's
+// mcpServers block; and each side reads Claude Code's `claude mcp add` line. One line says where Clauseo differs (no
+// sign-in step). Then where keys go and Import; the plain line (UC-170) stands over the form already. Under the switch,
+// one line for the side chosen. The examples are code as a provider prints it, never translated; the address is the
+// Address line's own example (URL_EXAMPLE), and every example names the same two tools.
 import { useDisplay } from "@clauseo/components/lib/display.ts";
 import { mw, type McpToolsKey } from "@clauseo/components/lib/words-mcp-tools.ts";
 import { say } from "@clauseo/components/lib/words-ui.ts";
@@ -16,7 +17,7 @@ import {
 import { fieldNote } from "@clauseo/components/ui/recipes-controls.ts";
 import { URL_EXAMPLE } from "./mcp-tools-refusal.ts";
 
-/** A provider's set-up for a program, as Claude Desktop's and Cursor's instructions print it. */
+/** A provider's set-up for a program, as instructions for Claude Desktop print it (claude_desktop_config.json). */
 const BLOCK = `{
   "mcpServers": {
     "court-diary": {
@@ -32,6 +33,12 @@ const LINE = "npx -y court-diary-mcp";
 
 /** A header as a provider prints it. */
 const HEADER = "Authorization: Bearer YOUR_KEY";
+
+/** The tool at an address, as instructions for Claude Code print it. */
+const CLAUDE_HTTP = `claude mcp add --transport http case-research ${URL_EXAMPLE} --header "${HEADER}"`;
+
+/** The program, as instructions for Claude Code print it. */
+const CLAUDE_STDIO = `claude mcp add --transport stdio --env DIARY_TOKEN=YOUR_KEY court-diary -- ${LINE}`;
 
 /** One field of a worked example: its label in the form's words, and what goes in it: one value a line, or a pair (a
  * value's name beside the value, as a row of Headers or Environment values). */
@@ -72,6 +79,15 @@ function Example({ fields, testid }: { fields: Filled[]; testid: string }) {
   );
 }
 
+/** A provider's set-up as they print it: code, in English, kept whole (a long line wraps). */
+function Code({ text, testid }: { text: string; testid: string }) {
+  return (
+    <pre className="set-tools-help-code" lang="en" data-testid={testid}>
+      {text}
+    </pre>
+  );
+}
+
 /** The form's fold. `remote`: whether the form offers Address (REMOTE_TOOLS); without it the help names only
  * Command. */
 export function ToolHelp({ remote }: { remote: boolean }) {
@@ -87,7 +103,7 @@ export function ToolHelp({ remote }: { remote: boolean }) {
         <div className="set-tools-help-body" data-testid="tools-help-body">
           <p>
             {m(
-              "Look in the provider's set-up instructions. They are often written for another app, such as Claude Desktop or Cursor, and give either a web address or a command.",
+              "Add a tool here as you would add it to Claude. Most providers give set-up steps for Claude, Claude Desktop or Claude Code, with either a web address or a command.",
             )}
           </p>
           {remote && (
@@ -97,13 +113,24 @@ export function ToolHelp({ remote }: { remote: boolean }) {
               </Heading>
               <p>
                 {m(
-                  'Choose Address and copy the whole address, starting https://, often shown after "url". If they give two, use the one ending in /mcp. In Name, type a short name of your own, such as the provider\'s.',
+                  "Choose Address. In Name, type a short name of your own. In Address, copy the whole address, starting https://: the URL Claude asks for when you add a custom connector. If they give two, use the one ending in /mcp, not /sse.",
                 )}
               </p>
               <p>
                 {m(
-                  "If they show a header such as {example}, choose Add under Headers: the part before the colon is its name, and everything after the colon its value.",
+                  "If they give a key in a header such as {example}, choose Add under Headers: the part before the colon is its name, and everything after the colon its value.",
                   { example: HEADER },
+                )}
+              </p>
+              <p>
+                {m(
+                  "Instructions for Claude Code give the same in one line: the name, the address, then each header after --header.",
+                )}
+              </p>
+              <Code text={CLAUDE_HTTP} testid="tools-help-claude-http" />
+              <p>
+                {m(
+                  "Clauseo has no sign-in step like Claude's. If the provider offers only sign-in and no key, ask them for a key.",
                 )}
               </p>
               <Example fields={ADDRESS_FILLED} testid="tools-help-address-example" />
@@ -115,12 +142,10 @@ export function ToolHelp({ remote }: { remote: boolean }) {
             </Heading>
             <p>
               {m(
-                'Choose Command. If they show a block like this one, the name in quotes at its top goes in Name, and "command" in Command.',
+                'Choose Command. Instructions for Claude Desktop show a block like this one: the name in quotes at its top goes in Name, and "command" in Command.',
               )}
             </p>
-            <pre className="set-tools-help-code" lang="en" data-testid="tools-help-block">
-              {BLOCK}
-            </pre>
+            <Code text={BLOCK} testid="tools-help-block" />
             <p>
               {m(
                 'Each item of "args" goes on its own line in Arguments, without its quotes and commas. For each item of "env", choose Add under Environment values and copy its name and its value.',
@@ -128,7 +153,13 @@ export function ToolHelp({ remote }: { remote: boolean }) {
             </p>
             <p>
               {m(
-                "If they give one line instead, such as {example}, its first word goes in Command and each word after it on its own line in Arguments.",
+                "Instructions for Claude Code give one line instead. The name comes just before --, and each --env value goes in Environment values, its name before the = and its value after. After --, the first word goes in Command and each word after it on its own line in Arguments.",
+              )}
+            </p>
+            <Code text={CLAUDE_STDIO} testid="tools-help-claude-stdio" />
+            <p>
+              {m(
+                "If they give only a command, such as {example}, its first word goes in Command and each word after it on its own line in Arguments.",
                 { example: LINE },
               )}
             </p>
@@ -159,7 +190,7 @@ export function KindHint({ kind, id }: { kind: "local" | "remote"; id: string })
         mw(
           lang,
           kind === "remote"
-            ? "Use Address when the tool's provider gives you a web address."
+            ? "Use Address when the tool's provider gives you a web address (URL)."
             : "Use Command when the provider gives you a program to run on this computer.",
         ),
       )}
