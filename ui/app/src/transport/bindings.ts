@@ -2487,6 +2487,10 @@ export type ErrorCode =
 "agent.service_error" | 
 /** The agent sent nothing for 5 minutes while answering, with no tool running and no question waiting for the lawyer, so the host ended the turn (D-050's backstop: a blocked network the host's probe could not see, such as a proxy that asks for credentials or one that inspects TLS); or the agent's own request to its service timed out while the host's probe reached that service (a slow service). The answer so far is kept; asking again can work. */
 "agent.quiet" | 
+/** A tool's browser sign-in did not finish: its sign-in service could not be reached or refused it, the browser did not open, or the lawyer's sign-in timed out. Nothing was saved. */
+"mcp.sign_in_failed" | 
+/** A tool's sign-in service takes only apps it knows (it lets no new app register), so Clauseo cannot sign in to it. */
+"mcp.sign_in_unsupported" | 
 /** The servers an import would add, with their programs, arguments, URLs and variable or header names, are too long to show whole in one confirm (over 2,000 characters), so nothing was imported. */
 "mcp.import_too_large" | 
 /** The matter folder's path has a backslash (`\`) in a folder's name, on macOS or Linux, where the agent cannot start in such a folder (Claude Code exits with "Can't access working directory"), so the host did not start it. Renaming the folder fixes it. */
@@ -4988,7 +4992,7 @@ export type McpCommand =
 	previous_name?: string,
 	/**  The server as it is to be. */
 	server: McpServerEdit,
-} }) & { import?: never; remove_server?: never; set_server_enabled?: never } | 
+} }) & { cancel_sign_in?: never; import?: never; remove_server?: never; set_server_enabled?: never; sign_in?: never; sign_out?: never } | 
 /**
  *  Remove a server and delete its keychain items. Removing a server that is not there
  *  does nothing and answers `Done`.
@@ -4996,14 +5000,14 @@ export type McpCommand =
 ({ remove_server: {
 	/**  The server. */
 	name: string,
-} }) & { import?: never; save_server?: never; set_server_enabled?: never } | 
+} }) & { cancel_sign_in?: never; import?: never; save_server?: never; set_server_enabled?: never; sign_in?: never; sign_out?: never } | 
 /**  Turn a server on or off for both plans. A server not there is `mcp.server_unknown`. */
 ({ set_server_enabled: {
 	/**  The server. */
 	name: string,
 	/**  Whether sessions get it. */
 	enabled: boolean,
-} }) & { import?: never; remove_server?: never; save_server?: never } | 
+} }) & { cancel_sign_in?: never; import?: never; remove_server?: never; save_server?: never; sign_in?: never; sign_out?: never } | 
 /**
  *  Import every server `source` set up that would import (`McpToolsView::importable`):
  *  each is saved as `SaveServer` would add it, turned on, its variables' and headers'
@@ -5015,7 +5019,32 @@ export type McpCommand =
 ({ import: {
 	/**  The app. */
 	source: McpImportSource,
-} }) & { remove_server?: never; save_server?: never; set_server_enabled?: never };
+} }) & { cancel_sign_in?: never; remove_server?: never; save_server?: never; set_server_enabled?: never; sign_in?: never; sign_out?: never } | 
+/**
+ *  Signs in to a remote server that asks for a browser sign-in (OAuth): the host registers
+ *  Clauseo with the server's sign-in service, opens the sign-in page in the browser, and
+ *  answers once the lawyer finished there, cancelled, or it failed (`mcp.sign_in_failed`,
+ *  or `mcp.sign_in_unsupported` for a service that takes no new app). The token goes to
+ *  the keychain; each session start sends it as `Authorization: Bearer`, renewed first
+ *  when near its end.
+ */
+({ sign_in: {
+	/**  The server's name. */
+	name: string,
+} }) & { cancel_sign_in?: never; import?: never; remove_server?: never; save_server?: never; set_server_enabled?: never; sign_out?: never } | 
+/**  Stops a sign-in still waiting in the browser; answers `Done` with none waiting. */
+({ cancel_sign_in: {
+	/**  The server's name. */
+	name: string,
+} }) & { import?: never; remove_server?: never; save_server?: never; set_server_enabled?: never; sign_in?: never; sign_out?: never } | 
+/**
+ *  Forgets the server's sign-in: its token leaves the keychain, and the server waits for a
+ *  new sign-in.
+ */
+({ sign_out: {
+	/**  The server's name. */
+	name: string,
+} }) & { cancel_sign_in?: never; import?: never; remove_server?: never; save_server?: never; set_server_enabled?: never; sign_in?: never };
 
 /**  Who decides the list of MCP servers. */
 export type McpControl = 
@@ -5197,7 +5226,26 @@ export type McpServerView = {
 	headers: McpSecretName[],
 	/**  Whether sessions get it (both plans alike). */
 	enabled: boolean,
+	/**  Its browser sign-in, for a remote server. */
+	sign_in?: McpSignIn,
 };
+
+/**  Where a server's browser sign-in (OAuth) stands. */
+export type McpSignIn = 
+/**
+ *  It takes no browser sign-in: a local server, or a remote one that answered without one
+ *  (or with the lawyer's own headers).
+ */
+"not_used" | 
+/**
+ *  It asks for one, and no token is saved, or the saved one can no longer be renewed:
+ *  sessions leave it out until the lawyer signs in.
+ */
+"needed" | 
+/**  The sign-in page is open in the browser. */
+"waiting" | 
+/**  A token is saved. */
+"signed_in";
 
 /**
  *  Why an import left a server out. A server with more than one of these gets the first in
@@ -5240,6 +5288,93 @@ export type McpSkipped = {
 	program?: string,
 };
 
+/**
+ *  A tool Clauseo suggests the lawyer add, from the host's built-in list (Settings › Tools'
+ *  Suggested, and first start): always a web tool at an `https` address, never a program. The
+ *  app words it by `id` (its maker, what it covers); the host gives what saving it needs.
+ */
+export type McpSuggestion = {
+	/**  Which tool. */
+	id: McpSuggestionId,
+	/**  The name it is added under: 1 to 64 letters, digits, `_` or `-`. */
+	name: string,
+	/**  Whose law it covers; `None` for a tool that covers no one country's. */
+	region?: McpSuggestionRegion,
+	/**  Its address. */
+	url: string,
+	/**  What the lawyer gives to add it. */
+	access: McpSuggestionAccess,
+	/**  The maker's `https` page where the lawyer gets a key; left out when there is none to get. */
+	key_page?: string,
+	/**  What it costs. */
+	cost: McpSuggestionCost,
+	/**  Whether first start offers it too; every suggestion is in Settings › Tools. */
+	first_start: boolean,
+	/**
+	 *  The lawyer's server that already uses its address (same host and path), by name; left
+	 *  out while none does.
+	 */
+	added?: string,
+};
+
+/**  What the lawyer gives to add a suggested tool. */
+export type McpSuggestionAccess = 
+/**  Nothing: Add adds it. */
+"open" | 
+/**
+ *  A browser sign-in with the lawyer's account at the maker: Add adds it and starts the
+ *  sign-in (`McpCommand::SignIn`).
+ */
+"sign_in" | 
+/**
+ *  A key from the maker, saved in the keychain and sent in the header `header`: as
+ *  `Bearer <key>` when `bearer`, else as the key alone.
+ */
+{ key: {
+	/**  The header's name, such as `Authorization` or `x-api-key`. */
+	header: string,
+	/**  Whether the value is `Bearer <key>`. */
+	bearer: boolean,
+} };
+
+/**  What a suggested tool costs, as its maker says. */
+export type McpSuggestionCost = 
+/**  Free. */
+"free" | 
+/**  Free credits at sign-up, then paid. */
+"free_to_start";
+
+/**  The tools Clauseo suggests. */
+export type McpSuggestionId = 
+/**  CourtListener: US case law, dockets (RECAP) and citation checks, from Free Law Project. */
+"courtlistener_us" | 
+/**  Lex: UK legislation, from the UK government's AI incubator (i.AI). */
+"lex_uk" | 
+/**  Vaquill: US federal and state statutes, regulations and case law. */
+"vaquill_us" | 
+/**
+ *  A2AJ: Canadian case law and statutes (York University and Toronto Metropolitan
+ *  University).
+ */
+"a2aj_canada" | 
+/**  IndiaCos: Indian company and LLP records (MCA) and GST registrations. */
+"india_cos" | 
+/**  GovInfo: US federal publications, from the US Government Publishing Office. */
+"govinfo_us" | 
+/**  The Chancery Lane Project: climate-aligned contract clauses. */
+"chancery_lane";
+
+/**  Whose law a suggested tool covers. */
+export type McpSuggestionRegion = 
+/**  India. */
+"india" | 
+/**  The United Kingdom. */
+"united_kingdom" | 
+/**  The United States. */
+"united_states" | 
+/**  Canada. */
+"canada";
+
 /**  The MCP servers Settings › Tools shows. */
 export type McpToolsView = {
 	/**  Whose list it is. */
@@ -5259,6 +5394,11 @@ export type McpToolsView = {
 	 *  Its `command` is the import's command id: a window matches it to its own command.
 	 */
 	last_import?: McpImportResult,
+	/**
+	 *  The tools Clauseo suggests, in the host's list order (India, then the UK, then the US);
+	 *  empty while the firm decides the list.
+	 */
+	suggested?: McpSuggestion[],
 };
 
 /**

@@ -353,6 +353,12 @@ error_codes! {
         such as a proxy that asks for credentials or one that inspects TLS); or the agent's own \
         request to its service timed out while the host's probe reached that service (a slow \
         service). The answer so far is kept; asking again can work.";
+    McpSignInFailed = "mcp.sign_in_failed", retryable: true, meaning: "A tool's browser \
+        sign-in did not finish: its sign-in service could not be reached or refused it, the \
+        browser did not open, or the lawyer's sign-in timed out. Nothing was saved.";
+    McpSignInUnsupported = "mcp.sign_in_unsupported", retryable: false, meaning: "A tool's \
+        sign-in service takes only apps it knows (it lets no new app register), so Clauseo \
+        cannot sign in to it.";
     McpImportTooLarge = "mcp.import_too_large", retryable: false, meaning: "The servers an \
         import would add, with their programs, arguments, URLs and variable or header names, \
         are too long to show whole in one confirm (over 2,000 characters), so nothing was \

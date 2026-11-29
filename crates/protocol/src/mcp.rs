@@ -40,6 +40,7 @@ impl McpToolsView {
         servers: Vec::new(),
         importable: Vec::new(),
         last_import: None,
+        suggested: Vec::new(),
     };
 }
 
@@ -83,6 +84,10 @@ pub struct McpToolsView {
     /// Its `command` is the import's command id: a window matches it to its own command.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_import: Option<McpImportResult>,
+    /// The tools Clauseo suggests, in the host's list order (India, then the UK, then the US);
+    /// empty while the firm decides the list.
+    #[serde(default)]
+    pub suggested: Vec<McpSuggestion>,
 }
 
 /// An app whose MCP servers the lawyer can import.
@@ -217,6 +222,27 @@ pub struct McpServerView {
     pub headers: Vec<McpSecretName>,
     /// Whether sessions get it (both plans alike).
     pub enabled: bool,
+    /// Its browser sign-in, for a remote server.
+    #[serde(default)]
+    pub sign_in: McpSignIn,
+}
+
+/// Where a server's browser sign-in (OAuth) stands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub enum McpSignIn {
+    /// It takes no browser sign-in: a local server, or a remote one that answered without one
+    /// (or with the lawyer's own headers).
+    #[default]
+    NotUsed,
+    /// It asks for one, and no token is saved, or the saved one can no longer be renewed:
+    /// sessions leave it out until the lawyer signs in.
+    Needed,
+    /// The sign-in page is open in the browser.
+    Waiting,
+    /// A token is saved.
+    SignedIn,
 }
 
 /// A variable's or a header's name, and whether a value is held for it.
@@ -230,4 +256,115 @@ pub struct McpSecretName {
     /// found missing or unreadable at a launch since it started; the server is then left out of
     /// sessions until the value is set again.
     pub saved: bool,
+}
+
+/// A tool Clauseo suggests the lawyer add, from the host's built-in list (Settings › Tools'
+/// Suggested, and first start): always a web tool at an `https` address, never a program. The
+/// app words it by `id` (its maker, what it covers); the host gives what saving it needs.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct McpSuggestion {
+    /// Which tool.
+    pub id: McpSuggestionId,
+    /// The name it is added under: 1 to 64 letters, digits, `_` or `-`.
+    pub name: String,
+    /// Whose law it covers; `None` for a tool that covers no one country's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub region: Option<McpSuggestionRegion>,
+    /// Its address.
+    pub url: String,
+    /// What the lawyer gives to add it.
+    pub access: McpSuggestionAccess,
+    /// The maker's `https` page where the lawyer gets a key; left out when there is none to get.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key_page: Option<String>,
+    /// What it costs.
+    pub cost: McpSuggestionCost,
+    /// Whether first start offers it too; every suggestion is in Settings › Tools.
+    pub first_start: bool,
+    /// The lawyer's server that already uses its address (same host and path), by name; left
+    /// out while none does.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub added: Option<String>,
+}
+
+/// The tools Clauseo suggests.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub enum McpSuggestionId {
+    /// CourtListener: US case law, dockets (RECAP) and citation checks, from Free Law Project.
+    CourtlistenerUs,
+    /// Lex: UK legislation, from the UK government's AI incubator (i.AI).
+    LexUk,
+    /// Vaquill: US federal and state statutes, regulations and case law.
+    VaquillUs,
+    /// A2AJ: Canadian case law and statutes (York University and Toronto Metropolitan
+    /// University).
+    A2ajCanada,
+    /// IndiaCos: Indian company and LLP records (MCA) and GST registrations.
+    IndiaCos,
+    /// GovInfo: US federal publications, from the US Government Publishing Office.
+    GovinfoUs,
+    /// The Chancery Lane Project: climate-aligned contract clauses.
+    ChanceryLane,
+}
+
+impl McpSuggestionId {
+    /// Every value, in declaration order.
+    pub const ALL: [Self; 7] = [
+        Self::CourtlistenerUs,
+        Self::LexUk,
+        Self::VaquillUs,
+        Self::A2ajCanada,
+        Self::IndiaCos,
+        Self::GovinfoUs,
+        Self::ChanceryLane,
+    ];
+}
+
+/// Whose law a suggested tool covers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub enum McpSuggestionRegion {
+    /// India.
+    India,
+    /// The United Kingdom.
+    UnitedKingdom,
+    /// The United States.
+    UnitedStates,
+    /// Canada.
+    Canada,
+}
+
+/// What the lawyer gives to add a suggested tool.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub enum McpSuggestionAccess {
+    /// Nothing: Add adds it.
+    Open,
+    /// A browser sign-in with the lawyer's account at the maker: Add adds it and starts the
+    /// sign-in (`McpCommand::SignIn`).
+    SignIn,
+    /// A key from the maker, saved in the keychain and sent in the header `header`: as
+    /// `Bearer <key>` when `bearer`, else as the key alone.
+    Key {
+        /// The header's name, such as `Authorization` or `x-api-key`.
+        header: String,
+        /// Whether the value is `Bearer <key>`.
+        bearer: bool,
+    },
+}
+
+/// What a suggested tool costs, as its maker says.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub enum McpSuggestionCost {
+    /// Free.
+    Free,
+    /// Free credits at sign-up, then paid.
+    FreeToStart,
 }
