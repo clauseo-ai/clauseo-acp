@@ -61,6 +61,15 @@
     justify-items: start;
     gap: var(--s3);
   }
+  /* set-up first: the plans in the question's place take the column's full width, as they do in the foot */
+  .fl-setup {
+    justify-self: stretch;
+    min-width: 0;
+  }
+  /* Open the folder, quiet while set-up comes first: its words line up with Start a new matter's */
+  .fl-open-quiet {
+    margin-left: calc(-1 * var(--s4));
+  }
   .fl-others {
     display: grid;
     justify-items: start;

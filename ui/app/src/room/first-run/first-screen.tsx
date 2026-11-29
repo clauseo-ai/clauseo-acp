@@ -1,5 +1,6 @@
 // The first screen (UD1), apart from first-run.tsx to keep it under the size limit: the question, and both plans side
-// by side at its foot, Claude's working line then ChatGPT's, each with its own "Sign in with {name}". A press makes that
+// by side at its foot (under the lede, first, until a plan is ready: welcome.tsx's set-up first), Claude's working line
+// then ChatGPT's, each with its own "Sign in with {name}". A press makes that
 // plan the chosen one and starts its install and sign-in at once, beside the other plan's download; only its sign-in
 // waits, for the other plan's sign-in under way (the setup store's queue: one sign-in at a time, and nothing dropped).
 // Open the folder asks first about a folder whose path has a backslash, on macOS and Linux (FR30, folder-backslash.ts),
@@ -78,8 +79,9 @@ function unnoted(row: WorkingState | null): WorkingState | null {
   return rest;
 }
 
-/** The first screen: the question, both plans at its foot, the counts switch. Its acts make the first matter: a
- * folder chosen opens it at once (the room opens the moment it is made); a new matter takes U2's form, in place. */
+/** The first screen: the question, both plans (first under the lede until one is ready, then at its foot), the
+ * counts switch. Its acts make the first matter: a folder chosen opens it at once (the room opens the moment it is
+ * made); a new matter takes U2's form, in place. */
 export function FirstScreen({
   store,
   matters,
