@@ -93,9 +93,7 @@ async function mount(transport: FakeTransport) {
 
 const pane = () => host?.querySelector("aside.room-pane") ?? null;
 const tiles = () =>
-  [...(pane()?.querySelectorAll("ol.facade > li.tile .tile-title") ?? [])].map(
-    (n) => n.textContent,
-  );
+  [...(pane()?.querySelectorAll("li.paper-row .paper-name") ?? [])].map((n) => n.textContent);
 const lists = (transport: FakeTransport) =>
   transport
     .only("next_query")

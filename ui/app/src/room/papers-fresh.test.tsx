@@ -34,7 +34,7 @@ const paper = (n: number, path: string): PaperSummary => ({
 });
 
 const tiles = () =>
-  [...document.body.querySelectorAll("li.tile .tile-title")].map((t) => t.textContent);
+  [...document.body.querySelectorAll("li.paper-row .paper-name")].map((t) => t.textContent);
 
 test("a file the agent made shows as a tile once the matter's stream has its version", async () => {
   const papers: PaperSummary[] = [paper(1, "Notice.docx")];

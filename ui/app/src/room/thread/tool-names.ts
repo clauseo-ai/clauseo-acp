@@ -75,6 +75,18 @@ const KNOWN: Readonly<Record<string, ToolAs>> = {
  * `mcp.<server>.<tool>` ("mcp.browser.agent_browser_open"). */
 const BROWSER = /^(?:mcp__browser__|mcp\.browser\.)/i;
 
+/** A tool named by its server and its name with a colon between, as some adapters title an MCP call
+ * ("browser: agent_browser_tools_profiles", "case-law: search_law"): the server, and the tool's name, which must be
+ * shaped like one (no space, an underscore or a dot in it), so words with a colon ("Note: read the lease") stay words. */
+const SERVER_TOOL = /^([a-z0-9][a-z0-9_-]*):\s*([a-z0-9]+(?:[_.][a-z0-9]+)+)$/i;
+
+/** A title's server and tool when it is a "server: tool" name: never a paper's name after a colon ("Reading:
+ * Lease.pdf"). */
+const serverTool = (title: string): RegExpExecArray | null => {
+  const m = SERVER_TOOL.exec(title);
+  return m === null || PAPER.test(m[2]!) ? null : m;
+};
+
 /** What a tool of Clauseo's case-law connector does, as the room tells it: searching case law, reading a judgment,
  * checking who cites a judgment (the citator), checking the citations in a text, checking the lawyer's case-law
  * credits (it only reads them), or getting a payment link for more (it never pays: the lawyer pays on the payment
@@ -98,7 +110,9 @@ const CASE_LAW = /^(?:mcp__case-law__|mcp\.case-law\.)([a-z_]+)$/;
 
 /** What a title naming a case-law tool does; null for any other title. */
 export function caseLawOf(title: string): CaseLaw | null {
-  const tool = CASE_LAW.exec(title.trim().replace(/^`+|`+$/g, ""))?.[1];
+  const t = title.trim().replace(/^`+|`+$/g, "");
+  const named = serverTool(t);
+  const tool = named?.[1] === "case-law" ? named[2] : CASE_LAW.exec(t)?.[1];
   return tool !== undefined && Object.hasOwn(CASE_LAW_TOOLS, tool) ? CASE_LAW_TOOLS[tool]! : null;
 }
 
@@ -106,6 +120,9 @@ export function caseLawOf(title: string): CaseLaw | null {
  * title in words, which is shown. A known name counts in any shape, "Bash" as much as "exec_command". */
 export function toolNameOf(title: string): { as: ToolAs | null } | undefined {
   const t = title.trim().replace(/^`+|`+$/g, "");
+  // "server: tool": the browser's tools look online; any other server's tool is a name Clauseo doesn't know
+  const named = serverTool(t);
+  if (named !== null) return named[1]!.toLowerCase() === "browser" ? { as: "fetch" } : { as: null };
   if (/\s/.test(t) || t === "") return undefined;
   if (BROWSER.test(t)) return { as: "fetch" };
   const as = KNOWN[t.toLowerCase().replace(/[_.:-]/g, "")];
@@ -244,8 +261,9 @@ const MCP = /^mcp(?:__(.+?)__(.+)|\.([^.]+)\.(.+))$/;
 export function mcpOf(title: string, raw?: string): { server: string; tool: string } | null {
   const t = title.trim().replace(/^`+|`+$/g, "");
   const m = MCP.exec(t);
-  let server = m?.[1] ?? m?.[3] ?? null;
-  let tool = m?.[2] ?? m?.[4] ?? null;
+  const named = m === null ? serverTool(t) : null;
+  let server = m?.[1] ?? m?.[3] ?? named?.[1] ?? null;
+  let tool = m?.[2] ?? m?.[4] ?? named?.[2] ?? null;
   if (server === null && raw !== undefined && raw.length < 16_384 && raw.startsWith("{")) {
     try {
       const v = JSON.parse(raw) as Record<string, unknown>;

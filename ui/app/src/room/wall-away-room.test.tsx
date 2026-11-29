@@ -21,6 +21,8 @@ import { Room } from "./room.tsx";
 import { stubFonts } from "./thread/testing.ts";
 import { connectRoom } from "./start.ts";
 import { loadThread } from "./thread/chunk.ts";
+import { forgetOpenFolders } from "./paper-tree.ts";
+import { FOLDER_PAPERS } from "./probe-helpers.ts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 stubFonts();
@@ -29,6 +31,7 @@ let host: HTMLDivElement | null = null;
 let root: Root | null = null;
 
 afterEach(async () => {
+  forgetOpenFolders();
   await act(async () => root?.unmount());
   host?.remove();
   root = null;
@@ -92,19 +95,22 @@ async function changed(transport: FakeTransport) {
 }
 
 const pane = () => host?.querySelector("aside.room-pane") ?? null;
-const tiles = () => [...(pane()?.querySelectorAll("ol.facade > li.tile") ?? [])];
+const tiles = () => [
+  ...(pane()?.querySelectorAll("li.paper-row, li.paper-folder[data-away]") ?? []),
+];
 const shown = () =>
   tiles().map((tile) => {
-    const name = tile.querySelector(".tile-title")?.textContent ?? "";
+    const name = tile.querySelector(".paper-name")?.textContent ?? "";
     return tile.hasAttribute("data-away")
-      ? `${name} (${tile.querySelector(".tile-cue")?.textContent})`
+      ? `${name} (${tile.querySelector(".paper-cue")?.textContent})`
       : name;
   });
 const line = () =>
   host?.querySelector('[data-testid="new-conversation-line"]')?.textContent ?? null;
 const describedBy = (tile: Element) =>
-  document.getElementById(tile.querySelector(".tile-face")?.getAttribute("aria-describedby") ?? "")
-    ?.textContent;
+  document.getElementById(
+    tile.querySelector(".paper-open, .paper-fold")?.getAttribute("aria-describedby") ?? "",
+  )?.textContent;
 
 const AWAY: Folder = {
   papers: [paper(1, "Plaint.pdf"), paper(2, "Reply.docx")],
@@ -129,11 +135,11 @@ test("files only online and a folder not opened show dimmed among the papers, op
   ]);
   const away = tiles().filter((tile) => tile.hasAttribute("data-away"));
   for (const tile of away) {
-    const face = tile.querySelector(".tile-face");
+    const face = tile.querySelector(".paper-open, .paper-fold");
     expect(face?.getAttribute("aria-disabled")).toBe("true");
     // no Open in Word, no Open it, no Tracked changes
     expect(face?.getAttribute("data-testid")).toBeNull();
-    expect(tile.querySelector(".tile-act")).toBeNull();
+    expect(tile.querySelector(".paper-act")).toBeNull();
     expect(tile.id).toMatch(/paper-away-\d$/);
   }
   // a dimmed file keeps its type's tone beside its dim, so its tab dims with it; a folder has none
@@ -146,7 +152,7 @@ test("files only online and a folder not opened show dimmed among the papers, op
       "To keep it here, right-click it in File Explorer and choose Always keep on this device.",
   );
   // the papers' tiles still open
-  expect(tiles()[2]?.querySelector(".tile-face")?.getAttribute("aria-disabled")).toBeNull();
+  expect(tiles()[2]?.querySelector(".paper-open")?.getAttribute("aria-disabled")).toBeNull();
   // the count adds the two files only online; the folder isn't counted
   expect(line()).toBe(
     `${mt("en", "A new conversation. It reads this matter's {n} papers.", { n: 2 })} 2 more are only in OneDrive. Reading them downloads them to this computer.`,
@@ -247,7 +253,7 @@ test("a file downloaded turns into a paper's tile and the count drops; a folder 
     "Plaint.pdf",
     "Vakalatnama.pdf (Only in OneDrive)",
   ]);
-  expect(tiles()[1]?.querySelector(".tile-face")?.getAttribute("data-testid")).toBe("open-file");
+  expect(tiles()[1]?.querySelector(".paper-open")?.getAttribute("data-testid")).toBe("open-file");
   expect(line()).toContain("1 more is only in OneDrive. Reading it downloads it to this computer.");
 
   // the last one downloaded, and the folder opened: its papers in its tile's place, and no more to count
@@ -267,7 +273,7 @@ test("a file downloaded turns into a paper's tile and the count drops; a folder 
 test("in Hindi the tiles and the count say it in Hindi, the OS's menu names in English", async () => {
   await mount(scripted(AWAY), "hi");
   const away = tiles().filter((tile) => tile.hasAttribute("data-away"));
-  expect(away.map((tile) => tile.querySelector(".tile-cue")?.textContent)).toEqual([
+  expect(away.map((tile) => tile.querySelector(".paper-cue")?.textContent)).toEqual([
     "नहीं खोला गया",
     "केवल OneDrive में",
     "केवल OneDrive में",
@@ -297,4 +303,70 @@ test("in Hindi a matter with nothing to read says so where a new conversation st
   host?.remove();
   await mount(scripted({ papers: [], rest: { unread: ["Annexures"] } }), "hi");
   expect(line()).toBe("एक नई बातचीत। Clauseo इस मामले के फ़ोल्डर नहीं खोल सका।");
+});
+
+/* ---------- a matter's folders (29 Nov): the papers as a list, its folders folded in a large matter ---------- */
+
+const folds = () => [...(pane()?.querySelectorAll<HTMLButtonElement>("button.paper-fold") ?? [])];
+const foldOf = (name: string) =>
+  folds().find((b) => b.querySelector(".paper-name")?.textContent === name) ?? null;
+const key = (el: Element | null, k: string) =>
+  act(async () => {
+    el?.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
+  });
+
+test("a large matter's folders stand folded under Papers and its count; a press opens one, stepped in, and folds it", async () => {
+  const transport = scripted({
+    papers: FOLDER_PAPERS.map((path, i) => paper(i + 1, path)),
+    rest: {},
+  });
+  await mount(transport);
+  expect(pane()?.querySelector("h2")?.textContent).toBe(`${t("en", "Papers")} 22`);
+  expect(folds().map((b) => b.getAttribute("aria-expanded"))).toEqual(Array(7).fill("false"));
+  expect(shown()).toEqual(["Engagement letter.pdf", "Instructions from the client.docx"]);
+  const financial = foldOf("02 Financial Statements");
+  expect(financial?.querySelector(".paper-count")?.textContent).toBe("10");
+  await act(async () => financial?.click());
+  await settle();
+  expect(financial?.getAttribute("aria-expanded")).toBe("true");
+  const group = document.getElementById(financial?.getAttribute("aria-controls") ?? "");
+  expect(
+    [...(group?.querySelectorAll(":scope > li > .paper-fold") ?? [])].map((b) => b.textContent),
+  ).toEqual(["Annual Reports2", "Entity Financials8"]);
+  await act(async () => financial?.click());
+  await settle();
+  expect(financial?.getAttribute("aria-expanded")).toBe("false");
+});
+
+test("the arrows open a folder, step into it and back out, and fold it; the folder stays as left when listed again", async () => {
+  const transport = scripted({
+    papers: FOLDER_PAPERS.map((path, i) => paper(i + 1, path)),
+    rest: {},
+  });
+  await mount(transport);
+  const group = foldOf("01 Group Structure")!;
+  group.focus();
+  await key(group, "ArrowRight");
+  expect(group.getAttribute("aria-expanded")).toBe("true");
+  await key(group, "ArrowRight");
+  const first = document.activeElement as HTMLElement;
+  expect(first.classList.contains("paper-open")).toBe(true);
+  expect(first.querySelector(".paper-name")?.textContent).toBe("Freshworks Legal Structure.pdf");
+  await key(first, "ArrowDown");
+  expect((document.activeElement as HTMLElement).querySelector(".paper-name")?.textContent).toBe(
+    "Freshworks Organisational Charts.pdf",
+  );
+  await key(document.activeElement, "ArrowLeft");
+  expect(document.activeElement).toBe(group);
+  // down from an open folder is its first file
+  await key(group, "ArrowDown");
+  expect((document.activeElement as HTMLElement).querySelector(".paper-name")?.textContent).toBe(
+    "Freshworks Legal Structure.pdf",
+  );
+  // listed again: the folder the lawyer opened stays open, the rest folded
+  await changed(transport);
+  expect(foldOf("01 Group Structure")?.getAttribute("aria-expanded")).toBe("true");
+  expect(foldOf("02 Financial Statements")?.getAttribute("aria-expanded")).toBe("false");
+  await key(foldOf("01 Group Structure"), "ArrowLeft");
+  expect(foldOf("01 Group Structure")?.getAttribute("aria-expanded")).toBe("false");
 });

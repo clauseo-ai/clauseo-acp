@@ -210,7 +210,10 @@ test("claude-acp gets the Claude plan's line, with its tone and freshness; no li
   expect(plan()?.dataset["tone"]).toBe("neutral");
   expect(plan()?.dataset["freshness"]).toBe("fresh");
   expect(plan()?.textContent).toContain("Claude plan");
-  expect(plan()?.textContent).toContain("Plenty left until the 6:10 pm reset");
+  expect(plan()?.textContent).toContain("Plenty left. Resets at 6:10 pm.");
+  // the reset is a sentence of its own, which a tight toolbar leaves out (shell.css); the plan's name keeps it
+  expect(plan()?.querySelector(".room-plan-reset")?.textContent).toBe("Resets at 6:10 pm.");
+  expect(plan()?.getAttribute("aria-label")).toContain("Plenty left. Resets at 6:10 pm.");
   expect(sendEnabled()).toBe(true);
 });
 
@@ -470,7 +473,7 @@ test("a ChatGPT plan the host can't name (sci, sci_plus): the bar under the neut
   const { plan: _, ...unnamed } = entry(30);
   await view({ codex: unnamed });
   expect(shown()).toContain("ChatGPT plan");
-  expect(shown()).toContain("Plenty left until the 6:10 pm reset");
+  expect(shown()).toContain("Plenty left. Resets at 6:10 pm.");
   expect(plan()?.querySelector(".rounded-meter")).not.toBeNull();
   const card = await openCard();
   expect(card?.querySelector(".plan-card-name")?.textContent).toBe("ChatGPT plan");
@@ -502,7 +505,7 @@ test("a sign-in heard after the view: the line stands once the plan is named", a
   });
   await settle();
   expect(plan()?.textContent).toContain("Claude plan");
-  expect(plan()?.textContent).toContain("Plenty left until the 6:10 pm reset");
+  expect(plan()?.textContent).toContain("Plenty left. Resets at 6:10 pm.");
 });
 
 test("signed in by a key or the firm's endpoint: the line as the view gives it", async () => {
@@ -528,7 +531,7 @@ test("signed in by a plan login whose plan is not named: the limits' line and me
   await room("claude-acp", "en", NO_PLAN_SIGN_IN);
   await view({ claude: entry(30) });
   expect(plan()?.textContent).toContain("Claude plan");
-  expect(plan()?.textContent).toContain("Plenty left until the 6:10 pm reset");
+  expect(plan()?.textContent).toContain("Plenty left. Resets at 6:10 pm.");
   expect(plan()?.querySelector(".rounded-meter")).not.toBeNull();
 });
 

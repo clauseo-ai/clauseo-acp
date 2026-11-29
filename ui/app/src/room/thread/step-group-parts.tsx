@@ -36,16 +36,19 @@ export function ScriptFailedRow({ lang }: { lang: Lang }) {
   );
 }
 
-/** One tool call's row in an open group: its time in the thread's clock words, today's as the row first showed.
- * Memoized on its call, so another call's change doesn't render it, nor its open result. */
+/** One tool call's row in an open group: its time in the thread's clock words, today's as the row first showed, unless
+ * `timed` is false (a helper's pane, whose head has the time). Memoized on its call, so another call's change doesn't
+ * render it, nor its open result. */
 export const CallRow = memo(function CallRow({
   id,
   call,
   lang,
+  timed = true,
 }: {
   id: EntryId;
   call: ToolCallEntry;
   lang: Lang;
+  timed?: boolean;
 }) {
   // "today" as the row first showed: no clock runs to move it
   const [now] = useState(Date.now);
@@ -53,7 +56,7 @@ export const CallRow = memo(function CallRow({
   const [failed, setFailed] = useState(false);
   const [reading, setReading] = useState(false);
   const block = useId();
-  const at = timeOf(call);
+  const at = timed ? timeOf(call) : null;
   const output = resultOf(call);
   const folder = useMatterFolder();
   const command = call.kind === "execute" ? taskOf(call, folder).command : null;

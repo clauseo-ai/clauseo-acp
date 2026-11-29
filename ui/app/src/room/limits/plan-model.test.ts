@@ -77,27 +77,48 @@ const entry = (used: number, over: Partial<AgentLimitsView> = {}): AgentLimitsVi
 
 describe("the toolbar's line by the share used", () => {
   test.each([
-    [0, "plenty", "Plenty left until the {time} reset"],
-    [49.9, "plenty", "Plenty left until the {time} reset"],
-    [50, "half", "Under half left. Resets at {time}."],
-    [74.9, "half", "Under half left. Resets at {time}."],
-    [75, "close", "Close to the limit. Resets at {time}."],
-    [99.9, "close", "Close to the limit. Resets at {time}."],
+    [0, "plenty", "Plenty left."],
+    [49.9, "plenty", "Plenty left."],
+    [50, "half", "Under half left."],
+    [74.9, "half", "Under half left."],
+    [75, "close", "Close to the limit."],
+    [99.9, "close", "Close to the limit."],
   ] as const)("%s%% used: %s", (used, band, key) => {
     expect(bandOf(meter(used))).toBe(band);
-    expect(meterLine("en", meter(used), NOW)).toBe(lim("en", key, { time: "6:10 pm" }));
+    expect(meterLine("en", meter(used), NOW)).toEqual({
+      status: lim("en", key),
+      reset: "Resets at 6:10 pm.",
+    });
+  });
+
+  test("the reset on another day names its day before its time, never 'the Friday 3:31 am reset'", () => {
+    const tomorrow = RESET + 86_400_000;
+    const day = new Intl.DateTimeFormat("en-GB", { weekday: "long" }).format(tomorrow);
+    expect(meterLine("en", meter(30, { resets_at: tomorrow }), NOW)).toEqual({
+      status: "Plenty left.",
+      reset: `Resets ${day} at 6:10 pm.`,
+    });
+    expect(meterLine("en", meter(30, { resets_at: tomorrow }), NOW).reset).not.toMatch(
+      /the .* reset/,
+    );
+    // no reset given: the band's words alone
+    const { resets_at: _, ...bare } = meter(30);
+    expect(meterLine("en", bare, NOW)).toEqual({ status: "Plenty left.", reset: "" });
   });
 
   test("100% used: the at-limit words, today's time, another day's, and no reset", () => {
-    expect(meterLine("en", meter(100), NOW)).toBe("Limit reached until 6:10 pm");
+    const line = (m: Parameters<typeof meterLine>[1], lang: "en" | "hi" = "en") =>
+      meterLine(lang, m, NOW).status;
+    expect(meterLine("en", meter(100), NOW)).toEqual({
+      status: "Limit reached until 6:10 pm",
+      reset: "",
+    });
     const tomorrow = RESET + 86_400_000;
     const day = new Intl.DateTimeFormat("en-GB", { weekday: "long" }).format(tomorrow);
-    expect(meterLine("en", meter(100, { resets_at: tomorrow }), NOW)).toBe(
-      `Limit reached until ${day} 6:10 pm`,
-    );
+    expect(line(meter(100, { resets_at: tomorrow }))).toBe(`Limit reached until ${day} 6:10 pm`);
     const { resets_at: _, ...bare } = meter(100);
-    expect(meterLine("en", bare, NOW)).toBe("Limit reached");
-    expect(meterLine("hi", bare, NOW)).toBe(lim("hi", "Limit reached"));
+    expect(line(bare)).toBe("Limit reached");
+    expect(line(bare, "hi")).toBe(lim("hi", "Limit reached"));
   });
 
   test("tone near under 75% (the agent warned) is close; tone at_limit is reached whatever the share", () => {
@@ -135,12 +156,14 @@ describe("each freshness", () => {
   test("fresh and stale keep their state's line; stale goes muted", () => {
     expect(planLine("en", "claude", entry(30), NOW)).toMatchObject({
       name: "Claude",
-      status: "Plenty left until the 6:10 pm reset",
+      status: "Plenty left.",
+      reset: "Resets at 6:10 pm.",
       tone: "neutral",
       freshness: "fresh",
     });
     expect(planLine("en", "claude", entry(80, { freshness: "stale" }), NOW)).toMatchObject({
-      status: "Close to the limit. Resets at 6:10 pm.",
+      status: "Close to the limit.",
+      reset: "Resets at 6:10 pm.",
       look: "stale",
       state: "close",
       tone: "near",
@@ -320,17 +343,17 @@ describe("the meter's colour as the plan runs short", () => {
 
 describe("the reset the line shows", () => {
   const status = (resets_at: number) =>
-    planLine("en", "claude", entry(30, { meter: meter(30, { resets_at }) }), NOW)?.status;
+    planLine("en", "claude", entry(30, { meter: meter(30, { resets_at }) }), NOW)?.reset;
 
   test("two reads 100 ms apart across a minute's edge show the same minute", () => {
     const edge = today(18, 10) - 50; // 6:09:59.950 pm, then 6:10:00.050 pm
-    expect(status(edge)).toBe("Plenty left until the 6:09 pm reset");
-    expect(status(edge + 100)).toBe("Plenty left until the 6:09 pm reset");
+    expect(status(edge)).toBe("Resets at 6:09 pm.");
+    expect(status(edge + 100)).toBe("Resets at 6:09 pm.");
   });
 
   test("a reset that moves five minutes shows the new time", () => {
-    expect(status(RESET)).toBe("Plenty left until the 6:10 pm reset");
-    expect(status(RESET + 5 * 60_000)).toBe("Plenty left until the 6:15 pm reset");
+    expect(status(RESET)).toBe("Resets at 6:10 pm.");
+    expect(status(RESET + 5 * 60_000)).toBe("Resets at 6:15 pm.");
   });
 });
 

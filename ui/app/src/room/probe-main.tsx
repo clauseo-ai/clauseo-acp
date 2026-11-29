@@ -36,7 +36,8 @@
 // (testing/long-command.ts), for a block's Copy beside a line that scrolls sideways. With ?scan=small, empty or large,
 // New matter's picker gives a folder and its scan plays those counts (scan/probe-scan.ts); with ?scan=long-path, the
 // folder picked and the place for new matters have long paths, for the folder row and its "Use a new folder in" line
-// cut short in their middle. Not shipped.
+// cut short in their middle. With ?thread=helpers, the turn runs working with two helpers, one working and one done,
+// and with ?papers=folders the matter's papers sit in seven folders, up to three deep (probe-helpers.ts). Not shipped.
 import { whenWordsReady } from "@clauseo/components/lib/display.ts";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
@@ -57,6 +58,7 @@ import { firstReadProbe } from "./first-read/probe-state.ts";
 import { installsProbe } from "./first-run/probe-installs.ts";
 import { fakeFullScreen } from "./probe-full-screen.ts";
 import { fakeNotched } from "./probe-notched.ts";
+import { FOLDER_PAPERS, helpersThread } from "./probe-helpers.ts";
 import { probeLayout } from "./probe-layout.ts";
 import {
   batch,
@@ -131,6 +133,8 @@ const HINDI = [
 const page = new URLSearchParams(location.search);
 const mixedPapers = page.get("papers") === "mixed";
 const hindiPapers = page.get("papers") === "hindi";
+/** ?papers=folders: a matter's papers in seven folders, up to three deep (probe-helpers.ts). */
+const folderPapers = page.get("papers") === "folders";
 const typedPapers = wallTypesProbe(page.get("papers"));
 
 /** ?word=…: the Word pages (word/probe-states.ts), in place of the scripted stream, with the petition on the wall. */
@@ -144,10 +148,12 @@ const papers: PaperSummary[] = (
       ? [...FILES, ...MIXED]
       : hindiPapers
         ? HINDI
-        : (typedPapers?.names ?? FILES)
+        : folderPapers
+          ? FOLDER_PAPERS
+          : (typedPapers?.names ?? FILES)
 ).map((name, i) => ({
   file: uuid(i + 1, 8),
-  path: `papers/${name}`,
+  path: folderPapers ? name : `papers/${name}`,
   size: 40_000 + i * 1_000,
   modified: 1_730_380_000_000 + i * 60_000,
 }));
@@ -170,11 +176,14 @@ const shapingThread = page.get("thread") === "shaping";
 const firstReading = page.get("thread") === "first-read";
 /** ?thread=long-command: an idle thread, a finished turn with one command line wider than the thread. */
 const longCommand = page.get("thread") === "long-command";
+/** ?thread=helpers: a running turn working with two helpers, one working and one done (probe-helpers.ts). */
+const helpersPage = page.get("thread") === "helpers";
 /** ?question=2page, 50page or 2page-hi: an idle thread whose question is a long pasted text (long-question-fixtures.ts),
  * about 1,000 words, about 25,000 words (160 KB) or two pages of Hindi, and a short answer. */
 const longKind = longQuestionOf(page.get("question"));
 /** The pages whose matter lists one idle thread, which the room opens and subscribes to. */
-const idleThread = commanding || hindiThread || shapingThread || longCommand || longKind !== null;
+const idleThread =
+  commanding || hindiThread || shapingThread || longCommand || helpersPage || longKind !== null;
 
 /** The agent's commands on ?thread=commands, in the order the composer's `/` menu lists them: the first six are the
  * spike's fixture (spike/src/mentions/fixtures.json), the last two match a name typed in Devanagari or Tamil. */
@@ -259,56 +268,58 @@ function stream(): HostEvent[] {
         ]
       : longCommand
         ? [reset(longCommandEntries(), header("idle"))]
-        : shapingThread
-          ? [
-              reset(
-                [userMessage(2, 1, SHAPING_QUESTION), agentText(3, 100, SHAPING_ANSWER)],
-                header("idle"),
-              ),
-            ]
-          : commanding
+        : helpersPage
+          ? [reset(helpersThread(Date.now()), header("running"))]
+          : shapingThread
             ? [
                 reset(
-                  [
-                    userMessage(2, 1, "When did the bank reply?"),
-                    agentText(3, 100, "The bank replied on 12 March 2001."),
-                  ],
-                  header("idle", COMMANDS),
+                  [userMessage(2, 1, SHAPING_QUESTION), agentText(3, 100, SHAPING_ANSWER)],
+                  header("idle"),
                 ),
               ]
-            : asking
+            : commanding
               ? [
                   reset(
-                    [userMessage(2, 1, "Tighten the notice to the bank.")],
-                    header("needs_you"),
+                    [
+                      userMessage(2, 1, "When did the bank reply?"),
+                      agentText(3, 100, "The bank replied on 12 March 2001."),
+                    ],
+                    header("idle", COMMANDS),
                   ),
-                  ...turn.slice(0, -1),
-                  ...(rawTools(page) ? RAW_TOOL_PERMISSIONS : PERMISSIONS),
                 ]
-              : questioning
+              : asking
                 ? [
                     reset(
-                      [
-                        userMessage(2, 1, "Draft the petition to quash."),
-                        askEntry(3, uuid(1, 9), TWO_QUESTIONS),
-                        askEntry(4, uuid(2, 9), ONE_QUESTION),
-                      ],
+                      [userMessage(2, 1, "Tighten the notice to the bank.")],
                       header("needs_you"),
                     ),
+                    ...turn.slice(0, -1),
+                    ...(rawTools(page) ? RAW_TOOL_PERMISSIONS : PERMISSIONS),
                   ]
-                : longKind === "6mib"
-                  ? sixMibBodies()
-                  : longKind !== null
-                    ? [
-                        reset(
-                          [
-                            userMessage(2, 1, longQuestionText(longKind)),
-                            agentText(3, 100, LONG_ANSWER),
-                          ],
-                          header("idle"),
-                        ),
-                      ]
-                    : [reset([userMessage(2, 1, "When did the bank reply?")]), ...turn];
+                : questioning
+                  ? [
+                      reset(
+                        [
+                          userMessage(2, 1, "Draft the petition to quash."),
+                          askEntry(3, uuid(1, 9), TWO_QUESTIONS),
+                          askEntry(4, uuid(2, 9), ONE_QUESTION),
+                        ],
+                        header("needs_you"),
+                      ),
+                    ]
+                  : longKind === "6mib"
+                    ? sixMibBodies()
+                    : longKind !== null
+                      ? [
+                          reset(
+                            [
+                              userMessage(2, 1, longQuestionText(longKind)),
+                              agentText(3, 100, LONG_ANSWER),
+                            ],
+                            header("idle"),
+                          ),
+                        ]
+                      : [reset([userMessage(2, 1, "When did the bank reply?")]), ...turn];
   const events: HostEvent[] = [];
   for (let at = 0; at < bodies.length; at += 25) {
     events.push(event(batch(at + 1, bodies.slice(at, at + 25))));

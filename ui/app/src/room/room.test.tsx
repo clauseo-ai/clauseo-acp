@@ -257,10 +257,10 @@ test("with H8 the wall has one tile per file, named by its file name, with no pa
     call: "next_query",
     query: { list_papers: { matter: NEWER.matter } },
   });
-  // a facade of names: its rows keep no room for a page or a chip (wall.css)
-  expect(pane()?.querySelector("ol.facade")?.classList.contains("facade-names")).toBe(true);
-  const tiles = [...(pane()?.querySelectorAll("ol.facade > li.tile") ?? [])];
-  expect(tiles.map((tile) => tile.querySelector(".tile-title")?.textContent)).toEqual([
+  // a list of names, one line each (paper-list.tsx)
+  expect(pane()?.querySelector("ul.paper-list")).not.toBeNull();
+  const tiles = [...(pane()?.querySelectorAll("li.paper-row") ?? [])];
+  expect(tiles.map((tile) => tile.querySelector(".paper-name")?.textContent)).toEqual([
     "Notice to the bank.pdf",
     "Reply.docx",
   ]);
@@ -354,7 +354,7 @@ test("H8 before H5: with only the papers part the wall has its tiles and the rai
   expect(host?.querySelectorAll("[data-testid=matter-row]")).toHaveLength(2);
   // its name; a Word document's tile also says, to screen readers, that it opens in Word (word/open-in-word.test.tsx)
   expect(
-    [...(pane()?.querySelectorAll("li.tile .tile-title") ?? [])].map((t) => t.textContent),
+    [...(pane()?.querySelectorAll("li.paper-row .paper-name") ?? [])].map((t) => t.textContent),
   ).toEqual(["Reply.docx"]);
   expect(transport.only("next_query").map((q) => q.query)).toEqual([
     { list_papers: { matter: NEWER.matter } },

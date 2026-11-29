@@ -37,6 +37,10 @@ export const HI = {
   "Not opened": "नहीं खोला गया",
   "Clauseo couldn't look inside this folder. It may be only online, or Clauseo may not be allowed to open it.":
     "Clauseo इस फ़ोल्डर के अंदर नहीं देख सका। हो सकता है यह केवल ऑनलाइन हो, या Clauseo को इसे खोलने की अनुमति न हो।",
+  // the right-hand pane with a helper opened in it, beside the papers (room-pane.tsx; 29 Nov; provisional)
+  "Papers and the helper": "दस्तावेज़ और सहायक",
+  "Helper: {task}": "सहायक: {task}",
+  "Close the helper": "सहायक बंद करें",
 } as const;
 
 /** The room's own strings, for the tests' banned-words screen. */

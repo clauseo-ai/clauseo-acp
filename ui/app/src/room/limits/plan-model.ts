@@ -6,7 +6,7 @@ import type { Lang } from "@clauseo/components/lib/display.ts";
 import { lim, type LimitKey } from "@clauseo/components/lib/words-limits.ts";
 import type { PlanLevel, PlanState } from "@clauseo/components/ui/meter.tsx";
 import type { AgentKind, AgentLimitsView, LimitMeter, SignIn } from "../../transport/protocol.ts";
-import { stamp } from "../thread/clock.ts";
+import { whenOf } from "../thread/clock.ts";
 // the at-limit words, said once for the toolbar and the paused composer, both on the first screen
 import { atLimitWords } from "../thread/limit-words.ts";
 
@@ -69,20 +69,36 @@ export function planTitle(lang: Lang, kind: AgentKind, look: PlanLook): string {
   return look === "payg" ? lim(lang, "{name}, pay as you go", { name }) : name;
 }
 
-const WITH_RESET: Record<Exclude<Band, "reached">, [LimitKey, LimitKey]> = {
-  plenty: ["Plenty left until the {time} reset", "Plenty left"],
-  half: ["Under half left. Resets at {time}.", "Under half left."],
-  close: ["Close to the limit. Resets at {time}.", "Close to the limit."],
+/** The toolbar's words for each band below the limit; the reset follows as a sentence of its own (resetWords), which
+ * a tight toolbar leaves out. */
+const BAND_WORDS: Record<Exclude<Band, "reached">, LimitKey> = {
+  plenty: "Plenty left.",
+  half: "Under half left.",
+  close: "Close to the limit.",
 };
 
-/** The toolbar's line for a meter. */
-export function meterLine(lang: Lang, meter: LimitMeter, now: number): string {
+/** When a window resets, as its own sentence: "Resets at 6:10 pm." today, "Resets Friday at 3:31 am." on another day
+ * (thread/clock.ts's whenOf: the weekday within six days, the date further off). */
+export function resetWords(lang: Lang, resets: number, now: number): string {
+  const { day, time } = whenOf(lang, resets, now);
+  return day === null
+    ? lim(lang, "Resets at {time}.", { time })
+    : lim(lang, "Resets {day} at {time}.", { day, time });
+}
+
+/** The toolbar's line for a meter: the band's words, and the reset's sentence ("" with no reset, or at the limit,
+ * whose words say until when). */
+export function meterLine(
+  lang: Lang,
+  meter: LimitMeter,
+  now: number,
+): { status: string; reset: string } {
   const band = bandOf(meter);
-  if (band === "reached") return atLimitWords(lang, meter.resets_at, now);
-  const [timed, bare] = WITH_RESET[band];
-  return meter.resets_at === undefined
-    ? lim(lang, bare)
-    : lim(lang, timed, { time: stamp(lang, meter.resets_at, now) });
+  if (band === "reached") return { status: atLimitWords(lang, meter.resets_at, now), reset: "" };
+  return {
+    status: lim(lang, BAND_WORDS[band]),
+    reset: meter.resets_at === undefined ? "" : resetWords(lang, meter.resets_at, now),
+  };
 }
 
 /** How far `resets_at` may move from the reset the line showed last and still show that one: the host's reads land a
@@ -111,6 +127,8 @@ export type PlanLine = {
   left: number;
   valueText: string;
   status: string;
+  /** The reset's sentence after the status, "" or absent with none: the part a tight toolbar leaves out. */
+  reset?: string;
   state: PlanState;
   level?: PlanLevel | undefined;
   look?: "stale" | "none" | "bare" | "loading";
@@ -155,7 +173,7 @@ export function planLine(
     name,
     left: bandOf(meter) === "reached" ? 0 : left / 100,
     valueText: lim(lang, "{n} percent of the plan left", { n: left }),
-    status: meterLine(lang, resets, now),
+    ...meterLine(lang, resets, now),
     state: STATE[bandOf(meter)],
     level: levelOf(meter),
     ...(look === "stale" ? { look: "stale" as const } : {}),

@@ -286,7 +286,7 @@ const wallError = () =>
   h!.host.querySelector<HTMLElement>('aside.room-pane [data-testid="wall-error"]');
 const wallLocate = () =>
   h!.host.querySelector<HTMLElement>('aside.room-pane [data-testid="locate-folder"]');
-const tile = () => h!.host.querySelector<HTMLElement>("aside.room-pane button.tile-face");
+const tile = () => h!.host.querySelector<HTMLElement>("aside.room-pane button.paper-open");
 
 for (const code of [MISSING, NOT_A_MATTER])
   test(`Open in Word refused with ${code}: the note's and the wall's error lines offer Locate folder`, async () => {

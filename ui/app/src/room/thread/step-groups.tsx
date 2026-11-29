@@ -8,6 +8,8 @@ import { useStreamPart, useViewStore } from "../../store/hooks.ts";
 import type { EntryId, StreamId, ViewEntry } from "../../transport/protocol.ts";
 import { AnswerMeta } from "./answer-meta.tsx";
 import { sameIds } from "./ids.ts";
+import { HelperBlock } from "./helper-card.tsx";
+import { HELPER_PREFIX } from "./helper-entries.ts";
 import { RowOf } from "./row-of.tsx";
 import { LiveStepGroup } from "./step-group-live.tsx";
 import { segmentsPick, type Segment } from "./steps.ts";
@@ -21,6 +23,24 @@ const PROMPT = /^(permission|elicitation):/;
 /** Whether segment `i` is a group with nothing after it but prompts for the lawyer. */
 const isTail = (segments: readonly Segment[], i: number) =>
   segments.slice(i + 1).every((s) => s.row !== undefined && PROMPT.test(s.row));
+
+/** Each run of helper rows (helpers started together, nothing between them), by the index of its first segment. */
+function helperRuns(segments: readonly Segment[]): ReadonlyMap<number, readonly EntryId[]> {
+  const out = new Map<number, EntryId[]>();
+  let at = -1;
+  segments.forEach((s, i) => {
+    if (s.row === undefined || !s.row.startsWith(HELPER_PREFIX)) {
+      at = -1;
+      return;
+    }
+    if (at < 0) {
+      at = i;
+      out.set(i, []);
+    }
+    out.get(at)!.push(s.row);
+  });
+  return out;
+}
 
 /** An answer's rows, its groups folded, under its meta line. `latest`: the thread's latest exchange, whose last group
  * can be running. `sentNow`: the step of a turn a steer sent now stopped. `step`: the turn's step, for the meta
@@ -53,8 +73,12 @@ export const LiveAnswerRows = memo(
     const pick = useMemo(() => segmentsPick(ids, paged), [ids, paged]);
     const segments = useStreamPart(useViewStore(), stream, pick);
     const chip = segments[0]?.group !== undefined;
+    // helpers started together stand as one block (helper-card.tsx): each run of helper rows, by its first row
+    const runs = useMemo(() => helperRuns(segments), [segments]);
     const rows = segments.map((s, i) =>
-      s.row !== undefined ? (
+      s.row !== undefined && runs.has(i) ? (
+        <HelperBlock key={s.row} ids={runs.get(i)!} stream={stream} paged={paged} />
+      ) : s.row !== undefined && s.row.startsWith(HELPER_PREFIX) ? null : s.row !== undefined ? (
         <RowOf key={s.row} id={s.row} stream={stream} paged={paged} sentNow={s.row === sentNow} />
       ) : (
         <LiveStepGroup

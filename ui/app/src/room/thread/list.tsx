@@ -27,6 +27,7 @@ import { useHasOlder, useQuestionWords } from "./live.ts";
 import { useJumpLanding, useJumpOrder } from "./jump-entry.ts";
 import { LowCreditSlot } from "./low-credit.tsx";
 import { useOlder } from "./older.ts";
+import { HelperPanePortal } from "./helper-pane-view.tsx";
 import { RowOf } from "./row-of.tsx";
 import { useRunningTurn } from "./running-turn.ts";
 import { SourcesTransport, webPick } from "./sources.ts";
@@ -370,6 +371,8 @@ export const ThreadList = memo(function ThreadList({
               );
             })}
         </Thread>
+        {/* a helper opened in the right-hand pane renders there, inside this thread's contexts (helper-pane.ts) */}
+        <HelperPanePortal stream={stream} />
       </CodeCopyContext>
     </SourcesTransport>
   );

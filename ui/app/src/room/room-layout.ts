@@ -5,7 +5,7 @@
 // work, the room's `railOpen`, and leaves the kept choice alone. The papers' toggle hides or shows the wall at every
 // width: its column from 1000 px (between 1000 and 1199 px it keeps its column, as the rail folds alone there), the
 // papers stacked under the conversation below. The reading column keeps its measure either way (shell.css's
-// --gutter). The window carries data-rail and data-wall, "hidden" for a hidden panel, for responsive.css; a panel
+// --gutter-start and --gutter-end). The window carries data-rail and data-wall, "hidden" for a hidden panel, for responsive.css; a panel
 // hidden while it held the focus gives the focus to its toggle. On the Mac the desktop's View menu says what each item
 // would do, so the page tells it the two shown flags whenever they change: below 1200 px the sidebar's is the panel's.
 import { useRailShown } from "@clauseo/components/clauseo/rail-shown.ts";

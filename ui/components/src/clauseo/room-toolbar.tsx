@@ -31,8 +31,8 @@ export type RoomToolbarProps = {
   title: string;
   /** The title's hint, under the pointer: the matter's client, where there is one. */
   titleHint: string;
-  /** The plan: its name, the share left, that share in words, and the state's line, "Plenty left until the 9:40 pm
-   * reset". state follows the share unless given: close to the limit from 75% used, that is under a quarter left,
+  /** The plan: its name, the share left, that share in words, and the state's line, "Plenty left.", with the reset's
+   * own sentence after it, "Resets at 9:40 pm.", which a tight toolbar leaves out (shell.css). state follows the share unless given: close to the limit from 75% used, that is under a quarter left,
    * reached at nothing. Null before the lawyer has signed in to a plan, as on first launch: the plan stands only once
    * there is one. */
   plan: {
@@ -40,6 +40,9 @@ export type RoomToolbarProps = {
     left: number;
     valueText: string;
     status: string;
+    /** Optional: the reset's sentence after the status ("Resets Friday at 3:31 am."), the part a tight toolbar leaves
+     * out; the plan's accessible name keeps it. */
+    reset?: string | undefined;
     state?: PlanState;
     /** Optional: the meter's fill amber or red as the plan runs short (PlanMeter's level). */
     level?: PlanLevel | undefined;
@@ -365,12 +368,21 @@ export function ToolbarPlan({ plan }: { plan: NonNullable<RoomToolbarProps["plan
     "data-tone": plan.tone,
     "data-freshness": plan.freshness,
   };
+  const reset = plan.reset ?? "";
   const meter = (
     <PlanMeter
       name={<Say>{nameText}</Say>}
       value={figureless ? 0 : Math.round(plan.left * 100)}
       valueText={plan.valueText}
-      status={plan.status}
+      status={
+        reset === "" ? (
+          plan.status
+        ) : (
+          <>
+            <Say>{plan.status}</Say> <span className="room-plan-reset">{reset}</span>
+          </>
+        )
+      }
       state={plan.state ?? planState(plan.left)}
       level={plan.level}
       track={!figureless}
@@ -407,6 +419,7 @@ export function ToolbarPlan({ plan }: { plan: NonNullable<RoomToolbarProps["plan
         aria-label={sentences(w.lang, [
           nameText,
           plan.status,
+          reset,
           plan.valueText,
           plan.cardLabel ?? "",
         ])}

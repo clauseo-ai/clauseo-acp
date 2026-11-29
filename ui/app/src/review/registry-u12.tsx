@@ -168,10 +168,12 @@ const withPlan = (limits: LimitsView, over: Partial<ThreadState> = {}): ThreadSt
   ...over,
 });
 
-const toolbar = (id: string, words: WordsRef, claude: AgentLimitsView): Entry => ({
+const toolbar = (id: string, words: WordsRef, claude: AgentLimitsView, wide = false): Entry => ({
   id,
   words,
   screen: "room/toolbar",
+  // the reset's sentence shows where the toolbar has the room for it (shell.css): a wide Mac window
+  ...(wide ? { width: 1512, height: 945 } : {}),
   render: () => <RoomOver host={() => threadHost(withPlan({ claude }))} />,
 });
 
@@ -262,10 +264,16 @@ export const BOTH: LimitsView = {
 /** U12's entries, each id written as it is: an id never moves when an entry is added or taken out. */
 export const U12: Entry[] = [
   // the toolbar's line at each band, with the reset and without one
-  toolbar("U12-01", limitWords("Plenty left until the {time} reset"), figures(30)),
-  toolbar("U12-02", limitWords("Under half left. Resets at {time}."), figures(60)),
-  toolbar("U12-03", limitWords("Close to the limit. Resets at {time}."), figures(80)),
-  toolbar("U12-04", limitWords("Plenty left"), figures(30, { meter: meter(30, null) })),
+  // U12-01 to U12-04, the band's words and the reset in one sentence, are retired for the band's words (U12-05,
+  // U12-06, U12-48) and the reset's own sentence (U12-49, U12-50), which a tight toolbar leaves out (29 Nov)
+  toolbar("U12-48", limitWords("Plenty left."), figures(30)),
+  toolbar("U12-49", limitWords("Resets at {time}."), figures(60), true),
+  toolbar(
+    "U12-50",
+    limitWords("Resets {day} at {time}."),
+    figures(80, { meter: meter(80, LATER_RESET) }),
+    true,
+  ),
   toolbar("U12-05", limitWords("Under half left."), figures(60, { meter: meter(60, null) })),
   toolbar("U12-06", limitWords("Close to the limit."), figures(80, { meter: meter(80, null) })),
   toolbar("U12-07", limitWords("Usage not shown right now"), NONE),

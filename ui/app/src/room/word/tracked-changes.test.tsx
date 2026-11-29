@@ -141,7 +141,7 @@ const decisionsSent = () =>
 const panel = () => h!.one("word-changes");
 const line = () => h!.one("word-changes-line")?.textContent ?? null;
 const rows = () => [...(panel()?.querySelectorAll<HTMLElement>(".rd-change") ?? [])];
-const tiles = () => [...(h?.host.querySelectorAll("aside.room-pane li.tile") ?? [])];
+const tiles = () => [...(h?.host.querySelectorAll("aside.room-pane li.paper-row") ?? [])];
 const press = async (el: Element | null | undefined) => {
   await h!.click(el);
   await act(settled);
@@ -155,12 +155,12 @@ test("the Tracked changes press shows on a .docx tile the host found changes in 
   h = await mount({ list: () => listOf(FIRST) });
   const presses = h.all("tracked-changes");
   expect(presses).toHaveLength(1);
-  expect(presses[0]?.closest("li.tile")?.querySelector(".tile-title")?.textContent).toBe(
+  expect(presses[0]?.closest("li.paper-row")?.querySelector(".paper-name")?.textContent).toBe(
     "Reply.docx",
   );
   expect(presses[0]?.textContent).toBe("Tracked changes");
   // Open in Word stays each Word tile's main press, the .doc's too
-  expect(h.all("open-in-word").map((b) => b.querySelector(".tile-title")?.textContent)).toEqual([
+  expect(h.all("open-in-word").map((b) => b.querySelector(".paper-name")?.textContent)).toEqual([
     "Reply.docx",
     "Old notice.DOC",
     "Clean.docx",

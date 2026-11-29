@@ -5,7 +5,7 @@
 /* the composer's gutter on both sides, so its edges stand on the composer's field */
 .room-folder {
   box-sizing: border-box;
-  margin: var(--s3) var(--gutter) 0;
+  margin: var(--s3) var(--gutter-end) 0 var(--gutter-start);
   padding: var(--s1-5) var(--s2) var(--s1-5) var(--s3);
   border-radius: var(--r-card);
   background: var(--well);

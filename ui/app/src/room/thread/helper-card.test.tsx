@@ -19,7 +19,6 @@ import {
 import { entryIdOf } from "../../store/view.ts";
 import { cards, cleanup, h, room, TASK, text } from "./helper-card-fixtures.ts";
 import { leadRows } from "./helper-view.ts";
-import { partsLine } from "./step-summary.ts";
 import type { HelperEntry } from "./helper-entries.ts";
 
 afterEach(cleanup);
@@ -40,32 +39,80 @@ describe("Claude's helper, with its launching step and task", () => {
     helperStep(15, 61, 1, "in_progress"),
   ];
 
-  test("working: its card stands in the Agent step's place with name, model, label, the step in hand and the time", async () => {
+  test("working: its line stands in the Agent step's place, said by its task, never its type or model, with the step in hand", async () => {
     await room(claude(), "running");
     expect(cards()).toHaveLength(1);
     const card = cards()[0]!;
     expect(card.dataset["state"]).toBe("working");
-    expect(text(h!.one("helper-name"))).toBe("Paper reader");
-    expect(text(card)).toContain("Haiku 5.5");
+    expect(text(h!.one("helper-head"))).toBe(steps("en", "Working with a helper"));
+    expect(text(h!.host)).not.toContain("Paper reader");
+    expect(text(h!.host)).not.toContain("Haiku 5.5");
     expect(text(h!.one("helper-task"))).toBe("Trace the title to Plot 14");
+    // to assistive technology it is a helper, by its task
+    expect(text(card.querySelector("button .helper-task"))).toBe(
+      "Helper: Trace the title to Plot 14",
+    );
     expect(text(h!.one("helper-now"))).toContain("Reading Sale deed 61.pdf.");
-    expect(text(h!.one("helper-state"))).toMatch(/^Working for /);
+    // the block's head has the time, in whole minutes; the line has none
+    expect(text(h!.one("helper-state"))).toMatch(/minute|min$/);
+    expect(card.querySelector("[data-testid='helper-state']")).toBeNull();
     // the Agent step is not drawn, and the helper's steps join no lead group
     expect(h!.all("step-group")).toHaveLength(0);
     expect(h!.host.querySelector(`[data-tool-call-id="${callId(50)}"]`)).toBeNull();
     expect(text(h!.host)).not.toContain("Asked a helper");
   });
 
-  test("its steps and words open under the card, the words as one paragraph", async () => {
+  test("a press opens its steps and words in the right-hand pane, a tab beside the papers, never under the line", async () => {
     await room(claude(), "running");
     expect(h!.one("helper-rows")).toBeNull();
-    await h!.click(cards()[0]!.querySelector("button"));
+    const press = cards()[0]!.querySelector("button")!;
+    expect(press.getAttribute("aria-pressed")).toBe("false");
+    await h!.click(press);
     const rows = h!.one("helper-rows")!;
-    // two steps and one paragraph of its words
+    expect(rows.closest("aside.room-pane")).not.toBeNull();
+    expect(cards()[0]!.contains(rows)).toBe(false);
+    // two steps and one paragraph of its words, no clock time on any row
     expect(rows.querySelectorAll(".step-row")).toHaveLength(3);
     expect(text(rows)).toContain("The 2004 deed names the vendor. Checking the 1998 deed next.");
     expect(rows.querySelectorAll(".helper-words")).toHaveLength(1);
-    expect(cards()[0]!.querySelector("button")!.getAttribute("aria-expanded")).toBe("true");
+    expect(rows.querySelectorAll("time")).toHaveLength(0);
+    expect(text(h!.one("helper-task-whole"))).toBe(TASK);
+    expect(press.getAttribute("aria-pressed")).toBe("true");
+    const tabs = [...h!.host.querySelectorAll("aside.room-pane [role='tab']")].map(text);
+    expect(tabs).toEqual([expect.stringMatching(/^Papers/), "Helper: Trace the title to Plot 14"]);
+    // its close gives the pane back to the papers
+    await h!.click(h!.one("helper-close"));
+    expect(h!.one("helper-rows")).toBeNull();
+    expect(h!.host.querySelectorAll("aside.room-pane [role='tab']")).toHaveLength(0);
+    expect(press.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  test("two waits for the same page read as one waiting row in the pane; two pages, two rows", async () => {
+    const wait = (order: number, n: number, page: string) =>
+      helperStep(order, n, 1, "pending", `Fetch https://${page}/`, "fetch");
+    await room(
+      [
+        ...claude(),
+        wait(16, 62, "cioins.co.in"),
+        wait(17, 63, "cioins.co.in"),
+        wait(18, 64, "irdai.gov.in"),
+      ],
+      "running",
+    );
+    await h!.click(cards()[0]!.querySelector("button"));
+    const ids = [...h!.one("helper-rows")!.querySelectorAll("[data-tool-call-id]")].map((r) =>
+      r.getAttribute("data-tool-call-id"),
+    );
+    expect(ids).toEqual([callId(60), callId(61), callId(62), callId(64)]);
+  });
+
+  test("a press with the papers hidden shows the pane", async () => {
+    await room(claude(), "running");
+    await h!.click(h!.one("wall-toggle"));
+    expect(h!.host.querySelector(".room-window")?.getAttribute("data-wall")).toBe("hidden");
+    await h!.click(cards()[0]!.querySelector("button"));
+    expect(h!.host.querySelector(".room-window")?.getAttribute("data-wall")).not.toBe("hidden");
+    expect(h!.one("helper-rows")).not.toBeNull();
   });
 
   test("with no label, the task cut short stands for it", async () => {
@@ -92,9 +139,6 @@ describe("Claude's helper, with its launching step and task", () => {
       "The chain breaks in 1998: the vendor had no title.",
     );
     expect(text(h!.one("helper-found"))).not.toContain("Details follow");
-    expect(text(h!.one("helper-found"))).toContain(
-      partsLine("en", [steps("en", "read {n} papers", { n: 2 })]),
-    );
   });
 
   test("failed with no report: it ended without reporting back to Claude, and what it did before", async () => {
@@ -103,14 +147,13 @@ describe("Claude's helper, with its launching step and task", () => {
     expect(text(h!.one("helper-state"))).toBe("Failed after less than a minute");
     const found = text(h!.one("helper-found"));
     expect(found).toContain("It ended without reporting back to Claude.");
-    expect(found).toContain("Before that: ");
   });
 
   test("stopped: how long it ran, and what it did by then", async () => {
     await room(claude({ outcome: "stopped", finished_at: 11_000 + 2 * 60_000 }));
     expect(cards()[0]!.dataset["state"]).toBe("stopped");
     expect(text(h!.one("helper-state"))).toBe("Stopped after 2 min");
-    expect(text(h!.one("helper-found"))).toContain("By then: ");
+    expect(text(h!.one("helper-found"))).toMatch(/paper/);
   });
 
   test("an outcome from a newer Clauseo reads as stopped", async () => {
@@ -133,9 +176,8 @@ describe("ChatGPT's helper: no launching step, no task", () => {
       helperStep(11, 60, 1, "completed", "cat '/matter/Sale deed 2004.pdf'", "execute"),
     ]);
     expect(cards()).toHaveLength(1);
-    expect(text(h!.one("helper-name"))).toBe("Read documents");
-    expect(text(cards()[0])).toContain("6.2 Sol");
-    expect(h!.one("helper-task")).toBeNull();
+    expect(text(h!.one("helper-task"))).toBe("Read documents");
+    expect(text(cards()[0])).not.toContain("6.2 Sol");
     expect(text(h!.one("helper-found"))).toContain("Nine papers; the 1998 deed is the weak link.");
     expect(text(h!.one("helper-state"))).toBe("Took 1 min");
   });
@@ -172,7 +214,8 @@ describe("an unloaded helper's step", () => {
     h!.deliver([upsert(helper(10, 1, { name: "researcher" }))]);
     await h!.settle();
     expect(cards()).toHaveLength(1);
-    expect(text(h!.one("helper-name"))).toBe("Researcher");
+    // a type is no words of its own: the helper by its place
+    expect(text(h!.one("helper-task"))).toBe(steps("en", "Helper {n}", { n: 1 }));
   });
 });
 
@@ -198,8 +241,10 @@ describe("several at once", () => {
     ]);
   });
 
-  test("six render, each in its launching step's place", async () => {
+  test("six render in one block, each in its launching step's order", async () => {
     await room(many(6), "running");
+    expect(h!.all("helper-block")).toHaveLength(1);
+    expect(text(h!.one("helper-head"))).toBe(steps("en", "Working with {n} helpers", { n: 6 }));
     expect(cards()).toHaveLength(6);
     expect(h!.all("helper-task").map(text)).toEqual(
       [1, 2, 3, 4, 5, 6].map((n) => `Read deed ${n}`),
@@ -208,7 +253,7 @@ describe("several at once", () => {
   });
 });
 
-test("the card shows the model menu's own name for the id when the conversation lists it", async () => {
+test("no line shows the model, even where the conversation's menu names it", async () => {
   await room([helper(10, 1, { model: "claude-haiku-5-5" })], "running", "claude-acp", (head) => {
     head.header!.config_options = [
       {
@@ -227,12 +272,12 @@ test("the card shows the model menu's own name for the id when the conversation 
       },
     ] as never;
   });
-  expect(text(cards()[0])).toContain("Haiku 5.5 (fast)");
+  expect(text(cards()[0])).not.toContain("Haiku 5.5");
   await act(async () => {});
 });
 
 describe("a helper a helper started (ChatGPT)", () => {
-  test("has its own small card inside its parent's, with its own name, state and steps; deeper folds into it", async () => {
+  test("has its own line inside its parent's, with its own name and state; its pane folds the deeper one in", async () => {
     await room(
       [
         helper(10, 1, { name: "Read documents" }),
@@ -257,7 +302,7 @@ describe("a helper a helper started (ChatGPT)", () => {
     expect(kids).toHaveLength(1);
     expect(cards()[0]!.contains(kids[0]!)).toBe(true);
     expect(kids[0]!.dataset["state"]).toBe("done");
-    expect(text(kids[0]!.querySelector('[data-testid="helper-name"]'))).toBe("Find the clause");
+    expect(text(kids[0]!.querySelector('[data-testid="helper-task"]'))).toBe("Find the clause");
     expect(text(kids[0]!)).toContain("Clause 7 of Sale_deed_1998.pdf.");
     // the parent lists its own step only; the child its own and the deeper one's
     await h!.click(cards()[0]!.querySelector("button"));
@@ -265,7 +310,7 @@ describe("a helper a helper started (ChatGPT)", () => {
     expect(own.querySelectorAll(".step-row")).toHaveLength(1);
     expect(text(own)).toContain("Sale deed 60.pdf");
     await h!.click(kids[0]!.querySelector("button"));
-    const folded = kids[0]!.querySelector('[data-testid="helper-rows"]')!;
+    const folded = h!.one("helper-rows")!;
     expect(folded.querySelectorAll(".step-row")).toHaveLength(2);
     expect(text(folded)).toContain("Sale deed 62.pdf");
   });
@@ -327,12 +372,12 @@ describe("a helper cut at its turn limit (C2's recorded run L4)", () => {
     expect(h!.one("helper-rows")!.querySelectorAll(".step-row")).toHaveLength(3);
     for (const n of [60, 61, 62]) {
       const row = h!.host.querySelector(`[data-tool-call-id="${callId(n)}"]`);
-      expect(row?.closest('[data-testid="helper-card"]')).not.toBeNull();
+      expect(row?.closest('[data-testid="helper-pane"]')).not.toBeNull();
     }
   });
 });
 
-test("two helpers at once: their steps interleave, each lands on its own card", async () => {
+test("two helpers at once: one block, their steps interleave, each lands in its own pane", async () => {
   await room(
     [
       agentCall(10, 50, "completed", "A"),
@@ -350,10 +395,31 @@ test("two helpers at once: their steps interleave, each lands on its own card", 
     expect.stringContaining("Sale deed 62.pdf"),
     expect.stringContaining("Sale deed 63.pdf"),
   ]);
-  for (const c of cards()) await h!.click(c.querySelector("button"));
-  const rows = h!.all("helper-rows");
-  const ids = (el: Element) =>
-    [...el.querySelectorAll("[data-tool-call-id]")].map((r) => r.getAttribute("data-tool-call-id"));
-  expect(ids(rows[0]!)).toEqual([callId(60), callId(62)]);
-  expect(ids(rows[1]!)).toEqual([callId(61), callId(63)]);
+  expect(h!.all("helper-block")).toHaveLength(1);
+  expect(text(h!.one("helper-head"))).toBe(steps("en", "Working with {n} helpers", { n: 2 }));
+  const ids = () =>
+    [...h!.one("helper-rows")!.querySelectorAll("[data-tool-call-id]")].map((r) =>
+      r.getAttribute("data-tool-call-id"),
+    );
+  await h!.click(cards()[0]!.querySelector("button"));
+  expect(ids()).toEqual([callId(60), callId(62)]);
+  // the other's press takes the tab: one helper in the pane at a time
+  await h!.click(cards()[1]!.querySelector("button"));
+  expect(h!.all("helper-rows")).toHaveLength(1);
+  expect(ids()).toEqual([callId(61), callId(63)]);
+  // one ends: a tick and the first line of what it found; the head still works with both
+  h!.deliver([
+    upsert(
+      helper(11, 1, {
+        call: callId(50),
+        outcome: "done",
+        finished_at: 70_000,
+        summary: { inline: "Deed A holds.\n\nMore." },
+      }),
+    ),
+  ]);
+  await h!.settle();
+  expect(cards()[0]!.dataset["state"]).toBe("done");
+  expect(text(cards()[0]!.querySelector('[data-testid="helper-found"]'))).toBe("Deed A holds.");
+  expect(text(h!.one("helper-head"))).toBe(steps("en", "Working with {n} helpers", { n: 2 }));
 });

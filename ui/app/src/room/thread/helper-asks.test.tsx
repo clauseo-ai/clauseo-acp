@@ -27,7 +27,9 @@ describe("who asks", () => {
       "codex-acp",
     );
     const asker = h!.one("helper-asker");
-    expect(text(asker)).toBe(steps("en", "{helper} asks:", { helper: "Read documents" }));
+    expect(text(asker)).toBe(
+      steps("en", "The helper working on {task} asks:", { task: "Read documents" }),
+    );
     expect(asker?.dataset["helper"]).toBe(helperId(1));
     // above the prompt, in the permission's row
     expect(
@@ -42,7 +44,9 @@ describe("who asks", () => {
       "codex-acp",
     );
     const asker = h!.one("helper-asker");
-    expect(text(asker)).toBe(steps("en", "{helper} asks:", { helper: "Read documents" }));
+    expect(text(asker)).toBe(
+      steps("en", "The helper working on {task} asks:", { task: "Read documents" }),
+    );
     expect(asker?.closest('[data-testid="elicitation"]')).not.toBeNull();
   });
 
@@ -62,7 +66,7 @@ describe("who asks", () => {
     expect(text(h!.one("helper-asker"))).toBe(steps("en", "A helper asks:"));
   });
 
-  test("an unnamed helper is named as its card names it", async () => {
+  test("a helper with no task words, its name only a type: a helper asks, never the type", async () => {
     await room(
       [
         helper(10, 1, { name: "default" }),
@@ -70,14 +74,12 @@ describe("who asks", () => {
       ],
       "running",
     );
-    expect(text(h!.one("helper-asker"))).toBe(
-      steps("en", "{helper} asks:", { helper: steps("en", "Helper {n}", { n: 1 }) }),
-    );
+    expect(text(h!.one("helper-asker"))).toBe(steps("en", "A helper asks:"));
   });
 });
 
 describe("ChatGPT's helper, as #1310 sends it", () => {
-  test("its own name and model, no task; working, then in the background, then its final answer", async () => {
+  test("said by its own name, never its model; working, then in the background, then its final answer", async () => {
     await room(
       [
         chatgpt(),
@@ -88,10 +90,12 @@ describe("ChatGPT's helper, as #1310 sends it", () => {
       "codex-acp",
     );
     const card = cards()[0]!;
-    expect(text(h!.one("helper-name"))).toBe("Read documents");
-    expect(text(card)).toContain("6 Luna");
-    expect(h!.one("helper-task")).toBeNull();
-    expect(text(h!.one("helper-state"))).toMatch(/^Working for /);
+    expect(text(h!.one("helper-task"))).toBe("Read documents");
+    expect(text(card)).not.toContain("6 Luna");
+    // the block's head counts the minutes; no line has a time of its own
+    expect(text(h!.one("helper-head"))).toBe(steps("en", "Working with a helper"));
+    expect(text(h!.one("helper-state"))).toMatch(/minute|min$/);
+    expect(card.querySelector("[data-testid='helper-state']")).toBeNull();
     // the lead's turn ends by itself: a background helper stays open (the host ends it later)
     h!.deliver([upsert(step(20, { ts: 10_000 + 60_000 }))]);
     await h!.settle();
@@ -148,10 +152,10 @@ describe("what a stopped or failed helper had written so far (#1310)", () => {
     expect(text(h!.one("helper-found"))).toContain("The 1987 deed is clear");
   });
 
-  test("stopped without a summary: as before, its time and what it did by then", async () => {
+  test("stopped without a summary: its time on the block's head and what it did by then", async () => {
     await room([ended("stopped", null), helperStep(11, 60, 1, "completed")], "idle", "codex-acp");
     expect(h!.one("helper-partial")).toBeNull();
     expect(text(h!.one("helper-state"))).toBe("Stopped after 2 min");
-    expect(text(h!.one("helper-found"))).toMatch(/^By then: /);
+    expect(text(h!.one("helper-found"))).toBe("Read 1 paper.");
   });
 });

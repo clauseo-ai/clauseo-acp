@@ -39,6 +39,171 @@
     flex: none;
   }
 
+  /* ---------- the pane's head: "Papers 22", or with a helper open, its tabs and the helper's close (room-pane.tsx).
+     It stays at the pane's top as the list scrolls under it, on the pane's own ground ---------- */
+  .pane-head {
+    position: sticky;
+    top: calc(-1 * var(--s1));
+    z-index: 1;
+    margin-top: calc(-1 * var(--s1));
+    padding-top: var(--s1);
+    background: var(--ground);
+  }
+  .pane-tabs {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+    min-height: 0;
+  }
+  /* one row of tabs: Papers keeps its words, the helper's tab ends in an ellipsis where its task runs long */
+  .pane-tab-list {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-left: calc(-1 * var(--s3));
+  }
+  .pane-tab-list > [role="tab"] {
+    flex: none;
+    min-width: 0;
+  }
+  .pane-tab-list > [role="tab"]:last-of-type {
+    flex: 0 1 auto;
+  }
+  .pane-tab-list > [role="tab"] > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pane-close {
+    flex: none;
+    margin-right: calc(-1 * var(--s2));
+  }
+
+  /* ---------- the papers as a list (paper-list.tsx): a line per file, a folder a line of its own, its files stepped
+     in under it; every line one height, the name on one line, cut in its middle ---------- */
+  .paper-list {
+    margin: 0 calc(-1 * var(--s2));
+  }
+  .paper-tree {
+    display: flex;
+    flex-direction: column;
+  }
+  /* a folder's files, stepped in so their glyphs stand under the folder's own */
+  .paper-tree .paper-tree {
+    padding-left: var(--s5);
+  }
+  .paper-row {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  }
+  .paper-open,
+  .paper-fold {
+    @apply text-ui;
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    min-height: var(--size-control-small);
+    padding: 0 var(--s2);
+    border-radius: var(--r-tile);
+    text-align: start;
+    color: var(--primary);
+    transition: background-color var(--dur-quick) var(--ease-arrive);
+  }
+  .paper-open:not([aria-disabled]),
+  .paper-fold:not([aria-disabled]) {
+    @apply is-hover:bg-ground-hover is-active:bg-ground-press;
+  }
+  .paper-open:focus-visible,
+  .paper-fold:focus-visible {
+    outline: var(--ring-w) solid var(--primary);
+    outline-offset: var(--ring-inset);
+  }
+  .paper-glyph {
+    flex: none;
+    color: var(--quiet);
+  }
+  .paper-folder > .paper-fold .paper-glyph {
+    color: var(--muted);
+  }
+  .paper-row[data-file="word"] {
+    --file-ink: var(--file-word);
+  }
+  .paper-row[data-file="pdf"] {
+    --file-ink: var(--file-pdf);
+  }
+  .paper-row[data-file="excel"] {
+    --file-ink: var(--file-excel);
+  }
+  .paper-row[data-file="powerpoint"] {
+    --file-ink: var(--file-powerpoint);
+  }
+  .paper-row[data-away][data-file="word"] {
+    --file-ink: var(--file-word-away);
+  }
+  .paper-row[data-away][data-file="pdf"] {
+    --file-ink: var(--file-pdf-away);
+  }
+  .paper-row[data-away][data-file="excel"] {
+    --file-ink: var(--file-excel-away);
+  }
+  .paper-row[data-away][data-file="powerpoint"] {
+    --file-ink: var(--file-powerpoint-away);
+  }
+  .paper-row[data-file] .paper-glyph .file-badge {
+    fill: var(--file-ink);
+  }
+  /* the name takes what the line has; a folder's count follows its name rather than the line's end */
+  .paper-name {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .paper-fold .paper-name {
+    flex: 0 1 auto;
+  }
+  /* one line: a name too long loses letters from its middle (middle-cut.ts measures this box), a folder's an ellipsis */
+  .paper-name-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+  /* what the press does ("Open in Word") is read to assistive technology after the name and shows nowhere
+     (paper-list.tsx hides it), so the name keeps the whole line; a dimmed line's why ("Only online") shows at its end */
+  .paper-cue {
+    @apply text-small text-quiet;
+    flex: none;
+    white-space: nowrap;
+  }
+  .paper-count {
+    @apply text-small text-quiet;
+    flex: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .paper-chevron {
+    flex: none;
+    color: var(--quiet);
+    transition: transform var(--dur-forward) var(--ease-arrive);
+  }
+  .paper-fold[aria-expanded="true"] .paper-chevron {
+    transform: rotate(90deg);
+  }
+  .paper-act {
+    flex: none;
+  }
+  /* a file only online, or a folder Clauseo couldn't open: the quiet ink, no fill under the pointer; colours, never
+     opacity, so its words keep their contrast */
+  .paper-row[data-away] .paper-open,
+  .paper-folder[data-away] .paper-fold {
+    color: var(--muted);
+    cursor: default;
+  }
+  [data-motion="reduced"] .paper-chevron {
+    transition: none;
+  }
+
   /* ---------- the facade: every tile one size, the chips on one line across each row ---------- */
   .facade {
     --num-h: calc(var(--lh-numeral) * var(--k));

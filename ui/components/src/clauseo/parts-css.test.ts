@@ -58,16 +58,22 @@ test("Linux takes Windows' chrome: the toolbar's rules for the caption buttons k
   expect(lead).not.toContain("display: none");
 });
 
-test("a hidden sidebar or papers widen the work's margins, never the reading column's measure", () => {
+test("a hidden sidebar or papers widen the work's margins, never the reading column's measure, centred in the window", () => {
   const shell = readFileSync(new URL("shell.css", here), "utf8");
   const responsive = readFileSync(new URL("responsive.css", here), "utf8");
   const versions = readFileSync(new URL("versions.css", here), "utf8");
   // the window works the gutters out from its own columns, the measure fixed
   const win = /\.room-window \{([^}]*)\}/.exec(shell)?.[1] ?? "";
   expect(win).toMatch(/--work-w: calc\(\s*var\(--view-w\) - var\(--rail-col\) - var\(--pane-w\)/);
-  expect(win).toContain(
-    "--gutter: max(var(--thread-pad), calc((var(--work-w) - var(--measure)) / 2));",
+  // the column's start: the window's centring less where the work starts, held inside the work by --thread-pad
+  expect(win).toMatch(
+    /--gutter-start: clamp\(\s*var\(--thread-pad\),\s*calc\(\(var\(--view-w\) - var\(--measure\)\) \/ 2 - var\(--work-x\)\),\s*calc\(var\(--work-w\) - var\(--measure\) - var\(--thread-pad\)\)\s*\);/,
   );
+  expect(win).toMatch(
+    /--gutter-end: max\(\s*var\(--thread-pad\),\s*calc\(var\(--work-w\) - var\(--measure\) - var\(--gutter-start\)\)\s*\);/,
+  );
+  // nothing reads the old one-sided gutter
+  expect(`${shell}${responsive}${versions}`).not.toMatch(/var\(--gutter\)/);
   // Versions sets only its column, and the window's own --work-w follows it
   expect(versions).not.toMatch(/\[data-panel\] \{[^}]*--work-w/);
   // hidden papers: gone at every width, outside any variant; their column nothing from 1000 px
@@ -84,7 +90,7 @@ test("a hidden sidebar or papers widen the work's margins, never the reading col
     /\[data-rail="hidden"\]:not\(\[data-panel\]\) \.room-rail \{\s*display: none;/,
   );
   // no animation on either: a panel goes at once
-  expect(away.slice(0, away.indexOf("@variant room-wide"))).not.toMatch(/transition|animation/);
+  expect(away.slice(0, away.indexOf("@variant max-mid"))).not.toMatch(/transition|animation/);
 });
 
 test("a facade of files known by their names keeps no room for a numeral or a chip: its rows are title and padding", () => {
@@ -134,4 +140,28 @@ test("a tile's title, a long Devanagari name too, wraps anywhere a long name nee
     );
   }
   expect(wall).toMatch(/\.facade \{[^}]*grid-auto-rows: minmax\(var\(--tile-h\), auto\);/);
+});
+
+test("the toolbar never draws its tools over each other: the title gives way, the plan drops its reset, all on one line", () => {
+  const shell = readFileSync(new URL("shell.css", here), "utf8");
+  const block = (sel: string) =>
+    new RegExp(`${sel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\{([^}]*)\\}`).exec(shell)?.[1] ??
+    "";
+  // the tools keep their whole width at every size, the plan's lines never wrap
+  expect(block("  .room-tools")).toContain("min-width: min-content;");
+  expect(block("  .room-tools > .room-plan")).toContain("white-space: nowrap;");
+  // the title takes what is left, in two lines at most, never under the tools
+  expect(block("  .room-matter")).toContain("flex: 1 1 0;");
+  expect(block("  .room-matter")).toContain("min-width: 0;");
+  expect(block("  .room-title")).toContain("line-clamp: 2;");
+  // a toolbar under 1400 px leaves the reset's sentence to the plan's card and name
+  expect(shell).toMatch(/@variant toolbar-tight \{\s*\.room-plan-reset \{\s*display: none;/);
+  const theme = readFileSync(new URL("../styles/tokens-theme.css", here), "utf8");
+  expect(theme).toContain(
+    "@custom-variant toolbar-tight (@container room-top (max-width: 1400px));",
+  );
+  // one line through the bar: the lockup no longer drops to the title's row
+  const brand = readFileSync(new URL("rail-brand.css", here), "utf8");
+  expect(brand).not.toMatch(/margin-top: calc\(var\(--toolbar\) - var\(--lead-h\)\)/);
+  expect(block("  .room-matter")).toContain("min-height: var(--lead-h);");
 });

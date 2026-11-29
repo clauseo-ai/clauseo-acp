@@ -5,8 +5,15 @@
 :root {
   --rail-col: var(--rail-w);
   --work-w: calc(var(--view-w) - var(--rail-col) - var(--pane-w) + var(--overlap));
-  /* the reading column stands alone, centred in the work, under the matter title */
-  --gutter: max(var(--thread-pad), calc((var(--work-w) - var(--measure)) / 2));
+  --work-x: var(--rail-col);
+  /* the reading column stands alone, centred in the window, under the matter title; the work's sides hold it in
+     (.room-window below says how) */
+  --gutter-start: clamp(
+    var(--thread-pad),
+    calc((var(--view-w) - var(--measure)) / 2 - var(--work-x)),
+    calc(var(--work-w) - var(--measure) - var(--thread-pad))
+  );
+  --gutter-end: max(var(--thread-pad), calc(var(--work-w) - var(--measure) - var(--gutter-start)));
 }
 
 /* a dialog's scrim (z-30) covers the window but not its caption buttons, which answer the first press while a dialog is
@@ -21,13 +28,25 @@
   /* the work's width and the reading column's sides, worked out again on the window, where a hidden panel (data-rail,
      data-wall: responsive.css) or Versions' timeline (versions.css) sets the columns: the measure never grows, the
      gutters take what a hidden panel gives. --rail-reach is how far the work stands in from a hidden rail's edge;
-     --wall-reach how far it reaches over the wall, or, negative, stands in from a hidden wall's edge */
+     --wall-reach how far it reaches over the wall, or, negative, stands in from a hidden wall's edge. The column is
+     centred in the window, not the work, so it stays put as the papers open and close beside it: its start gutter
+     is the window's centring less where the work starts (--work-x), held to at least --thread-pad on either side;
+     where the work is too narrow for that, the column leans away from the papers, and below it, it narrows */
   .room-window {
     --work-w: calc(
       var(--view-w) - var(--rail-col) - var(--pane-w) + var(--wall-reach, var(--overlap)) -
         var(--rail-reach, 0px)
     );
-    --gutter: max(var(--thread-pad), calc((var(--work-w) - var(--measure)) / 2));
+    --work-x: calc(var(--rail-col) + var(--rail-reach, 0px));
+    --gutter-start: clamp(
+      var(--thread-pad),
+      calc((var(--view-w) - var(--measure)) / 2 - var(--work-x)),
+      calc(var(--work-w) - var(--measure) - var(--thread-pad))
+    );
+    --gutter-end: max(
+      var(--thread-pad),
+      calc(var(--work-w) - var(--measure) - var(--gutter-start))
+    );
     width: 100%;
     height: var(--view-h);
     height: var(--view-dh);
@@ -46,15 +65,21 @@
   }
 
   /* ---------- toolbar: the matter as the header, then search, History and Undo, the plan ---------- */
+  /* one line runs through the toolbar: the corner lights' centre, 26 px down (the lead's 52 px). The lockup, the sidebar's
+     toggle, the title and the tools all stand on it, so nothing in the bar sits a few pixels off its neighbour. The
+     toolbar is a container, so the plan can drop its reset's sentence where the bar runs short (below) */
   .room-top {
     grid-area: top;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     padding-right: var(--s6);
     min-width: 0;
+    container: room-top / inline-size;
+    /* the lead's width: the rail's on a wide window, so the title's place counts from the rail's edge */
+    --lead-w: var(--rail-w);
   }
   .room-lead {
-    width: var(--rail-w);
+    width: var(--lead-w);
     flex: none;
     display: flex;
     align-items: center;
@@ -89,16 +114,32 @@
     background: transparent;
     box-shadow: none;
   }
-  /* the title sits over the reading column. It's never cut short: it wraps, and the search field gives way first */
+  /* the title sits over the reading column, in its measure, on the lead's line. The tools never give way to it: it
+     takes what they leave, and once that is less than its place over the column and 18rem, it moves left toward the
+     lead before it narrows. A long title wraps to two lines at most, then ends in an ellipsis, the whole of it in its
+     tooltip. --title-x is where the reading column starts, from the lead's end; --title-least what the title keeps */
   .room-matter {
+    --title-x: calc(var(--work-x) + var(--gutter-start) - var(--lead-w));
+    flex: 1 1 0;
     min-width: 0;
-    /* it gives way only once the search field has folded to its least width: a near-zero share of the shrinking */
-    flex: 0 0.01 auto;
-    padding-left: var(--gutter);
+    min-height: var(--lead-h);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
     padding-right: var(--s6);
+  }
+  .room-matter > * {
+    margin-inline-start: clamp(0px, calc(100% - var(--title-least)), var(--title-x));
+    max-width: var(--measure);
   }
   .room-title {
     @apply text-title font-chrome stretch-voice tracking-title;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
   }
   .room-next {
     @apply text-small text-muted;
@@ -126,10 +167,12 @@
   }
   /* the tools stand on the lead's line, the corner lights' centre (26 px), not the title's: the sidebar's toggle
      and the papers' toggle share one centre line, on the Mac and off it */
+  /* the tools never squeeze under their own width, so Versions, Undo and the plan never slide over each other: the
+     title gives way instead, and the plan drops its reset's sentence first (below) */
   .room-tools {
     margin-left: auto;
     flex: 0 1 auto;
-    min-width: 0;
+    min-width: min-content;
     align-self: flex-start;
     height: var(--lead-h);
     display: flex;
@@ -172,9 +215,18 @@
   .room-plan {
     @apply text-small text-muted;
   }
-  /* the toolbar's plan holds the width of its widest state, so search never moves as the plan runs down */
+  /* the toolbar's plan holds the width of its widest state, so search never moves as the plan runs down; its lines
+     never wrap, so the tools' least width is their whole width */
   .room-tools > .room-plan {
     min-width: var(--size-plan);
+    white-space: nowrap;
+  }
+  /* a toolbar short of room, under 1400 px (tokens-theme.css): the plan keeps its name, its meter and its band's words,
+     and leaves the reset's sentence to its card and its name (room-toolbar.tsx) */
+  @variant toolbar-tight {
+    .room-plan-reset {
+      display: none;
+    }
   }
   /* Windows and Linux have no corner lights: at full width the lead holds the sidebar's toggle alone and is only as wide
      as it, at the window's edge padding, as a Windows title bar's first control stands, and the title follows it */
@@ -184,7 +236,7 @@
       padding-right: var(--s3);
     }
     .room-top:not([data-platform="mac"]) .room-matter {
-      padding-left: 0;
+      --title-x: 0px;
     }
   }
 
@@ -314,7 +366,7 @@
     contain: strict;
   }
   .room-thread-inner {
-    padding: var(--s8) var(--gutter) var(--s6);
+    padding: var(--s8) var(--gutter-end) var(--s6) var(--gutter-start);
     display: flex;
     flex-direction: column;
     gap: var(--s8);

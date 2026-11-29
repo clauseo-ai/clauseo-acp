@@ -39,8 +39,8 @@
     grid-template-columns: 0 minmax(0, 1fr) var(--pane-w);
     position: relative;
   }
-  .room-lead {
-    width: var(--lead-w-mid);
+  .room-top {
+    --lead-w: var(--lead-w-mid);
   }
   .room-rail-toggle {
     display: inline-flex;
@@ -79,9 +79,6 @@
   .room-rail-head {
     padding-top: var(--s3);
   }
-  .room-matter {
-    padding-left: max(var(--s2), calc(var(--gutter) - var(--lead-w-mid)));
-  }
   /* the work keeps the window's edge padding at its left, as it keeps 12 px at its foot: it never touches the edge */
   .room-centre {
     margin-left: var(--s3);
@@ -91,14 +88,6 @@
   .room-top:not([data-platform="mac"]) .room-lead {
     width: auto;
     padding-right: var(--s3);
-  }
-  /* the tools never squeeze under their own width, so History and Undo never slide under the plan; at a large text
-       size the title gives way instead and wraps, and the toolbar grows */
-  .room-tools {
-    min-width: min-content;
-  }
-  .room-matter {
-    flex-shrink: 1;
   }
   /* search folds to its icon and opens when focused */
   .room-search {
@@ -121,8 +110,8 @@
 }
 
 /* ---------- the sidebar and the papers, each hidden on its toggle (room-layout.ts): data-rail and data-wall on the
-   window. The reading column keeps its measure, centred in the work, which takes the hidden panel's width as margin
-   (shell.css's --gutter). ---------- */
+   window. The reading column keeps its measure, centred in the window, and the work takes the hidden panel's width
+   as margin (shell.css's --gutter-start and --gutter-end). ---------- */
 /* hidden papers are gone at every width, in their column or stacked under the conversation */
 .room-window[data-wall="hidden"] .room-pane {
   display: none;
@@ -152,21 +141,6 @@
   }
   .room-window[data-rail="hidden"]:not([data-panel]) .room-centre {
     margin-left: var(--s3);
-  }
-  /* the title keeps over the reading column, past the lead, which keeps its width for the lights and the lockup */
-  .room-window[data-rail="hidden"]:not([data-panel]) .room-top[data-platform="mac"] .room-matter {
-    padding-left: max(var(--s2), calc(var(--gutter) + var(--s3) - var(--rail-w)));
-  }
-}
-
-/* a wide window, from 1600 px, full screen among them (D-074): the wall takes more of the width, with as many columns of
-   tiles as it holds, and the reading column keeps its measure, centred in the work that's left (shell.css's --gutter) */
-@variant room-wide {
-  :root {
-    --pane-w: var(--pane-w-wide);
-  }
-  .facade {
-    grid-template-columns: repeat(auto-fill, minmax(var(--tile-min-w), 1fr));
   }
 }
 
@@ -234,8 +208,10 @@
     order: 3;
   }
   .room-matter {
+    --title-x: 0px;
     order: 6;
     flex: 1 1 100%;
+    min-height: 0;
     padding: 0;
     margin-top: var(--s2);
   }

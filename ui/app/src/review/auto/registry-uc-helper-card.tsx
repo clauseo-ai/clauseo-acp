@@ -1,6 +1,7 @@
 // UC's entries for a helper's card in the answer (H1 of the helpers design, round 24;
-// helper-card.tsx): the card's time in whole minutes, how it ended, its name, and the working line
-// while the lead waits on its helpers. The real room over FakeTransport on a matter with nine
+// helper-card.tsx, reworked 29 Nov): the block's head and its time in whole minutes, how each helper
+// ended, a helper opened in the right-hand pane, and the working line while the lead waits on its
+// helpers. The real room over FakeTransport on a matter with nine
 // papers (../helper-card-scenes.ts).
 import type { Entry } from "../entry.ts";
 import { threadHost, type ThreadState } from "../hosts.ts";
@@ -16,10 +17,10 @@ import {
   unnamedHelper,
 } from "../helper-card-scenes.ts";
 import { RoomClicking, RoomOver } from "../states.tsx";
-import { stepLiveWords, stepWords } from "../words.ts";
+import { roomWords, stepLiveWords, stepWords } from "../words.ts";
 
 const over = (state: () => ThreadState) => () => <RoomOver host={() => threadHost(state())} />;
-/** The settled answer with the first card opened in place. */
+/** The settled answer with the first helper opened in the right-hand pane. */
 const opened = () => (
   <RoomClicking
     host={() => threadHost(settledHelpers())}
@@ -77,13 +78,6 @@ const UC_HELPER_CARD: Entry[] = [
     render: over(claudeHelpers),
   },
   {
-    id: "UC-1123",
-    words: stepWords("Before that: {what}"),
-    screen: "room/thread",
-    render: over(claudeHelpers),
-  },
-  { id: "UC-1124", words: stepWords("By then: {what}"), screen: "room/thread", render: opened },
-  {
     id: "UC-1125",
     words: stepLiveWords("Waiting for a helper to finish."),
     screen: "room/thread",
@@ -92,18 +86,6 @@ const UC_HELPER_CARD: Entry[] = [
   {
     id: "UC-1126",
     words: stepLiveWords("Waiting for {n} helpers to finish."),
-    screen: "room/thread",
-    render: over(claudeHelpers),
-  },
-  {
-    id: "UC-1127",
-    words: stepWords("Paper reader"),
-    screen: "room/thread",
-    render: over(claudeHelpers),
-  },
-  {
-    id: "UC-1128",
-    words: stepWords("Researcher"),
     screen: "room/thread",
     render: over(claudeHelpers),
   },
@@ -127,7 +109,7 @@ const UC_HELPER_CARD: Entry[] = [
   },
   {
     id: "UC-1342",
-    words: stepWords("{helper} asks:"),
+    words: stepWords("The helper working on {task} asks:"),
     screen: "room/thread",
     render: over(helperAsks),
   },
@@ -149,6 +131,41 @@ const UC_HELPER_CARD: Entry[] = [
     screen: "room/thread",
     render: over(partialHelpers),
   },
+  // 29 Nov: the helpers as one block, each a helper by its task, opened in the right-hand pane
+  {
+    id: "UC-1600",
+    words: stepWords("Working with a helper"),
+    screen: "room/thread",
+    render: over(backgroundHelper),
+  },
+  {
+    id: "UC-1601",
+    words: stepWords("Working with {n} helpers"),
+    screen: "room/thread",
+    render: over(claudeHelpers),
+  },
+  {
+    id: "UC-1602",
+    words: stepWords("Worked with a helper"),
+    screen: "room/thread",
+    render: over(limitedHelper),
+  },
+  {
+    id: "UC-1603",
+    words: stepWords("Worked with {n} helpers"),
+    screen: "room/thread",
+    render: over(settledHelpers),
+  },
+  { id: "UC-1604", words: stepWords("Helper"), screen: "room/thread", render: opened },
+  {
+    id: "UC-1605",
+    words: stepWords("Helper:"),
+    screen: "room/thread",
+    render: over(claudeHelpers),
+  },
+  { id: "UC-1606", words: roomWords("Helper: {task}"), screen: "room/pane", render: opened },
+  { id: "UC-1607", words: roomWords("Close the helper"), screen: "room/pane", render: opened },
+  { id: "UC-1608", words: roomWords("Papers and the helper"), screen: "room/pane", render: opened },
 ];
 
 export default UC_HELPER_CARD;

@@ -76,14 +76,14 @@ async function withPapers(script: Script = {}): Promise<Harness> {
   return room;
 }
 
-const tiles = () => [...(h?.host.querySelectorAll("aside.room-pane li.tile") ?? [])];
+const tiles = () => [...(h?.host.querySelectorAll("aside.room-pane li.paper-row") ?? [])];
 const faceOf = (name: string) =>
   tiles()
-    .find((t) => t.querySelector(".tile-title")?.textContent === name)
-    ?.querySelector<HTMLButtonElement>("button.tile-face") ?? null;
+    .find((t) => t.querySelector(".paper-name")?.textContent === name)
+    ?.querySelector<HTMLButtonElement>("button.paper-open") ?? null;
 const opened = () => h!.transport.only("open_file").map((c) => c.file);
 const titles = (faces: readonly Element[]) =>
-  faces.map((b) => b.querySelector(".tile-title")?.textContent);
+  faces.map((b) => b.querySelector(".paper-name")?.textContent);
 
 test("a .doc and a .docx tile open in Word, a .pdf and a .txt tile with the default app, by their file refs; a .zip doesn't", async () => {
   h = await withPapers();
@@ -99,25 +99,25 @@ test("a .doc and a .docx tile open in Word, a .pdf and a .txt tile with the defa
 
 test("a file's name stands whole in its two clamped lines where nothing needs cutting, read once", async () => {
   h = await withPapers();
-  const title = faceOf("Exhibit.pdf")?.querySelector(".tile-title");
-  expect(title?.classList.contains("tile-name")).toBe(true);
-  expect(title?.querySelector(".tile-name-text")?.textContent).toBe("Exhibit.pdf");
-  expect(title?.querySelector(".tile-name-text")?.getAttribute("aria-hidden")).toBeNull();
+  const title = faceOf("Exhibit.pdf")?.querySelector(".paper-name");
+  expect(title?.classList.contains("paper-name")).toBe(true);
+  expect(title?.querySelector(".paper-name-text")?.textContent).toBe("Exhibit.pdf");
+  expect(title?.querySelector(".paper-name-text")?.getAttribute("aria-hidden")).toBeNull();
   // the whole name for assistive technology only while the eye's words are cut
   expect(title?.querySelector(".sr-only")?.textContent).toBe("");
 });
 
-test("every tile carries its file type's glyph by extension, at 24 px, and the Word tiles still open in Word", async () => {
+test("every tile carries its file type's glyph by extension, at 16 px, and the Word tiles still open in Word", async () => {
   h = await withPapers();
-  const glyph = (name: string) => faceOf(name)?.querySelector(".tile-glyph");
-  expect(iconIn(faceOf("Reply.docx"), IconFileWord, 24, "tile-glyph")).not.toBeNull();
-  expect(iconIn(faceOf("Old notice.DOC"), IconFileWord, 24, "tile-glyph")).not.toBeNull();
-  expect(iconIn(faceOf("Exhibit.pdf"), IconFilePdf, 24, "tile-glyph")).not.toBeNull();
-  expect(iconIn(faceOf("brief.txt"), IconFileGeneric, 24, "tile-glyph")).not.toBeNull();
+  const glyph = (name: string) => faceOf(name)?.querySelector(".paper-glyph");
+  expect(iconIn(faceOf("Reply.docx"), IconFileWord, 16, "paper-glyph")).not.toBeNull();
+  expect(iconIn(faceOf("Old notice.DOC"), IconFileWord, 16, "paper-glyph")).not.toBeNull();
+  expect(iconIn(faceOf("Exhibit.pdf"), IconFilePdf, 16, "paper-glyph")).not.toBeNull();
+  expect(iconIn(faceOf("brief.txt"), IconFileGeneric, 16, "paper-glyph")).not.toBeNull();
   for (const name of ["Reply.docx", "Exhibit.pdf"])
     expect(glyph(name)?.getAttribute("aria-hidden")).toBe("true");
   // and its type's colour, for the wall to paint the glyph's tab: none for a plain file
-  const tone = (name: string) => faceOf(name)?.closest("li.tile")?.getAttribute("data-file");
+  const tone = (name: string) => faceOf(name)?.closest("li.paper-row")?.getAttribute("data-file");
   expect(tone("Reply.docx")).toBe("word");
   expect(tone("Old notice.DOC")).toBe("word");
   expect(tone("Exhibit.pdf")).toBe("pdf");
@@ -128,9 +128,9 @@ test("every tile carries its file type's glyph by extension, at 24 px, and the W
 test("a tile says what its press does on its face, in the language, and keeps its name's tooltip out of the title", async () => {
   h = await withPapers({ display: { language: "hi" } });
   const face = faceOf("Reply.docx");
-  expect(face?.querySelector(".tile-cue")?.textContent).toBe(rdt("hi", "Open in Word"));
-  expect(faceOf("Exhibit.pdf")?.querySelector(".tile-cue")?.textContent).toBe(mt("hi", "Open it"));
-  expect(faceOf("bundle.zip")?.querySelector(".tile-cue")).toBeNull();
+  expect(face?.querySelector(".paper-cue")?.textContent).toBe(rdt("hi", "Open in Word"));
+  expect(faceOf("Exhibit.pdf")?.querySelector(".paper-cue")?.textContent).toBe(mt("hi", "Open it"));
+  expect(faceOf("bundle.zip")?.querySelector(".paper-cue")).toBeNull();
   expect(face?.getAttribute("title")).toBeNull();
   // the face's words say it: no description repeats them
   expect(face?.getAttribute("aria-describedby")).toBeNull();

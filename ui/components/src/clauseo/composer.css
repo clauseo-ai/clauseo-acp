@@ -7,7 +7,7 @@
     position: relative;
     z-index: 1;
     order: 2;
-    padding: var(--s2) var(--gutter) var(--s3);
+    padding: var(--s2) var(--gutter-end) var(--s3) var(--gutter-start);
     background: var(--surface);
     transition: box-shadow var(--dur-forward) var(--ease-arrive);
   }

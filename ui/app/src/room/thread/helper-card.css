@@ -1,146 +1,115 @@
-/* A helper's card in the answer (helper-card.tsx): the one bordered thing in the work, a hairline
-   box in the answer's measure, quiet at rest, the well's tone under the pointer. Failure in the
-   primary ink with the break, never red. Nothing moves but the pen, as on the working line.
-   Helpers started together stand together: cards parted by s2. */
-.helper-card {
+/* The helpers an answer works with (helper-card.tsx): one block, the one bordered thing in the work, a hairline box in
+   the answer's measure, quiet at rest. Its head says how many and how long; each helper a line in it, the well's tone
+   under the pointer and while the pane shows it. Every line holds one line of text and ends in an ellipsis, so the block
+   never changes height as the steps go by. Failure in the primary ink with the break, never red. Nothing moves but the
+   pen, as on the working line. */
+.helper-block {
   max-width: var(--measure);
   border: 1px solid var(--divide);
   border-radius: var(--r-control);
   overflow: hidden;
+  padding-bottom: var(--s1);
 }
-.helper-card:not(:first-child) {
+.helper-block:not(:first-child) {
   margin-top: var(--s4);
 }
-.helper-card + .helper-card {
-  margin-top: var(--s2);
+.helper-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s2);
+  padding: var(--s2) var(--s3) var(--s1);
+  color: var(--muted);
+}
+.helper-name {
+  min-width: 0;
+  color: var(--primary);
+  font-weight: var(--w-chip);
+}
+.helper-state {
+  margin-left: auto;
+  flex: none;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .helper-open {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   column-gap: var(--s2);
   row-gap: var(--s0-5);
+  align-items: center;
   width: 100%;
-  padding: var(--s2-5) var(--s3);
+  padding: var(--s1-5) var(--s3);
   background: transparent;
   text-align: start;
   color: var(--muted);
   transition: background-color var(--dur-quick) var(--ease-arrive);
 }
-.helper-open:disabled {
-  cursor: default;
-}
 @media (hover: hover) {
-  .helper-open:not(:disabled):hover {
+  .helper-open:hover {
     background: var(--well);
   }
 }
-.helper-open[aria-expanded="true"] {
+.helper-open[aria-pressed="true"] {
   background: var(--well);
-}
-.helper-head {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: var(--s2);
 }
 .helper-glyph {
   flex: none;
   color: var(--quiet);
 }
-.helper-card[data-state="failed"] .helper-glyph,
-.helper-card[data-state="failed"] .helper-state {
+.helper-card[data-state="failed"] .helper-glyph {
   color: var(--primary);
 }
-.helper-who {
-  min-width: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: var(--s1-5);
-}
-.helper-name {
-  color: var(--primary);
-  font-weight: var(--w-chip);
-}
-.helper-model {
-  color: var(--quiet);
-}
-.helper-state {
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-  text-align: end;
-}
-/* what it was asked, as the agent wrote it */
+/* what it was asked, one line */
 .helper-task {
   grid-column: 2;
   display: block;
-  color: var(--muted);
-  overflow-wrap: anywhere;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--primary);
 }
+/* the step in hand, or what it found: one line, cut with an ellipsis, the pen after it never cut */
 .helper-now,
 .helper-found {
   grid-column: 2;
-  display: block;
-  margin-top: var(--s1);
-}
-.helper-now {
   display: flex;
+  align-items: center;
   gap: var(--s1-5);
-  align-items: baseline;
+  min-width: 0;
+  white-space: nowrap;
   color: var(--muted);
 }
 .helper-now .step-icon {
-  align-self: center;
   flex: none;
+}
+.helper-line {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .helper-more {
   color: var(--quiet);
 }
 .helper-pen {
-  display: inline-block;
-  margin-inline-start: var(--s1-5);
-  vertical-align: top;
-}
-.helper-summary {
-  display: block;
-  color: var(--primary);
-  overflow-wrap: anywhere;
+  flex: none;
 }
 .helper-break {
-  display: inline-block;
-  vertical-align: -2px;
-  margin-inline-end: var(--s1);
+  flex: none;
   color: var(--primary);
-}
-.helper-did {
-  display: block;
-  margin-top: var(--s0-5);
-  color: var(--quiet);
-}
-/* opened in place: the step group's rows, inside the card's border, at most about half the
-   window tall and scrolled within, so one long report never pushes the answer off the screen */
-.helper-rows {
-  margin: 0 var(--s2) var(--s2);
-  max-height: min(28rem, 50vh);
-  overflow-y: auto;
-  overscroll-behavior: contain;
 }
 .helper-words {
   overflow-wrap: anywhere;
 }
-/* a helper it started: a small card of its own inside its parent's, under the parent's lines */
+/* a helper it started: a line of its own inside its parent's, stepped in */
 .helper-kids {
   display: flex;
   flex-direction: column;
-  gap: var(--s1-5);
-  padding: 0 var(--s3) var(--s2-5) var(--s3);
-}
-.helper-kids > .helper-card {
-  margin-top: 0;
+  padding-left: calc(var(--s3) + 14px);
 }
 .helper-card-child > .helper-open {
-  padding: var(--s1-5) var(--s2-5);
+  padding: var(--s1) var(--s3) var(--s1) var(--s2);
 }
 .helper-words [data-clauseo="markdown"] > * + * {
   margin-top: var(--s2);
@@ -153,4 +122,32 @@
 /* what a stopped or failed helper had written so far: said as such, in the quieter ink */
 .helper-partial {
   color: var(--muted);
+}
+
+/* ---------- a helper in the right-hand pane (helper-pane-view.tsx): its head, its task whole, then its steps and its
+   words as an open step group's rows ---------- */
+.helper-pane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+.helper-pane-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  color: var(--muted);
+}
+.helper-pane-name {
+  color: var(--primary);
+  font-weight: var(--w-chip);
+}
+.helper-pane-task {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+/* no clock column: the pane's head has the time, so no row keeps room for one */
+.helper-pane .helper-rows {
+  margin: var(--s1) calc(-1 * var(--s2)) 0;
+  grid-template-columns: 0 auto minmax(0, 1fr);
+  padding-left: var(--s1);
 }

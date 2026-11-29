@@ -102,10 +102,10 @@ test("every form an agent writes a matter paper's link in opens it with the wall
   expect(opened().at(-1)).toBe(REPLY);
   expect(opened()).toHaveLength(10);
   // the wall's tile for the same paper sends the same command with the same file ref
-  const tile = [...h.host.querySelectorAll("aside.room-pane li.tile")].find(
-    (t) => t.querySelector(".tile-title")?.textContent === "Reply to legal notice.docx",
+  const tile = [...h.host.querySelectorAll("aside.room-pane li.paper-row")].find(
+    (t) => t.querySelector(".paper-name")?.textContent === "Reply to legal notice.docx",
   );
-  await h.click(tile?.querySelector<HTMLButtonElement>("button.tile-face"));
+  await h.click(tile?.querySelector<HTMLButtonElement>("button.paper-open"));
   await h.settle();
   expect(h.transport.only("open_file").at(-1)).toEqual({ call: "open_file", file: REPLY });
   expect(external()).toEqual([]);

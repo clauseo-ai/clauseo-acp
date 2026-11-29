@@ -238,16 +238,15 @@
   --view-dh: 100dvh; /* the visible height, under a phone's own bars */
   /* the window and its columns */
   --rail-w: clamp(240px, 18vw, 264px); /* the rail */
-  --pane-w: clamp(352px, 28vw, 416px); /* the wall */
-  --pane-w-mid: 400px; /* the wall at 1000 to 1199 px */
-  --pane-w-wide: clamp(
-    416px,
-    34vw,
-    760px
-  ); /* the wall from 1600 px: four columns of tiles at 1600, five at 1920 */
-  --tile-min-w: 104px; /* the least tile on a wide wall, about a 3-column tile's width at 1280 */
+  --pane-w: clamp(
+    304px,
+    24vw,
+    360px
+  ); /* the papers: one list of a matter's papers and folders at every width */
+  --pane-w-mid: 304px; /* the papers at 1000 to 1199 px */
   --thread-pad-mid: 36px; /* the work's sides at 1000 to 1199 px */
   --window-min-h: 600px; /* the least height the room lays out for; it scrolls below it */
+  --title-least: 18rem; /* the matter title keeps this much of its line before it leaves its place over the column */
   --lead-h: 52px; /* the toolbar's lead: the corner lights sit in its top 52 px */
   /* the room of the Mac's own traffic lights, from the lead's padding (20 px in) to the last light's right edge: three
      14 pt lights 23 pt apart on macOS 27, centred at 26, 49 and 72, so ending at 79; the drawn lights take 52 px.

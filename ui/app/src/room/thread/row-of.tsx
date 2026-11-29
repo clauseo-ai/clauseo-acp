@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import type { EntryId, StreamId, ViewEntry } from "../../transport/protocol.ts";
 import { useEntry, useViewStore } from "../../store/hooks.ts";
 import { HelperAskContext } from "./helper-ask-context.ts";
-import { HelperCard, HelperWordsFlat } from "./helper-card.tsx";
+import { HelperBlock, HelperWordsFlat } from "./helper-card.tsx";
 import { HELPER_PREFIX, HELPER_TEXT_PREFIX } from "./helper-entries.ts";
 import { PagedRow, Row } from "./rows.tsx";
 
@@ -42,8 +42,10 @@ function RowBody({
   paged: ReadonlyMap<EntryId, ViewEntry>;
   sentNow: boolean;
 }) {
-  // a helper's card (helper-card.tsx), live or paged; a helper's words that reach the rows: flat
-  if (id.startsWith(HELPER_PREFIX)) return <HelperCard id={id} stream={stream} paged={paged} />;
+  // a helper's block (helper-card.tsx), live or paged, where no run gathered it; a helper's words that reach the rows:
+  // flat
+  const one = useMemo(() => [id], [id]);
+  if (id.startsWith(HELPER_PREFIX)) return <HelperBlock ids={one} stream={stream} paged={paged} />;
   const entry = paged.get(id);
   if (id.startsWith(HELPER_TEXT_PREFIX))
     return entry === undefined ? (

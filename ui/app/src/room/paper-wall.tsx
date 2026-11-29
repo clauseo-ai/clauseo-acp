@@ -1,23 +1,24 @@
-// The wall's tiles: one per paper the wall lists, a Word document's tile opening it in Word and any
-// other file of a type the desktop opens with the computer's default app (word/open-in-word.ts), the
-// press's words on the face under the name. A name too long for its tile loses letters from its
-// middle, never its extension, and shows whole in the tile's tooltip. What a tile's open said stands
-// under the tiles until the next press of a tile (word/wall-said.tsx, in the thread's chunk with the
-// change note's lines): the Protected View line, or a refused open's words. A .docx the host found
-// tracked changes or comments in has a second, quiet press under its face, Tracked changes, which
-// puts the file's tracked changes in the wall's place (word/changes-pane.tsx, its own chunk, loaded
-// on that press), with Back to the tiles. The room keys the wall by its matter, so another matter's
-// wall starts with nothing under it. Among the tiles, by path, a dimmed tile for each file only online and each
-// folder Clauseo couldn't open (wall-away.ts), which opens nothing, with why on it and how to keep it in its tip.
+// The wall's papers as a list (paper-list.tsx over paper-tree.ts): a line per paper the wall lists, under the folders
+// its path names, a Word document's line opening it in Word and any other file of a type the desktop opens with the
+// computer's default app (word/open-in-word.ts), the press's words at the line's end under the pointer or the focus.
+// A name too long for its line loses letters from its middle, never its extension, and shows whole in the line's
+// tooltip. What a line's open said stands under the list until the next press of a line (word/wall-said.tsx, in the
+// thread's chunk with the change note's lines): the Protected View line, or a refused open's words. A .docx the host
+// found tracked changes or comments in has a second, quiet press at its line's end, Tracked changes, which puts the
+// file's tracked changes in the list's place (word/changes-pane.tsx, its own chunk, loaded on that press), with Back to
+// the list. The room keys the wall by its matter, so another matter's wall starts with nothing under it; which folders
+// stand open is kept per matter (paper-tree.ts). Among the papers, by path, a dimmed line for each file only online and
+// each folder Clauseo couldn't open (wall-away.ts), which opens nothing, with why on it and how to keep it in its tip.
 import { fileToneOf, fileTypeIcon } from "@clauseo/components/icons/file-type.ts";
-import { IconFolder } from "@clauseo/components/icons/icons.tsx";
 import { useDisplay } from "@clauseo/components/lib/display.ts";
-import { PaperTile } from "@clauseo/components/clauseo/paper-tile.tsx";
 import { useRoom } from "@clauseo/components/clauseo/room-scope.ts";
 import { late } from "@clauseo/components/lib/late.ts";
+import { t } from "@clauseo/components/lib/words.ts";
 import { LayerProvider } from "@clauseo/components/ui/layer.tsx";
-import { lazy, Suspense, useRef, useState } from "react";
+import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import type { Papers } from "./host-next.ts";
+import { PaperRow, PaperTree } from "./paper-list.tsx";
+import { keepOpenFolders, keptOpenFolders, openOfItself, paperTree } from "./paper-tree.ts";
 import { awayWords, wallItems } from "./wall-away.ts";
 import type { WordOpen, WordOpened } from "./word/open-in-word.ts";
 
@@ -42,15 +43,32 @@ const loadChanges = (): Promise<ChangesChunk> => {
   );
 };
 
-const fileName = (path: string) => path.split(/[\\/]/).pop() ?? path;
-
-/** The tiles and their line, or one .docx's tracked changes in their place. Not memoised ("use no memo"): the room
+/** The list and its line, or one .docx's tracked changes in its place. Not memoised ("use no memo"): the room
  * memoises the wall's element on its papers and its opener, so it renders again only for those and its own state, and
- * the compiler's caches would cost the first load. */
-export function PaperWall({ papers, word }: { papers: Papers; word: WordOpen }) {
+ * the compiler's caches would cost the first load. `matter` keys the folders kept open. */
+export function PaperWall({
+  papers,
+  word,
+  matter,
+}: {
+  papers: Papers;
+  word: WordOpen;
+  matter: string;
+}) {
   "use no memo";
   const { id } = useRoom();
   const { lang, platform } = useDisplay();
+  const nodes = useMemo(() => paperTree(wallItems(papers)), [papers]);
+  // the folders the lawyer opened and folded, kept for the matter; until they touch one, those that open of themselves
+  const [chosen, setChosen] = useState(() => keptOpenFolders(matter));
+  const folders = useMemo(() => chosen ?? new Set(openOfItself(nodes)), [chosen, nodes]);
+  const toggle = (path: string, to?: boolean) => {
+    const next = new Set(folders);
+    if (to ?? !next.has(path)) next.add(path);
+    else next.delete(path);
+    keepOpenFolders(matter, next);
+    setChosen(next);
+  };
   // the last tile's open, and of which paper
   const [said, setSaid] = useState<{ path: string; opened: WordOpened } | null>(null);
   // the .docx whose tracked changes stand in the tiles' place, with their panel once its chunk is in
@@ -80,82 +98,87 @@ export function PaperWall({ papers, word }: { papers: Papers; word: WordOpen }) 
   return (
     // a Word tile's tooltip mounts at the end of the wall, inside its landmark, not at the end of the body
     <LayerProvider>
-      <ol
-        className="facade facade-names facade-files"
+      {/* Back from tracked changes gives the focus to the Tracked changes press it came from, once the list is back */}
+      <div
+        className="paper-wall"
         ref={(node) => {
           const from = back.current;
           if (node === null || from === null) return;
           back.current = null;
           document
             .getElementById(id(`paper-${from}`))
-            ?.querySelector<HTMLElement>(".tile-act")
+            ?.querySelector<HTMLElement>(".paper-act")
             ?.focus();
         }}
       >
-        {wallItems(papers).map((item) => {
-          if (item.kind === "away") {
-            const name = fileName(item.path);
-            const words = awayWords(lang, platform, papers.place, item.folder);
+        <PaperTree
+          nodes={nodes}
+          open={folders}
+          onToggle={toggle}
+          label={t(lang, "Papers")}
+          awayFolder={(folder) => ({
+            ...awayWords(lang, platform, papers.place, true),
+            id: folder.away?.kind === "away" ? folder.away.id : folder.path,
+          })}
+          file={({ item, name }) => {
+            if (item.kind === "away") {
+              const words = awayWords(lang, platform, papers.place, item.folder);
+              return (
+                <PaperRow
+                  key={`file:${item.path}`}
+                  id={item.id}
+                  name={name}
+                  tip={words.tip}
+                  label={words.tip}
+                  icon={fileTypeIcon(item.path)}
+                  tone={fileToneOf(item.path)}
+                  away={words.line}
+                />
+              );
+            }
+            const { file, path } = item.paper;
+            const opener = word.wallOpenerFor(path);
+            const tracked = opener?.changes;
             return (
-              <PaperTile
-                key={`${item.folder ? "folder" : "file"}:${item.path}`}
-                id={item.id}
-                state="uncited"
-                title={name}
-                fileName
-                tip={words.tip}
-                label={words.tip}
-                fileIcon={item.folder ? IconFolder : fileTypeIcon(item.path)}
-                fileTone={item.folder ? "neutral" : fileToneOf(item.path)}
-                away={words.line}
+              <PaperRow
+                key={file}
+                id={file}
+                name={name}
+                tip={name}
+                icon={fileTypeIcon(path)}
+                tone={fileToneOf(path)}
+                {...(opener === null
+                  ? {}
+                  : {
+                      onOpen: () => {
+                        setSaid(null);
+                        void opener.onOpen().then((opened) => setSaid({ path, opened }));
+                      },
+                      cue: opener.label,
+                      testId: word.openerFor(path) === null ? "open-file" : "open-in-word",
+                    })}
+                {...(tracked === undefined
+                  ? {}
+                  : {
+                      action: {
+                        label: tracked.label,
+                        testId: "tracked-changes",
+                        onPress: () =>
+                          void loadChanges().then(
+                            (m) => {
+                              setSaid(null);
+                              setChanges({ path, file, Pane: m.ChangesPane });
+                            },
+                            (error: unknown) =>
+                              console.warn(`the tracked changes did not load: ${String(error)}`),
+                          ),
+                      },
+                    })}
               />
             );
-          }
-          const { file, path } = item.paper;
-          const opener = word.wallOpenerFor(path);
-          const tracked = opener?.changes;
-          const name = fileName(path);
-          return (
-            <PaperTile
-              key={file}
-              id={file}
-              state="uncited"
-              title={name}
-              fileName
-              tip={name}
-              fileIcon={fileTypeIcon(path)}
-              fileTone={fileToneOf(path)}
-              {...(opener === null
-                ? {}
-                : {
-                    onTurn: () => {
-                      setSaid(null);
-                      void opener.onOpen().then((opened) => setSaid({ path, opened }));
-                    },
-                    cue: opener.label,
-                    testIds: { face: word.openerFor(path) === null ? "open-file" : "open-in-word" },
-                  })}
-              {...(tracked === undefined
-                ? {}
-                : {
-                    action: {
-                      label: tracked.label,
-                      testId: "tracked-changes",
-                      onPress: () =>
-                        void loadChanges().then(
-                          (m) => {
-                            setSaid(null);
-                            setChanges({ path, file, Pane: m.ChangesPane });
-                          },
-                          (error: unknown) =>
-                            console.warn(`the tracked changes did not load: ${String(error)}`),
-                        ),
-                    },
-                  })}
-            />
-          );
-        })}
-      </ol>
+          }}
+        />
+      </div>
       {said && saidBy && (
         <Suspense fallback={null}>
           <WallSaid

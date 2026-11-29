@@ -24,7 +24,7 @@
     display: flex;
     align-items: center;
     gap: var(--s3);
-    padding: var(--s3) var(--gutter) var(--s3) calc(var(--gutter) - var(--s3));
+    padding: var(--s3) var(--gutter-end) var(--s3) calc(var(--gutter-start) - var(--s3));
     box-shadow: 0 var(--hairline) 0 var(--divide);
   }
   .turn-what {

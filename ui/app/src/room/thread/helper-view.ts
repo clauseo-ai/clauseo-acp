@@ -10,7 +10,6 @@ import { steps } from "@clauseo/components/lib/words-steps.ts";
 import { stepLive } from "@clauseo/components/lib/words-steps-live.ts";
 import type { StreamView } from "../../store/view.ts";
 import type { EntryId, TextOrBlob, ViewEntry } from "../../transport/protocol.ts";
-import { modelChoices } from "../pickers.ts";
 import {
   HELPER_PREFIX,
   helperEntryId,
@@ -214,34 +213,15 @@ export const waitingWords = (lang: Lang, n: number): string =>
     ? stepLive(lang, "Waiting for a helper to finish.")
     : stepLive(lang, "Waiting for {n} helpers to finish.", { n });
 
-/** Names the app knows, in the lawyer's words (crates/profile/src/subagents.rs); "default" is no
- * name. */
-const KNOWN = { "paper-reader": "Paper reader", researcher: "Researcher" } as const;
-
-/** Whether a helper has a name to show: not blank, not "default". */
-export const named = (name: string): boolean => {
-  const n = name.trim().toLowerCase();
-  return n !== "" && n !== "default";
-};
-
-/** A helper's name as the card says it: a known type in words, another as a sentence
- * ("case-finder": "Case finder"), and none as "Helper 2", by its place (`n`) among the
- * conversation's helpers without a name. */
-export function nameWords(lang: Lang, name: string, n: number): string {
-  if (!named(name)) return steps(lang, "Helper {n}", { n });
-  const known = KNOWN[name.trim().toLowerCase() as keyof typeof KNOWN];
-  if (known !== undefined) return steps(lang, known);
-  const said = name.replace(/[-_]+/g, " ").trim();
-  return said.charAt(0).toUpperCase() + said.slice(1);
-}
-
-/** The helper's place among the conversation's helpers without a name, from 1: "Helper 2". */
-export function unnamedPick(helper: HelperId, paged: ReadonlyMap<EntryId, ViewEntry>) {
+/** A helper's place among the conversation's helpers, from 1, older pages first: "Helper 2" on the line of a helper
+ * the agent gave no task words (ChatGPT). No helper is named by its type or its model: each is a helper, said by its
+ * task. */
+export function placePick(helper: HelperId, paged: ReadonlyMap<EntryId, ViewEntry>) {
   return (v: StreamView | undefined): number => {
     let n = 0;
     for (const id of [...paged.keys(), ...helperIds(v?.ids ?? [])]) {
       const part = helperPartOf(paged.get(id) ?? v?.entries.get(id));
-      if (part?.kind !== "helper" || named(part.entry.name)) continue;
+      if (part?.kind !== "helper") continue;
       n += 1;
       if (part.entry.helper === helper) return n;
     }
@@ -249,30 +229,104 @@ export function unnamedPick(helper: HelperId, paged: ReadonlyMap<EntryId, ViewEn
   };
 }
 
-/** The model in the picker's words: "claude-haiku-5-5" is "Haiku 5.5", "gpt-6.2-sol" is "6.2 Sol";
- * a bare alias capitalised; any other as it comes. */
-export function modelWords(model: string | undefined): string | null {
-  if (model === undefined || model.trim() === "") return null;
-  const m = model.trim().toLowerCase();
-  const up = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-  if (/^(haiku|sonnet|opus)$/.test(m)) return up(m);
-  const claude = /^claude-([a-z]+)-(\d+)-(\d+)/.exec(m);
-  if (claude !== null) return `${up(claude[1]!)} ${claude[2]}.${claude[3]}`;
-  const gpt = /^gpt-([\d.]+)(?:-([a-z]+))?$/.exec(m);
-  if (gpt !== null) return gpt[2] === undefined ? gpt[1]! : `${gpt[1]} ${up(gpt[2])}`;
-  return model.trim();
+/** The most of a task a helper's line shows when the agent gave no label: one line, cut with "…" by the line. */
+const TASK_ON_LINE = 160;
+
+/** The helper types Clauseo's profile gives (crates/profile/src/subagents.rs), and the adapter's "default": a type,
+ * never what a helper was asked, so never its words on a line. */
+const TYPES: ReadonlySet<string> = new Set(["paper-reader", "researcher", "default", ""]);
+
+/** What a helper was asked, as its line says it: the agent's short label, else its task on one line, else its name
+ * where the name says what it does (ChatGPT's "Read documents", which gives neither), as a sentence ("case-finder":
+ * "Case finder"); null with none of these, or a name that is only a type ("researcher"). */
+export function taskOf(h: HelperEntry): string | null {
+  if (h.label !== undefined && h.label.trim() !== "") return h.label.trim();
+  const task = inlineOf(h.task);
+  if (task !== null && task.trim() !== "") return cut(task, TASK_ON_LINE);
+  const name = h.name.trim();
+  if (TYPES.has(name.toLowerCase())) return null;
+  const said = name.replace(/[-_]+/g, " ").trim();
+  return said.charAt(0).toUpperCase() + said.slice(1);
 }
 
-/** A pick of the name the conversation's model menu gives `model` (C2 sends the id the menu lists,
- * such as "claude-haiku-5-5"); null when the menu doesn't list it, and modelWords says it. */
-export const menuNamePick =
-  (model: string | undefined) =>
-  (v: StreamView | undefined): string | null => {
-    if (model === undefined) return null;
-    const choices = modelChoices(v?.header?.header?.config_options);
-    const name = choices.find((c) => c.value === model)?.name.trim();
-    return name === undefined || name === "" ? null : name;
+/** A run of helpers in an answer, as its block's head says it: how many, how many still work, when the first started
+ * and the last ended, and whether those still working do so in the background (their turn over). The same object
+ * while each part is the same. */
+export type BlockState = {
+  readonly total: number;
+  /** How the block's one helper stands, where it has one: its head then says how it ended. */
+  readonly single: HelperState | null;
+  readonly working: number;
+  readonly started: number;
+  readonly ended: number | undefined;
+  readonly background: boolean;
+};
+
+export function blockPick(ids: readonly EntryId[], paged: ReadonlyMap<EntryId, ViewEntry>) {
+  let last: BlockState | null = null;
+  return (v: StreamView | undefined): BlockState => {
+    let working = 0;
+    let single: HelperState | null = null;
+    let background = true;
+    let started = Number.POSITIVE_INFINITY;
+    let ended: number | undefined;
+    for (const id of ids) {
+      const part = helperPartOf(paged.get(id) ?? v?.entries.get(id));
+      if (part?.kind !== "helper") continue;
+      const h = part.entry;
+      if (ids.length === 1) single = stateOf(h);
+      started = Math.min(started, h.started_at);
+      if (stateOf(h) === "working") {
+        working += 1;
+        if (turnEndOf(h, v, paged) === undefined) background = false;
+      } else if (h.finished_at !== undefined) ended = Math.max(ended ?? 0, h.finished_at);
+    }
+    const next: BlockState = {
+      total: ids.length,
+      single,
+      working,
+      started: Number.isFinite(started) ? started : 0,
+      ended: working === 0 ? ended : undefined,
+      background: working > 0 && background,
+    };
+    if (
+      last !== null &&
+      last.total === next.total &&
+      last.single === next.single &&
+      last.working === next.working &&
+      last.started === next.started &&
+      last.ended === next.ended &&
+      last.background === next.background
+    )
+      return last;
+    last = next;
+    return next;
   };
+}
+
+/** The block's head: "Working with 2 helpers", "Worked with a helper". */
+export function blockWords(lang: Lang, b: BlockState): string {
+  if (b.working > 0)
+    return b.total === 1
+      ? steps(lang, "Working with a helper")
+      : steps(lang, "Working with {n} helpers", { n: b.total });
+  return b.total === 1
+    ? steps(lang, "Worked with a helper")
+    : steps(lang, "Worked with {n} helpers", { n: b.total });
+}
+
+/** The block's time, on its head's right: how long it has worked, in whole minutes; once all have ended, how long it
+ * took ("Took 4 min"), or for a block of one, how it ended ("Failed after 2 min", "Stopped after 1 min"); "Working in
+ * the background" once the answer it works for has ended. "" once ended with no end time. */
+export function blockTime(lang: Lang, b: BlockState, now: number): string {
+  if (b.background) return steps(lang, "Working in the background");
+  if (b.working > 0) return minutesWords(lang, now - b.started);
+  if (b.ended === undefined) return "";
+  const time = minutesWords(lang, b.ended - b.started);
+  if (b.single === "failed") return steps(lang, "Failed after {time}", { time });
+  if (b.single === "stopped") return steps(lang, "Stopped after {time}", { time });
+  return steps(lang, "Took {time}", { time });
+}
 
 /** Words cut to `max` characters at a word, with "…"; whole when short. One line: whitespace one
  * space. */

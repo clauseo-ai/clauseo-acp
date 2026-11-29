@@ -27,14 +27,13 @@ export const HI = {
   // the toolbar's plan billed by use, and its line; the provider other than Anthropic gets no line (U12's own words)
   "{name}, pay as you go": "{name}, उपयोग के अनुसार भुगतान",
   "Billed to your Anthropic account": "आपके Anthropic खाते में शुल्क लगता है",
-  // the toolbar's line by the share used: under half, under three quarters, close; {time} is the reset, its day first
-  // when it isn't today. Without a reset given, the line's first words alone (U12's own words)
-  "Plenty left until the {time} reset": "{time} बजे के रीसेट तक काफ़ी बाकी है",
-  "Under half left. Resets at {time}.": "आधे से कम बाकी। {time} बजे रीसेट।",
-  "Close to the limit. Resets at {time}.": "सीमा के करीब। {time} बजे रीसेट होगा।",
-  "Plenty left": "काफ़ी बाकी है",
+  // the toolbar's line by the share used: under half, under three quarters, close; then, as a sentence of its own that
+  // a tight toolbar leaves out, the reset: today's clock time, or another day's with its day first
+  "Plenty left.": "काफ़ी बाकी है।",
   "Under half left.": "आधे से कम बाकी।",
   "Close to the limit.": "सीमा के करीब।",
+  "Resets at {time}.": "{time} बजे रीसेट।",
+  "Resets {day} at {time}.": "{day} {time} बजे रीसेट।",
   "Usage not shown right now": "अभी उपयोग नहीं दिख रहा",
   "{n} percent of the plan left": "प्लान का {n} प्रतिशत बाकी है",
   "Show the plan's limits": "प्लान की सीमाएँ दिखाएँ",

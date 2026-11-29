@@ -211,11 +211,15 @@ export const HI = {
   "{n} min": null,
   "Finished.": null,
   "It ended without reporting back to {agent}.": null,
-  "Before that: {what}": null,
-  "By then: {what}": null,
-  "Paper reader": null,
-  Researcher: null,
   "Helper {n}": null,
+  // the helpers an answer works with, as one block (helper-card.tsx; 29 Nov; provisional; hi: later): its head, and
+  // each helper said as a helper, by its task, in its pane and to assistive technology
+  "Working with a helper": null,
+  "Working with {n} helpers": null,
+  "Worked with a helper": null,
+  "Worked with {n} helpers": null,
+  Helper: "सहायक",
+  "Helper:": "सहायक:",
   // a code mode script that failed (stage B's B4 notice "script_failed"): one quiet line inside the step group, never
   // counted (script-failed.ts; UC-1246; provisional; hi: later)
   "A script didn't run; Claude tried another way.": null,
@@ -229,7 +233,7 @@ export const HI = {
   "Working in the background": "पृष्ठभूमि में काम जारी है",
   // who asks, above a helper's permission request or question (helper-asker.tsx; UC-1342,
   // UC-1343; provisional, hi provisional)
-  "{helper} asks:": "{helper} पूछ रहा है:",
+  "The helper working on {task} asks:": "{task} पर काम कर रहा सहायक पूछ रहा है:",
   "A helper asks:": "एक सहायक पूछ रहा है:",
   // before what a stopped or failed helper had written so far (helper-card.tsx; UC-1344, UC-1345;
   // provisional, hi provisional)

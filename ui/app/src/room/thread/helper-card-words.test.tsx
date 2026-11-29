@@ -13,7 +13,7 @@ import { agentCall, callId, helper, helperStep, helperText } from "../../testing
 import { entryIdOf, type StreamView } from "../../store/view.ts";
 import type { ViewEntry } from "../../transport/protocol.ts";
 import { cards, cleanup, h, room, text, viewOf } from "./helper-card-fixtures.ts";
-import { minutesWords, modelWords, nameWords, stateWords } from "./helper-view.ts";
+import { minutesWords, stateWords, taskOf } from "./helper-view.ts";
 import { doingPick } from "./step-names.ts";
 import type { HelperEntry } from "./helper-entries.ts";
 
@@ -68,14 +68,27 @@ describe("the working line and the words", () => {
     expect(stateWords("en", working, 300 * 60_000, 2 * 60_000)).toBe("Working in the background");
   });
 
-  test("names and models in the lawyer's words", () => {
-    expect(nameWords("en", "paper-reader", 1)).toBe("Paper reader");
-    expect(nameWords("en", "case-finder", 1)).toBe("Case finder");
-    expect(nameWords("en", "default", 2)).toBe("Helper 2");
-    expect(modelWords("claude-haiku-5-5")).toBe("Haiku 5.5");
-    expect(modelWords("haiku")).toBe("Haiku");
-    expect(modelWords("gpt-6.2-sol")).toBe("6.2 Sol");
-    expect(modelWords(undefined)).toBeNull();
+  test("a helper is said by what it was asked, never by its type or its model", () => {
+    const h = (over: Partial<HelperEntry>) =>
+      ({
+        order: 1,
+        helper: "h",
+        turn: "t",
+        name: "researcher",
+        model: "claude-haiku-5-5",
+        started_at: 0,
+        ...over,
+      }) as HelperEntry;
+    expect(taskOf(h({ label: "Trace the title", task: { inline: "Read every deed." } }))).toBe(
+      "Trace the title",
+    );
+    expect(taskOf(h({ task: { inline: "Read every deed." } }))).toBe("Read every deed.");
+    // ChatGPT gives neither: its name says what it does
+    expect(taskOf(h({ name: "Read documents" }))).toBe("Read documents");
+    expect(taskOf(h({ name: "case-finder" }))).toBe("Case finder");
+    // a type is no words of its own: the line says "Helper 2" by its place
+    for (const name of ["researcher", "paper-reader", "default", "Researcher", " "])
+      expect(taskOf(h({ name }))).toBeNull();
   });
 });
 
@@ -148,7 +161,7 @@ describe("how it ended, live and after the answer", () => {
     await h!.settle();
     expect(cards()[0]!.dataset["state"]).toBe("stopped");
     expect(text(h!.one("helper-state"))).toBe("Stopped after 3 min");
-    expect(text(h!.one("helper-found"))).toContain("By then: ");
+    expect(text(h!.one("helper-found"))).toMatch(/paper/);
     expect(h!.one("helper-now")).toBeNull();
   });
 
@@ -212,13 +225,23 @@ describe("how it ended, live and after the answer", () => {
     expect(text(h!.one("helper-state"))).toBe("Failed after 2 min");
   });
 
-  test("an entry with no steps: working says it is on it; done says it finished; nothing to open", async () => {
-    await room([helper(10, 1)], "running");
+  test("an entry with no steps: working says it is on it; done says it finished; its pane says what it was asked", async () => {
+    await room([helper(10, 1, { task: { inline: "Read the deeds." } })], "running");
     expect(text(h!.one("helper-now"))).toContain(stepLive("en", "Working on it."));
-    expect(cards()[0]!.querySelector("button")!.disabled).toBe(true);
-    h!.deliver([upsert(helper(10, 1, { outcome: "done", finished_at: 30_000 }))]);
+    h!.deliver([
+      upsert(
+        helper(10, 1, {
+          task: { inline: "Read the deeds." },
+          outcome: "done",
+          finished_at: 30_000,
+        }),
+      ),
+    ]);
     await h!.settle();
     expect(text(h!.one("helper-found"))).toBe(steps("en", "Finished."));
+    await h!.click(cards()[0]!.querySelector("button"));
+    expect(text(h!.one("helper-task-whole"))).toBe("Read the deeds.");
+    expect(h!.one("helper-rows")?.children).toHaveLength(0);
   });
 });
 
@@ -326,13 +349,18 @@ describe("the opened words, live", () => {
     expect(text(link())).toBe("the register");
   });
 
-  test("the opened rows are a box of their own height at most, scrolled within and reachable by key", async () => {
+  test("the pane's rows are reachable by key and keep no clock column; the line's text is one line", async () => {
     await room([helper(10, 1), helperStep(11, 60, 1, "completed")]);
     await h!.click(cards()[0]!.querySelector("button"));
     expect(h!.one("helper-rows")!.getAttribute("tabindex")).toBe("0");
-    const rule = /\.helper-rows\s*\{([^}]*)\}/.exec(cardCss)?.[1] ?? "";
-    expect(rule).toMatch(/max-height:/);
-    expect(rule).toMatch(/overflow-y:\s*auto/);
+    const rule = /\.helper-pane \.helper-rows\s*\{([^}]*)\}/.exec(cardCss)?.[1] ?? "";
+    expect(rule).toMatch(/grid-template-columns: 0 auto/);
+    // the live line and the finding hold one line each, cut with an ellipsis: the block never changes height
+    expect(/\.helper-now,\s*\.helper-found\s*\{([^}]*)\}/.exec(cardCss)?.[1]).toMatch(
+      /white-space: nowrap/,
+    );
+    expect(/\.helper-line\s*\{([^}]*)\}/.exec(cardCss)?.[1]).toMatch(/text-overflow: ellipsis/);
+    expect(/\.helper-task\s*\{([^}]*)\}/.exec(cardCss)?.[1]).toMatch(/white-space: nowrap/);
   });
 
   test("words arriving while the card is closed draw nothing new", async () => {

@@ -87,7 +87,7 @@ export const PLAN_LOW_SCENES: readonly Entry[] = [
     ] as const
   ).map(([id, used]): Entry => ({
     id,
-    words: limitWords("Close to the limit. Resets at {time}."),
+    words: limitWords("Close to the limit."),
     screen: "limits/plan",
     render: () => (
       <RoomClicking
@@ -98,7 +98,7 @@ export const PLAN_LOW_SCENES: readonly Entry[] = [
   })),
   {
     id: "plan-low/settings",
-    words: limitWords("Close to the limit. Resets at {time}."),
+    words: limitWords("Close to the limit."),
     screen: "settings/usage",
     width: 960,
     height: 700,

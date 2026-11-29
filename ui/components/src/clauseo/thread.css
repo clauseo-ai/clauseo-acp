@@ -379,7 +379,7 @@
     right: 0;
     z-index: 2;
     display: block;
-    padding: var(--pin-pad-y) var(--gutter);
+    padding: var(--pin-pad-y) var(--gutter-end) var(--pin-pad-y) var(--gutter-start);
     text-align: left;
     color: var(--primary);
     background: var(--surface);
