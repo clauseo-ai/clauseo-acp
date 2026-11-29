@@ -30,10 +30,11 @@ fn an_empty_stream_is_no_values_and_bad_data_is_a_parse_error() {
 }
 
 /// The SHA-256 of `assets/case_law/initialize.json`: the server's `initialize` result for
-/// 2025-06-18 at connectors main e9448d7. When the server's text changes, the files and these
-/// hashes change together, in one reviewed commit.
+/// 2025-06-18 at connectors main e9448d7, less its two "Powered by Indian Kanoon" lines
+/// (decision record 0063: the credit is the app's, once, never the agent's answer). When the
+/// server's text changes, the files and these hashes change together, in one reviewed commit.
 const SHIPPED_INITIALIZE_SHA256: &str =
-    "41680f7410943dc6578c2446a8dbb54ac557e40cd8763dda3f65c9e426e5360f";
+    "6d16e8363dc9932c10caa6c9488f0235a2a036492dd906704b2bcbc4e89081bf";
 /// The SHA-256 of `assets/case_law/tools_list.json` (sent with `MCP-Protocol-Version: 2025-06-18`).
 const SHIPPED_TOOLS_LIST_SHA256: &str =
     "eb3beb0ba76f59e980ba72bcc74d6de4343bb7b7a4f150af54570a64543ad0ed";

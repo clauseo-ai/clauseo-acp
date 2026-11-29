@@ -1,0 +1,9 @@
+---
+source: crates/protocol/tests/snapshots/mcp.rs
+expression: "McpCommand::CancelSignIn { name: \"courtlistener\".to_owned(), }"
+---
+{
+  "cancel_sign_in": {
+    "name": "courtlistener"
+  }
+}

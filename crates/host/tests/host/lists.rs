@@ -99,7 +99,18 @@ fn the_first_frames_are_the_settings_and_every_list_whole() {
     else {
         panic!("not the five first frames: {first:?}");
     };
-    assert_eq!(*tools, McpToolsView::EMPTY, "no lawyer MCP server");
+    assert_eq!(
+        McpToolsView {
+            suggested: Vec::new(),
+            ..tools.clone()
+        },
+        McpToolsView::EMPTY,
+        "no lawyer MCP server"
+    );
+    assert!(
+        !tools.suggested.is_empty(),
+        "the suggested tools come with the view"
+    );
     assert_eq!(
         *list,
         MattersChanged {

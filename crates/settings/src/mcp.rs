@@ -255,7 +255,7 @@ pub fn check_server(name: &str, server: &McpServerLaunch) -> Result<(), McpRefus
                 return Err(McpRefusal::EnvNameInvalid);
             }
         }
-        McpTransport::Remote { url, headers } => {
+        McpTransport::Remote { url, headers, .. } => {
             if !url_ok(url) {
                 return Err(McpRefusal::UrlInvalid);
             }

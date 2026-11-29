@@ -56,6 +56,13 @@ pub enum McpTransport {
         /// `<server>/header/<name>`) or a plain string, as for `env`.
         #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
         headers: BTreeMap<String, McpValue>,
+        /// Whether it asks for a browser sign-in (OAuth): set when the lawyer starts one, or
+        /// when the server answered Clauseo's unauthenticated `initialize` with a 401 naming
+        /// `resource_metadata`. The sign-in itself is in the keychain (account
+        /// `<server>/oauth`); each session sends its token as `Authorization: Bearer`. Left out,
+        /// it does not.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        sign_in: bool,
     },
 }
 

@@ -352,6 +352,9 @@ mod mcp_keychain;
 #[path = "host/mcp_remote.rs"]
 mod mcp_remote;
 #[cfg(test)]
+#[path = "host/mcp_sign_in.rs"]
+mod mcp_sign_in;
+#[cfg(test)]
 #[path = "host/mcp_tools.rs"]
 mod mcp_tools;
 #[cfg(test)]
@@ -390,6 +393,12 @@ mod packs_timing;
 #[cfg(test)]
 #[path = "host/papers.rs"]
 mod papers;
+#[cfg(test)]
+#[path = "host/program_tool.rs"]
+mod program_tool;
+#[cfg(test)]
+#[path = "host/suggested_tool.rs"]
+mod suggested_tool;
 #[cfg(test)]
 #[path = "host/too_long.rs"]
 mod too_long;

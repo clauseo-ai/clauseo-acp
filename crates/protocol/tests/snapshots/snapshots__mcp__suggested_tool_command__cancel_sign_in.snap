@@ -1,0 +1,9 @@
+---
+source: crates/protocol/tests/snapshots/mcp.rs
+expression: "SuggestedToolCommand::CancelSignIn { id: McpSuggestionId::CourtlistenerUs, }"
+---
+{
+  "cancel_sign_in": {
+    "id": "courtlistener_us"
+  }
+}

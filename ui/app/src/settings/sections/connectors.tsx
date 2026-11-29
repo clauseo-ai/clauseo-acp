@@ -1,6 +1,7 @@
-// Settings, Connectors (U15): Indian Kanoon's block by where it stands, from the window's connectors state
-// (store/connectors.ts), then its recent spend, the lawyer's own switch in a group of its own, and what each search
-// sends. Its own chunk, loaded when the section opens (sections.tsx). Every button sends exactly one connector
+// Clauseo connectors (U15; Settings › Connectors until it folded into Tools, UC-1600 on): Indian Kanoon's block by
+// where it stands, from the window's connectors state (store/connectors.ts), then its recent spend, the lawyer's own
+// switch in a group of its own, and what each search sends. Its own chunk, loaded when Tools opens its panel
+// (mcp-tools-clauseo.tsx). Every button sends exactly one connector
 // command through settings/connector-commands.ts, the settings window's own; Turn on and Turn off go through the
 // display store's setTools as `set_tool_settings { connectors }`, and the shown switch always comes from
 // ConnectorsState.available.

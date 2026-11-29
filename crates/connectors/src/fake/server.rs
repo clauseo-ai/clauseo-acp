@@ -115,7 +115,9 @@ fn serve(stream: &TcpStream, shared: &Shared) {
 }
 
 /// The request's head and body; `None` when the peer closed before sending anything.
-fn read_request(reader: &mut BufReader<TcpStream>) -> io::Result<Option<RecordedRequest>> {
+pub(super) fn read_request(
+    reader: &mut BufReader<TcpStream>,
+) -> io::Result<Option<RecordedRequest>> {
     let mut line = String::new();
     if reader.read_line(&mut line)? == 0 {
         return Ok(None);
@@ -165,7 +167,7 @@ fn read_request(reader: &mut BufReader<TcpStream>) -> io::Result<Option<Recorded
     }))
 }
 
-fn write_response(mut stream: &TcpStream, response: &Response) {
+pub(super) fn write_response(mut stream: &TcpStream, response: &Response) {
     let mut head = format!(
         "HTTP/1.1 {} {}\r\n",
         response.status,

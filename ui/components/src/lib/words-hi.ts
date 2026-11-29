@@ -33,6 +33,7 @@ import { HI as sources } from "./words-sources.hi.ts";
 import { HI as startup } from "./words-startup.hi.ts";
 import { HI as stepsLive } from "./words-steps-live.hi.ts";
 import { HI as steps } from "./words-steps.hi.ts";
+import { HI as suggestedTools } from "./words-suggested-tools.hi.ts";
 import { HI as thread } from "./words-thread.hi.ts";
 import { HI as toolbar } from "./words-toolbar.hi.ts";
 import { HI as toolResult } from "./words-tool-result.hi.ts";
@@ -78,6 +79,7 @@ export const HINDI = {
   startup,
   "steps-live": stepsLive,
   steps,
+  "suggested-tools": suggestedTools,
   thread,
   toolbar,
   "tool-result": toolResult,

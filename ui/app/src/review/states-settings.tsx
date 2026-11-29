@@ -3,7 +3,7 @@ import type { Lang } from "@clauseo/components/lib/display.ts";
 import { useState } from "react";
 import { createDisplayStore, DEFAULT_UI } from "../room/display-store.ts";
 import { nextHostOf, type MatterInfo } from "../room/host-next.ts";
-import type { SectionId } from "../settings/sections.tsx";
+import type { SettingsPlace } from "../settings/sections.tsx";
 import { SettingsApp } from "../settings/settings-app.tsx";
 import { provideTools, type ToolsCommands } from "../settings/sections/tools-model.ts";
 import type { FakeSkills } from "../settings/sections/skills-fake.ts";
@@ -51,7 +51,7 @@ export function SettingsOver({
   skills,
   permissions,
 }: {
-  section: SectionId;
+  section: SettingsPlace;
   lang: Lang;
   locked?: string[];
   limits?: LimitsView;

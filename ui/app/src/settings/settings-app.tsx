@@ -1,7 +1,7 @@
 // The settings window's page: the frame (ui/components' SettingsWindow) over the sections built so far (sections.tsx),
 // each control one patch to the display store, which both windows share. The open section follows the address's hash
 // (use-hash-section.ts). Each time the window opens it sends the connectors' `check` once, since the host reads the
-// connector's liveness only then and the Connectors section shows only once a state lists it (U15). The store says when the settings or the
+// connector's liveness only then and Tools' Clauseo card shows only once a state lists it (U15). The store says when the settings or the
 // locks change, from this window, the other, or the host, and the controls follow; the window's own caption buttons
 // are wired off the Mac, as the room's are.
 import { SettingsWindow } from "@clauseo/components/clauseo/settings-window.tsx";
@@ -20,7 +20,7 @@ import { setWindowTitle } from "../transport/window-title.ts";
 import { useWindowFrame } from "../window/use-window-frame.ts";
 import { sendConnector } from "./connector-commands.ts";
 import { useNotSetUp } from "./plan-setup.ts";
-import { contextOf, shownSections, type SectionEntry, type SectionId } from "./sections.tsx";
+import { contextOf, shownSections, type SectionEntry, type SettingsPlace } from "./sections.tsx";
 import { useHashSection } from "./use-hash-section.ts";
 import { useSettings } from "./use-settings.ts";
 
@@ -35,8 +35,9 @@ export function SettingsApp({
   /** Optional, for tests: the window's controls in place of Tauri's, which the page makes itself inside the desktop
    * app. */
   windowControls?: WindowControls | null | undefined;
-  /** Optional, for the review page: the section to open at, in place of the address's hash. */
-  section?: SectionId | undefined;
+  /** Optional, for the review page: the section (or a section's panel, "connectors") to open at, in place of the
+   * address's hash. */
+  section?: SettingsPlace | undefined;
 }) {
   const w = useSettingsWords();
   const display = useDisplay();
@@ -85,6 +86,8 @@ export function SettingsApp({
     section,
   );
   const open = shown.find((s) => s.id === follow.open);
+  // the open section's context, with the panel the address asked it for
+  const opened = { ...ctx, panel: follow.panel };
   // the window's own controls, inside the desktop app only
   const [controls] = useState(() =>
     windowControls !== undefined
@@ -133,7 +136,7 @@ export function SettingsApp({
           caption={caption}
           nativeLights={controls !== null}
         >
-          {open !== undefined && <open.Body ctx={ctx} />}
+          {open !== undefined && <open.Body ctx={opened} />}
         </SettingsWindow>
       </LimitsContext>
     </PartsRoot>

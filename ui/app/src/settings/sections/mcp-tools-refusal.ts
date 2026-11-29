@@ -56,6 +56,14 @@ export function refusalOf(
     case "mcp.server_unknown":
     case "mcp.import_too_large":
       return { place: "form", words: errorWords(lang, code) };
+    // a tool's browser sign-in: said on its row, or on its suggested card
+    case "mcp.sign_in_failed":
+    case "mcp.sign_in_unsupported":
+      return { place: "form", words: errorWords(lang, code) };
+    // a suggested program's install: said on its card
+    case "mcp.install_failed":
+    case "mcp.runtime_missing":
+      return { place: "form", words: errorWords(lang, code) };
   }
 }
 

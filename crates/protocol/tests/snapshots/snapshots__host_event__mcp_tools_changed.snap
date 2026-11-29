@@ -25,7 +25,8 @@ expression: "HostEvent::McpToolsChanged(super::mcp::tools_view())"
           }
         ],
         "headers": [],
-        "enabled": true
+        "enabled": true,
+        "sign_in": "not_used"
       },
       {
         "name": "linear",
@@ -39,7 +40,18 @@ expression: "HostEvent::McpToolsChanged(super::mcp::tools_view())"
             "saved": true
           }
         ],
-        "enabled": false
+        "enabled": false,
+        "sign_in": "not_used"
+      },
+      {
+        "name": "courtlistener",
+        "kind": "remote",
+        "args": [],
+        "url": "https://mcp.courtlistener.com/",
+        "env": [],
+        "headers": [],
+        "enabled": true,
+        "sign_in": "signed_in"
       }
     ],
     "importable": [
@@ -98,6 +110,73 @@ expression: "HostEvent::McpToolsChanged(super::mcp::tools_view())"
         }
       ],
       "others": 3
-    }
+    },
+    "suggested": [
+      {
+        "id": "courtlistener_us",
+        "name": "courtlistener",
+        "region": "united_states",
+        "url": "https://mcp.courtlistener.com/",
+        "access": "sign_in",
+        "cost": "free",
+        "first_start": true,
+        "added": "courtlistener",
+        "install": "idle"
+      },
+      {
+        "id": "govinfo_us",
+        "name": "govinfo",
+        "region": "united_states",
+        "url": "https://api.govinfo.gov/mcp",
+        "access": {
+          "key": {
+            "header": "x-api-key",
+            "bearer": false
+          }
+        },
+        "key_page": "https://api.data.gov/signup/",
+        "cost": "free",
+        "first_start": false,
+        "install": "idle"
+      },
+      {
+        "id": "chancery_lane",
+        "name": "chancery-lane",
+        "url": "https://mcp.chancerylaneproject.org/mcp",
+        "access": "open",
+        "cost": "free",
+        "first_start": false,
+        "install": "idle"
+      },
+      {
+        "id": "sg_eli",
+        "name": "sg-eli",
+        "region": "singapore",
+        "access": {
+          "program": {}
+        },
+        "cost": "free",
+        "first_start": false,
+        "install": "installing"
+      },
+      {
+        "id": "companies_house",
+        "name": "companies-house",
+        "region": "united_kingdom",
+        "access": {
+          "program": {
+            "key_env": "COMPANIES_HOUSE_API_KEY"
+          }
+        },
+        "key_page": "https://developer.company-information.service.gov.uk/",
+        "cost": "free",
+        "first_start": false,
+        "install": {
+          "failed": {
+            "code": "mcp.install_failed"
+          }
+        }
+      }
+    ]
   }
 }

@@ -67,6 +67,11 @@ pub(crate) struct LaunchWiring {
     /// `None`: no value can be saved (`mcp.secret_store_failed`) and no server that names one
     /// starts.
     pub(crate) mcp_secrets: Option<Arc<dyn clauseo_connectors::SecretStore>>,
+    /// The browser sign-in of the lawyer's remote servers (`HostConfig::with_tool_sign_in`);
+    /// `None`: a `SignIn` is refused and no server is probed or sent a token.
+    pub(crate) tool_sign_in: Option<clauseo_connectors::ToolSignIn>,
+    /// What opens a tool's sign-in page (`HostConfig::with_tool_sign_in`).
+    pub(crate) tool_opener: Option<Arc<dyn crate::connectors::ConnectorOpener>>,
     /// Finds a lawyer's MCP server's program at a save and a launch
     /// (`HostConfig::with_mcp_resolver`); by default the settings crate's resolver.
     pub(crate) mcp_resolve: crate::agent::loads::lawyer::Resolve,
@@ -101,6 +106,12 @@ pub(crate) struct LaunchWiring {
     /// The fake server skill downloads and searches go to, for tests
     /// (`HostConfig::with_skill_server`); `None`: GitHub and skills.sh over https.
     pub(crate) skill_server: Option<String>,
+    /// Where every suggested tool's address moves for a test (`with_suggested_origin`); `None`
+    /// in every release, where the list's own addresses stand.
+    pub(crate) suggested_origin: Option<String>,
+    /// The program tools' installer and launches (`HostConfig::with_program_tools`); `None`:
+    /// an add is `mcp.runtime_missing`, and a saved program tool starts in no session.
+    pub(crate) program_tools: Option<Arc<dyn super::program_tools::ProgramTools>>,
 }
 
 impl Default for LaunchWiring {
@@ -121,9 +132,13 @@ impl Default for LaunchWiring {
             relays: None,
             connectors: None,
             mcp_secrets: None,
+            tool_sign_in: None,
+            tool_opener: None,
             mcp_resolve: Arc::new(crate::agent::loads::lawyer::resolve_here),
             mcp_confirm: None,
             mcp_find: None,
+            suggested_origin: None,
+            program_tools: None,
             run_removal_hook: None,
             tree_wait: super::DEFAULT_TREE_WAIT,
             tree_wait_hook: None,
@@ -152,6 +167,7 @@ impl std::fmt::Debug for LaunchWiring {
             .field("relays", &self.relays)
             .field("connectors", &self.connectors)
             .field("mcp_secrets", &self.mcp_secrets.is_some())
+            .field("tool_sign_in", &self.tool_sign_in.is_some())
             .field("mcp_confirm", &self.mcp_confirm.is_some())
             .field("tree_wait", &self.tree_wait)
             .field("stetdoc", &self.stetdoc)

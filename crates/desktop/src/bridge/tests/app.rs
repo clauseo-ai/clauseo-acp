@@ -46,14 +46,22 @@ fn settings_first_frames(messages: &Messages) -> SettingsView {
     current
 }
 
-/// The next event, the MCP tools view, whole and empty: no lawyer server is set up.
+/// The next event, the MCP tools view, whole: no lawyer server is set up, so it holds only the
+/// tools Clauseo suggests.
 fn mcp_tools(messages: &Messages) {
     let event = messages.next_event();
+    let HostEvent::McpToolsChanged(view) = &event else {
+        panic!("not the MCP tools view: {event:?}");
+    };
     assert_eq!(
-        event,
-        HostEvent::McpToolsChanged(clauseo_protocol::McpToolsView::EMPTY),
+        clauseo_protocol::McpToolsView {
+            suggested: Vec::new(),
+            ..view.clone()
+        },
+        clauseo_protocol::McpToolsView::EMPTY,
         "{event:?}"
     );
+    assert!(!view.suggested.is_empty(), "{event:?}");
 }
 
 /// A build of the window `label` that worked: numbered, then recorded.

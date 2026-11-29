@@ -12,12 +12,16 @@
 //!   settings still name them. A delete that fails leaves an item nothing names, logged by count.
 //! - Accounts that differ only in case are one item in Credential Manager, so an old account
 //!   that matches a new one in any case is never deleted.
+//! - A remote server's browser sign-in (`sign_in`, its item `<server>/oauth`) is kept by an edit
+//!   that keeps its URL, and moved with a rename; a new URL drops it, and its item is deleted.
+//!   That item is deleted through `ToolSignIn::forget` when it is wired ([`delete`]), under the
+//!   lock its refresh takes.
 //! - No value is logged, printed or put in an error: errors are the store's, which name the
 //!   keychain's error kind only.
 
 use std::collections::BTreeMap;
 
-use clauseo_connectors::{SecretStore, StoreError};
+use clauseo_connectors::{SecretStore, StoreError, ToolSignIn, oauth_account};
 use clauseo_protocol::{ErrorCode, McpSecretEdit, McpSecretValue, McpServerEdit, McpServerKind};
 use clauseo_settings::{
     KeychainRef, McpRefusal, McpServerLaunch, McpTransport, McpValue, McpValueKind,
@@ -136,10 +140,27 @@ pub(crate) fn plan(
             args: edit.args.clone(),
             env: values,
         },
-        McpValueKind::Header => McpTransport::Remote {
-            url: edit.url.clone().unwrap_or_default(),
-            headers: values,
-        },
+        McpValueKind::Header => {
+            let url = edit.url.clone().unwrap_or_default();
+            let sign_in = previous.is_some_and(|(old_name, old)| {
+                let kept = matches!(
+                    &old.transport,
+                    McpTransport::Remote { url: old_url, sign_in: true, .. } if *old_url == url
+                );
+                if kept && old_name != edit.name {
+                    plan.steps.push(Step::Copy {
+                        from: oauth_account(old_name),
+                        to: oauth_account(&edit.name),
+                    });
+                }
+                kept
+            });
+            McpTransport::Remote {
+                url,
+                headers: values,
+                sign_in,
+            }
+        }
     };
     let server = McpServerLaunch {
         transport,
@@ -157,14 +178,17 @@ pub(crate) fn plan(
     Ok((server, plan))
 }
 
-/// The keychain accounts `server`, named `name`, names.
+/// The keychain accounts `server`, named `name`, names: its values', and its sign-in's when it
+/// asks for one.
 pub(crate) fn accounts(name: &str, server: &McpServerLaunch) -> Vec<String> {
     let kind = McpValueKind::of(server);
+    let sign_in = matches!(server.transport, McpTransport::Remote { sign_in: true, .. });
     server
         .values()
         .iter()
         .filter(|(_, value)| matches!(value, McpValue::Keychain(_)))
         .map(|(var, _)| keychain_account(name, kind, var))
+        .chain(sign_in.then(|| oauth_account(name)))
         .collect()
 }
 
@@ -229,11 +253,20 @@ pub(crate) fn put_back(store: &dyn SecretStore, undo: Undo) {
     }
 }
 
-/// Deletes each account; a failure is logged by count and the rest go on.
-pub(crate) fn delete(store: &dyn SecretStore, accounts: &[String]) {
+/// Deletes each account; a failure is logged by count and the rest go on. A sign-in's item
+/// goes through `sign_in` when wired ([`ToolSignIn::forget`], under its lock).
+pub(crate) fn delete(store: &dyn SecretStore, sign_in: Option<&ToolSignIn>, accounts: &[String]) {
     let failed = accounts
         .iter()
-        .filter(|account| store.delete(account).is_err())
+        .filter(|account| {
+            let server = account
+                .strip_suffix("/oauth")
+                .filter(|server| !server.contains('/') && oauth_account(server) == **account);
+            match (sign_in, server) {
+                (Some(sign_in), Some(server)) => sign_in.forget(store, server).is_err(),
+                _ => store.delete(account).is_err(),
+            }
+        })
         .count();
     if failed > 0 {
         tracing::warn!(

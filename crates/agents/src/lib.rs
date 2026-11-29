@@ -32,6 +32,12 @@
 //!   renamed into place, the receipt written last.
 //! - Progress, the four failure kinds and their logs, one download at a time, firm IT mode (IT's
 //!   runtime, an offline bundle, a mirror, a proxy and a CA file).
+//! - The program tools (`tools.rs`, decision record 0063's amendment): the community MCP servers
+//!   Settings › Tools suggests that run on this computer, their pinned files in
+//!   `crates/agents/tools/<id>/` (an npm lock, or `requirements.txt` with hashes), each
+//!   installed when the lawyer adds it under `agents/tools/<id>/<lock hash>/` (npm `ci` with
+//!   Clauseo's Node, or a venv from Clauseo's Python and `pip --require-hashes`), its receipt
+//!   last, its launch read from that receipt, and `agents/tools/<id>/data` its own folder.
 //! - Sign-in (S18, decision 0046): the sign-in states and codes, the pasted code, the whole
 //!   environment of every sign-in, status and detection child (`signin/env.rs`), the runner
 //!   that starts one and keeps its output in a 64 KB ring never logged (`signin/run.rs`), the
@@ -76,23 +82,32 @@
 //!   unlink step, [`unlink_reused_login`].
 //! - [`Snapshot`] and [`Platform`].
 //! - [`keys`]: each agent's API key in the OS keychain (`store`, `load`, `clear`, `available`).
+//! - [`install_tool`]`(config, id, launcher, cancel)` (blocking), [`tool_launch`],
+//!   [`remove_tool`], [`tool_ids`], [`tool_root`], [`tool_data_dir`]; [`ToolCancel`],
+//!   [`ToolFailure`], [`ToolFailureKind`] and [`ToolLaunch`].
 //!
 //! # Invariants
 //!
 //! - Only `nodejs.org`, `registry.npmjs.org` and, for Python's release asset, `github.com` and
 //!   its redirect (`release-assets.githubusercontent.com`) are contacted, over https alone, or
 //!   the firm's https mirror for tarballs; an IT runtime and an offline bundle contact nothing.
+//!   A program tool's install, which only the lawyer's Add starts, is npm's (the registry or
+//!   the mirror) or pip's (`pypi.org` and `files.pythonhosted.org`), over https alone.
 //!   Sign-in's own network use is one name lookup before a login run (the agent's first sign-in
 //!   host, or the proxy's); the vendors' CLIs make the sign-in's connections themselves.
 //! - Every downloaded byte is checked: SHA-512 from the lock, SHA-256 from the snapshot. A
 //!   mismatch deletes the file. A mirror cannot change a byte.
-//! - No install script runs, and no install folder holds a symbolic link or junction.
+//! - No install script runs, and no install folder holds a symbolic link or junction (but a
+//!   program tool's venv's `bin/python*` on Unix, which point into Clauseo's Python runtime).
+//!   Every file a program tool installs is checked against its pins: npm's SHA-512 integrity,
+//!   pip's `--require-hashes`, and nothing built from source.
 //! - Each child (`node --version`, npm) starts through the `process::Launcher` it is given,
 //!   outside any sandbox, as `node <script>`: never `npm.cmd`, a shell or a `PATH` lookup.
 //! - No log holds a URL's user name or password, raw npm output, or a path outside the data
 //!   folder.
 //! - Callers never wait on I/O: the work runs on the worker thread, one thread per install and
-//!   one per sign-in job.
+//!   one per sign-in job. [`install_tool`] is the exception: it blocks, and its caller (the
+//!   host) runs it on a thread of its own.
 //!   Installs run one after another, and a paused install sends nothing after its `Paused`.
 //! - Nothing runs while the app is idle once installs are done.
 //! - An API key lives only in the OS keychain: never in a file, a log, a `Debug` or an error.
@@ -156,6 +171,7 @@ mod snapshot;
 mod state;
 mod status;
 mod sysproxy;
+mod tools;
 #[cfg_attr(
     not(any(windows, test)),
     expect(
@@ -205,6 +221,10 @@ pub use state::{
     PythonFailureKind, PythonState,
 };
 pub use status::is_sign_in_again;
+pub use tools::{
+    ToolCancel, ToolFailure, ToolFailureKind, ToolLaunch, install_tool, remove_tool, tool_data_dir,
+    tool_ids, tool_launch, tool_root,
+};
 pub use worker::{Agents, OwnLogin};
 
 /// The variable `agent`'s CLI reads an extra CA file (`network.ca_certs`) from:

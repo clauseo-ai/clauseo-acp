@@ -1,6 +1,6 @@
-// Connectors' body (U15) in a chunk of its own, loaded when the section opens: a bare dynamic import (vite.config.ts's
-// BARE_CHUNKS), so the settings window's first load carries only the section's entry, its side note and the
-// connectors store.
+// Connectors' body (U15) in a chunk of its own, loaded when Tools opens its Clauseo connectors panel
+// (mcp-tools-clauseo.tsx): a bare dynamic import (vite.config.ts's SETTINGS_BARE_CHUNKS) from Tools' own chunk, so
+// neither the settings window's first load nor Tools' list carries it.
 import { late } from "@clauseo/components/lib/late.ts";
 import { lazy, Suspense } from "react";
 import type { SectionContext } from "../sections.tsx";

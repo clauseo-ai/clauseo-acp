@@ -67,6 +67,15 @@ converted document. From there they can call any IPC command the page can reach.
 - `built`: `dispatch` and `query` are allow-lists that name every host command and read, with no
   catch-all, so one the host adds is refused by the build until the bridge admits it
   ([0019](decisions/0019-app-stream-to-the-window.md))
+- `built`: The main window, which shows agent output, never changes the lawyer's MCP servers; it
+  adds a suggested tool only by its id in the host's built-in list (`HostCommand::SuggestedTool`,
+  [0063](decisions/0063-suggested-tools-and-sign-in.md)), so script there names no address,
+  header, key or program, and the add asks the same native confirm as Settings' add
+- `built`: A suggested program tool (0063's amendment of 2026-11-30) is installed only from the
+  settings window (`McpCommand::AddSuggestedProgram`), which names an entry of the host's list by
+  id and a key at most: the package, its pinned version and hashes, its command and its fixed
+  variables are the app's, npm runs no install script and pip builds nothing, and the save asks
+  the same native confirm. Its install folder is denied to Claude's file tools like the adapters'
 - `built`: A minimal command surface: dispatch, query, subscribe (a stream, or the app-wide events,
   which take nothing from the page), acknowledge, answer a permission, pick a folder
   ([0012](decisions/0012-desktop-bridge.md)), open a link or a matter's document, and show a

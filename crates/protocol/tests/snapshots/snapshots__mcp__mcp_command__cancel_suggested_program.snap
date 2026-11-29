@@ -1,0 +1,9 @@
+---
+source: crates/protocol/tests/snapshots/mcp.rs
+expression: "McpCommand::CancelSuggestedProgram { id: McpSuggestionId::SgEli, }"
+---
+{
+  "cancel_suggested_program": {
+    "id": "sg_eli"
+  }
+}

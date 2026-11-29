@@ -29,6 +29,7 @@ mod mcp;
 mod outcome;
 mod requests;
 mod sources;
+mod suggested_tool;
 mod validate;
 
 pub use connectors::{ConnectorCommand, MAX_CONNECTOR_ID_BYTES};
@@ -39,6 +40,7 @@ pub use mcp::{
 pub use outcome::CommandOutcome;
 pub use requests::{DeliveryRequest, RestoreRequest};
 pub use sources::{ConfigValue, MatterSource, RefreshWhy};
+pub use suggested_tool::SuggestedToolCommand;
 pub use validate::{
     MAX_ALLOWED_HOST_BYTES, MAX_ELICITATION_VALUES_BYTES, MAX_FILE_LIST, MAX_MATTER_NAME_BYTES,
     MAX_PATH_LIST_BYTES, MAX_PROMPT_BLOCKS, MAX_PROMPT_FILES, MAX_PROMPT_TEXT_BYTES,
@@ -581,6 +583,11 @@ pub enum HostCommand {
     /// value it carries encodes as `[redacted]`.
     /// JSON: `{"mcp": {"remove_server": {"name": "github"}}}`.
     Mcp(McpCommand),
+    /// An entry of the host's built-in list of suggested tools, by id only
+    /// (`command/suggested_tool.rs`, decision record 0063): add it as the lawyer's server, or
+    /// sign in to it. First start sends it from the main window, which may not send `Mcp`.
+    /// JSON: `{"suggested_tool": {"add": {"id": "lex_uk"}}}`.
+    SuggestedTool(SuggestedToolCommand),
     /// Read the keychain again: desktop's own step once the lawyer allowed Clauseo to use it,
     /// never a window's (the desktop bridge refuses it from every window). The host reads again
     /// what the keychain refused before (an error, not "no item"): case law's saved sign-in

@@ -1,6 +1,14 @@
-// Settings › Tools' scenes (UC-169 to UC-189), for the probe's ?tools= pages and the copy review: each a view the fake
+// Settings › Tools' scenes (UC-169 to UC-189, UC-1585 on), for the probe's ?tools= pages and the copy review: each a view the fake
 // host starts with and the presses and typing that reach the state. Never shipped.
-import { local, type FakeImports, type FakeView } from "./tools-fake.ts";
+import type { ConnectorsState } from "../../transport/protocol.ts";
+import {
+  local,
+  PROGRAMS,
+  remote,
+  SUGGESTED,
+  type FakeImports,
+  type FakeView,
+} from "./tools-fake.ts";
 import type { McpErrorCode } from "./tools-model.ts";
 
 /** One thing a scene does once rendered: press the element a selector finds, press the button with these words, type
@@ -9,7 +17,8 @@ export type ToolsStep =
   | { click: string }
   | { words: string }
   | { type: [selector: string, text: string] }
-  | { submit: true };
+  | { submit: true }
+  | { send: string };
 
 export type ToolsScene = {
   view: FakeView;
@@ -18,6 +27,12 @@ export type ToolsScene = {
   refuse?: McpErrorCode;
   /** Keeps an import in flight, for its button's working state. */
   holdImport?: boolean;
+  /** Keeps a sign-in waiting in the browser. */
+  holdSignIn?: boolean;
+  /** Keeps a program's install running. */
+  holdInstall?: boolean;
+  /** The connectors' state the window's feed starts with: Clauseo's card shows while it lists the connector. */
+  connectors?: ConnectorsState;
   steps?: ToolsStep[];
 };
 
@@ -38,6 +53,56 @@ export const THREE: FakeView = {
 };
 
 const EMPTY: FakeView = { control: "lawyer", servers: [] };
+
+/** Nothing added, the host's suggestions listed. */
+const SUGGESTING: FakeView = { ...EMPTY, suggested: SUGGESTED };
+
+/** Nothing added, the host's suggestions listed with the programs that run on this computer (UC-1639 on). */
+const PROGRAMMING: FakeView = { ...EMPTY, suggested: [...SUGGESTED, ...PROGRAMS] };
+
+/** The programs, EUR-Lex added and German law's last install failed. */
+const PROGRAMS_DONE: FakeView = {
+  control: "lawyer",
+  servers: [local("eur-lex", "clauseo-tool:eur-lex-mcp-server")],
+  suggested: [
+    ...SUGGESTED,
+    ...PROGRAMS.map((p) =>
+      p.id === "de_eli"
+        ? { ...p, install: { failed: { code: "mcp.install_failed" as const } } }
+        : p,
+    ),
+  ],
+};
+
+/** Clauseo's case-law connector, signed in with credits. */
+const CASE_LAW: ConnectorsState = {
+  available: true,
+  locked: false,
+  connectors: [
+    {
+      id: "case-law",
+      name: "Indian Kanoon",
+      price_paise: 2_360,
+      packs: [{ pack: "p200", credits: 200, paise: 2_360 }],
+      status: { signed_in: { balance: { credits: 10_000, paise: 1_18_000 }, low: false } },
+    },
+  ],
+};
+
+/** Three tools at addresses, each at a stage of its sign-in. */
+const SIGNING: FakeView = {
+  control: "lawyer",
+  suggested: SUGGESTED,
+  servers: [
+    remote("courtlistener", "https://mcp.courtlistener.com/", { sign_in: "needed" }),
+    remote("indiacos", "https://indiacos.com/mcp", { sign_in: "waiting" }),
+    remote("vaquill-us", "https://mcp.vaquill.ai/mcp", { sign_in: "signed_in" }),
+  ],
+};
+
+const addOf = (id: string): ToolsStep => ({
+  click: `[data-suggested="${id}"] [data-testid="suggested-add"]`,
+});
 
 /** What Claude Desktop, Claude Code and Codex hold to import. */
 const DESKTOP: FakeImports = {
@@ -225,6 +290,50 @@ export const TOOLS_SCENES = {
   "remove-confirm": {
     view: THREE,
     steps: [{ click: 'button[aria-label="Remove filings"]' }],
+  },
+  // Suggested (UC-1600 on): the cards by country with Clauseo's own, a key tool's field, its empty key, a taken name,
+  // the sign-in states on rows and their refusals, and Clauseo connectors' panel
+  suggested: { view: SUGGESTING, connectors: CASE_LAW },
+  "suggested-key": { view: SUGGESTING, steps: [addOf("govinfo_us")] },
+  "suggested-key-empty": {
+    view: SUGGESTING,
+    steps: [addOf("govinfo_us"), { send: '[data-testid="suggested-key-form"]' }],
+  },
+  "suggested-taken": {
+    view: SUGGESTING,
+    refuse: "mcp.name_taken",
+    steps: [addOf("lex_uk")],
+  },
+  "sign-in": { view: SIGNING },
+  "sign-in-failed": {
+    view: SIGNING,
+    refuse: "mcp.sign_in_failed",
+    steps: [{ click: '[data-testid="tools-sign-in"]' }],
+  },
+  "sign-in-unsupported": {
+    view: SIGNING,
+    refuse: "mcp.sign_in_unsupported",
+    steps: [{ click: '[data-testid="tools-sign-in"]' }],
+  },
+  // the programs that run on this computer (UC-1639 on): their cards by country, one installing with Cancel, one
+  // added and one failed, Companies House's key field, and a runtime not set up yet
+  programs: { view: PROGRAMMING },
+  "program-installing": { view: PROGRAMMING, holdInstall: true, steps: [addOf("eur_lex")] },
+  "program-done": { view: PROGRAMS_DONE },
+  "program-key": { view: PROGRAMMING, steps: [addOf("companies_house")] },
+  "program-runtime": {
+    view: PROGRAMMING,
+    refuse: "mcp.runtime_missing",
+    steps: [addOf("sg_eli")],
+  },
+  "clauseo-new": {
+    view: SUGGESTING,
+    connectors: { ...CASE_LAW, connectors: [{ ...CASE_LAW.connectors[0]!, status: "not_added" }] },
+  },
+  "clauseo-panel": {
+    view: SUGGESTING,
+    connectors: CASE_LAW,
+    steps: [{ click: '[data-testid="tools-clauseo-open"]' }],
   },
 } satisfies Record<string, ToolsScene>;
 

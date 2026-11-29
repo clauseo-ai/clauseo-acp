@@ -46,7 +46,7 @@ async function open(status: ConnectorView["status"], before?: number) {
 const saysOut = (r: Rig) => {
   expect(r.text()).not.toContain("Ready to search.");
   expect(r.text()).not.toContain("Running low");
-  expect(r.note("Connectors")).toBe("Out of credit");
+  expect(r.status()).toBe("Out of credit");
   expect(r.buttons()[0]).toBe("Add credits");
   expect(addCredits(r)).toBeDefined();
 };
@@ -101,5 +101,5 @@ test("not out of credit with 7 left: today's running-low words", async () => {
   expect(line(r, "connectors-out")).toBeNull();
   expect(line(r, "connectors-low")).toBe("Running low. Add credits to keep searching.");
   expect(r.text()).toContain("Ready to search.");
-  expect(r.note("Connectors")).toBe("7 credits left");
+  expect(r.status()).toBe("7 credits left");
 });

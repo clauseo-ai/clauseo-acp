@@ -152,6 +152,8 @@ pub(crate) struct Reply {
     pub(crate) content_type: Option<String>,
     /// `Mcp-Session-Id`.
     pub(crate) session_id: Option<String>,
+    /// Every `WWW-Authenticate`, joined with `, ` (a tool's sign-in reads its challenge).
+    pub(crate) www_authenticate: Option<String>,
     /// The body.
     pub(crate) body: Zeroizing<Vec<u8>>,
 }
@@ -191,6 +193,19 @@ pub(crate) fn send(
     headers: &[(&str, &str)],
     body: SendBody<'_>,
     timeout: Duration,
+) -> Result<Reply, String> {
+    send_limited(agent, (method, url), headers, body, timeout, Some(MAX_BODY))
+}
+
+/// [`send`], reading at most `limit` bytes of the body (more is an error), or none of it with
+/// `None` (the body stays unread and empty: an answer that may stream, such as a probe's).
+pub(crate) fn send_limited(
+    agent: &Agent,
+    (method, url): (&str, &str),
+    headers: &[(&str, &str)],
+    body: SendBody<'_>,
+    timeout: Duration,
+    limit: Option<u64>,
 ) -> Result<Reply, String> {
     let mut builder = ureq::http::Request::builder().method(method).uri(url);
     for (name, value) in headers {
@@ -232,17 +247,28 @@ pub(crate) fn send(
             .to_ascii_lowercase()
     });
     let session_id = header("mcp-session-id");
+    let challenges: Vec<&str> = response
+        .headers()
+        .get_all("www-authenticate")
+        .iter()
+        .filter_map(|value| value.to_str().ok())
+        .collect();
+    let www_authenticate = (!challenges.is_empty()).then(|| challenges.join(", "));
     let status = response.status().as_u16();
-    let body = response
-        .body_mut()
-        .with_config()
-        .limit(MAX_BODY)
-        .read_to_vec()
-        .map_err(|err| describe(&err))?;
+    let body = match limit {
+        Some(limit) => response
+            .body_mut()
+            .with_config()
+            .limit(limit)
+            .read_to_vec()
+            .map_err(|err| describe(&err))?,
+        None => Vec::new(),
+    };
     Ok(Reply {
         status,
         content_type,
         session_id,
+        www_authenticate,
         body: Zeroizing::new(body),
     })
 }
@@ -262,6 +288,9 @@ pub(crate) fn describe(err: &ureq::Error) -> String {
         ureq::Error::RequireHttpsOnly(_) => "https required",
         ureq::Error::BodyExceedsLimit(_) => "answer too large",
         ureq::Error::ConnectProxyFailed(_) | ureq::Error::InvalidProxyUrl => "proxy failed",
+        ureq::Error::Other(other) if other.is::<crate::tool_sign_in::PrivateAddress>() => {
+            "the host is on a private address"
+        }
         _ => "request failed",
     }
     .to_owned()

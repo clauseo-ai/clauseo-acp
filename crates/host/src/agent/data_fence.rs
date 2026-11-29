@@ -73,9 +73,11 @@ pub(crate) use variables::launch_vars;
 /// settings file, the updater's marker, the counts' first-act marker, the host's store, the search
 /// index (every matter's prompts and answers). Not the built-in plugin ([`SHARED`]).
 /// Under `agents`: Codex's home, the installs, the runtime and npm folders, the sign-in shim and
-/// markers, and in Claude's own home its transcripts (every project's, with its subagents' and
-/// its memory; not the whole of `projects`, which also holds the large tool results the model
-/// must Read back, `launch.rs`); the rest of that home is [`claude_home::CLAUDE_HOME`]. Not
+/// markers, the program tools' installs and data (`agents/tools`, which only the tool's own
+/// process, started by the agent, reads: an edit there would run in the next session), and in
+/// Claude's own home its transcripts (every project's, with its subagents' and its memory; not
+/// the whole of `projects`, which also holds the large tool results the model must Read back,
+/// `launch.rs`); the rest of that home is [`claude_home::CLAUDE_HOME`]. Not
 /// Claude's home whole: Claude Code writes its plan note to `plans` there with its own Edit
 /// tool, and a deny rule has no exceptions. And in every run folder, the own one too, the
 /// case-law relay's token file (R24): `clauseo-mcp` reads it itself, so Claude's tools never
@@ -89,7 +91,7 @@ pub(crate) use variables::launch_vars;
 /// session's Claude settings file (`agent::launch_settings`), its own too: Claude Code reads
 /// it itself at its start, so its tools never need it, and it holds every session's rules.
 /// And Claude's config folder's names (`claude_home::CLAUDE_HOME`, added by the launch).
-pub(crate) const DENIED: [&str; 33] = [
+pub(crate) const DENIED: [&str; 34] = [
     "run/*/relay-token",
     "run/*/proxy-secret",
     "run/*/agent-browser/config.json",
@@ -121,6 +123,7 @@ pub(crate) const DENIED: [&str; 33] = [
     "agents/downloads/**",
     "agents/npm-cache/**",
     "agents/signin/**",
+    "agents/tools/**",
     "agents/npmrc*",
     "launch-settings/**",
 ];

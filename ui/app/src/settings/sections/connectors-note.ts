@@ -1,5 +1,6 @@
-// What the side says under "Connectors" (U15): where Indian Kanoon stands, in a few words. In the settings window's
-// first load with the section's entry, so it holds only the words and the money rule, never the section's body.
+// Where Indian Kanoon stands, in a few words (U15): the side's note under "Connectors" before Connectors folded into
+// Tools, now the status line of Tools' Clauseo card (mcp-tools-clauseo.tsx). It holds only the words and the money
+// rule, never the connector's body, which loads with the panel.
 import type { Lang } from "@clauseo/components/lib/display.ts";
 import { count } from "@clauseo/components/lib/money.ts";
 import { cw } from "@clauseo/components/lib/words-connectors.ts";

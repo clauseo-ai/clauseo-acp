@@ -1,0 +1,211 @@
+// First start's suggested tools (first-tools.tsx, decision record 0063): the step stands after the sign-in and the
+// permissions step and before the folder's buttons; Add on an open tool sends `suggested_tool`'s `add` and nothing else
+// (never `mcp`); a sign-in tool waits in the browser with Cancel, then cancels with no failure said, or signs in; a tool
+// that takes a key never shows; Not now folds the step to one line, and it never comes back on the next start;
+// Clauseo's card opens Settings at the connector; and nothing in the step holds Open the folder. The room over a
+// FakeTransport, with Settings › Tools' fake (tools-fake.ts) or the host's own commands over the app feed.
+// @vitest-environment happy-dom
+import { afterEach, expect, test } from "vitest";
+import { act } from "react";
+import { FakeTools, SUGGESTED } from "../../settings/sections/tools-fake.ts";
+import type { ConnectorsState, McpSuggestion, McpToolsView } from "../../transport/protocol.ts";
+import { forgetToolsPutAway } from "./first-tools-put-away.ts";
+import type { PermissionRow } from "./permissions-host.ts";
+import {
+  CLAUDE,
+  READY,
+  allById,
+  byId,
+  info,
+  install,
+  mountFirstRun,
+  press,
+  sent,
+  settle,
+  signIn,
+  text,
+  unmountRoom,
+} from "./rig.tsx";
+
+const SIGNED_OUT = [info(), install(CLAUDE, READY), signIn(CLAUDE, { signed_out: {} })];
+const DOCS: PermissionRow = {
+  id: "files_documents",
+  state: "not_asked",
+  folder: "Documents",
+  settings_path: null,
+  note: null,
+};
+
+/** The connectors' state listing Indian Kanoon, not added. */
+const CONNECTORS: ConnectorsState = {
+  available: true,
+  locked: false,
+  connectors: [{ id: "case-law", name: "Indian Kanoon", packs: [], status: "not_added" }],
+};
+
+afterEach(() => {
+  localStorage.clear();
+  forgetToolsPutAway();
+});
+
+const fakeTools = (suggested: McpSuggestion[] = SUGGESTED) =>
+  new FakeTools({ control: "lawyer", servers: [], suggested });
+
+const card = (id: string) =>
+  document.querySelector<HTMLElement>(`[data-testid="suggested-card"][data-suggested="${id}"]`);
+const inCard = (id: string, testId: string) =>
+  card(id)?.querySelector<HTMLElement>(`[data-testid="${testId}"]`) ?? null;
+const cards = () => allById("suggested-card").map((c) => c.getAttribute("data-suggested"));
+
+test("the step stands after the sign-in and the permissions step, and before the folder's buttons", async () => {
+  await mountFirstRun({
+    matters: [],
+    first: SIGNED_OUT,
+    tools: fakeTools(),
+    permissions: { list: async () => [DOCS], ask: () => new Promise(() => {}) },
+  });
+  const order = ["plan-row", "permissions-step", "first-tools", "open-folder", "start-new-matter"];
+  const nodes = order.map((id) => byId(id));
+  for (const [i, node] of nodes.entries()) expect(node, order[i]).not.toBeNull();
+  for (let i = 1; i < nodes.length; i += 1)
+    expect(
+      nodes[i - 1]!.compareDocumentPosition(nodes[i]!) & Node.DOCUMENT_POSITION_FOLLOWING,
+      `${order[i - 1]} before ${order[i]}`,
+    ).toBeTruthy();
+  expect(byId("first-tools")?.textContent).toContain("Tools for your research");
+  expect(byId("first-tools")?.textContent).toContain(
+    // both plans still offered, so the lead names both, as the papers line does
+    "Claude or ChatGPT can search these for you. Add any now, or later in Settings › Tools.",
+  );
+});
+
+test("Add on an open tool sends suggested_tool's add alone, never an MCP command, then says Added", async () => {
+  const view: McpToolsView = {
+    control: "lawyer",
+    servers: [],
+    importable: [],
+    suggested: SUGGESTED,
+  };
+  const t = await mountFirstRun({
+    matters: [],
+    first: SIGNED_OUT,
+    app: [{ mcp_tools_changed: view }],
+  });
+  await press(inCard("lex_uk", "suggested-add"));
+  expect(sent(t, "suggested_tool")).toEqual([{ add: { id: "lex_uk" } }]);
+  expect(sent(t, "mcp")).toEqual([]);
+  const lex = SUGGESTED.find((s) => s.id === "lex_uk")!;
+  const added: McpToolsView = {
+    ...view,
+    servers: [
+      {
+        name: "lex-uk",
+        kind: "remote",
+        url: lex.url ?? "",
+        args: [],
+        env: [],
+        headers: [],
+        enabled: true,
+        sign_in: "not_used",
+      },
+    ],
+    suggested: SUGGESTED.map((s) => (s.id === "lex_uk" ? { ...s, added: "lex-uk" } : s)),
+  };
+  await act(async () => t.appEvent({ mcp_tools_changed: added }));
+  await settle();
+  expect(inCard("lex_uk", "suggested-added")?.textContent).toBe("Added");
+  expect(inCard("lex_uk", "suggested-add")).toBeNull();
+  expect(byId("first-tools-later")?.textContent).toBe("Done");
+});
+
+test("a sign-in tool waits in the browser with Cancel; Cancel stops it and says no failure", async () => {
+  const tools = fakeTools();
+  tools.holdSignIn = true;
+  await mountFirstRun({ matters: [], first: SIGNED_OUT, tools });
+  await press(inCard("courtlistener_us", "suggested-add"));
+  expect(inCard("courtlistener_us", "suggested-waiting")?.textContent).toBe(
+    "Finish signing in in your browser.",
+  );
+  await press(inCard("courtlistener_us", "suggested-cancel"));
+  expect(tools.suggestedSent).toEqual([
+    { command: "add", id: "courtlistener_us" },
+    { command: "cancel_sign_in", id: "courtlistener_us" },
+  ]);
+  expect(tools.saves).toEqual([]);
+  expect(inCard("courtlistener_us", "suggested-waiting")).toBeNull();
+  expect(inCard("courtlistener_us", "suggested-refused")).toBeNull();
+  expect(inCard("courtlistener_us", "suggested-sign-in")?.textContent).toBe("Sign in");
+});
+
+test("a sign-in tool that finishes in the browser says Signed in", async () => {
+  const tools = fakeTools();
+  tools.holdSignIn = true;
+  await mountFirstRun({ matters: [], first: SIGNED_OUT, tools });
+  await press(inCard("vaquill_us", "suggested-add"));
+  await act(async () => tools.releaseSignIn());
+  await settle();
+  expect(inCard("vaquill_us", "suggested-signed-in")?.textContent).toBe("Signed in");
+});
+
+test("a tool that takes a key never shows on first start, nor one Settings alone offers", async () => {
+  const keyed = SUGGESTED.map((s) => (s.id === "govinfo_us" ? { ...s, first_start: true } : s));
+  await mountFirstRun({ matters: [], first: SIGNED_OUT, tools: fakeTools(keyed) });
+  expect(cards()).not.toContain("govinfo_us");
+  expect(cards()).not.toContain("india_cos");
+  expect([...cards()].sort((a, b) => (a ?? "").localeCompare(b ?? ""))).toEqual([
+    "a2aj_canada",
+    "courtlistener_us",
+    "lex_uk",
+    "vaquill_us",
+  ]);
+});
+
+test("Not now folds the step to one line, and it stays folded on the next start", async () => {
+  await mountFirstRun({ matters: [], first: SIGNED_OUT, tools: fakeTools() });
+  expect(byId("first-tools-later")?.textContent).toBe("Not now");
+  await press(byId("first-tools-later"));
+  expect(byId("first-tools")).toBeNull();
+  expect(byId("first-tools-folded")?.textContent).toBe(
+    "No tools added. Add them any time in Settings › Tools.",
+  );
+  await unmountRoom();
+  // the next start: a new process, the page's storage kept
+  forgetToolsPutAway();
+  await mountFirstRun({ matters: [], first: SIGNED_OUT, tools: fakeTools() });
+  expect(byId("first-screen")).not.toBeNull();
+  expect(byId("first-tools")).toBeNull();
+  expect(byId("first-tools-folded")).toBeNull();
+});
+
+test("Done after an add folds the step to how many were added", async () => {
+  await mountFirstRun({ matters: [], first: SIGNED_OUT, tools: fakeTools() });
+  await press(inCard("a2aj_canada", "suggested-add"));
+  await press(byId("first-tools-later"));
+  expect(byId("first-tools-folded")?.textContent).toBe("1 tool added");
+});
+
+test("Clauseo's card opens Settings at the connector, and the window signs in to nothing", async () => {
+  const t = await mountFirstRun({
+    matters: [],
+    first: SIGNED_OUT,
+    tools: fakeTools(),
+    openSettings: true,
+    app: [{ connectors_changed: CONNECTORS }],
+  });
+  expect(card("clauseo_case_law")?.textContent).toContain("Indian case law, by Clauseo");
+  await press(inCard("clauseo_case_law", "tools-clauseo-open"));
+  expect(t.only("open_settings").map((c) => c.section)).toEqual(["connectors"]);
+  expect(sent(t, "connector")).toEqual([]);
+});
+
+test("a sign-in waiting in the browser never holds Open the folder", async () => {
+  const tools = fakeTools();
+  tools.holdSignIn = true;
+  const t = await mountFirstRun({ matters: [], first: SIGNED_OUT, tools });
+  await press(inCard("courtlistener_us", "suggested-add"));
+  expect(inCard("courtlistener_us", "suggested-waiting")).not.toBeNull();
+  expect(byId<HTMLButtonElement>("open-folder")?.disabled).toBe(false);
+  await press(byId("open-folder"));
+  expect(sent(t, "create_matter")).toHaveLength(1);
+  expect(text()).not.toContain("Tools for your research");
+});

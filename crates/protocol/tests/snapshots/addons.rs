@@ -103,6 +103,7 @@ fn linear() -> McpServerView {
             saved: false,
         }],
         enabled: true,
+        sign_in: clauseo_protocol::McpSignIn::NotUsed,
     }
 }
 

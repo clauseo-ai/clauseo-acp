@@ -102,7 +102,7 @@ test("at 31 s it sends nothing and shows Open the payment page, whose press send
 test("after the section closed and reopened, nothing opens: the button waits", async () => {
   const r = await pressed();
   await r.side("Appearance");
-  await r.side("Connectors");
+  await r.openConnectors();
   later(5_000);
   await r.play(stateOf({ status: SIGNED_IN, pay_url: URL_A }));
   expect(opens(r)).toEqual([]);
@@ -114,7 +114,7 @@ test("arriving while the window shows another section, nothing opens, then or on
   await r.side("Appearance");
   later(5_000);
   await r.play(stateOf({ status: SIGNED_IN, pay_url: URL_A }));
-  await r.side("Connectors");
+  await r.openConnectors();
   expect(opens(r)).toEqual([]);
   expect(r.buttons()).toContain("Open the payment page");
 });

@@ -79,10 +79,11 @@ pub(crate) fn ask(
             },
         ) => command != new_command || args != new_args || !env.keys().eq(new_env.keys()),
         (
-            Some(McpTransport::Remote { url, headers }),
+            Some(McpTransport::Remote { url, headers, .. }),
             McpTransport::Remote {
                 url: new_url,
                 headers: new_headers,
+                ..
             },
         ) => url != new_url || !headers.keys().eq(new_headers.keys()),
         // An add, or a change of kind.

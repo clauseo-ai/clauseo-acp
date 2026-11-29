@@ -1,8 +1,9 @@
 //! What Settings › Tools shows ([`McpToolsView`]): who decides the list, each server with
 //! its variables' and headers' names, never a value, what other apps set up that would import,
-//! the last import's result, and the tools Clauseo suggests (`suggested.rs`). It reaches every app subscriber as
-//! `McpToolsChanged` whenever it changes (a command, or a launch that found a keychain value
-//! missing) and in every app catch-up.
+//! the last import's result, the tools Clauseo suggests (`suggested.rs`), and each remote
+//! server's browser sign-in (`sign_in.rs`). It reaches every app subscriber as
+//! `McpToolsChanged` whenever it changes (a command, a sign-in's end, or a launch that found a
+//! keychain value missing or a sign-in needed) and in every app catch-up.
 
 use clauseo_protocol::{
     HostEvent, McpControl, McpSecretName, McpServerKind, McpServerView, McpSignIn, McpToolsView,
@@ -37,7 +38,12 @@ pub(crate) fn view(actor: &Actor) -> McpToolsView {
     let (importable, suggested) = match control {
         McpControl::Lawyer => (
             super::scan::importable(actor),
-            super::suggested::suggested(actor.effective.mcp_servers().iter()),
+            super::suggested::suggested(
+                actor.effective.mcp_servers(),
+                actor.wiring.suggested_origin.as_deref(),
+                super::suggested_programs::Here::this(),
+                &actor.mcp.programs.states(),
+            ),
         ),
         McpControl::FirmList | McpControl::FirmManaged => (Vec::new(), Vec::new()),
     };
@@ -86,7 +92,11 @@ pub(crate) fn server_view(actor: &Actor, name: &str, server: &McpServerLaunch) -
             enabled: server.enabled,
             sign_in: McpSignIn::NotUsed,
         },
-        McpTransport::Remote { url, headers } => McpServerView {
+        McpTransport::Remote {
+            url,
+            headers,
+            sign_in,
+        } => McpServerView {
             name: name.to_owned(),
             kind: McpServerKind::Remote,
             command: None,
@@ -95,7 +105,7 @@ pub(crate) fn server_view(actor: &Actor, name: &str, server: &McpServerLaunch) -
             env: Vec::new(),
             headers: names(headers, false),
             enabled: server.enabled,
-            sign_in: McpSignIn::NotUsed,
+            sign_in: super::sign_in::state(actor, name, *sign_in),
         },
     }
 }

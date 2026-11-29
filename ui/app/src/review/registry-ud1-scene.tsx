@@ -9,6 +9,8 @@ import { RoomDriven, type DrivenStep } from "./registry-ud1-switching.tsx";
 import { RoomClicking, RoomOver } from "./states.tsx";
 import { providePermissions, type PermissionsHost } from "../room/first-run/permissions-host.ts";
 import { SettingsOver } from "./states-settings.tsx";
+import { provideTools, type ToolsCommands } from "../settings/sections/tools-model.ts";
+import { memoryPutAway, providePutAway } from "../room/first-run/first-tools-put-away.ts";
 
 export type Scene = {
   /** No matter: the first screen. */
@@ -39,6 +41,9 @@ export type Scene = {
   folder?: string;
   /** The first screen's permissions step's fake host (issue 5); none lists no rows. */
   permissions?: PermissionsHost;
+  /** Settings › Tools' fake (tools-fake.ts), made for each render, which first start's suggested tools read; none draws
+   * no step. */
+  tools?: () => ToolsCommands;
 };
 
 /** The room over a fake host with the setup wire, in the scene. */
@@ -46,6 +51,10 @@ function host(s: Scene): () => FakeTransport {
   return () => {
     const made = sceneTransport(s);
     if (s.permissions !== undefined) providePermissions(made, s.permissions);
+    if (s.tools !== undefined) {
+      provideTools(made, s.tools());
+      providePutAway(made, memoryPutAway());
+    }
     return made;
   };
 }

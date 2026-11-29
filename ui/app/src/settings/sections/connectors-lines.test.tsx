@@ -49,9 +49,9 @@ test("the balance shows its worth in rupees, GST-inclusive, and when the account
   );
   expect(line(r, "connectors-worth")).toBe("Worth ₹1,180.");
   expect(line(r, "connectors-as-of")).toBe("As of 4:29 pm.");
-  // the credits and the side's note stay as they were
+  // the credits and the Clauseo card's status stay as they were
   expect(r.el.querySelector(".set-numeral")?.textContent).toBe("10,000");
-  expect(r.note("Connectors")).toBe("10,000 credits left");
+  expect(r.status()).toBe("10,000 credits left");
 });
 
 test("a balance with neither field keeps today's line: the credits, no worth, no as-of", async () => {
@@ -82,14 +82,14 @@ test("a pasted key says Using your key.; an account, or an older host's, keeps R
   expect(r.text()).toContain("Ready to search.");
 });
 
-test("a sign-in that could not be saved says so; the side says nothing; Try again stays; a failed sign-in keeps its line", async () => {
+test("a sign-in that could not be saved says so; the card says nothing; Try again stays; a failed sign-in keeps its line", async () => {
   const message = "the keychain refused the credential twice";
   let r = await open(stateOf({ status: { error: { message, kind: "persist_failed" } } }));
   expect(r.text()).toContain(
     "You're signed in, but Clauseo couldn't save the sign-in on this computer. Sign in again after Clauseo restarts.",
   );
   expect(r.text()).not.toContain("The sign-in didn't go through.");
-  expect(r.note("Connectors")).toBeUndefined();
+  expect(r.status()).toBeUndefined();
   expect(r.buttons()).toEqual(["Try again", "Use an API key instead", "Turn off"]);
   // the host's English message still sits in the Details fold, never on the line
   expect(r.el.querySelector('details.set-cn-details p[lang="en"]')?.textContent).toBe(message);
@@ -97,12 +97,12 @@ test("a sign-in that could not be saved says so; the side says nothing; Try agai
   expect(r.text()).toContain(
     "The sign-in didn't go through. Try again, or use an API key instead.",
   );
-  expect(r.note("Connectors")).toBe("Sign-in failed");
+  expect(r.status()).toBe("Sign-in failed");
   await r.play(stateOf({ status: { error: { message } } }));
   expect(r.text()).toContain(
     "The sign-in didn't go through. Try again, or use an API key instead.",
   );
-  expect(r.note("Connectors")).toBe("Sign-in failed");
+  expect(r.status()).toBe("Sign-in failed");
 });
 
 test("the last recharge shows as a quiet line after the balance, for each outcome, and goes when the field clears", async () => {

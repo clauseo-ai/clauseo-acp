@@ -316,6 +316,7 @@ fn run_command(actor: &mut Actor, ctx: &CommandCtx, command: HostCommand) {
         // so the API key never reaches the receipts table, not even as a hash.
         HostCommand::Connector(command) => super::connectors::run(actor, ctx, command),
         HostCommand::Mcp(command) => super::mcp::run(actor, ctx, command),
+        HostCommand::SuggestedTool(command) => super::mcp::run_suggested(actor, ctx, command),
         HostCommand::SetAddonScope(change) => super::addon_change::set_scope(actor, ctx, &change),
         HostCommand::SetAddonOn(change) => super::addon_change::set_on(actor, ctx, &change),
         HostCommand::RemoveAddon(change) => super::addon_change::remove(actor, ctx, &change),

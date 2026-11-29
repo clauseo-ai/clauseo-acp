@@ -80,6 +80,18 @@ pub(crate) fn wired(
     }
 }
 
+/// The config with, on unix, the inherited `PATH` fixed, as [`wired`] fixes it.
+pub(crate) fn with_fixed_path(config: HostConfig) -> HostConfig {
+    if cfg!(unix) {
+        config.with_inherited_env(vec![(
+            OsString::from("PATH"),
+            OsString::from(INHERITED_PATH),
+        )])
+    } else {
+        config
+    }
+}
+
 /// `<work>/bin/npx`, made as an empty file; nothing launches it.
 pub(crate) fn npx(dir: &Dir) -> PathBuf {
     dir.folder("bin", &[("npx", "")]).join("npx")
@@ -87,7 +99,7 @@ pub(crate) fn npx(dir: &Dir) -> PathBuf {
 
 /// The `env` a server whose program is `command` gets: `own`, then its `PATH` (the program's
 /// folder, then the inherited one) exactly on unix, and as `lawyer_env` has it on Windows.
-fn server_env(command: &Path, own: Vec<Value>) -> Value {
+pub(crate) fn server_env(command: &Path, own: Vec<Value>) -> Value {
     if cfg!(unix) {
         let folder = command.parent().unwrap().display().to_string();
         let mut env = own;

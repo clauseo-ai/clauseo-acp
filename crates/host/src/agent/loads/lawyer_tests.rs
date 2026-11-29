@@ -138,6 +138,68 @@ fn a_server_without_its_value_is_left_out_and_named() {
     assert_eq!(left_out, [("github".to_owned(), "TOKEN".to_owned())]);
 }
 
+/// A program tool's reference starts the program its install names, its leading arguments
+/// before the server's, with its plain variables; one its install does not resolve is left out.
+#[test]
+fn a_program_tools_reference_starts_its_installed_program() {
+    let (node, script) = (
+        abs("/data/agents/runtime/node/bin/node"),
+        abs("/data/agents/tools/eur-lex-mcp-server/h/node_modules/x/dist/index.js"),
+    );
+    let effective = effective(
+        "program",
+        &json!({
+            "eur-lex": {"command": "clauseo-tool:eur-lex-mcp-server", "args": ["--quiet"],
+                "enabled": true, "env": {"MCP_TRANSPORT_TYPE": "stdio"}},
+            "sg-eli": {"command": "clauseo-tool:sg-eli-mcp", "enabled": true},
+        }),
+    );
+    let secrets = McpSecrets::of(&[], &[]).with_program(
+        "clauseo-tool:eur-lex-mcp-server",
+        &node,
+        &[script.as_str()],
+    );
+    let (servers, left_out) = lawyer::servers(&effective, CLAUSEO, &secrets, NO_HOST);
+    assert_eq!(left_out, []);
+    let [
+        McpServer::Stdio {
+            name,
+            command,
+            args,
+            env,
+        },
+    ] = &servers[..]
+    else {
+        panic!("expected one stdio server: {servers:?}");
+    };
+    assert_eq!(name, "eur-lex");
+    assert_eq!(command, std::path::Path::new(&node));
+    assert_eq!(args, &[script, "--quiet".to_owned()]);
+    assert!(env.contains(&("MCP_TRANSPORT_TYPE".to_owned(), "stdio".to_owned())));
+}
+
+/// A reference is never looked for on the search paths: with no installs wired it resolves to
+/// nothing, whatever the resolver would find.
+#[test]
+fn a_reference_is_resolved_by_the_installs_alone() {
+    let resolve: lawyer::Resolve = std::sync::Arc::new(|_| Some(std::path::PathBuf::from("/x")));
+    let wanted = lawyer::Wanted {
+        commands: vec!["clauseo-tool:sg-eli-mcp".to_owned(), "npx".to_owned()],
+        ..lawyer::Wanted::default()
+    };
+    let secrets = lawyer::read(None, &resolve, wanted);
+    let effective = effective(
+        "reference",
+        &json!({
+            "sg-eli": {"command": "clauseo-tool:sg-eli-mcp", "enabled": true},
+            "npx": {"command": "npx", "enabled": true},
+        }),
+    );
+    let (servers, _) = lawyer::servers(&effective, CLAUSEO, &secrets, NO_HOST);
+    let names: Vec<&str> = servers.iter().map(McpServer::name).collect();
+    assert_eq!(names, ["npx"]);
+}
+
 #[test]
 fn none_go_in_the_safe_workspace_or_under_managed_mcp() {
     let plain = abs("/opt/homebrew/bin/plain");
@@ -175,6 +237,7 @@ fn none_go_in_the_safe_workspace_or_under_managed_mcp() {
         lawyer::Wanted {
             accounts: vec!["plain/env/TOKEN".to_owned()],
             commands: vec![plain],
+            bearers: Vec::new(),
         }
     );
 }
@@ -193,13 +256,14 @@ fn reads_keep_only_usable_values() {
     let wanted = lawyer::Wanted {
         accounts,
         commands: vec!["npx".to_owned(), "gone".to_owned()],
+        bearers: Vec::new(),
     };
     let secrets = lawyer::read(Some(&store as &dyn SecretStore), &resolve, wanted.clone());
     let debug = format!("{secrets:?}");
     assert_eq!(
         debug,
-        "McpSecrets { values: 1, unreadable: 3, refused: 0, commands: 1, key: ToolsKey { rev: 0, servers: 0, \
-         skills: 0, builtin_off: {} }, off: 0 }"
+        "McpSecrets { values: 1, unreadable: 3, refused: 0, commands: 1, program_args: 0, key: ToolsKey { rev: 0, servers: 0, \
+         skills: 0, builtin_off: {} }, off: 0, bearers: 0, sign_ins: {} }"
     );
     assert!(!debug.contains("s3cr3t"));
     // A keychain that refuses the reads (a platform failure, not "no item"): each is unreadable
@@ -208,8 +272,8 @@ fn reads_keep_only_usable_values() {
     let refused = lawyer::read(Some(&store as &dyn SecretStore), &resolve, wanted.clone());
     assert_eq!(
         format!("{refused:?}"),
-        "McpSecrets { values: 0, unreadable: 4, refused: 4, commands: 1, key: ToolsKey { rev: 0, servers: 0, \
-         skills: 0, builtin_off: {} }, off: 0 }"
+        "McpSecrets { values: 0, unreadable: 4, refused: 4, commands: 1, program_args: 0, key: ToolsKey { rev: 0, servers: 0, \
+         skills: 0, builtin_off: {} }, off: 0, bearers: 0, sign_ins: {} }"
     );
     assert!(refused.refused().contains("s/env/GONE"));
     assert!(
@@ -220,8 +284,8 @@ fn reads_keep_only_usable_values() {
     let none = lawyer::read(None, &resolve, wanted);
     assert_eq!(
         format!("{none:?}"),
-        "McpSecrets { values: 0, unreadable: 4, refused: 0, commands: 1, key: ToolsKey { rev: 0, servers: 0, \
-         skills: 0, builtin_off: {} }, off: 0 }"
+        "McpSecrets { values: 0, unreadable: 4, refused: 0, commands: 1, program_args: 0, key: ToolsKey { rev: 0, servers: 0, \
+         skills: 0, builtin_off: {} }, off: 0, bearers: 0, sign_ins: {} }"
     );
 }
 
@@ -418,7 +482,7 @@ fn no_remote_server_goes_in_the_safe_workspace_or_under_managed_mcp() {
 #[test]
 fn the_redacted_list_holds_each_value_and_url_part_in_its_forms() {
     let effective = effective(
-        "redacted",
+        "redacted-forms",
         &json!({
             "docs": {"url": "https://Mcp.Example.com:8443/v1/AbCdEf123456/mcp?key=q7%2Btoken&n=1",
                 "enabled": true, "headers": {"Authorization": {"keychain": true},

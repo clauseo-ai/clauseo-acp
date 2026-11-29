@@ -182,7 +182,7 @@ fn proxy_setting(_route: ProxyResolver) -> ProxyChoice {
 
 /// `Clauseo/<version>`, sent on every connector request; `Clauseo/<version> (staging)` in a
 /// staging build, `Clauseo/<version> (local)` in a local one.
-fn user_agent() -> String {
+pub(crate) fn user_agent() -> String {
     format!("Clauseo/{}{UA_MARK}", env!("CARGO_PKG_VERSION"))
 }
 
@@ -190,8 +190,9 @@ fn user_agent() -> String {
 static REFUSED: AtomicBool = AtomicBool::new(false);
 
 /// The route to the connector now, as the host's own HTTPS takes it; asked before each
-/// connector request, off the start thread.
-fn route_now() -> Result<ProxyChoice, ProxyRefused> {
+/// connector request, off the start thread. A tool's sign-in takes the same route
+/// (`mcp::with_tool_sign_in`).
+pub(crate) fn route_now() -> Result<ProxyChoice, ProxyRefused> {
     let route = proxy_choice();
     let refused = route.is_err();
     if REFUSED.swap(refused, Ordering::Relaxed) != refused
@@ -231,6 +232,11 @@ fn proxy_for(route: Route) -> Result<ProxyChoice, &'static str> {
                 .map_err(|_unsaid| "the proxy's address did not parse")
         }
     }
+}
+
+/// The host's opener on `app`, for the connector and a tool's sign-in (`mcp::with_tool_sign_in`).
+pub(crate) fn link_opener<R: Runtime>(app: AppHandle<R>) -> Arc<dyn ConnectorOpener> {
+    Arc::new(LinkOpener(app))
 }
 
 /// The host's opener: the sign-in page with no confirm, the pay link behind the confirm.

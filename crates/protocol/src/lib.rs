@@ -226,7 +226,7 @@ wire_types! {
     command::{
         CommandEnvelope, CommandOutcome, ConfigValue, ConnectorCommand, DeliveryRequest,
         HostCommand, MatterSource, McpCommand, McpSecretEdit, McpSecretValue, McpServerEdit,
-        RefreshWhy, RestoreRequest,
+        RefreshWhy, RestoreRequest, SuggestedToolCommand,
     },
     connectors::{
         Balance, ConnectorErrorKind, ConnectorStatus, ConnectorView, ConnectorsState,
@@ -275,7 +275,7 @@ wire_types! {
     mcp::{
         McpControl, McpImportResult, McpImportServer, McpImportSource, McpImportable,
         McpSecretName,
-        McpServerKind, McpServerView, McpSignIn, McpSkipReason, McpSkipped, McpSuggestion,
+        McpInstall, McpServerKind, McpServerView, McpSignIn, McpSkipReason, McpSkipped, McpSuggestion,
         McpSuggestionAccess, McpSuggestionCost, McpSuggestionId, McpSuggestionRegion, McpToolsView,
     },
     number::{Count, Cursor, Finite, Seq, Timestamp},

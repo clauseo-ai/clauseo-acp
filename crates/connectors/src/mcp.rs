@@ -10,8 +10,9 @@ use crate::known::KnownConnector;
 use crate::recharge::{PaymentRef, is_insufficient_credits, payment_ref};
 
 /// The case-law server's `initialize` result for protocol version 2025-06-18 as Clauseo ships
-/// it (`assets/case_law/initialize.json`): the server's own bytes (connectors main e9448d7),
-/// compact, keys sorted, with the production base URL `https://data.clauseo.chat` in its
+/// it (`assets/case_law/initialize.json`): the server's own bytes (connectors main e9448d7)
+/// less the instructions' two "Powered by Indian Kanoon" lines (decision record 0063), compact,
+/// keys sorted, with the production base URL `https://data.clauseo.chat` in its
 /// instructions, which the host replaces with the origin's. The relay answers from the last copy
 /// the server gave, cached per origin and version; this is the fallback before there is one, and
 /// the other versions' answers are derived from it. The fake connector serves it too.

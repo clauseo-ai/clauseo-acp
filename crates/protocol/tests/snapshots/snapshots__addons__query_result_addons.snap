@@ -88,7 +88,8 @@ expression: "&answer"
               "saved": false
             }
           ],
-          "enabled": true
+          "enabled": true,
+          "sign_in": "not_used"
         }
       }
     ]

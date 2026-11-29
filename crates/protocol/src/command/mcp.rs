@@ -19,7 +19,7 @@
 
 use serde::{Deserialize, Deserializer, Serialize};
 
-use crate::{Error, McpImportSource, McpServerKind, RedactedString};
+use crate::{Error, McpImportSource, McpServerKind, McpSuggestionId, RedactedString};
 
 /// Most bytes in a server name, a variable's or a header's name as a command carries it. The
 /// host refuses a name over 64 bytes as `mcp.name_invalid`; this bound only keeps a command
@@ -93,6 +93,30 @@ pub enum McpCommand {
     SignOut {
         /// The server's name.
         name: String,
+    },
+    /// Adds a suggested program tool (`McpSuggestionAccess::Program`, decision record 0063's
+    /// amendment of 2026-11-30): the host installs it at its pinned version off the actor (the
+    /// view's `install` says `installing`), then saves it as `SaveServer` adds a local server,
+    /// native confirm included: the list's fixed variables as plain values in its entry, and
+    /// `key` in the entry's `key_env`, in the keychain. Answers `Done` once saved, or once
+    /// cancelled with
+    /// nothing saved; `mcp.install_failed` or `mcp.runtime_missing` when the install did not
+    /// finish. A tool already installed is not installed again. An entry that is not a program
+    /// on this platform, a key for an entry with no `key_env` or none for one with it, or an
+    /// install already running is `command.invalid`.
+    AddSuggestedProgram {
+        /// The entry.
+        id: McpSuggestionId,
+        /// The tool's key, for an entry whose access names a `key_env`. It encodes and prints
+        /// as `[redacted]`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        key: Option<RedactedString>,
+    },
+    /// Stops a program tool's install still running: it saves nothing, and its
+    /// `AddSuggestedProgram` answers `Done`. Answers `Done` with none running.
+    CancelSuggestedProgram {
+        /// The entry.
+        id: McpSuggestionId,
     },
 }
 
@@ -192,6 +216,14 @@ enum Wire {
     SignOut {
         name: String,
     },
+    AddSuggestedProgram {
+        id: McpSuggestionId,
+        #[serde(default)]
+        key: Option<RedactedString>,
+    },
+    CancelSuggestedProgram {
+        id: McpSuggestionId,
+    },
 }
 
 /// [`McpSecretValue`]'s derived twin.
@@ -222,6 +254,8 @@ impl<'de> Deserialize<'de> for McpCommand {
             Wire::SignIn { name } => Self::SignIn { name },
             Wire::CancelSignIn { name } => Self::CancelSignIn { name },
             Wire::SignOut { name } => Self::SignOut { name },
+            Wire::AddSuggestedProgram { id, key } => Self::AddSuggestedProgram { id, key },
+            Wire::CancelSuggestedProgram { id } => Self::CancelSuggestedProgram { id },
         })
     }
 }
@@ -245,7 +279,14 @@ impl McpCommand {
     /// with its own codes.
     pub(super) fn check(&self) -> Result<(), Error> {
         match self {
-            Self::Import { source: _ } => Ok(()),
+            Self::Import { source: _ } | Self::CancelSuggestedProgram { id: _ } => Ok(()),
+            // The key's length is `RedactedString`'s own bound.
+            Self::AddSuggestedProgram { id: _, key } => match key {
+                Some(key) if key.is_placeholder() => {
+                    Err(format("a value is the redacted placeholder, not a value"))
+                }
+                Some(_) | None => Ok(()),
+            },
             Self::RemoveServer { name }
             | Self::SetServerEnabled { name, enabled: _ }
             | Self::SignIn { name }

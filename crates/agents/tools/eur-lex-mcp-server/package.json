@@ -1,0 +1,7 @@
+{
+  "name": "clauseo-tool-eur-lex-mcp-server",
+  "private": true,
+  "dependencies": {
+    "@cyanheads/eur-lex-mcp-server": "0.21.0"
+  }
+}

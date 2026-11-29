@@ -42,7 +42,6 @@ const FirstReadOffer = lazy(() =>
 const FIRST_READ_TITLE_EN = "First read";
 import { holderOf, provideExpiredCard, provideOffer, type Hold } from "./hold.ts";
 import { ExpiredCard } from "../signin-expired/expired-card.tsx";
-import { CaseLawSlot } from "./case-law.tsx";
 import { stepAllowsRead, stepDue, workspaceStep } from "./workspace.ts";
 import {
   carriesProtection,
@@ -547,7 +546,7 @@ export function FirstRun({
     );
   }, [offerOn, transport, matters, conversations, agent]);
   useEffect(() => () => provideOffer(transport, null), [transport]);
-  if (!welcome) return <CaseLawSlot />;
+  if (!welcome) return null;
   // no gate on the first screen: each plan's line offers its own sign-in until it is signed in
   return <FirstScreen store={store} matters={matters} transport={transport} state={state} />;
 }

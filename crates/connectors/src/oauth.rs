@@ -27,7 +27,7 @@ use crate::net::bind_loopback_exclusive;
 use crate::pkce::s256_challenge;
 use crate::secret::Secret;
 
-mod listener;
+pub(crate) mod listener;
 
 pub(crate) use listener::ListenerStats;
 
@@ -134,7 +134,8 @@ impl PendingSignIn {
             })?;
         let expect = listener::Expect {
             state: &state,
-            issuer: &handle.inner.urls.issuer,
+            issuer: listener::Iss::Required(&handle.inner.urls.issuer),
+            path: listener::CALLBACK_PATH,
         };
         // The listener is moved in and closed as soon as the callback is answered.
         let (code, browser) =
@@ -201,7 +202,7 @@ pub(crate) fn begin_sign_in(
     let listener = bind_loopback_exclusive(0).map_err(listener_failed)?;
     listener.set_nonblocking(true).map_err(listener_failed)?;
     let port = listener.local_addr().map_err(listener_failed)?.port();
-    let redirect_uri = format!("http://127.0.0.1:{port}/oauth/callback");
+    let redirect_uri = format!("http://127.0.0.1:{port}{}", listener::CALLBACK_PATH);
     let stats = Arc::new(ListenerStats::default());
     *lock(&handle.inner.listener_stats) = Some(Arc::clone(&stats));
     let urls = &handle.inner.urls;

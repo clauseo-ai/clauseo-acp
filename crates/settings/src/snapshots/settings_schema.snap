@@ -204,6 +204,10 @@ source: crates/settings/src/schema/tests.rs
               "description": "Headers sent with each request, by name: `{\"keychain\": true}` (account\n`<server>/header/<name>`) or a plain string, as for `env`.",
               "type": "object"
             },
+            "sign_in": {
+              "description": "Whether it asks for a browser sign-in (OAuth): set when the lawyer starts one, or\nwhen the server answered Clauseo's unauthenticated `initialize` with a 401 naming\n`resource_metadata`. The sign-in itself is in the keychain (account\n`<server>/oauth`); each session sends its token as `Authorization: Bearer`. Left out,\nit does not.",
+              "type": "boolean"
+            },
             "url": {
               "description": "The URL.",
               "type": "string"

@@ -70,6 +70,9 @@ fn every_command_and_read_the_windows_send_today_is_admitted() {
         json!({"update_matter": {"matter": matter, "agent_prefs": {"claude": {"effort": "high"}}}}),
         // The window's network signal (D-050).
         json!({"set_network": {"online": false}}),
+        // First start's suggested tools (0063): an entry of the built-in list, by id.
+        json!({"suggested_tool": {"add": {"id": "lex_uk"}}}),
+        json!({"suggested_tool": {"cancel_sign_in": {"id": "courtlistener_us"}}}),
     ];
     for body in commands {
         let admitted = bridge.admit(MAIN, &command(body.clone()));

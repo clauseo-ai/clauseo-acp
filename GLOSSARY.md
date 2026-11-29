@@ -14,6 +14,8 @@ the same thing. Lawyer-facing words are marked (UI).
 | ACP | Agent Client Protocol, spoken over stdio between Clauseo and an adapter. | |
 | Session | An ACP session, the adapter's view of a thread. Not shown to lawyers. | |
 | MCP server | A tool server an agent starts for a session. Clauseo passes only the ones the lawyer turned on in `mcp.servers` (each is off until then); a firm's policy can replace the list. | tool, plugin, connector (for this) |
+| Suggested tool (UI) | An MCP server Clauseo suggests the lawyer add, from the host's built-in list (`McpSuggestion`); once added it is the lawyer's like any other. | recommended tool, featured tool |
+| Clauseo connectors (UI) | Clauseo's own case-law connector as Settings › Tools shows it: the card "Indian case law, by Clauseo" in Suggested, and its panel (sign-in, credits, spend, privacy). | Connectors (as a settings section) |
 | Host | The Rust session host: one thread that owns sessions, commands, permissions and subscriptions. | backend, server, core (for the host alone) |
 | Core crates | `protocol`, `reducer`, `store`, `matters`, `host`, `acp`, `sandbox` (with the egress proxy). | |
 | Event | One entry in the append-only log, with `event_id`, `stream`, `seq` and kind. | message, record |

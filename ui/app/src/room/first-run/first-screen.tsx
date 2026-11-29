@@ -6,7 +6,8 @@
 // Open the folder asks first about a folder whose path has a backslash, on macOS and Linux (FR30, folder-backslash.ts),
 // as New matter and Locate do: Choose another folder, or Open anyway. And about a folder New matter would warn about, on
 // a network drive or a drive without file permissions (first-folder-check.ts, first-folder-step.tsx): the same two
-// buttons. A folder a matter on the list already uses opens that matter.
+// buttons. A folder a matter on the list already uses opens that matter. After the permissions step and before the folder,
+// the suggested tools (first-tools.tsx, its own chunk): never in the way of the folder's buttons.
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { late } from "@clauseo/components/lib/late.ts";
 import { Welcome, type FootPlan } from "@clauseo/components/clauseo/first-launch/welcome.tsx";
@@ -52,6 +53,10 @@ const RefusedOpen = lazy(() => loadNewMatter().then((m) => ({ default: m.Refused
 /** The step for a folder Claude can't start in (FR30): Locate's (locate-warning.tsx), loaded when a pick needs it. */
 const BackslashStep = lazy(() =>
   late(import("../locate-warning.tsx")).then((m) => ({ default: m.LocateWarning })),
+);
+/** First start's suggested tools (first-tools.tsx), loaded as the screen draws it. */
+const FirstTools = lazy(() =>
+  late(import("./first-tools.tsx")).then((m) => ({ default: m.FirstTools })),
 );
 /** The step for a folder New matter would warn about (first-folder-step.tsx), loaded when a pick needs it. */
 const FolderStep = lazy(() =>
@@ -254,12 +259,20 @@ export function FirstScreen({
           )
         }
         ahead={
-          <Permissions
-            host={permissions}
-            platform={platform}
-            onOtherFolder={() => void openFolder()}
-            onSettings={() => void transport.openPrivacySettings().catch(() => {})}
-          />
+          <>
+            <Permissions
+              host={permissions}
+              platform={platform}
+              onOtherFolder={() => void openFolder()}
+              onSettings={() => void transport.openPrivacySettings().catch(() => {})}
+            />
+            <Suspense fallback={null}>
+              <FirstTools
+                transport={transport}
+                name={inPlay === null ? null : NAME[planOf(inPlay)]}
+              />
+            </Suspense>
+          </>
         }
         counts={{ ...state.counts, onChange: store.setCounts }}
         onOpenFolder={() => void openFolder()}

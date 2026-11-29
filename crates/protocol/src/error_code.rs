@@ -363,6 +363,12 @@ error_codes! {
         import would add, with their programs, arguments, URLs and variable or header names, \
         are too long to show whole in one confirm (over 2,000 characters), so nothing was \
         imported.";
+    McpInstallFailed = "mcp.install_failed", retryable: true, meaning: "A suggested program \
+        tool's install did not finish: a download failed or was refused, npm or pip failed, the \
+        disk had no room, or it took too long. Nothing was saved, and its folder was removed.";
+    McpRuntimeMissing = "mcp.runtime_missing", retryable: true, meaning: "A suggested program \
+        tool needs Clauseo's own Node or Python, which is not set up on this computer yet (an \
+        agent's set-up installs it), so nothing was installed or saved.";
     MatterFolderBackslash = "matter.folder_backslash", retryable: false, meaning: "The \
         matter folder's path has a backslash (`\\`) in a folder's name, on macOS or Linux, where \
         the agent cannot start in such a folder (Claude Code exits with \"Can't access working \
