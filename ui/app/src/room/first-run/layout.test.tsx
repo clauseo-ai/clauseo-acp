@@ -7,7 +7,17 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { CLAUDE, READY, button, byId, install, mountFirstRun, signIn } from "./rig.tsx";
+import {
+  CLAUDE,
+  CODEX,
+  READY,
+  SIGNED_IN,
+  button,
+  byId,
+  install,
+  mountFirstRun,
+  signIn,
+} from "./rig.tsx";
 
 const sheet = readFileSync(
   join(import.meta.dirname, "../../../../components/src/clauseo/first-launch/first-launch.css"),
@@ -88,7 +98,7 @@ test("the question and the foot scroll as one, with one gutter, so the working l
 
 // The real-Mac rerun of A-K6 (f): the key's longer row grew the foot, and the question's own scroller, shrunk under
 // it, cut off Start a new matter. Now the question never shrinks below its height, and both sit in one scroller, so a
-// taller foot pushes the page down instead.
+// taller foot pushes the page down instead. ChatGPT is ready, so the plans stand at the foot (set-up-first.test.tsx).
 test("a taller foot pushes the question up the page, never over Start a new matter", async () => {
   expect(rule(".fl-welcome")).toContain("flex: 1 0 auto");
   expect(rule(".fl-welcome")).not.toContain("min-height: 0");
@@ -99,6 +109,8 @@ test("a taller foot pushes the question up the page, never over Start a new matt
     first: [
       install(CLAUDE, READY),
       signIn(CLAUDE, { failed: { code: "agent.key_denied", at: 0 } }),
+      install(CODEX, READY),
+      signIn(CODEX, SIGNED_IN),
     ],
   });
   // one scroller holds both, the question first, then the foot with the key's row

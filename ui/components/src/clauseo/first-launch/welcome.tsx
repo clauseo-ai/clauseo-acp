@@ -5,6 +5,9 @@
 // downloads before then, then its progress, failures and "{name} is ready"), with the fine print under them;
 // and the anonymous counts Clauseo sends by default, said plainly, with the switch. The sample matter waits (UD1's
 // brief), and so does the Safe workspace's line: no screen names it before UC.
+// Set-up first: until a plan is ready, the plans and the tools' line stand in the question's place under the lede, then
+// what macOS or Windows needs answered (`ahead`), and only then the folder, both its buttons quiet; the foot keeps the
+// fine print. Once a plan is ready, or while the new matter form is open, the plans are back at the foot.
 import { useId, type ReactNode, type Ref } from "react";
 import { IconNewMatter, IconOpen } from "../../icons/icons.tsx";
 import { useDisplay } from "../../lib/display.ts";
@@ -24,7 +27,7 @@ import { cn } from "../../lib/cn.ts";
 /** The counts switch: on by default; `locked` when the firm's policy keeps counts off: shown off, with no control. */
 export type CountsSwitch = { on: boolean; locked: boolean; onChange: (on: boolean) => void };
 
-/** One plan's row at the foot. */
+/** One plan's row, at the foot or, until a plan is ready, under the lede. */
 export type FootPlan = {
   /** Its agent id, for the row's data-agent. */
   key: string;
@@ -87,12 +90,56 @@ export function Welcome({
   /** What's sent, where the app can show the privacy settings. */
   onWhatsSent?: (() => void) | undefined;
   testIds?: { counts?: string; open?: string; newMatter?: string };
-  /** The primary button, Open the folder for a matter, as it mounts: the app's start-up mark. */
+  /** Open the folder for a matter, as it mounts (the primary button once a plan is ready): the app's start-up mark. */
   openRef?: Ref<HTMLButtonElement> | undefined;
 }) {
   const w = useFirstLaunchWords();
   const { lang } = useDisplay();
   const heading = useId();
+  // set-up first: no plan ready yet and one with a line to show, outside the form (which keeps the plans at the foot)
+  const setUp =
+    form === undefined &&
+    !plans.some((plan) => plan.ready) &&
+    plans.some((plan) => plan.install !== null);
+  const planRows = (
+    <>
+      {/* the lead while a plan still offers its sign-in: either, or both */}
+      {plans.some((plan) => plan.install !== null && plan.signs !== false) && (
+        <p className="fl-plans-lead">
+          <Say>{w("Sign in with the plan you pay for: Claude, ChatGPT or both.")}</Say>
+        </p>
+      )}
+      {plans.map((plan) =>
+        plan.install !== null ? (
+          <div
+            key={plan.key}
+            className="room-entry fl-foot-well fl-plan"
+            role={plan.label == null ? undefined : "group"}
+            aria-label={plan.label ?? undefined}
+            data-working=""
+            data-testid="plan-row"
+            data-agent={plan.key}
+          >
+            <WorkingLine state={plan.install} />
+            {plan.note != null && (
+              <p className="fl-plan-note" data-testid="plan-note">
+                <Say>{plan.note}</Say>
+              </p>
+            )}
+          </div>
+        ) : (
+          plan.ready && (
+            <div key={plan.key} className="fl-plan" data-testid="plan-row" data-agent={plan.key}>
+              <Done className="fl-ready">
+                <Say>{w("{name} is ready", { name: plan.name })}</Say>
+              </Done>
+            </div>
+          )
+        ),
+      )}
+      {tools}
+    </>
+  );
   return (
     <div className="fl-screen" data-testid="first-screen">
       <div className="fl-welcome">
@@ -114,13 +161,24 @@ export function Welcome({
                   )}
                 </Say>
               </p>
+              {setUp && (
+                <div className="fl-setup" data-testid="first-setup">
+                  {planRows}
+                </div>
+              )}
               {ahead}
               <div className="fl-open">
                 <Button
-                  kind="tone"
-                  size="large"
-                  // the words wrap in a narrow column rather than run past it
-                  className={cn(WRAP, "min-h-control-large max-w-full py-s2")}
+                  kind={setUp ? "quiet" : "tone"}
+                  size={setUp ? "default" : "large"}
+                  // the words wrap in a narrow column rather than run past it; quiet, its words line up with the
+                  // lede's edge, as Start a new matter's do
+                  className={cn(
+                    WRAP,
+                    setUp
+                      ? "fl-other fl-open-quiet min-h-control max-w-full py-s1"
+                      : "min-h-control-large max-w-full py-s2",
+                  )}
                   onClick={onOpenFolder}
                   disabled={making}
                   aria-busy={making ? true : undefined}
@@ -182,46 +240,7 @@ export function Welcome({
               {plan.install !== null && <WorkingSaid state={plan.install} />}
             </span>
           ))}
-          {/* the lead while a plan still offers its sign-in: either, or both */}
-          {plans.some((plan) => plan.install !== null && plan.signs !== false) && (
-            <p className="fl-plans-lead">
-              <Say>{w("Sign in with the plan you pay for: Claude, ChatGPT or both.")}</Say>
-            </p>
-          )}
-          {plans.map((plan) =>
-            plan.install !== null ? (
-              <div
-                key={plan.key}
-                className="room-entry fl-foot-well fl-plan"
-                role={plan.label == null ? undefined : "group"}
-                aria-label={plan.label ?? undefined}
-                data-working=""
-                data-testid="plan-row"
-                data-agent={plan.key}
-              >
-                <WorkingLine state={plan.install} />
-                {plan.note != null && (
-                  <p className="fl-plan-note" data-testid="plan-note">
-                    <Say>{plan.note}</Say>
-                  </p>
-                )}
-              </div>
-            ) : (
-              plan.ready && (
-                <div
-                  key={plan.key}
-                  className="fl-plan"
-                  data-testid="plan-row"
-                  data-agent={plan.key}
-                >
-                  <Done className="fl-ready">
-                    <Say>{w("{name} is ready", { name: plan.name })}</Say>
-                  </Done>
-                </div>
-              )
-            ),
-          )}
-          {tools}
+          {!setUp && planRows}
           <p className="room-line fl-foot-line">
             {/* both plans named while both are offered; one plan in play is named alone */}
             <DocumentsLine name={papersPlan ?? null} />

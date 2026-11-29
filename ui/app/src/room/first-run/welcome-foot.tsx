@@ -1,5 +1,5 @@
-// One plan's working line on the first screen, at its foot where the composer will stand (one for each plan, Claude's
-// then ChatGPT's): the install's line while the plan isn't here yet (install.tsx, with "Sign in with {name}" while it is
+// One plan's working line on the first screen, at its foot where the composer will stand, or first under the lede
+// until a plan is ready, welcome.tsx (one for each plan, Claude's then ChatGPT's): the install's line while the plan isn't here yet (install.tsx, with "Sign in with {name}" while it is
 // missing), and once it is installed but not signed in, the plan's "Sign in with {name}" in the same place (busy while the sign-in status check runs), so a lawyer can get the plan going
 // without opening a matter. No gate stands on the first screen: the line says the gate's own words for a sign-in under
 // way and offers its Cancel, never a second Sign in; the states only a matter's gate walks (a device code, switching
