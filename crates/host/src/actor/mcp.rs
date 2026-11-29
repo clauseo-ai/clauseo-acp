@@ -46,6 +46,7 @@ pub(crate) mod import;
 pub(crate) mod keychain;
 pub(crate) mod read_again;
 pub(crate) mod scan;
+pub(crate) mod suggested;
 pub(crate) mod view;
 
 #[cfg(test)]
@@ -248,6 +249,13 @@ fn begin(actor: &mut Actor, ctx: CommandCtx, command: McpCommand) {
             server,
         } => save(actor, ctx, previous_name, &server),
         McpCommand::Import { source } => import::import(actor, ctx, source),
+        // The browser sign-in (S-OAuth) is not wired yet: refused until it is.
+        McpCommand::SignIn { .. }
+        | McpCommand::CancelSignIn { .. }
+        | McpCommand::SignOut { .. } => Err(Error::refused(
+            ErrorCode::McpSignInUnsupported,
+            "the browser sign-in for tools is not wired yet",
+        )),
     };
     if let Err(error) = result {
         actor.finish_command(ctx.id, Err(error));

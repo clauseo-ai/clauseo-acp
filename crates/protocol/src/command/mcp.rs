@@ -73,6 +73,27 @@ pub enum McpCommand {
         /// The app.
         source: McpImportSource,
     },
+    /// Signs in to a remote server that asks for a browser sign-in (OAuth): the host registers
+    /// Clauseo with the server's sign-in service, opens the sign-in page in the browser, and
+    /// answers once the lawyer finished there, cancelled, or it failed (`mcp.sign_in_failed`,
+    /// or `mcp.sign_in_unsupported` for a service that takes no new app). The token goes to
+    /// the keychain; each session start sends it as `Authorization: Bearer`, renewed first
+    /// when near its end.
+    SignIn {
+        /// The server's name.
+        name: String,
+    },
+    /// Stops a sign-in still waiting in the browser; answers `Done` with none waiting.
+    CancelSignIn {
+        /// The server's name.
+        name: String,
+    },
+    /// Forgets the server's sign-in: its token leaves the keychain, and the server waits for a
+    /// new sign-in.
+    SignOut {
+        /// The server's name.
+        name: String,
+    },
 }
 
 /// A server as `SaveServer` sets it.
@@ -162,6 +183,15 @@ enum Wire {
     Import {
         source: McpImportSource,
     },
+    SignIn {
+        name: String,
+    },
+    CancelSignIn {
+        name: String,
+    },
+    SignOut {
+        name: String,
+    },
 }
 
 /// [`McpSecretValue`]'s derived twin.
@@ -189,6 +219,9 @@ impl<'de> Deserialize<'de> for McpCommand {
             Wire::RemoveServer { name } => Self::RemoveServer { name },
             Wire::SetServerEnabled { name, enabled } => Self::SetServerEnabled { name, enabled },
             Wire::Import { source } => Self::Import { source },
+            Wire::SignIn { name } => Self::SignIn { name },
+            Wire::CancelSignIn { name } => Self::CancelSignIn { name },
+            Wire::SignOut { name } => Self::SignOut { name },
         })
     }
 }
@@ -213,7 +246,11 @@ impl McpCommand {
     pub(super) fn check(&self) -> Result<(), Error> {
         match self {
             Self::Import { source: _ } => Ok(()),
-            Self::RemoveServer { name } | Self::SetServerEnabled { name, enabled: _ } => bounded(
+            Self::RemoveServer { name }
+            | Self::SetServerEnabled { name, enabled: _ }
+            | Self::SignIn { name }
+            | Self::CancelSignIn { name }
+            | Self::SignOut { name } => bounded(
                 name,
                 MAX_MCP_NAME_BYTES,
                 "a server name is at most 256 bytes",

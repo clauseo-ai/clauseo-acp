@@ -275,7 +275,8 @@ wire_types! {
     mcp::{
         McpControl, McpImportResult, McpImportServer, McpImportSource, McpImportable,
         McpSecretName,
-        McpServerKind, McpServerView, McpSkipReason, McpSkipped, McpToolsView,
+        McpServerKind, McpServerView, McpSignIn, McpSkipReason, McpSkipped, McpSuggestion,
+        McpSuggestionAccess, McpSuggestionCost, McpSuggestionId, McpSuggestionRegion, McpToolsView,
     },
     number::{Count, Cursor, Finite, Seq, Timestamp},
     picks::{AgentPrefs, ConfigPicks},
