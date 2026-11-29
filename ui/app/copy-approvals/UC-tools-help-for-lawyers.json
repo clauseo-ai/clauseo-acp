@@ -1,0 +1,156 @@
+{
+  "UC-1585": {
+    "en": "How do I add a tool?",
+    "hi": "टूल कैसे जोड़ें?",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-29",
+    "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-29",
+    "by": "tools help thread (for Rohan’s review)",
+    "note": "Settings › Tools form, adding: the fold that opens the help on reading a provider’s set-up (mcp-tools-help.tsx)"
+  },
+  "UC-1586": {
+    "en": "Use Address when the tool's provider gives you a web address.",
+    "hi": "जब टूल देने वाला आपको कोई वेब पता दे, तब पता चुनें।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-29",
+    "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-29",
+    "by": "tools help thread (for Rohan’s review)",
+    "note": "Settings › Tools form, adding: the line under the switch while Address is chosen"
+  },
+  "UC-1587": {
+    "en": "Use Command when the provider gives you a program to run on this computer.",
+    "hi": "जब टूल देने वाला आपको इस कंप्यूटर पर चलाने के लिए कोई प्रोग्राम दे, तब कमांड चुनें।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-29",
+    "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-29",
+    "by": "tools help thread (for Rohan’s review)",
+    "note": "Settings › Tools form, adding: the line under the switch while Command is chosen"
+  },
+  "UC-1588": {
+    "en": "Look in the provider's set-up instructions. They are often written for another app, such as Claude Desktop or Cursor, and give either a web address or a command.",
+    "hi": "टूल देने वाले के सेट-अप निर्देश देखें। ये अक्सर किसी दूसरे ऐप, जैसे Claude Desktop या Cursor, के लिए लिखे होते हैं, और इनमें या तो एक वेब पता होता है या एक कमांड।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-29",
+    "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-29",
+    "by": "tools help thread (for Rohan’s review)",
+    "note": "Settings › Tools help: the opening line"
+  },
+  "UC-1589": {
+    "en": "If they give a web address",
+    "hi": "अगर वेब पता दिया है",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-29",
+    "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-29",
+    "by": "tools help thread (for Rohan’s review)",
+    "note": "Settings › Tools help: the head over the Address part"
+  },
+  "UC-1590": {
+    "en": "Choose Address and copy the whole address, starting https://, often shown after \"url\". If they give two, use the one ending in /mcp. In Name, type a short name of your own, such as the provider's.",
+    "hi": "पता चुनें और https:// से शुरू होने वाला पूरा पता कॉपी करें, जो अक्सर \"url\" के बाद दिखता है। अगर दो पते दिए हैं, तो /mcp पर खत्म होने वाला पता लें। नाम में अपनी ओर से कोई छोटा नाम लिखें, जैसे टूल देने वाले का नाम।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-29",
+    "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-29",
+    "by": "tools help thread (for Rohan’s review)",
+    "note": "Settings › Tools help: where the address goes; Clauseo runs streamable HTTP, not SSE, so the /mcp address"
+  },
+  "UC-1591": {
+    "en": "If they show a header such as {example}, choose Add under Headers: the part before the colon is its name, and everything after the colon its value.",
+    "hi": "अगर उन्होंने {example} जैसा कोई हेडर दिया है, तो हेडर के नीचे जोड़ें चुनें: कोलन से पहले का हिस्सा उसका नाम है, और कोलन के बाद का सब कुछ उसकी वैल्यू।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-29",
+    "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-29",
+    "by": "tools help thread (for Rohan’s review)",
+    "note": "Settings › Tools help: a header line; {example} is Authorization: Bearer YOUR_KEY, as code, never translated"
+  },
+  "UC-1592": {
+    "en": "If they give a command",
+    "hi": "अगर कमांड दी है",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-29",
+    "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-29",
+    "by": "tools help thread (for Rohan’s review)",
+    "note": "Settings › Tools help: the head over the Command part"
+  },
+  "UC-1593": {
+    "en": "Choose Command. If they show a block like this one, the name in quotes at its top goes in Name, and \"command\" in Command.",
+    "hi": "कमांड चुनें। अगर उन्होंने ऐसा कोई ब्लॉक दिया है, तो उसके ऊपर उद्धरण चिह्नों में लिखा नाम, नाम में जाता है, और \"command\" कमांड में।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-29",
+    "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-29",
+    "by": "tools help thread (for Rohan’s review)",
+    "note": "Settings › Tools help: over the provider’s mcpServers block (shown as code, never translated)"
+  },
+  "UC-1594": {
+    "en": "Each item of \"args\" goes on its own line in Arguments, without its quotes and commas. For each item of \"env\", choose Add under Environment values and copy its name and its value.",
+    "hi": "\"args\" की हर चीज़ आर्ग्युमेंट में अपनी अलग पंक्ति में जाती है, बिना उद्धरण चिह्नों और कॉमा के। \"env\" की हर चीज़ के लिए एनवायरनमेंट वैल्यू के नीचे जोड़ें चुनें, और उसका नाम और उसकी वैल्यू कॉपी करें।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-29",
+    "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-29",
+    "by": "tools help thread (for Rohan’s review)",
+    "note": "Settings › Tools help: under the block; \"args\" and \"env\" are the block’s own keys, never translated"
+  },
+  "UC-1595": {
+    "en": "If they give one line instead, such as {example}, its first word goes in Command and each word after it on its own line in Arguments.",
+    "hi": "अगर इसके बजाय एक ही पंक्ति दी है, जैसे {example}, तो उसका पहला शब्द कमांड में जाता है और उसके बाद का हर शब्द आर्ग्युमेंट में अपनी अलग पंक्ति में।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-29",
+    "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-29",
+    "by": "tools help thread (for Rohan’s review)",
+    "note": "Settings › Tools help: a one-line set-up; {example} is npx -y court-diary-mcp, as code"
+  },
+  "UC-1596": {
+    "en": "In the form:",
+    "hi": "फ़ॉर्म में:",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-29",
+    "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-29",
+    "by": "tools help thread (for Rohan’s review)",
+    "note": "Settings › Tools help: over each worked example’s fields, labels in the form’s own words (UC-176 to UC-180, UC-188, UC-189)"
+  },
+  "UC-1597": {
+    "en": "Put keys and passwords only in Environment values or Headers. Clauseo saves them on this computer and never shows them again. Never paste a key into a question: it would go to the agent with your words.",
+    "hi": "की और पासवर्ड केवल एनवायरनमेंट वैल्यू या हेडर में डालें। Clauseo उन्हें इसी कंप्यूटर पर सहेजता है और फिर कभी नहीं दिखाता। किसी सवाल में कभी की पेस्ट न करें: वह आपके शब्दों के साथ एजेंट तक चली जाएगी।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-29",
+    "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-29",
+    "by": "tools help thread (for Rohan’s review)",
+    "note": "Settings › Tools help: where keys go; the form keeps a value in the keychain and shows Saved, never the value (UC-181)"
+  },
+  "UC-1598": {
+    "en": "If you already use the tool in Claude Desktop, Claude Code or Codex, choose Cancel and look for its Import button instead.",
+    "hi": "अगर आप यह टूल पहले से Claude Desktop, Claude Code या Codex में इस्तेमाल करते हैं, तो रद्द करें चुनें और इसके बजाय उसका इम्पोर्ट बटन देखें।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-29",
+    "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-29",
+    "by": "tools help thread (for Rohan’s review)",
+    "note": "Settings › Tools help: the last line; Import shows only for an app Clauseo finds (UC-190, UC-191); the plain line (UC-170) stands over the form, not repeated in the help"
+  }
+}

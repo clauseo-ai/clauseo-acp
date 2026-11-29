@@ -1,4 +1,4 @@
-// Settings › Tools' copy review entries (UC-169 to UC-196, UC-205 to UC-211, UC-250 and UC-251): each new string in the real settings window over the fake
+// Settings › Tools' copy review entries (UC-169 to UC-196, UC-205 to UC-211, UC-250, UC-251, UC-340, UC-1585 to UC-1598): each new string in the real settings window over the fake
 // host, open at Tools in the scene that shows it (settings/sections/tools-probe.tsx, the probe's scenes), at the
 // window's size. Hindi provisional.
 import { mw, type McpToolsKey } from "@clauseo/components/lib/words-mcp-tools.ts";
@@ -80,5 +80,56 @@ export const MCP_TOOLS: Entry[] = [
     "UC-340",
     "{name}: there were too many tools to import at once. Import again to add it.",
     "import-reasons",
+  ),
+  // the form's help: the fold on reading a provider's set-up, and the line under the switch for each side
+  entry("UC-1585", "How do I add a tool?", "add-command"),
+  entry("UC-1586", "Use Address when the tool's provider gives you a web address.", "add-address"),
+  entry(
+    "UC-1587",
+    "Use Command when the provider gives you a program to run on this computer.",
+    "add-command",
+  ),
+  entry(
+    "UC-1588",
+    "Look in the provider's set-up instructions. They are often written for another app, such as Claude Desktop or Cursor, and give either a web address or a command.",
+    "help",
+  ),
+  entry("UC-1589", "If they give a web address", "help"),
+  entry(
+    "UC-1590",
+    'Choose Address and copy the whole address, starting https://, often shown after "url". If they give two, use the one ending in /mcp. In Name, type a short name of your own, such as the provider\'s.',
+    "help",
+  ),
+  entry(
+    "UC-1591",
+    "If they show a header such as {example}, choose Add under Headers: the part before the colon is its name, and everything after the colon its value.",
+    "help",
+  ),
+  entry("UC-1592", "If they give a command", "help"),
+  entry(
+    "UC-1593",
+    'Choose Command. If they show a block like this one, the name in quotes at its top goes in Name, and "command" in Command.',
+    "help",
+  ),
+  entry(
+    "UC-1594",
+    'Each item of "args" goes on its own line in Arguments, without its quotes and commas. For each item of "env", choose Add under Environment values and copy its name and its value.',
+    "help",
+  ),
+  entry(
+    "UC-1595",
+    "If they give one line instead, such as {example}, its first word goes in Command and each word after it on its own line in Arguments.",
+    "help",
+  ),
+  entry("UC-1596", "In the form:", "help"),
+  entry(
+    "UC-1597",
+    "Put keys and passwords only in Environment values or Headers. Clauseo saves them on this computer and never shows them again. Never paste a key into a question: it would go to the agent with your words.",
+    "help",
+  ),
+  entry(
+    "UC-1598",
+    "If you already use the tool in Claude Desktop, Claude Code or Codex, choose Cancel and look for its Import button instead.",
+    "help",
   ),
 ];
