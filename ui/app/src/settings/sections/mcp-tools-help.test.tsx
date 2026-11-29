@@ -1,0 +1,153 @@
+// @vitest-environment happy-dom
+// Settings › Tools' help (UC-1585 to UC-1598) in the real settings window over the fake host: the fold under Add a
+// tool, closed until pressed, the plain line (UC-170) over it once, not again inside it; the line under the switch for the side chosen; nothing of either while editing; and each
+// worked example, typed into the form as the help says, saves as the provider's set-up says.
+import { afterEach, expect, test, vi } from "vitest";
+import { stubFonts } from "../../room/thread/testing.ts";
+import { mount, PLAIN, THREE, type Rig } from "./mcp-tools-rig.tsx";
+import { FakeTools, type FakeView } from "./tools-fake.ts";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+stubFonts();
+vi.mock("../../transport/window-title.ts", () => ({ setWindowTitle: () => {} }));
+
+let rig: Rig | null = null;
+
+afterEach(async () => {
+  await rig?.unmount();
+  rig = null;
+});
+
+/** A fresh empty list for each test: the fake changes the view it is given. */
+const empty = (): FakeView => ({ control: "lawyer", servers: [] });
+const COMMAND_LINE = "Use Command when the provider gives you a program to run on this computer.";
+const ADDRESS_LINE = "Use Address when the tool's provider gives you a web address.";
+
+/** A worked example's fields: each label and the values under it. */
+const filled = (r: Rig, testid: string) =>
+  Object.fromEntries(
+    [...r.pane().querySelectorAll(`[data-testid="${testid}"] dl > div`)].map((row) => [
+      row.querySelector("dt")?.textContent ?? "",
+      [...row.querySelectorAll("dd code")].map((c) => c.textContent ?? ""),
+    ]),
+  );
+
+async function openHelp(fake: FakeTools) {
+  rig = await mount(fake);
+  await rig.press("Add a tool");
+  expect(rig.q('[data-testid="tools-help-body"]')).toBeNull();
+  await rig.press("How do I add a tool?");
+  return rig;
+}
+
+test("adding: the fold is closed until pressed, then says which side to choose and where keys go; the plain line stays over it", async () => {
+  const r = await openHelp(new FakeTools(empty()));
+  const body = r.q('[data-testid="tools-help-body"]');
+  expect(body).not.toBeNull();
+  expect(r.q('[data-testid="tools-help-open"]')?.getAttribute("aria-expanded")).toBe("true");
+  expect([...body!.querySelectorAll("h4")].map((h) => h.textContent)).toEqual([
+    "If they give a web address",
+    "If they give a command",
+  ]);
+  const text = body!.textContent ?? "";
+  expect(text).toContain("Authorization: Bearer YOUR_KEY");
+  expect(text).toContain("npx -y court-diary-mcp");
+  expect(text).toContain("Put keys and passwords only in Environment values or Headers.");
+  // the plain line stands over the form, once: the help doesn't repeat it
+  expect(text).not.toContain(PLAIN);
+  expect(r.text().split(PLAIN).length).toBe(2);
+  // pressed again, it folds away
+  await r.press("How do I add a tool?");
+  expect(r.q('[data-testid="tools-help-body"]')).toBeNull();
+});
+
+test("the Command example is the provider's block read as the help says, field for field", async () => {
+  const r = await openHelp(new FakeTools(empty()));
+  const block = JSON.parse(r.q('[data-testid="tools-help-block"]')?.textContent ?? "") as {
+    mcpServers: Record<string, { command: string; args: string[]; env: Record<string, string> }>;
+  };
+  const [[name, server]] = Object.entries(block.mcpServers) as [
+    [string, (typeof block.mcpServers)[string]],
+  ];
+  expect(filled(r, "tools-help-command-example")).toEqual({
+    Name: [name],
+    Command: [server.command],
+    "Arguments, one per line": server.args,
+    "Environment values": Object.entries(server.env).flat(),
+  });
+  // the one-line form of the same set-up: its first word the command, the rest the arguments
+  expect(r.text()).toContain([server.command, ...server.args].join(" "));
+});
+
+test("the Address example uses the Address line's own example and the header the help shows", async () => {
+  const r = await openHelp(new FakeTools(empty()));
+  const example = filled(r, "tools-help-address-example");
+  await r.press("Address");
+  expect(r.text()).toContain(`Use a full address, such as ${example["Address"]![0]}.`);
+  expect(r.text()).toContain(`If they show a header such as ${example["Headers"]!.join(": ")},`);
+});
+
+test("the switch's line names the side chosen and describes the switch", async () => {
+  rig = await mount(new FakeTools(empty()));
+  await rig.press("Add a tool");
+  const hint = () => rig!.q('[data-testid="tools-kind-hint"]');
+  expect(hint()?.textContent).toBe(COMMAND_LINE);
+  const described = rig.q(`[aria-describedby="${hint()?.id}"]`);
+  expect(described?.textContent).toBe("CommandAddress");
+  await rig.press("Address");
+  expect(hint()?.textContent).toBe(ADDRESS_LINE);
+  await rig.press("Command");
+  expect(hint()?.textContent).toBe(COMMAND_LINE);
+});
+
+test("editing a tool shows neither the fold nor the switch's line", async () => {
+  rig = await mount(new FakeTools(THREE));
+  await rig.click(rig.q('[data-tool-edit="court-diary"]'));
+  expect(rig.q('[data-testid="tools-form"]')).not.toBeNull();
+  expect(rig.q('[data-testid="tools-help"]')).toBeNull();
+  expect(rig.q('[data-testid="tools-kind-hint"]')).toBeNull();
+});
+
+test("typed as the help says, the Command example saves as the provider's block; the whole line in Command is refused", async () => {
+  const fake = new FakeTools(empty());
+  rig = await mount(fake);
+  await rig.press("Add a tool");
+  await rig.type(rig.field("tools-name"), "court-diary");
+  // the mistake the help warns against: the one line, whole, in Command
+  await rig.type(rig.field("tools-command"), "npx -y court-diary-mcp");
+  await rig.save();
+  expect(fake.view.servers).toEqual([]);
+  expect(rig.errors()).toEqual(["Clauseo couldn't find npx -y court-diary-mcp on this computer."]);
+  await rig.type(rig.field("tools-command"), "npx");
+  await rig.type(rig.field("tools-args"), "-y\ncourt-diary-mcp");
+  await rig.click(rig.q('[data-testid="tools-add-env"]'));
+  await rig.type(rig.field("tools-secret-name"), "DIARY_TOKEN");
+  await rig.type(rig.field("tools-secret-value"), "fake-key");
+  await rig.save();
+  expect(fake.saves.at(-1)?.server).toMatchObject({
+    name: "court-diary",
+    kind: "local",
+    command: "npx",
+    args: ["-y", "court-diary-mcp"],
+    env: [{ name: "DIARY_TOKEN", value: { set: "(set)" } }],
+  });
+});
+
+test("typed as the help says, the Address example saves with its header", async () => {
+  const fake = new FakeTools(empty());
+  rig = await mount(fake);
+  await rig.press("Add a tool");
+  await rig.press("Address");
+  await rig.type(rig.field("tools-name"), "case-research");
+  await rig.type(rig.field("tools-url"), "https://tools.example.com/mcp");
+  await rig.click(rig.q('[data-testid="tools-add-header"]'));
+  await rig.type(rig.field("tools-secret-name"), "Authorization");
+  await rig.type(rig.field("tools-secret-value"), "Bearer fake-key");
+  await rig.save();
+  expect(fake.saves.at(-1)?.server).toMatchObject({
+    name: "case-research",
+    kind: "remote",
+    url: "https://tools.example.com/mcp",
+    headers: [{ name: "Authorization", value: { set: "(set)" } }],
+  });
+});

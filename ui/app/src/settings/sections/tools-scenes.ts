@@ -216,6 +216,10 @@ export const TOOLS_SCENES = {
       { submit: true },
     ],
   },
+  // the form's help, open, and the line under the switch for each side (UC-1585 to UC-1598)
+  help: { view: EMPTY, steps: [...ADD, { click: '[data-testid="tools-help-open"]' }] },
+  "add-command": { view: EMPTY, steps: ADD },
+  "add-address": { view: EMPTY, steps: [...ADD, { words: "Address" }] },
   "remove-confirm": {
     view: THREE,
     steps: [{ click: 'button[aria-label="Remove filings"]' }],

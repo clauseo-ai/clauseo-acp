@@ -64,4 +64,29 @@ export const HI = {
   // UC-340: a tool left out because one import's approval box could hold only so many
   "{name}: there were too many tools to import at once. Import again to add it.":
     "{name}: एक बार में बहुत सारे टूल थे। इसे जोड़ने के लिए फिर से इम्पोर्ट करें।",
+  // UC-1585 to UC-1598: the form's fold on reading a provider's set-up, and the line under the switch for each side
+  "How do I add a tool?": "टूल कैसे जोड़ें?",
+  "Use Address when the tool's provider gives you a web address.":
+    "जब टूल देने वाला आपको कोई वेब पता दे, तब पता चुनें।",
+  "Use Command when the provider gives you a program to run on this computer.":
+    "जब टूल देने वाला आपको इस कंप्यूटर पर चलाने के लिए कोई प्रोग्राम दे, तब कमांड चुनें।",
+  "Look in the provider's set-up instructions. They are often written for another app, such as Claude Desktop or Cursor, and give either a web address or a command.":
+    "टूल देने वाले के सेट-अप निर्देश देखें। ये अक्सर किसी दूसरे ऐप, जैसे Claude Desktop या Cursor, के लिए लिखे होते हैं, और इनमें या तो एक वेब पता होता है या एक कमांड।",
+  "If they give a web address": "अगर वेब पता दिया है",
+  'Choose Address and copy the whole address, starting https://, often shown after "url". If they give two, use the one ending in /mcp. In Name, type a short name of your own, such as the provider\'s.':
+    'पता चुनें और https:// से शुरू होने वाला पूरा पता कॉपी करें, जो अक्सर "url" के बाद दिखता है। अगर दो पते दिए हैं, तो /mcp पर खत्म होने वाला पता लें। नाम में अपनी ओर से कोई छोटा नाम लिखें, जैसे टूल देने वाले का नाम।',
+  "If they show a header such as {example}, choose Add under Headers: the part before the colon is its name, and everything after the colon its value.":
+    "अगर उन्होंने {example} जैसा कोई हेडर दिया है, तो हेडर के नीचे जोड़ें चुनें: कोलन से पहले का हिस्सा उसका नाम है, और कोलन के बाद का सब कुछ उसकी वैल्यू।",
+  "If they give a command": "अगर कमांड दी है",
+  'Choose Command. If they show a block like this one, the name in quotes at its top goes in Name, and "command" in Command.':
+    'कमांड चुनें। अगर उन्होंने ऐसा कोई ब्लॉक दिया है, तो उसके ऊपर उद्धरण चिह्नों में लिखा नाम, नाम में जाता है, और "command" कमांड में।',
+  'Each item of "args" goes on its own line in Arguments, without its quotes and commas. For each item of "env", choose Add under Environment values and copy its name and its value.':
+    '"args" की हर चीज़ आर्ग्युमेंट में अपनी अलग पंक्ति में जाती है, बिना उद्धरण चिह्नों और कॉमा के। "env" की हर चीज़ के लिए एनवायरनमेंट वैल्यू के नीचे जोड़ें चुनें, और उसका नाम और उसकी वैल्यू कॉपी करें।',
+  "If they give one line instead, such as {example}, its first word goes in Command and each word after it on its own line in Arguments.":
+    "अगर इसके बजाय एक ही पंक्ति दी है, जैसे {example}, तो उसका पहला शब्द कमांड में जाता है और उसके बाद का हर शब्द आर्ग्युमेंट में अपनी अलग पंक्ति में।",
+  "In the form:": "फ़ॉर्म में:",
+  "Put keys and passwords only in Environment values or Headers. Clauseo saves them on this computer and never shows them again. Never paste a key into a question: it would go to the agent with your words.":
+    "की और पासवर्ड केवल एनवायरनमेंट वैल्यू या हेडर में डालें। Clauseo उन्हें इसी कंप्यूटर पर सहेजता है और फिर कभी नहीं दिखाता। किसी सवाल में कभी की पेस्ट न करें: वह आपके शब्दों के साथ एजेंट तक चली जाएगी।",
+  "If you already use the tool in Claude Desktop, Claude Code or Codex, choose Cancel and look for its Import button instead.":
+    "अगर आप यह टूल पहले से Claude Desktop, Claude Code या Codex में इस्तेमाल करते हैं, तो रद्द करें चुनें और इसके बजाय उसका इम्पोर्ट बटन देखें।",
 } as const;

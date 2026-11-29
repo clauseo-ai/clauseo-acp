@@ -1,6 +1,6 @@
 /* Settings › Tools (UC-169 to UC-189), apart from settings.css so the copy review page (review.css) can take it without
    the window's frame sheets: settings.css imports this file. The section's lines, a tool's row (its glyph, its name and
-   detail, Edit and Remove, its switch at the end), and the form's fields one under another. */
+   detail, Edit and Remove, its switch at the end), the form's fields one under another, and its help fold. */
 @layer components {
   .set-tools {
     display: grid;
@@ -48,5 +48,69 @@
     display: grid;
     gap: var(--s5);
     padding-block: var(--s2);
+  }
+  /* the form's help fold: short paragraphs, the provider's block in the code face on the inset tone, and each worked
+     example's fields as label over value, the values in the code face */
+  .set-tools-help {
+    display: grid;
+    gap: var(--s2);
+    min-width: 0;
+  }
+  .set-tools-help-body {
+    display: grid;
+    gap: var(--s3);
+    max-width: 62ch;
+    padding-block: var(--s2);
+    @apply text-small text-primary;
+  }
+  .set-tools-help-part {
+    display: grid;
+    gap: var(--s2);
+    min-width: 0;
+  }
+  .set-tools-help-head {
+    @apply text-ui font-ui text-primary;
+  }
+  .set-tools-help-code,
+  .set-tools-help-example code {
+    font-family: var(--font-code);
+    font-size: 0.92em;
+  }
+  .set-tools-help-code {
+    margin: 0;
+    padding: var(--s2) var(--s3);
+    overflow-x: auto;
+    border-radius: var(--r-field);
+    background: var(--inset);
+  }
+  .set-tools-help-example {
+    display: grid;
+    gap: var(--s1);
+  }
+  .set-tools-help-example dl {
+    display: grid;
+    gap: var(--s2);
+    margin: 0;
+  }
+  .set-tools-help-example dt {
+    @apply text-small text-muted;
+  }
+  /* each value in a box as a field holds it: one under another, or a name beside its value */
+  .set-tools-help-example dd {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--s1);
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .set-tools-help-example dd[data-pair] {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .set-tools-help-example code {
+    padding: var(--s0-5) var(--s1-5);
+    border-radius: var(--r-small);
+    background: var(--inset);
   }
 }

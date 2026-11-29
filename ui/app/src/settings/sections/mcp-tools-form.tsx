@@ -3,7 +3,8 @@
 // and its headers. A secret's value lives only in its password field's own DOM state: Save reads it from the form as
 // it sends, puts it in the one save and keeps it nowhere else (as connectors-key.tsx does). A saved value is never
 // shown: its row says Saved, with Replace (a new value, kept as it was when left empty) and Remove. The host's refusal
-// shows under its field; Escape and Cancel leave without saving. Focus starts in Name.
+// shows under its field; Escape and Cancel leave without saving. Focus starts in Name. Adding, a line under the switch
+// says which side fits, and the fold under it says how to read a provider's set-up (mcp-tools-help.tsx).
 import { useDisplay } from "@clauseo/components/lib/display.ts";
 import { cn } from "@clauseo/components/lib/cn.ts";
 import { cw } from "@clauseo/components/lib/words-connectors.ts";
@@ -39,6 +40,7 @@ import {
   type McpServerView,
   type ToolsAnswer,
 } from "./tools-model.ts";
+import { KindHint, ToolHelp } from "./mcp-tools-help.tsx";
 import { refusalOf, URL_EXAMPLE, type Place } from "./mcp-tools-refusal.ts";
 
 /** One secret's row: saved before (its value kept unless replaced), or new. */
@@ -353,6 +355,7 @@ export function ToolForm({
     onCancel();
   };
 
+  const hintId = useId();
   const commandLine = m("A program name such as npx, or its full path.");
   const urlLine = m("Use a full address, such as {example}.", { example: URL_EXAMPLE });
   return (
@@ -366,20 +369,25 @@ export function ToolForm({
       data-kind={kind}
     >
       {editing === null && remote && (
-        <SegmentedSwitch
-          className="justify-self-start"
-          label={m("Add a tool")}
-          value={kind}
-          options={[
-            { value: "local", label: m("Command") },
-            { value: "remote", label: m("Address") },
-          ]}
-          onValueChange={(next) => {
-            setKind(next);
-            setRefusal(null);
-          }}
-        />
+        <div className="grid gap-s1-5 min-w-0">
+          <SegmentedSwitch
+            className="justify-self-start"
+            label={m("Add a tool")}
+            describedBy={hintId}
+            value={kind}
+            options={[
+              { value: "local", label: m("Command") },
+              { value: "remote", label: m("Address") },
+            ]}
+            onValueChange={(next) => {
+              setKind(next);
+              setRefusal(null);
+            }}
+          />
+          <KindHint kind={kind} id={hintId} />
+        </div>
       )}
+      {editing === null && <ToolHelp remote={remote} />}
       <FieldBox label={m("Name")} error={errorAt("name")}>
         {({ id, describedBy, invalid }) => (
           <input
