@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // Settings › Tools' help (UC-1585 to UC-1598) in the real settings window over the fake host: the fold under Add a
-// tool, closed until pressed, the plain line (UC-170) over it once, not again inside it; the line under the switch for the side chosen; nothing of either while editing; and each
+// tool, which opens on Address, closed until pressed, the plain line (UC-170) over it once, not again inside it; the line under the switch for the side chosen; nothing of either while editing; and each
 // worked example, typed into the form as the help says, saves as the provider's set-up says.
 import { afterEach, expect, test, vi } from "vitest";
 import { stubFonts } from "../../room/thread/testing.ts";
@@ -82,22 +82,29 @@ test("the Command example is the provider's block read as the help says, field f
 test("the Address example uses the Address line's own example and the header the help shows", async () => {
   const r = await openHelp(new FakeTools(empty()));
   const example = filled(r, "tools-help-address-example");
-  await r.press("Address");
   expect(r.text()).toContain(`Use a full address, such as ${example["Address"]![0]}.`);
   expect(r.text()).toContain(`If they show a header such as ${example["Headers"]!.join(": ")},`);
 });
 
-test("the switch's line names the side chosen and describes the switch", async () => {
+test("adding opens on Address: its line under the switch, and the help right under that, before any field", async () => {
   rig = await mount(new FakeTools(empty()));
   await rig.press("Add a tool");
   const hint = () => rig!.q('[data-testid="tools-kind-hint"]');
-  expect(hint()?.textContent).toBe(COMMAND_LINE);
-  const described = rig.q(`[aria-describedby="${hint()?.id}"]`);
-  expect(described?.textContent).toBe("CommandAddress");
-  await rig.press("Address");
   expect(hint()?.textContent).toBe(ADDRESS_LINE);
+  const described = rig.q(`[aria-describedby="${hint()?.id}"]`);
+  expect(described?.textContent).toBe("AddressCommand");
+  // in the order a lawyer meets them: the switch, its line, the help, then Name
+  const order = ["tools-kind-hint", "tools-help-open", "tools-name"].map((id) =>
+    rig!.q(`[data-testid="${id}"]`),
+  );
+  expect(described?.compareDocumentPosition(order[0]!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  for (let i = 1; i < order.length; i += 1)
+    expect(order[i - 1]!.compareDocumentPosition(order[i]!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   await rig.press("Command");
   expect(hint()?.textContent).toBe(COMMAND_LINE);
+  expect(rig.q('[data-testid="tools-form"]')?.getAttribute("data-kind")).toBe("local");
+  await rig.press("Address");
+  expect(hint()?.textContent).toBe(ADDRESS_LINE);
 });
 
 test("editing a tool shows neither the fold nor the switch's line", async () => {
@@ -112,6 +119,7 @@ test("typed as the help says, the Command example saves as the provider's block;
   const fake = new FakeTools(empty());
   rig = await mount(fake);
   await rig.press("Add a tool");
+  await rig.press("Command");
   await rig.type(rig.field("tools-name"), "court-diary");
   // the mistake the help warns against: the one line, whole, in Command
   await rig.type(rig.field("tools-command"), "npx -y court-diary-mcp");
@@ -136,8 +144,8 @@ test("typed as the help says, the Command example saves as the provider's block;
 test("typed as the help says, the Address example saves with its header", async () => {
   const fake = new FakeTools(empty());
   rig = await mount(fake);
+  // the side the form opens on
   await rig.press("Add a tool");
-  await rig.press("Address");
   await rig.type(rig.field("tools-name"), "case-research");
   await rig.type(rig.field("tools-url"), "https://tools.example.com/mcp");
   await rig.click(rig.q('[data-testid="tools-add-header"]'));

@@ -79,7 +79,8 @@ export function ToolHelp({ remote }: { remote: boolean }) {
   const m = (key: McpToolsKey, slots?: Record<string, string>) => say(mw(lang, key, slots));
   return (
     <Collapsible className="set-tools-help" data-testid="tools-help">
-      <CollapsibleTrigger className="justify-self-start" data-testid="tools-help-open">
+      {/* in the words' own weight, not the fold's quiet tone: the help is there to be found */}
+      <CollapsibleTrigger className="justify-self-start text-primary" data-testid="tools-help-open">
         {m("How do I add a tool?")}
       </CollapsibleTrigger>
       <CollapsiblePanel>

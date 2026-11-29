@@ -75,6 +75,7 @@ test("add: name, full path, arguments one per line, a new value; the list shows 
   rig = await mount(fake);
   await rig.press("Add a tool");
   expect(document.activeElement).toBe(rig.field("tools-name"));
+  await rig.press("Command");
   await rig.type(rig.field("tools-name"), "court-diary");
   await rig.type(rig.field("tools-command"), "/opt/homebrew/bin/npx");
   await rig.type(
@@ -171,6 +172,7 @@ test("a bare program name is saved as typed; one not found, and a relative path,
   const fake = new FakeTools({ control: "lawyer", servers: [] });
   rig = await mount(fake);
   await rig.press("Add a tool");
+  await rig.press("Command");
   // the help is quiet until a refusal stands in its place
   expect(rig.text()).toContain("A program name such as npx, or its full path.");
   expect(rig.errors()).toEqual([]);
@@ -231,6 +233,7 @@ test("each refusal the host sends shows in its place, in its words", async () =>
   const fake = new FakeTools({ control: "lawyer", servers: [] });
   rig = await mount(fake);
   await rig.press("Add a tool");
+  await rig.press("Command");
   await rig.type(rig.field("tools-name"), "diary");
   await rig.type(rig.field("tools-command"), "/opt/homebrew/bin/npx");
   for (const code of [
@@ -313,12 +316,20 @@ test("firm_managed: one line and no list", async () => {
   expect(rig.text()).not.toContain("Not used in the Safe workspace.");
 });
 
-test("adding offers a server at an address; saved, it goes as a remote server", async () => {
+test("adding opens on Address, listed first; saved, it goes as a remote server", async () => {
   const fake = new FakeTools({ control: "lawyer", servers: [] });
   rig = await mount(fake);
   await rig.press("Add a tool");
-  await rig.press("Address");
   expect(rig.q('[data-testid="tools-form"]')?.getAttribute("data-kind")).toBe("remote");
+  expect(
+    [
+      ...rig
+        .pane()
+        .querySelectorAll(
+          `[aria-describedby="${rig.q('[data-testid="tools-kind-hint"]')?.id}"] button`,
+        ),
+    ].map((b) => b.textContent),
+  ).toEqual(["Address", "Command"]);
   await rig.type(rig.field("tools-name"), "research");
   await rig.type(rig.field("tools-url"), "https://mcp.example.com/research");
   await rig.click(rig.q('[data-testid="tools-add-header"]'));
@@ -426,6 +437,7 @@ test("Save of a new tool clears the import's line", async () => {
   await rig.click(rig.q('[data-testid="tools-import-codex"]'));
   expect(importedLine()).toBe("Imported 1 tool.");
   await rig.press("Add a tool");
+  await rig.press("Command");
   await rig.type(rig.field("tools-name"), "court-notes");
   await rig.type(rig.field("tools-command"), "/opt/homebrew/bin/npx");
   await rig.save();
@@ -459,6 +471,7 @@ test("a declined confirm (mcp.save_declined): the form stays as it was, no error
   const fake = new FakeTools(THREE);
   rig = await mount(fake);
   await rig.press("Add a tool");
+  await rig.press("Command");
   await rig.type(rig.field("tools-name"), "court-notes");
   await rig.type(rig.field("tools-command"), "npx");
   fake.refuseNext = "mcp.save_declined";
