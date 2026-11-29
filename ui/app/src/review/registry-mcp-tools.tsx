@@ -1,4 +1,4 @@
-// Settings › Tools' copy review entries (UC-169 to UC-196, UC-205 to UC-211, UC-250, UC-251, UC-340, UC-1585 to UC-1598): each new string in the real settings window over the fake
+// Settings › Tools' copy review entries (UC-169 to UC-196, UC-205 to UC-211, UC-250, UC-251, UC-340, UC-1581 to UC-1583, UC-1585 to UC-1598): each new string in the real settings window over the fake
 // host, open at Tools in the scene that shows it (settings/sections/tools-probe.tsx, the probe's scenes), at the
 // window's size. Hindi provisional.
 import { mw, type McpToolsKey } from "@clauseo/components/lib/words-mcp-tools.ts";
@@ -83,7 +83,11 @@ export const MCP_TOOLS: Entry[] = [
   ),
   // the form's help: the fold on reading a provider's set-up, and the line under the switch for each side
   entry("UC-1585", "How do I add a tool?", "add-command"),
-  entry("UC-1586", "Use Address when the tool's provider gives you a web address.", "add-address"),
+  entry(
+    "UC-1586",
+    "Use Address when the tool's provider gives you a web address (URL).",
+    "add-address",
+  ),
   entry(
     "UC-1587",
     "Use Command when the provider gives you a program to run on this computer.",
@@ -91,24 +95,24 @@ export const MCP_TOOLS: Entry[] = [
   ),
   entry(
     "UC-1588",
-    "Look in the provider's set-up instructions. They are often written for another app, such as Claude Desktop or Cursor, and give either a web address or a command.",
+    "Add a tool here as you would add it to Claude. Most providers give set-up steps for Claude, Claude Desktop or Claude Code, with either a web address or a command.",
     "help",
   ),
   entry("UC-1589", "If they give a web address", "help"),
   entry(
     "UC-1590",
-    'Choose Address and copy the whole address, starting https://, often shown after "url". If they give two, use the one ending in /mcp. In Name, type a short name of your own, such as the provider\'s.',
+    "Choose Address. In Name, type a short name of your own. In Address, copy the whole address, starting https://: the URL Claude asks for when you add a custom connector. If they give two, use the one ending in /mcp, not /sse.",
     "help",
   ),
   entry(
     "UC-1591",
-    "If they show a header such as {example}, choose Add under Headers: the part before the colon is its name, and everything after the colon its value.",
+    "If they give a key in a header such as {example}, choose Add under Headers: the part before the colon is its name, and everything after the colon its value.",
     "help",
   ),
   entry("UC-1592", "If they give a command", "help"),
   entry(
     "UC-1593",
-    'Choose Command. If they show a block like this one, the name in quotes at its top goes in Name, and "command" in Command.',
+    'Choose Command. Instructions for Claude Desktop show a block like this one: the name in quotes at its top goes in Name, and "command" in Command.',
     "help",
   ),
   entry(
@@ -118,7 +122,7 @@ export const MCP_TOOLS: Entry[] = [
   ),
   entry(
     "UC-1595",
-    "If they give one line instead, such as {example}, its first word goes in Command and each word after it on its own line in Arguments.",
+    "If they give only a command, such as {example}, its first word goes in Command and each word after it on its own line in Arguments.",
     "help",
   ),
   entry("UC-1596", "In the form:", "help"),
@@ -130,6 +134,21 @@ export const MCP_TOOLS: Entry[] = [
   entry(
     "UC-1598",
     "If you already use the tool in Claude Desktop, Claude Code or Codex, choose Cancel and look for its Import button instead.",
+    "help",
+  ),
+  entry(
+    "UC-1581",
+    "Clauseo has no sign-in step like Claude's. If the provider offers only sign-in and no key, ask them for a key.",
+    "help",
+  ),
+  entry(
+    "UC-1582",
+    "Instructions for Claude Code give the same in one line: the name, the address, then each header after --header.",
+    "help",
+  ),
+  entry(
+    "UC-1583",
+    "Instructions for Claude Code give one line instead. The name comes just before --, and each --env value goes in Environment values, its name before the = and its value after. After --, the first word goes in Command and each word after it on its own line in Arguments.",
     "help",
   ),
 ];

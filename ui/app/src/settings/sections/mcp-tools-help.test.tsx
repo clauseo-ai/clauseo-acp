@@ -21,7 +21,7 @@ afterEach(async () => {
 /** A fresh empty list for each test: the fake changes the view it is given. */
 const empty = (): FakeView => ({ control: "lawyer", servers: [] });
 const COMMAND_LINE = "Use Command when the provider gives you a program to run on this computer.";
-const ADDRESS_LINE = "Use Address when the tool's provider gives you a web address.";
+const ADDRESS_LINE = "Use Address when the tool's provider gives you a web address (URL).";
 
 /** A worked example's fields: each label and the values under it. */
 const filled = (r: Rig, testid: string) =>
@@ -83,7 +83,9 @@ test("the Address example uses the Address line's own example and the header the
   const r = await openHelp(new FakeTools(empty()));
   const example = filled(r, "tools-help-address-example");
   expect(r.text()).toContain(`Use a full address, such as ${example["Address"]![0]}.`);
-  expect(r.text()).toContain(`If they show a header such as ${example["Headers"]!.join(": ")},`);
+  expect(r.text()).toContain(
+    `If they give a key in a header such as ${example["Headers"]!.join(": ")},`,
+  );
 });
 
 test("adding opens on Address: its line under the switch, and the help right under that, before any field", async () => {
@@ -158,4 +160,36 @@ test("typed as the help says, the Address example saves with its header", async 
     url: "https://tools.example.com/mcp",
     headers: [{ name: "Authorization", value: { set: "(set)" } }],
   });
+});
+
+/** A `claude mcp add` line's words, a quoted part kept whole, as a shell reads them. */
+const words = (line: string) =>
+  [...line.matchAll(/"([^"]*)"|(\S+)/g)].map((w) => w[1] ?? w[2] ?? "");
+
+test("Claude Code's line for a tool at an address, read as the help says, is the Address example", async () => {
+  const r = await openHelp(new FakeTools(empty()));
+  const line = words(r.q('[data-testid="tools-help-claude-http"]')?.textContent ?? "");
+  expect(line.slice(0, 5)).toEqual(["claude", "mcp", "add", "--transport", "http"]);
+  // the name, the address, then each header after --header
+  const [name, url, ...rest] = line.slice(5);
+  const headers = rest.flatMap((w, i) => (rest[i - 1] === "--header" ? [w] : []));
+  const example = filled(r, "tools-help-address-example");
+  expect({ Name: [name], Address: [url], Headers: headers[0]!.split(": ") }).toEqual(example);
+  expect(r.text()).toContain("Clauseo has no sign-in step like Claude's.");
+});
+
+test("Claude Code's line for a program, read as the help says, is the Command example", async () => {
+  const r = await openHelp(new FakeTools(empty()));
+  const line = words(r.q('[data-testid="tools-help-claude-stdio"]')?.textContent ?? "");
+  const dashes = line.indexOf("--");
+  const before = line.slice(3, dashes);
+  // the name just before --, each --env value split at its =; after --, the command and its arguments
+  const env = before.flatMap((w, i) => (before[i - 1] === "--env" ? w.split("=") : []));
+  const [command, ...args] = line.slice(dashes + 1);
+  expect({
+    Name: [before.at(-1)],
+    Command: [command],
+    "Arguments, one per line": args,
+    "Environment values": env,
+  }).toEqual(filled(r, "tools-help-command-example"));
 });

@@ -66,27 +66,34 @@ export const HI = {
     "{name}: एक बार में बहुत सारे टूल थे। इसे जोड़ने के लिए फिर से इम्पोर्ट करें।",
   // UC-1585 to UC-1598: the form's fold on reading a provider's set-up, and the line under the switch for each side
   "How do I add a tool?": "टूल कैसे जोड़ें?",
-  "Use Address when the tool's provider gives you a web address.":
-    "जब टूल देने वाला आपको कोई वेब पता दे, तब पता चुनें।",
+  "Use Address when the tool's provider gives you a web address (URL).":
+    "जब टूल देने वाला आपको कोई वेब पता (URL) दे, तब पता चुनें।",
   "Use Command when the provider gives you a program to run on this computer.":
     "जब टूल देने वाला आपको इस कंप्यूटर पर चलाने के लिए कोई प्रोग्राम दे, तब कमांड चुनें।",
-  "Look in the provider's set-up instructions. They are often written for another app, such as Claude Desktop or Cursor, and give either a web address or a command.":
-    "टूल देने वाले के सेट-अप निर्देश देखें। ये अक्सर किसी दूसरे ऐप, जैसे Claude Desktop या Cursor, के लिए लिखे होते हैं, और इनमें या तो एक वेब पता होता है या एक कमांड।",
+  "Add a tool here as you would add it to Claude. Most providers give set-up steps for Claude, Claude Desktop or Claude Code, with either a web address or a command.":
+    "यहाँ टूल वैसे ही जोड़ें जैसे आप उसे Claude में जोड़ते। ज़्यादातर टूल देने वाले Claude, Claude Desktop या Claude Code के लिए सेट-अप के चरण देते हैं, जिनमें या तो एक वेब पता होता है या एक कमांड।",
   "If they give a web address": "अगर वेब पता दिया है",
-  'Choose Address and copy the whole address, starting https://, often shown after "url". If they give two, use the one ending in /mcp. In Name, type a short name of your own, such as the provider\'s.':
-    'पता चुनें और https:// से शुरू होने वाला पूरा पता कॉपी करें, जो अक्सर "url" के बाद दिखता है। अगर दो पते दिए हैं, तो /mcp पर खत्म होने वाला पता लें। नाम में अपनी ओर से कोई छोटा नाम लिखें, जैसे टूल देने वाले का नाम।',
-  "If they show a header such as {example}, choose Add under Headers: the part before the colon is its name, and everything after the colon its value.":
-    "अगर उन्होंने {example} जैसा कोई हेडर दिया है, तो हेडर के नीचे जोड़ें चुनें: कोलन से पहले का हिस्सा उसका नाम है, और कोलन के बाद का सब कुछ उसकी वैल्यू।",
+  "Choose Address. In Name, type a short name of your own. In Address, copy the whole address, starting https://: the URL Claude asks for when you add a custom connector. If they give two, use the one ending in /mcp, not /sse.":
+    "पता चुनें। नाम में अपनी ओर से कोई छोटा नाम लिखें। पता में https:// से शुरू होने वाला पूरा पता कॉपी करें: वही URL जो Claude कस्टम कनेक्टर जोड़ते समय माँगता है। अगर दो पते दिए हैं, तो /mcp पर खत्म होने वाला लें, /sse वाला नहीं।",
+  "If they give a key in a header such as {example}, choose Add under Headers: the part before the colon is its name, and everything after the colon its value.":
+    "अगर उन्होंने {example} जैसे किसी हेडर में की दी है, तो हेडर के नीचे जोड़ें चुनें: कोलन से पहले का हिस्सा उसका नाम है, और कोलन के बाद का सब कुछ उसकी वैल्यू।",
   "If they give a command": "अगर कमांड दी है",
-  'Choose Command. If they show a block like this one, the name in quotes at its top goes in Name, and "command" in Command.':
-    'कमांड चुनें। अगर उन्होंने ऐसा कोई ब्लॉक दिया है, तो उसके ऊपर उद्धरण चिह्नों में लिखा नाम, नाम में जाता है, और "command" कमांड में।',
+  'Choose Command. Instructions for Claude Desktop show a block like this one: the name in quotes at its top goes in Name, and "command" in Command.':
+    'कमांड चुनें। Claude Desktop के निर्देशों में ऐसा ब्लॉक होता है: उसके ऊपर उद्धरण चिह्नों में लिखा नाम, नाम में जाता है, और "command" कमांड में।',
   'Each item of "args" goes on its own line in Arguments, without its quotes and commas. For each item of "env", choose Add under Environment values and copy its name and its value.':
     '"args" की हर चीज़ आर्ग्युमेंट में अपनी अलग पंक्ति में जाती है, बिना उद्धरण चिह्नों और कॉमा के। "env" की हर चीज़ के लिए एनवायरनमेंट वैल्यू के नीचे जोड़ें चुनें, और उसका नाम और उसकी वैल्यू कॉपी करें।',
-  "If they give one line instead, such as {example}, its first word goes in Command and each word after it on its own line in Arguments.":
-    "अगर इसके बजाय एक ही पंक्ति दी है, जैसे {example}, तो उसका पहला शब्द कमांड में जाता है और उसके बाद का हर शब्द आर्ग्युमेंट में अपनी अलग पंक्ति में।",
+  "If they give only a command, such as {example}, its first word goes in Command and each word after it on its own line in Arguments.":
+    "अगर उन्होंने केवल एक कमांड दी है, जैसे {example}, तो उसका पहला शब्द कमांड में जाता है और उसके बाद का हर शब्द आर्ग्युमेंट में अपनी अलग पंक्ति में।",
   "In the form:": "फ़ॉर्म में:",
   "Put keys and passwords only in Environment values or Headers. Clauseo saves them on this computer and never shows them again. Never paste a key into a question: it would go to the agent with your words.":
     "की और पासवर्ड केवल एनवायरनमेंट वैल्यू या हेडर में डालें। Clauseo उन्हें इसी कंप्यूटर पर सहेजता है और फिर कभी नहीं दिखाता। किसी सवाल में कभी की पेस्ट न करें: वह आपके शब्दों के साथ एजेंट तक चली जाएगी।",
   "If you already use the tool in Claude Desktop, Claude Code or Codex, choose Cancel and look for its Import button instead.":
     "अगर आप यह टूल पहले से Claude Desktop, Claude Code या Codex में इस्तेमाल करते हैं, तो रद्द करें चुनें और इसके बजाय उसका इम्पोर्ट बटन देखें।",
+  // UC-1581 to UC-1583: where Clauseo differs from Claude, and Claude Code's one-line set-ups
+  "Clauseo has no sign-in step like Claude's. If the provider offers only sign-in and no key, ask them for a key.":
+    "Clauseo में Claude जैसा साइन-इन का चरण नहीं है। अगर टूल देने वाला केवल साइन-इन देता है और कोई की नहीं, तो उनसे की माँगें।",
+  "Instructions for Claude Code give the same in one line: the name, the address, then each header after --header.":
+    "Claude Code के निर्देश यही एक पंक्ति में देते हैं: नाम, पता, फिर --header के बाद हर हेडर।",
+  "Instructions for Claude Code give one line instead. The name comes just before --, and each --env value goes in Environment values, its name before the = and its value after. After --, the first word goes in Command and each word after it on its own line in Arguments.":
+    "Claude Code के निर्देश इसके बजाय एक पंक्ति देते हैं। नाम -- से ठीक पहले आता है, और हर --env वैल्यू एनवायरनमेंट वैल्यू में जाती है, = से पहले उसका नाम और बाद में उसकी वैल्यू। -- के बाद पहला शब्द कमांड में जाता है और उसके बाद का हर शब्द आर्ग्युमेंट में अपनी अलग पंक्ति में।",
 } as const;

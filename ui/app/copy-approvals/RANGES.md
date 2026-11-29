@@ -84,7 +84,7 @@ Granted by the orchestrator on 24 Nov, when the first block ran out; one sub-ran
 | case law and credits                         | UC-1460 to UC-1479 | 2026-11-24 |
 | step lines, fourth block                     | UC-1480 to UC-1499 | 2026-11-24 |
 | not yet handed out                           | UC-1500 to UC-1599 | 2026-11-25 |
-| Tools help (UC-tools-help-for-lawyers.json)  | UC-1585 to UC-1598 | 2026-11-29 |
+| Tools help (UC-tools-help-for-lawyers.json)  | UC-1581 to UC-1598 | 2026-11-29 |
 
 ## Other prefixes: closed to new ids
 
