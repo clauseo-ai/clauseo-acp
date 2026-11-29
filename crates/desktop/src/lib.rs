@@ -131,6 +131,7 @@ mod permissions;
 mod picked;
 mod pre_write_guard;
 mod profile;
+mod program_tools;
 mod quit;
 #[cfg(unix)]
 mod quit_signals;
@@ -409,6 +410,7 @@ fn start_host<R: Runtime>(
         let setup_read = setup::SetupStart::read(&effective, &locations);
         // The host starts refusing launches until the keys load, and those policy blocks.
         let refusals = setup_read.launch_refusals();
+        let registry = setup_read.registry();
         let key_notes = Arc::new(setup::KeyNotes::new());
         let key_retry = key_notes.retry_hook();
         let plans = Arc::new(std::sync::RwLock::new(setup::plans_of(&effective)));
@@ -462,6 +464,8 @@ fn start_host<R: Runtime>(
         let config = mcp::with_mcp_confirm(mcp::with_mcp_secrets(config, secrets), app.clone());
         let config = mcp::with_mcp_import(config);
         let config = mcp::with_tool_sign_in(config, app.clone());
+        let config =
+            program_tools::with_program_tools(config, data_dir, registry, Arc::clone(&network));
         let config = match counts {
             Some(opened) => {
                 counts::start(&app, opened.clone());

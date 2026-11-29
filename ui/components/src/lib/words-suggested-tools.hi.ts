@@ -70,4 +70,30 @@ export const HI = {
   "{count} tools added": "{count} टूल जोड़े गए",
   "No tools added. Add them any time in Settings › Tools.":
     "कोई टूल नहीं जोड़ा गया। इन्हें कभी भी सेटिंग्स › टूल में जोड़ें।",
+  // UC-1639 to UC-1642: the groups of the tools that run on this computer
+  Singapore: "सिंगापुर",
+  Malaysia: "मलेशिया",
+  Germany: "जर्मनी",
+  "European Union": "यूरोपीय संघ",
+  // UC-1643: a program tool's card, in place of where its questions go; {maker} is its maker as it writes its name
+  "Runs on this computer. Made by {maker}, a community project.":
+    "इसी कंप्यूटर पर चलता है। {maker} ने बनाया है, यह एक सामुदायिक प्रोजेक्ट है।",
+  // UC-1644: a program tool's card while Clauseo installs it, with Cancel
+  "Installing…": "इंस्टॉल हो रहा है…",
+  // UC-1645 to UC-1650: what each program tool covers, one line a card
+  "Singapore's Acts and subsidiary legislation, from Singapore Statutes Online.":
+    "सिंगापुर के अधिनियम और अधीनस्थ विधान, Singapore Statutes Online से।",
+  "Malaysia's federal Acts, from the Laws of Malaysia.":
+    "मलेशिया के संघीय अधिनियम, Laws of Malaysia से।",
+  "German federal law, court decisions and Bundestag papers.":
+    "जर्मनी का संघीय क़ानून, अदालतों के फ़ैसले और Bundestag के दस्तावेज़।",
+  "UK case law from Find Case Law, legislation and Parliament's records.":
+    "Find Case Law से यूके का केस लॉ, विधान और संसद के रिकॉर्ड।",
+  "EU treaties, regulations, directives and case law, from EUR-Lex.":
+    "EU की संधियाँ, विनियम, निर्देश और केस लॉ, EUR-Lex से।",
+  "UK company records from Companies House: officers, filings and charges.":
+    "Companies House से यूके की कंपनियों के रिकॉर्ड: अधिकारी, फ़ाइलिंग और चार्ज।",
+  // UC-1651: Suggested's line once it holds a tool that runs on this computer
+  "Tools for legal work. Most run online by their makers; some run on this computer.":
+    "कानूनी काम के टूल। ज़्यादातर को उनके निर्माता ऑनलाइन चलाते हैं; कुछ इसी कंप्यूटर पर चलते हैं।",
 } as const;

@@ -67,6 +67,54 @@ this record Clauseo sent only fixed headers to a remote server, so none of those
 - A token expires while a long session runs only if the service's tokens live shorter than the
   session; the next session start renews it.
 
+## Amendment 2026-11-30: tools that run on this computer
+
+Rohan decided on 2026-11-30 that Settings › Tools also suggests a few community MCP servers that
+run as programs on the lawyer's computer, where no maker runs a web tool for that law: Singapore
+Statutes Online, the Laws of Malaysia and German federal law (`sg-eli-mcp`, `my-eli-mcp`,
+`de-eli-mcp`, by MateMatic Solutions), UK case law, legislation and Parliament (`uk-legal-mcp`,
+by Paul Boucherat), EU law from EUR-Lex (`@cyanheads/eur-lex-mcp-server`) and UK company
+records (`companies-house-mcp`, which takes a free Companies House key). They are community
+projects, each card says so and names its maker, and none is on first start: first start's
+`SuggestedTool::Add` refuses a program entry with `command.invalid`.
+
+- **Pinned installs.** The lawyer installs nothing. When they press Add
+  (`McpCommand::AddSuggestedProgram`, the settings window's alone), `clauseo_agents` installs the
+  tool at the version pinned in `crates/agents/tools/<tool>/`, the one home of its lock: an npm
+  tool by `npm ci --ignore-scripts --no-bin-links --omit=dev` with Clauseo's own Node, its own
+  cache and empty npm config, the firm's mirror and the installs' proxy as the adapters take
+  them; a Python tool into a venv of its own from Clauseo's Python, by `pip install
+  --require-hashes --no-deps --only-binary=:all:` from PyPI. Each file is checked against the
+  lock's SHA-512 or the pins' SHA-256; nothing builds and no install script runs. The install
+  goes to `<data>/agents/tools/<tool>/<lock hash>/`, its receipt written last; a failure or a
+  cancel removes it. A test fails when a pinned file changes from the one reviewed. Never
+  `npx -y`, `uvx` or "latest". Removing the tool's server removes its folder.
+- **The platform rule.** The Python tools are offered only on macOS arm64 and Windows x64: their
+  pinned `cryptography` (50) has no wheel for macOS x64 or Windows arm64, and Clauseo never
+  builds from source; Linux has no Clauseo Python. The npm tools are offered everywhere
+  Clauseo's Node is. An entry not offered on this computer is left out of the view.
+- **The saved server** is an ordinary local server whose command is the reference
+  `clauseo-tool:<tool>`, not a path: each launch resolves it through the install's receipt to
+  Clauseo's Node and the tool's script, or the venv's console script. A path would break when an
+  app update moves Node or replaces Python (the old runtime is removed, and a venv points at
+  it); the reference never does. An install the receipt no longer matches (new pins, another
+  Python) leaves the tool out of the session, as a program not found is, until the lawyer adds
+  it again. The save goes through `SaveServer`'s own path, native confirm included.
+- **The fixed variables** are the list's, as plain values in the entry, since they are no
+  secrets and one is empty, which a keychain edit cannot carry; the key goes in the keychain, in
+  `COMPANIES_HOUSE_API_KEY`, as every value typed in Settings › Tools. The MateMatic tools get
+  an empty `*_ELI_RUNTIME_URL`, so they never fetch the runtime manifest that could repoint
+  their upstream without a release, and their cache and audit folders in the tool's own data
+  folder (`<data>/agents/tools/<tool>/data`), never `~/.matematic`. EUR-Lex gets both endpoints
+  over `https` and its logs in that folder. The npm tools get `NODE_USE_ENV_PROXY=1`, so Node's
+  own `fetch` takes the proxy a session's environment names.
+- **The agent's reach.** The tool is the agent's child, like any local tool, and reaches the
+  network the way the session does. Its folder is denied to Claude's file tools
+  (`agents/tools/**`), as the adapters' installs are; when the jail lands (R17), its install
+  folder joins the runtime paths it may read and run, and its data folder the paths it may
+  write.
+- **New codes.** `mcp.install_failed` and `mcp.runtime_missing` (0003).
+
 ## Status
 
 proposed

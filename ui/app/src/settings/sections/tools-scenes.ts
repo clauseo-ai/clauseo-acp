@@ -1,7 +1,14 @@
 // Settings › Tools' scenes (UC-169 to UC-189, UC-1585 on), for the probe's ?tools= pages and the copy review: each a view the fake
 // host starts with and the presses and typing that reach the state. Never shipped.
 import type { ConnectorsState } from "../../transport/protocol.ts";
-import { local, remote, SUGGESTED, type FakeImports, type FakeView } from "./tools-fake.ts";
+import {
+  local,
+  PROGRAMS,
+  remote,
+  SUGGESTED,
+  type FakeImports,
+  type FakeView,
+} from "./tools-fake.ts";
 import type { McpErrorCode } from "./tools-model.ts";
 
 /** One thing a scene does once rendered: press the element a selector finds, press the button with these words, type
@@ -22,6 +29,8 @@ export type ToolsScene = {
   holdImport?: boolean;
   /** Keeps a sign-in waiting in the browser. */
   holdSignIn?: boolean;
+  /** Keeps a program's install running. */
+  holdInstall?: boolean;
   /** The connectors' state the window's feed starts with: Clauseo's card shows while it lists the connector. */
   connectors?: ConnectorsState;
   steps?: ToolsStep[];
@@ -47,6 +56,23 @@ const EMPTY: FakeView = { control: "lawyer", servers: [] };
 
 /** Nothing added, the host's suggestions listed. */
 const SUGGESTING: FakeView = { ...EMPTY, suggested: SUGGESTED };
+
+/** Nothing added, the host's suggestions listed with the programs that run on this computer (UC-1639 on). */
+const PROGRAMMING: FakeView = { ...EMPTY, suggested: [...SUGGESTED, ...PROGRAMS] };
+
+/** The programs, EUR-Lex added and German law's last install failed. */
+const PROGRAMS_DONE: FakeView = {
+  control: "lawyer",
+  servers: [local("eur-lex", "clauseo-tool:eur-lex-mcp-server")],
+  suggested: [
+    ...SUGGESTED,
+    ...PROGRAMS.map((p) =>
+      p.id === "de_eli"
+        ? { ...p, install: { failed: { code: "mcp.install_failed" as const } } }
+        : p,
+    ),
+  ],
+};
 
 /** Clauseo's case-law connector, signed in with credits. */
 const CASE_LAW: ConnectorsState = {
@@ -288,6 +314,17 @@ export const TOOLS_SCENES = {
     view: SIGNING,
     refuse: "mcp.sign_in_unsupported",
     steps: [{ click: '[data-testid="tools-sign-in"]' }],
+  },
+  // the programs that run on this computer (UC-1639 on): their cards by country, one installing with Cancel, one
+  // added and one failed, Companies House's key field, and a runtime not set up yet
+  programs: { view: PROGRAMMING },
+  "program-installing": { view: PROGRAMMING, holdInstall: true, steps: [addOf("eur_lex")] },
+  "program-done": { view: PROGRAMS_DONE },
+  "program-key": { view: PROGRAMMING, steps: [addOf("companies_house")] },
+  "program-runtime": {
+    view: PROGRAMMING,
+    refuse: "mcp.runtime_missing",
+    steps: [addOf("sg_eli")],
   },
   "clauseo-new": {
     view: SUGGESTING,

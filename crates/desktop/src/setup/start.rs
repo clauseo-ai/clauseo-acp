@@ -207,6 +207,11 @@ impl SetupStart {
         refusals_at_start(self.known.keys(), &self.settings.blocked)
     }
 
+    /// `install.registry`, the firm's npm mirror: the program tools' installs take it too.
+    pub(crate) fn registry(&self) -> Option<String> {
+        self.registry.clone()
+    }
+
     /// Each known agent's home, for its sign-in.
     fn homes(&self) -> BTreeMap<AgentId, PathBuf> {
         let homes = self.known.iter();

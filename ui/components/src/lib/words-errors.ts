@@ -235,6 +235,11 @@ export const ERROR_WORDS: Record<WordedCode, ErrorKey> = {
   // an import whose servers are too long to show whole in one confirm: nothing was added
   "mcp.import_too_large":
     "There are too many tools to import at once, so nothing was imported. Add them one at a time.",
+  // a suggested program tool's install that didn't finish (a download, npm or pip, the disk, the time), or that needs
+  // Clauseo's own Node or Python, which an agent's set-up installs: nothing was added. Provisional
+  "mcp.install_failed": "This tool didn't install, so nothing was added. Try again.",
+  "mcp.runtime_missing":
+    "This tool needs a part of Clauseo that isn't set up on this computer yet, so nothing was added. Try again once Clauseo finishes setting up.",
   // the agent didn't start: its start request failed on its connection and the host's probe didn't get through either
   // (before-launch item 3); Try again once online, the question back in the field. Provisional
   "agent.start_offline":

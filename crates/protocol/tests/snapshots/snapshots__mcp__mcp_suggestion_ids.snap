@@ -9,5 +9,11 @@ expression: "McpSuggestionId::ALL"
   "a2aj_canada",
   "india_cos",
   "govinfo_us",
-  "chancery_lane"
+  "chancery_lane",
+  "sg_eli",
+  "my_eli",
+  "de_eli",
+  "uk_legal",
+  "eur_lex",
+  "companies_house"
 ]

@@ -27,6 +27,8 @@
 //! - `SignIn`, `CancelSignIn` and `SignOut`: a remote server's browser sign-in (`sign_in.rs`).
 //! - `HostCommand::SuggestedTool` (`suggested_add.rs`): an entry of the built-in list, by id,
 //!   saved as `SaveServer` adds a server, then signed in for a sign-in entry; queued the same way.
+//! - `AddSuggestedProgram` and `CancelSuggestedProgram` (`program.rs`): a program tool installed
+//!   off the actor, then saved as `SaveServer` adds a local server; a removal removes its folder.
 //! - A session reads the list at its launch (`agent::loads::lawyer`). Each change bumps the
 //!   Tools revision ([`McpOnActor::tools_rev`]); a save that writes a keychain value also bumps
 //!   that server's ([`McpOnActor::secret_revs`]). A live agent whose servers would differ is
@@ -51,11 +53,13 @@ mod ask;
 pub(crate) mod finder;
 pub(crate) mod import;
 pub(crate) mod keychain;
+pub(crate) mod program;
 pub(crate) mod read_again;
 pub(crate) mod scan;
 pub(crate) mod sign_in;
 pub(crate) mod suggested;
 mod suggested_add;
+pub(crate) mod suggested_programs;
 pub(crate) mod view;
 
 #[cfg(test)]
@@ -99,6 +103,8 @@ pub(crate) struct McpOnActor {
     pub(crate) secret_revs: BTreeMap<String, u64>,
     /// The browser sign-ins: those waiting, and what is known of each one saved.
     pub(crate) sign_ins: sign_in::SignIns,
+    /// The program tools' installs running, and their last failures.
+    pub(crate) programs: program::Programs,
 }
 
 /// A command waiting behind keychain work.
@@ -109,6 +115,8 @@ enum Queued {
     Suggested(CommandCtx, SuggestedToolCommand),
     /// A tool's scope, switch or removal (`addon_change/tools.rs`).
     Addon(CommandCtx, String, super::addon_change::Change),
+    /// An installed program tool's save.
+    Program(CommandCtx, program::Ready),
 }
 
 /// A save whose keychain steps ran, and what its settings write takes.
@@ -146,6 +154,8 @@ pub(crate) enum McpInput {
     ReadAgain(Vec<read_again::Read>),
     /// A browser sign-in's thread answered (`sign_in.rs`).
     SignIn(Box<sign_in::Posted>),
+    /// A program tool's install ended (`program.rs`).
+    Program(Box<program::Posted>),
 }
 
 impl std::fmt::Debug for McpInput {
@@ -158,6 +168,7 @@ impl std::fmt::Debug for McpInput {
             Self::Scanned(_) => "Scanned",
             Self::ReadAgain(_) => "ReadAgain",
             Self::SignIn(_) => "SignIn",
+            Self::Program(_) => "Program",
         })
     }
 }
@@ -214,6 +225,7 @@ pub(super) fn remove_server(actor: &mut Actor, name: &str) -> Result<(), Error> 
     let accounts = not_refused(actor, keychain::accounts(name, &removed));
     forget_missing(actor, |server| server == name);
     sign_in::forget_server(actor, name);
+    program::removed(actor, &removed);
     scan::scan(actor);
     tidy(actor, accounts, None);
     Ok(())
@@ -276,11 +288,13 @@ fn begin(actor: &mut Actor, ctx: CommandCtx, command: McpCommand) {
         McpCommand::SaveServer {
             previous_name,
             server,
-        } => save(actor, ctx, previous_name, &server, false),
+        } => save(actor, ctx, previous_name, &server, (false, BTreeMap::new())),
         McpCommand::Import { source } => import::import(actor, ctx, source),
         McpCommand::SignIn { name } => sign_in::sign_in(actor, ctx, &name),
         McpCommand::CancelSignIn { name } => sign_in::cancel(actor, ctx, &name),
         McpCommand::SignOut { name } => sign_in::sign_out(actor, ctx, &name),
+        McpCommand::AddSuggestedProgram { id, key } => program::add(actor, ctx, id, key),
+        McpCommand::CancelSuggestedProgram { id } => program::cancel(actor, ctx, id),
     };
     if let Err(error) = result {
         actor.finish_command(ctx.id, Err(error));
@@ -296,6 +310,7 @@ fn remove(actor: &mut Actor, ctx: CommandCtx, name: &str) -> Result<(), Error> {
     let accounts = not_refused(actor, keychain::accounts(name, &removed));
     forget_missing(actor, |server| server == name);
     sign_in::forget_server(actor, name);
+    program::removed(actor, &removed);
     changed_moving(actor, ctx, (name, None));
     // A server the last scan found already added may import again.
     scan::scan(actor);
@@ -305,13 +320,14 @@ fn remove(actor: &mut Actor, ctx: CommandCtx, name: &str) -> Result<(), Error> {
 
 /// `SaveServer`: the plan and the checks on the actor, then the keychain steps off it, or the
 /// settings at once when there is none. With `sign_in_after` (a suggested sign-in tool's add),
-/// the server is saved as one that asks for a sign-in, and the sign-in follows the write.
+/// the server is saved as one that asks for a sign-in, and the sign-in follows the write;
+/// `fixed` (a program tool's add) are variables added as plain values.
 fn save(
     actor: &mut Actor,
     ctx: CommandCtx,
     previous: Option<String>,
     edit: &McpServerEdit,
-    sign_in_after: bool,
+    (sign_in_after, fixed): (bool, BTreeMap<String, String>),
 ) -> Result<(), Error> {
     if actor.effective.mcp_locked() {
         return Err(Error::Settings(clauseo_settings::Error::Locked {
@@ -328,6 +344,7 @@ fn save(
         }));
     }
     let (mut server, plan) = keychain::plan(held.as_ref().map(|(name, s)| (*name, s)), edit)?;
+    program::with_fixed(&mut server, fixed);
     // A scope given replaces the kept one (`all` for a new server). The scope the server already
     // has, as an edit form sends it back, changes no matter's switch.
     let place = edit.scope.filter(|scope| {
@@ -365,7 +382,10 @@ fn save(
     if store.is_none() && !plan.steps.is_empty() {
         return Err(store_failed());
     }
-    let resolve = std::sync::Arc::clone(&actor.wiring.mcp_resolve);
+    let resolve = program::resolver(
+        std::sync::Arc::clone(&actor.wiring.mcp_resolve),
+        actor.wiring.program_tools.clone(),
+    );
     let confirm = actor.wiring.mcp_confirm.clone();
     let steps = plan.steps;
     off_actor(actor, Some(ctx), move || {
@@ -585,6 +605,8 @@ pub(super) fn on_input(actor: &mut Actor, input: McpInput) {
         McpInput::ReadAgain(read) => read_again::on_read(actor, read),
         // Its own threads too: a sign-in waits on the lawyer in the browser.
         McpInput::SignIn(posted) => sign_in::on_posted(actor, *posted),
+        // Its own threads: an install may take minutes.
+        McpInput::Program(posted) => program::on_posted(actor, *posted),
         McpInput::Lost { ctx } => {
             actor.mcp.running = false;
             if let Some(ctx) = ctx {
@@ -606,6 +628,7 @@ fn next(actor: &mut Actor) {
             Some(Queued::Addon(ctx, id, change)) => {
                 super::addon_change::tools::dequeued(actor, &ctx, &id, change);
             }
+            Some(Queued::Program(ctx, ready)) => program::save_ready(actor, ctx, ready),
         }
     }
 }

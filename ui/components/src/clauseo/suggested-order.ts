@@ -4,7 +4,15 @@
 
 /** Whose law a suggested tool covers: the protocol's McpSuggestionRegion, copied, since the parts can't import the
  * app (ui/app/src/settings/sections/tools-suggested.test.ts fails when the two differ). */
-export type Region = "india" | "united_kingdom" | "united_states" | "canada";
+export type Region =
+  | "india"
+  | "united_kingdom"
+  | "united_states"
+  | "canada"
+  | "singapore"
+  | "malaysia"
+  | "germany"
+  | "european_union";
 
 /** Canada's IANA zones, with the old `Canada/*` names: every other `America/*` zone is the United States'. */
 const CANADA = new Set([
@@ -41,10 +49,14 @@ const CANADA = new Set([
 ]);
 
 /** The country a time zone guesses: Asia/Kolkata India, Europe/London the United Kingdom, Canada's zones Canada, any
- * other `America/*` (and the old `US/*` names) the United States; null for any other zone, or none. */
+ * other `America/*` (and the old `US/*` names) the United States, Singapore's, Malaysia's and Germany's own zones
+ * theirs; null for any other zone, or none. No zone guesses the European Union: its law is every member's. */
 export function regionOfTimeZone(zone: string | undefined): Region | null {
   if (zone === undefined) return null;
   if (zone === "Asia/Kolkata" || zone === "Asia/Calcutta") return "india";
+  if (zone === "Asia/Singapore" || zone === "Singapore") return "singapore";
+  if (zone === "Asia/Kuala_Lumpur" || zone === "Asia/Kuching") return "malaysia";
+  if (zone === "Europe/Berlin" || zone === "Europe/Busingen") return "germany";
   if (zone === "Europe/London" || zone === "Europe/Belfast" || zone === "GB")
     return "united_kingdom";
   if (CANADA.has(zone) || zone.startsWith("Canada/")) return "canada";

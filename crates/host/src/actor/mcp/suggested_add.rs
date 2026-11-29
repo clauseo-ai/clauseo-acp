@@ -8,11 +8,14 @@
 //!   the name), the lawyer's native confirm, the settings write, the view and the receipt. A
 //!   `sign_in` entry is saved as one that asks for a sign-in, then signs in as `SignIn` does
 //!   ([`sign_in_after`]); the command is answered when that ends, its receipt stored then. A
-//!   `key` entry is `command.invalid`: its key is typed in Settings › Tools. An entry the lawyer
+//!   `key` entry is `command.invalid`: its key is typed in Settings › Tools; so is a `program`
+//!   entry, which installs a program and is added in Settings alone. An entry the lawyer
 //!   already has a server at (the view's `added`) answers `Done` with nothing changed.
 //! - `SignIn` and `CancelSignIn` act on the lawyer's server at a `sign_in` entry's address, as
 //!   `McpCommand::SignIn` and `CancelSignIn` do: none there is `mcp.server_unknown` for a sign-in
 //!   and `Done` for a cancel; another kind of entry is `command.invalid`.
+
+use std::collections::BTreeMap;
 
 use clauseo_protocol::{ErrorCode, McpServerEdit, McpServerKind, SuggestedToolCommand};
 
@@ -35,6 +38,12 @@ fn run(actor: &mut Actor, ctx: CommandCtx, command: SuggestedToolCommand) -> Res
         }));
     }
     let id = command.id();
+    if super::suggested_programs::program(id).is_some() {
+        // A program is installed, so it is added in Settings alone (`AddSuggestedProgram`).
+        return Err(invalid(
+            "a tool that runs on this computer is added in Settings",
+        ));
+    }
     let origin = actor.wiring.suggested_origin.as_deref();
     let Some(pick) = suggested::pick(id, origin) else {
         return Err(invalid("no such suggested tool"));
@@ -60,7 +69,13 @@ fn run(actor: &mut Actor, ctx: CommandCtx, command: SuggestedToolCommand) -> Res
                 enabled: true,
                 scope: None,
             };
-            super::save(actor, ctx, None, &edit, pick.access == PickAccess::SignIn)
+            super::save(
+                actor,
+                ctx,
+                None,
+                &edit,
+                (pick.access == PickAccess::SignIn, BTreeMap::new()),
+            )
         }
         SuggestedToolCommand::SignIn { .. } => {
             signs_in(pick.access)?;

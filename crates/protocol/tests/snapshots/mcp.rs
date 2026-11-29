@@ -5,9 +5,10 @@
 use super::*;
 use clauseo_protocol::{
     CommandEnvelope, McpCommand, McpControl, McpImportResult, McpImportServer, McpImportSource,
-    McpImportable, McpSecretEdit, McpSecretName, McpSecretValue, McpServerEdit, McpServerKind,
-    McpServerView, McpSignIn, McpSkipReason, McpSkipped, McpSuggestion, McpSuggestionAccess,
-    McpSuggestionCost, McpSuggestionId, McpSuggestionRegion, McpToolsView, RedactedString,
+    McpImportable, McpInstall, McpSecretEdit, McpSecretName, McpSecretValue, McpServerEdit,
+    McpServerKind, McpServerView, McpSignIn, McpSkipReason, McpSkipped, McpSuggestion,
+    McpSuggestionAccess, McpSuggestionCost, McpSuggestionId, McpSuggestionRegion, McpToolsView,
+    RedactedString,
 };
 use zeroize::Zeroizing;
 
@@ -96,45 +97,90 @@ pub(super) fn tools_view() -> McpToolsView {
             },
         ],
         last_import: Some(import_result()),
-        suggested: vec![
-            McpSuggestion {
-                id: McpSuggestionId::CourtlistenerUs,
-                name: "courtlistener".to_owned(),
-                region: Some(McpSuggestionRegion::UnitedStates),
-                url: "https://mcp.courtlistener.com/".to_owned(),
-                access: McpSuggestionAccess::SignIn,
-                key_page: None,
-                cost: McpSuggestionCost::Free,
-                first_start: true,
-                added: Some("courtlistener".to_owned()),
-            },
-            McpSuggestion {
-                id: McpSuggestionId::GovinfoUs,
-                name: "govinfo".to_owned(),
-                region: Some(McpSuggestionRegion::UnitedStates),
-                url: "https://api.govinfo.gov/mcp".to_owned(),
-                access: McpSuggestionAccess::Key {
-                    header: "x-api-key".to_owned(),
-                    bearer: false,
-                },
-                key_page: Some("https://api.data.gov/signup/".to_owned()),
-                cost: McpSuggestionCost::Free,
-                first_start: false,
-                added: None,
-            },
-            McpSuggestion {
-                id: McpSuggestionId::ChanceryLane,
-                name: "chancery-lane".to_owned(),
-                region: None,
-                url: "https://mcp.chancerylaneproject.org/mcp".to_owned(),
-                access: McpSuggestionAccess::Open,
-                key_page: None,
-                cost: McpSuggestionCost::Free,
-                first_start: false,
-                added: None,
-            },
-        ],
+        suggested: suggested(),
     }
+}
+
+/// Three web tools, then the program tools.
+fn suggested() -> Vec<McpSuggestion> {
+    vec![
+        McpSuggestion {
+            id: McpSuggestionId::CourtlistenerUs,
+            name: "courtlistener".to_owned(),
+            region: Some(McpSuggestionRegion::UnitedStates),
+            url: Some("https://mcp.courtlistener.com/".to_owned()),
+            access: McpSuggestionAccess::SignIn,
+            key_page: None,
+            cost: McpSuggestionCost::Free,
+            first_start: true,
+            added: Some("courtlistener".to_owned()),
+            install: McpInstall::Idle,
+        },
+        McpSuggestion {
+            id: McpSuggestionId::GovinfoUs,
+            name: "govinfo".to_owned(),
+            region: Some(McpSuggestionRegion::UnitedStates),
+            url: Some("https://api.govinfo.gov/mcp".to_owned()),
+            access: McpSuggestionAccess::Key {
+                header: "x-api-key".to_owned(),
+                bearer: false,
+            },
+            key_page: Some("https://api.data.gov/signup/".to_owned()),
+            cost: McpSuggestionCost::Free,
+            first_start: false,
+            added: None,
+            install: McpInstall::Idle,
+        },
+        McpSuggestion {
+            id: McpSuggestionId::ChanceryLane,
+            name: "chancery-lane".to_owned(),
+            region: None,
+            url: Some("https://mcp.chancerylaneproject.org/mcp".to_owned()),
+            access: McpSuggestionAccess::Open,
+            key_page: None,
+            cost: McpSuggestionCost::Free,
+            first_start: false,
+            added: None,
+            install: McpInstall::Idle,
+        },
+    ]
+    .into_iter()
+    .chain(programs())
+    .collect()
+}
+
+/// Two program tools: one installing, one whose install failed.
+fn programs() -> Vec<McpSuggestion> {
+    vec![
+        McpSuggestion {
+            id: McpSuggestionId::SgEli,
+            name: "sg-eli".to_owned(),
+            region: Some(McpSuggestionRegion::Singapore),
+            url: None,
+            access: McpSuggestionAccess::Program { key_env: None },
+            key_page: None,
+            cost: McpSuggestionCost::Free,
+            first_start: false,
+            added: None,
+            install: McpInstall::Installing,
+        },
+        McpSuggestion {
+            id: McpSuggestionId::CompaniesHouse,
+            name: "companies-house".to_owned(),
+            region: Some(McpSuggestionRegion::UnitedKingdom),
+            url: None,
+            access: McpSuggestionAccess::Program {
+                key_env: Some("COMPANIES_HOUSE_API_KEY".to_owned()),
+            },
+            key_page: Some("https://developer.company-information.service.gov.uk/".to_owned()),
+            cost: McpSuggestionCost::Free,
+            first_start: false,
+            added: None,
+            install: McpInstall::Failed {
+                code: clauseo_protocol::ErrorCode::McpInstallFailed,
+            },
+        },
+    ]
 }
 
 /// One server in an import's preview.
@@ -226,6 +272,13 @@ mod mcp_command {
         name: "courtlistener".to_owned(),
     };
     SignOut => sign_out: McpCommand::SignOut { name: "courtlistener".to_owned() };
+    AddSuggestedProgram => add_suggested_program: McpCommand::AddSuggestedProgram {
+        id: McpSuggestionId::CompaniesHouse,
+        key: Some(super::secret(clauseo_protocol::REDACTED_TEXT)),
+    };
+    CancelSuggestedProgram => cancel_suggested_program: McpCommand::CancelSuggestedProgram {
+        id: McpSuggestionId::SgEli,
+    };
     } }
 }
 
@@ -405,4 +458,38 @@ fn shape_rules() {
         .validate()
         .is_err()
     );
+    let program = |key: Option<&str>| {
+        envelope(McpCommand::AddSuggestedProgram {
+            id: McpSuggestionId::CompaniesHouse,
+            key: key.map(secret),
+        })
+        .validate()
+    };
+    assert!(program(None).is_ok());
+    assert!(program(Some(TOKEN)).is_ok());
+    assert!(program(Some(clauseo_protocol::REDACTED_TEXT)).is_err());
+}
+
+/// A program's add takes an id and, at most, a key: never a command, a path or a variable.
+#[test]
+fn a_suggested_program_command_takes_an_id_and_a_key_only() {
+    for json in [
+        r#"{"mcp": {"add_suggested_program": {"id": "sg_eli", "command": "/bin/sh"}}}"#,
+        r#"{"mcp": {"add_suggested_program": {"id": "sg_eli", "env": []}}}"#,
+        r#"{"mcp": {"add_suggested_program": {"id": "/bin/sh"}}}"#,
+        r#"{"mcp": {"cancel_suggested_program": {"id": "sg_eli", "key": "k"}}}"#,
+    ] {
+        assert!(serde_json::from_str::<HostCommand>(json).is_err(), "{json}");
+    }
+    let ok: HostCommand = serde_json::from_str(
+        r#"{"mcp": {"add_suggested_program": {"id": "companies_house", "key": "k"}}}"#,
+    )
+    .unwrap();
+    assert!(matches!(
+        ok,
+        HostCommand::Mcp(McpCommand::AddSuggestedProgram {
+            id: McpSuggestionId::CompaniesHouse,
+            key: Some(_)
+        })
+    ));
 }

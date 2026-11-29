@@ -120,7 +120,8 @@ expression: "HostEvent::McpToolsChanged(super::mcp::tools_view())"
         "access": "sign_in",
         "cost": "free",
         "first_start": true,
-        "added": "courtlistener"
+        "added": "courtlistener",
+        "install": "idle"
       },
       {
         "id": "govinfo_us",
@@ -135,7 +136,8 @@ expression: "HostEvent::McpToolsChanged(super::mcp::tools_view())"
         },
         "key_page": "https://api.data.gov/signup/",
         "cost": "free",
-        "first_start": false
+        "first_start": false,
+        "install": "idle"
       },
       {
         "id": "chancery_lane",
@@ -143,7 +145,37 @@ expression: "HostEvent::McpToolsChanged(super::mcp::tools_view())"
         "url": "https://mcp.chancerylaneproject.org/mcp",
         "access": "open",
         "cost": "free",
-        "first_start": false
+        "first_start": false,
+        "install": "idle"
+      },
+      {
+        "id": "sg_eli",
+        "name": "sg-eli",
+        "region": "singapore",
+        "access": {
+          "program": {}
+        },
+        "cost": "free",
+        "first_start": false,
+        "install": "installing"
+      },
+      {
+        "id": "companies_house",
+        "name": "companies-house",
+        "region": "united_kingdom",
+        "access": {
+          "program": {
+            "key_env": "COMPANIES_HOUSE_API_KEY"
+          }
+        },
+        "key_page": "https://developer.company-information.service.gov.uk/",
+        "cost": "free",
+        "first_start": false,
+        "install": {
+          "failed": {
+            "code": "mcp.install_failed"
+          }
+        }
       }
     ]
   }

@@ -259,8 +259,9 @@ pub struct McpSecretName {
 }
 
 /// A tool Clauseo suggests the lawyer add, from the host's built-in list (Settings › Tools'
-/// Suggested, and first start): always a web tool at an `https` address, never a program. The
-/// app words it by `id` (its maker, what it covers); the host gives what saving it needs.
+/// Suggested, and first start): a web tool at an `https` address, or (Settings only) a program
+/// Clauseo installs on this computer at a pinned version ([`McpSuggestionAccess::Program`]).
+/// The app words it by `id` (its maker, what it covers); the host gives what saving it needs.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct McpSuggestion {
@@ -271,8 +272,9 @@ pub struct McpSuggestion {
     /// Whose law it covers; `None` for a tool that covers no one country's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub region: Option<McpSuggestionRegion>,
-    /// Its address.
-    pub url: String,
+    /// Its address; left out for a program, which runs on this computer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
     /// What the lawyer gives to add it.
     pub access: McpSuggestionAccess,
     /// The maker's `https` page where the lawyer gets a key; left out when there is none to get.
@@ -282,14 +284,34 @@ pub struct McpSuggestion {
     pub cost: McpSuggestionCost,
     /// Whether first start offers it too; every suggestion is in Settings › Tools.
     pub first_start: bool,
-    /// The lawyer's server that already uses its address (same host and path), by name; left
-    /// out while none does.
+    /// The lawyer's server that already uses its address (same host and path), or for a
+    /// program the server that starts it, by name; left out while none does.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub added: Option<String>,
+    /// A program's install (`McpCommand::AddSuggestedProgram`); `idle` for a web tool.
+    #[serde(default)]
+    pub install: McpInstall,
+}
+
+/// Where a suggested program's install stands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub enum McpInstall {
+    /// None runs, and the last one did not fail (or none ran since the host started).
+    #[default]
+    Idle,
+    /// It runs: the app shows "Installing…" with Cancel.
+    Installing,
+    /// The last one did not finish: `code` is `mcp.install_failed` or `mcp.runtime_missing`.
+    Failed {
+        /// Why.
+        code: crate::ErrorCode,
+    },
 }
 
 /// The tools Clauseo suggests.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub enum McpSuggestionId {
@@ -308,11 +330,24 @@ pub enum McpSuggestionId {
     GovinfoUs,
     /// The Chancery Lane Project: climate-aligned contract clauses.
     ChanceryLane,
+    /// `sg-eli-mcp`: Singapore Statutes Online, from `MateMatic` Solutions (a program).
+    SgEli,
+    /// `my-eli-mcp`: the Laws of Malaysia, from `MateMatic` Solutions (a program).
+    MyEli,
+    /// `de-eli-mcp`: German federal law (`NeuRIS`), from `MateMatic` Solutions (a program).
+    DeEli,
+    /// `uk-legal-mcp`: UK case law, legislation and Parliament, from Paul Boucherat (a program).
+    UkLegal,
+    /// `eur-lex-mcp-server`: EU law from EUR-Lex, from cyanheads (a program).
+    EurLex,
+    /// `companies-house-mcp`: UK company records from Companies House, from aicayzer (a
+    /// program that takes a key).
+    CompaniesHouse,
 }
 
 impl McpSuggestionId {
     /// Every value, in declaration order.
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 13] = [
         Self::CourtlistenerUs,
         Self::LexUk,
         Self::VaquillUs,
@@ -320,6 +355,12 @@ impl McpSuggestionId {
         Self::IndiaCos,
         Self::GovinfoUs,
         Self::ChanceryLane,
+        Self::SgEli,
+        Self::MyEli,
+        Self::DeEli,
+        Self::UkLegal,
+        Self::EurLex,
+        Self::CompaniesHouse,
     ];
 }
 
@@ -336,6 +377,14 @@ pub enum McpSuggestionRegion {
     UnitedStates,
     /// Canada.
     Canada,
+    /// Singapore.
+    Singapore,
+    /// Malaysia.
+    Malaysia,
+    /// Germany.
+    Germany,
+    /// The European Union's own law.
+    EuropeanUnion,
 }
 
 /// What the lawyer gives to add a suggested tool.
@@ -355,6 +404,14 @@ pub enum McpSuggestionAccess {
         header: String,
         /// Whether the value is `Bearer <key>`.
         bearer: bool,
+    },
+    /// A program Clauseo installs on this computer at a pinned version, then saves as a local
+    /// server (`McpCommand::AddSuggestedProgram`); Settings only, never first start.
+    Program {
+        /// The variable its key goes in, kept in the keychain; left out for a tool that takes
+        /// none.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        key_env: Option<String>,
     },
 }
 

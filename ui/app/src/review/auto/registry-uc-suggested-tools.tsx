@@ -1,7 +1,8 @@
-// Suggested tools' copy review entries (UC-1600 to UC-1630, UC-suggested-legal-tools.json): each new string of
+// Suggested tools' copy review entries (UC-1600 to UC-1630, UC-1639 to UC-1651, UC-suggested-legal-tools.json): each new string of
 // Settings › Tools' Suggested, its rows' sign-in and Clauseo connectors' panel in the real settings window over the
-// fake host, open at Tools in the scene that shows it (settings/sections/tools-scenes.ts), and About's credit. The two
-// sign-in error codes take their U3-err entries from ERROR_WORDS (registry.tsx). Hindi provisional.
+// fake host, open at Tools in the scene that shows it (settings/sections/tools-scenes.ts), and About's credit; then the
+// programs that run on this computer. The two sign-in error codes and the two install ones take their U3-err entries
+// from ERROR_WORDS (registry.tsx). Hindi provisional.
 import { sg, type SuggestedToolsKey } from "@clauseo/components/lib/words-suggested-tools.ts";
 import { ToolsSceneOver } from "../../settings/sections/tools-probe.tsx";
 import type { ToolsPage } from "../../settings/sections/tools-scenes.ts";
@@ -78,6 +79,35 @@ const ENTRIES: Entry[] = [
     render: (lang) => <SettingsOver section="about" lang={lang} />,
   },
   entry("UC-1630", "Your tools", "suggested"),
+  entry("UC-1639", "Singapore", "programs"),
+  entry("UC-1640", "Malaysia", "programs"),
+  entry("UC-1641", "Germany", "programs"),
+  entry("UC-1642", "European Union", "programs"),
+  entry("UC-1643", "Runs on this computer. Made by {maker}, a community project.", "programs"),
+  entry("UC-1644", "Installing…", "program-installing"),
+  entry(
+    "UC-1645",
+    "Singapore's Acts and subsidiary legislation, from Singapore Statutes Online.",
+    "programs",
+  ),
+  entry("UC-1646", "Malaysia's federal Acts, from the Laws of Malaysia.", "programs"),
+  entry("UC-1647", "German federal law, court decisions and Bundestag papers.", "programs"),
+  entry(
+    "UC-1648",
+    "UK case law from Find Case Law, legislation and Parliament's records.",
+    "programs",
+  ),
+  entry("UC-1649", "EU treaties, regulations, directives and case law, from EUR-Lex.", "programs"),
+  entry(
+    "UC-1650",
+    "UK company records from Companies House: officers, filings and charges.",
+    "programs",
+  ),
+  entry(
+    "UC-1651",
+    "Tools for legal work. Most run online by their makers; some run on this computer.",
+    "programs",
+  ),
 ];
 
 export default ENTRIES;

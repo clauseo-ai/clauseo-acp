@@ -393,12 +393,20 @@ fn python_and_tools_are_readable_never_editable_and_their_siblings_stay_denied()
     for target in &denied {
         assert!(deny.targets.contains(target), "{target}: {deny:?}");
     }
+    // `<data>/tools` is open; `agents/tools` (the program tools' installs) is denied.
     for open in [PYTHON, "tools"] {
         assert!(
-            !deny.targets.iter().any(|t| t.contains(open)),
+            !deny
+                .targets
+                .iter()
+                .any(|t| t.contains(open) && !t.starts_with("agents/tools/")),
             "{open}: {deny:?}"
         );
     }
+    assert!(
+        deny.targets.iter().any(|t| t == "agents/tools/**"),
+        "{deny:?}"
+    );
     for whole in ["agents/runtime/**", "agents/**"] {
         assert!(
             !deny.targets.iter().any(|t| t == whole),
@@ -424,7 +432,7 @@ fn python_and_tools_are_readable_never_editable_and_their_siblings_stay_denied()
     assert!(
         !rules
             .iter()
-            .any(|r| r.starts_with("Read(") && r.contains("/tools"))
+            .any(|r| r.starts_with("Read(") && r.contains(&format!("{base}/tools")))
     );
     // Nothing else is allowed: the built-in skills and these two.
     assert_eq!(allow.len(), 1 + READ_ONLY.len());

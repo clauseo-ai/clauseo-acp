@@ -35,7 +35,7 @@ import { ClauseoCard } from "./clauseo-card.tsx";
 import { ClauseoPanel } from "./mcp-tools-clauseo.tsx";
 import { SignIn } from "./mcp-tools-sign-in.tsx";
 import { Suggested, type AddTool } from "./mcp-tools-suggested.tsx";
-import { signInOf, suggestionEdit } from "./tools-suggested.ts";
+import { isProgram, programKey, signInOf, suggestionEdit } from "./tools-suggested.ts";
 import { carriesProtectionWire } from "./workspace-shown.ts";
 import { ToolForm } from "./mcp-tools-form.tsx";
 import { importLines, refusalOf, SOURCE_NAME } from "./mcp-tools-refusal.ts";
@@ -190,9 +190,15 @@ function Tools({
         refusalOf(lang, answer === "mcp.save_declined" ? "command.invalid" : answer).words,
       );
   };
-  // a suggested tool's Add: the save, then, for a tool that asks for one, the browser sign-in on its row
+  // a suggested tool's Add: the save, then, for a tool that asks for one, the browser sign-in on its row; a program's,
+  // its install and save by id, the card saying Added where it stays
   const addSuggested: AddTool = async (tool, key) => {
     setFailed(null);
+    if (isProgram(tool)) {
+      const installed = await commands.addProgram(tool.id, key === null ? null : programKey(key));
+      if (installed === null) listChanged();
+      return installed;
+    }
     const answer = await commands.save(null, suggestionEdit(tool, key));
     if (answer !== null) return answer;
     listChanged();
@@ -240,6 +246,7 @@ function Tools({
       }
       region={region}
       add={addSuggested}
+      cancel={(tool) => commands.cancelProgram(tool.id)}
       openPage={(url) => void ctx.transport.openExternal(url).catch(() => {})}
     />
   );

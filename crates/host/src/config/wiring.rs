@@ -109,6 +109,9 @@ pub(crate) struct LaunchWiring {
     /// Where every suggested tool's address moves for a test (`with_suggested_origin`); `None`
     /// in every release, where the list's own addresses stand.
     pub(crate) suggested_origin: Option<String>,
+    /// The program tools' installer and launches (`HostConfig::with_program_tools`); `None`:
+    /// an add is `mcp.runtime_missing`, and a saved program tool starts in no session.
+    pub(crate) program_tools: Option<Arc<dyn super::program_tools::ProgramTools>>,
 }
 
 impl Default for LaunchWiring {
@@ -135,6 +138,7 @@ impl Default for LaunchWiring {
             mcp_confirm: None,
             mcp_find: None,
             suggested_origin: None,
+            program_tools: None,
             run_removal_hook: None,
             tree_wait: super::DEFAULT_TREE_WAIT,
             tree_wait_hook: None,

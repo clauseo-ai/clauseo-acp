@@ -101,7 +101,7 @@ test("Add on an open tool sends suggested_tool's add alone, never an MCP command
       {
         name: "lex-uk",
         kind: "remote",
-        url: lex.url,
+        url: lex.url ?? "",
         args: [],
         env: [],
         headers: [],

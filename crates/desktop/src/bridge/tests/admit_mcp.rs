@@ -14,7 +14,8 @@ fn command(body: serde_json::Value) -> HostCommand {
     serde_json::from_value(body).unwrap_or_else(|err| panic!("{text}: {err}"))
 }
 
-/// `import` for each app, and `remove_server`, pass from the settings window and are refused
+/// `import` for each app, `remove_server`, and a program tool's `add_suggested_program` and
+/// `cancel_suggested_program`, pass from the settings window and are refused
 /// from `main` and any other label with `command.invalid`, before the host sees them.
 #[test]
 fn the_mcp_import_comes_from_the_settings_window_only() {
@@ -27,6 +28,13 @@ fn the_mcp_import_comes_from_the_settings_window_only() {
         .collect();
     commands.push(command(
         json!({"mcp": {"remove_server": {"name": "github"}}}),
+    ));
+    // A program tool's install and its cancel (0063's amendment): the settings window's alone.
+    commands.push(command(
+        json!({"mcp": {"add_suggested_program": {"id": "companies_house", "key": "k"}}}),
+    ));
+    commands.push(command(
+        json!({"mcp": {"cancel_suggested_program": {"id": "eur_lex"}}}),
     ));
     for mcp in &commands {
         assert!(bridge.admit(SETTINGS, mcp).is_ok(), "{mcp:?}");

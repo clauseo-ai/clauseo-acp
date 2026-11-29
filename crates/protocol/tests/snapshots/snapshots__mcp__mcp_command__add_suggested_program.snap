@@ -1,0 +1,10 @@
+---
+source: crates/protocol/tests/snapshots/mcp.rs
+expression: "McpCommand::AddSuggestedProgram\n{\n    id: McpSuggestionId::CompaniesHouse, key:\n    Some(super::secret(clauseo_protocol::REDACTED_TEXT)),\n}"
+---
+{
+  "add_suggested_program": {
+    "id": "companies_house",
+    "key": "[redacted]"
+  }
+}

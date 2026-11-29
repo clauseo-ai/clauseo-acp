@@ -261,6 +261,12 @@ export const HI = {
   // an MCP import too long to show whole in one native confirm (provisional Hindi)
   "There are too many tools to import at once, so nothing was imported. Add them one at a time.":
     "एक साथ आयात करने के लिए टूल बहुत अधिक हैं, इसलिए कुछ भी आयात नहीं हुआ। इन्हें एक-एक करके जोड़ें।",
+  // a suggested program tool's install that didn't finish, or that needs Clauseo's own Node or Python not set up yet
+  // (provisional Hindi)
+  "This tool didn't install, so nothing was added. Try again.":
+    "यह टूल इंस्टॉल नहीं हुआ, इसलिए कुछ भी नहीं जोड़ा गया। फिर से कोशिश करें।",
+  "This tool needs a part of Clauseo that isn't set up on this computer yet, so nothing was added. Try again once Clauseo finishes setting up.":
+    "इस टूल को Clauseo के एक ऐसे हिस्से की ज़रूरत है जो इस कंप्यूटर पर अभी सेट अप नहीं हुआ है, इसलिए कुछ भी नहीं जोड़ा गया। Clauseo का सेट अप पूरा होने के बाद फिर से कोशिश करें।",
   // matter.folder_backslash: the matter folder's path has a backslash, where the agent can't start. Draft English
   // (Rohan to approve); this Hindi is provisional
   "Claude can't work in this matter's folder because its name has a backslash (\\). Rename the folder in Finder, then Try again.":

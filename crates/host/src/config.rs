@@ -45,6 +45,7 @@ pub use session::SessionKey;
 mod wiring;
 pub(crate) use wiring::{LaunchWiring, PackReadHook, Stetdoc};
 pub(crate) mod mcp;
+pub(crate) mod program_tools;
 
 pub use crate::actor::turn::PackRequest;
 

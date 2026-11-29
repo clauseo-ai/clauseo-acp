@@ -7,7 +7,9 @@
 // (A3): the view's `importable` names the apps with servers to import; `import` answers Done, and how it went comes
 // in a later view as `last_import`, carrying the command's id. Suggested tools: the view's `suggested` lists them, each
 // with the lawyer's server at its address (`added`); adding one is an ordinary save, then `sign_in` for a tool that asks
-// for a browser sign-in, whose state each remote server's `sign_in` carries. First start's step (room/first-run/
+// for a browser sign-in, whose state each remote server's `sign_in` carries. A suggested program (`access.program`, which
+// runs on this computer) is added with `add_suggested_program`, which installs it first, its install's state in the
+// suggestion's `install`, and `cancel_suggested_program` stops one running. First start's step (room/first-run/
 // first-tools.tsx) reads the same view from the main window and sends only `HostCommand { suggested_tool }`, which
 // names an entry of the host's list by id (decision record 0063): the host refuses the main window's `mcp`.
 // Tests, the copy review and the probe hand a fake over with provideTools (tools-fake.ts, never shipped).
@@ -29,6 +31,7 @@ import type {
 } from "../../transport/protocol.ts";
 
 export type {
+  McpInstall,
   McpSignIn,
   McpSuggestion,
   McpSuggestionId,
@@ -76,6 +79,8 @@ export const MCP_ERROR_CODES = [
   "mcp.import_too_large",
   "mcp.sign_in_failed",
   "mcp.sign_in_unsupported",
+  "mcp.install_failed",
+  "mcp.runtime_missing",
   "settings.locked",
   "command.invalid",
 ] as const satisfies readonly ErrorCode[];
@@ -115,6 +120,12 @@ export interface ToolsCommands {
   signInSuggested(id: McpSuggestionId): Promise<ToolsAnswer>;
   /** `suggested_tool`'s `cancel_sign_in`: stops that sign-in while it waits in the browser. */
   cancelSuggestedSignIn(id: McpSuggestionId): Promise<ToolsAnswer>;
+  /** `add_suggested_program`: the host installs the suggested program `id` at its pinned version, then saves it behind
+   * its confirm, `key` in its `key_env` for a tool that takes one; answers once both end, Done after a cancel too
+   * (`mcp.install_failed`, `mcp.runtime_missing` when the install didn't finish). */
+  addProgram(id: McpSuggestionId, key: string | null): Promise<ToolsAnswer>;
+  /** `cancel_suggested_program`: stops that install while it runs. */
+  cancelProgram(id: McpSuggestionId): Promise<ToolsAnswer>;
 }
 
 /** A refusal's code as the section maps it: one of MCP_ERROR_CODES, else `command.invalid`'s generic line. */
@@ -202,6 +213,9 @@ function hostTools(transport: HostTransport): ToolsCommands | null {
     addSuggested: (id) => suggestedTool({ add: { id } }),
     signInSuggested: (id) => suggestedTool({ sign_in: { id } }),
     cancelSuggestedSignIn: (id) => suggestedTool({ cancel_sign_in: { id } }),
+    addProgram: (id, key) =>
+      send({ add_suggested_program: { id, ...(key === null ? {} : { key }) } }),
+    cancelProgram: (id) => send({ cancel_suggested_program: { id } }),
     mcpImport: async (source) => {
       const id = crypto.randomUUID();
       const answer = await send({ import: { source } }, id);

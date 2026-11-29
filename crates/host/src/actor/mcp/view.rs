@@ -41,6 +41,8 @@ pub(crate) fn view(actor: &Actor) -> McpToolsView {
             super::suggested::suggested(
                 actor.effective.mcp_servers(),
                 actor.wiring.suggested_origin.as_deref(),
+                super::suggested_programs::Here::this(),
+                &actor.mcp.programs.states(),
             ),
         ),
         McpControl::FirmList | McpControl::FirmManaged => (Vec::new(), Vec::new()),

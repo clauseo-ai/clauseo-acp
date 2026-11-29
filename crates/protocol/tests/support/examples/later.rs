@@ -273,6 +273,14 @@ fn mcp_failures() -> Vec<DomainEvent> {
             "the tool's sign-in service lets no new app register",
         ),
         failed(
+            ErrorCode::McpInstallFailed,
+            "pip install exited with code 1",
+        ),
+        failed(
+            ErrorCode::McpRuntimeMissing,
+            "Clauseo's Python is not installed on this computer",
+        ),
+        failed(
             ErrorCode::BlacklineNestedTable,
             "stetdoc refused the compare over a table inside a table",
         ),

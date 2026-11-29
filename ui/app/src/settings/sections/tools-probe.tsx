@@ -55,6 +55,7 @@ export function ToolsSceneOver({ page, lang }: { page: ToolsPage; lang: Lang }) 
     fake.refuseNext = scene.refuse ?? null;
     fake.holdImport = scene.holdImport ?? false;
     fake.holdSignIn = scene.holdSignIn ?? false;
+    fake.holdInstall = scene.holdInstall ?? false;
     return fake;
   });
   const ran = useRef(false);

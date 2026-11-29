@@ -2493,6 +2493,10 @@ export type ErrorCode =
 "mcp.sign_in_unsupported" | 
 /** The servers an import would add, with their programs, arguments, URLs and variable or header names, are too long to show whole in one confirm (over 2,000 characters), so nothing was imported. */
 "mcp.import_too_large" | 
+/** A suggested program tool's install did not finish: a download failed or was refused, npm or pip failed, the disk had no room, or it took too long. Nothing was saved, and its folder was removed. */
+"mcp.install_failed" | 
+/** A suggested program tool needs Clauseo's own Node or Python, which is not set up on this computer yet (an agent's set-up installs it), so nothing was installed or saved. */
+"mcp.runtime_missing" | 
 /** The matter folder's path has a backslash (`\`) in a folder's name, on macOS or Linux, where the agent cannot start in such a folder (Claude Code exits with "Can't access working directory"), so the host did not start it. Renaming the folder fixes it. */
 "matter.folder_backslash" | 
 /** The agent could not open the matter folder as its working folder when it started (Claude Code's "Can't access working directory" in its answer to a startup request), though the host found the folder there just before. Asking again can work once the folder is back where the matter expects it. */
@@ -4999,7 +5003,7 @@ export type McpCommand =
 	previous_name?: string,
 	/**  The server as it is to be. */
 	server: McpServerEdit,
-} }) & { cancel_sign_in?: never; import?: never; remove_server?: never; set_server_enabled?: never; sign_in?: never; sign_out?: never } | 
+} }) & { add_suggested_program?: never; cancel_sign_in?: never; cancel_suggested_program?: never; import?: never; remove_server?: never; set_server_enabled?: never; sign_in?: never; sign_out?: never } | 
 /**
  *  Remove a server and delete its keychain items. Removing a server that is not there
  *  does nothing and answers `Done`.
@@ -5007,14 +5011,14 @@ export type McpCommand =
 ({ remove_server: {
 	/**  The server. */
 	name: string,
-} }) & { cancel_sign_in?: never; import?: never; save_server?: never; set_server_enabled?: never; sign_in?: never; sign_out?: never } | 
+} }) & { add_suggested_program?: never; cancel_sign_in?: never; cancel_suggested_program?: never; import?: never; save_server?: never; set_server_enabled?: never; sign_in?: never; sign_out?: never } | 
 /**  Turn a server on or off for both plans. A server not there is `mcp.server_unknown`. */
 ({ set_server_enabled: {
 	/**  The server. */
 	name: string,
 	/**  Whether sessions get it. */
 	enabled: boolean,
-} }) & { cancel_sign_in?: never; import?: never; remove_server?: never; save_server?: never; sign_in?: never; sign_out?: never } | 
+} }) & { add_suggested_program?: never; cancel_sign_in?: never; cancel_suggested_program?: never; import?: never; remove_server?: never; save_server?: never; sign_in?: never; sign_out?: never } | 
 /**
  *  Import every server `source` set up that would import (`McpToolsView::importable`):
  *  each is saved as `SaveServer` would add it, turned on, its variables' and headers'
@@ -5026,7 +5030,7 @@ export type McpCommand =
 ({ import: {
 	/**  The app. */
 	source: McpImportSource,
-} }) & { cancel_sign_in?: never; remove_server?: never; save_server?: never; set_server_enabled?: never; sign_in?: never; sign_out?: never } | 
+} }) & { add_suggested_program?: never; cancel_sign_in?: never; cancel_suggested_program?: never; remove_server?: never; save_server?: never; set_server_enabled?: never; sign_in?: never; sign_out?: never } | 
 /**
  *  Signs in to a remote server that asks for a browser sign-in (OAuth): the host registers
  *  Clauseo with the server's sign-in service, opens the sign-in page in the browser, and
@@ -5038,12 +5042,12 @@ export type McpCommand =
 ({ sign_in: {
 	/**  The server's name. */
 	name: string,
-} }) & { cancel_sign_in?: never; import?: never; remove_server?: never; save_server?: never; set_server_enabled?: never; sign_out?: never } | 
+} }) & { add_suggested_program?: never; cancel_sign_in?: never; cancel_suggested_program?: never; import?: never; remove_server?: never; save_server?: never; set_server_enabled?: never; sign_out?: never } | 
 /**  Stops a sign-in still waiting in the browser; answers `Done` with none waiting. */
 ({ cancel_sign_in: {
 	/**  The server's name. */
 	name: string,
-} }) & { import?: never; remove_server?: never; save_server?: never; set_server_enabled?: never; sign_in?: never; sign_out?: never } | 
+} }) & { add_suggested_program?: never; cancel_suggested_program?: never; import?: never; remove_server?: never; save_server?: never; set_server_enabled?: never; sign_in?: never; sign_out?: never } | 
 /**
  *  Forgets the server's sign-in: its token leaves the keychain, and the server waits for a
  *  new sign-in.
@@ -5051,7 +5055,36 @@ export type McpCommand =
 ({ sign_out: {
 	/**  The server's name. */
 	name: string,
-} }) & { cancel_sign_in?: never; import?: never; remove_server?: never; save_server?: never; set_server_enabled?: never; sign_in?: never };
+} }) & { add_suggested_program?: never; cancel_sign_in?: never; cancel_suggested_program?: never; import?: never; remove_server?: never; save_server?: never; set_server_enabled?: never; sign_in?: never } | 
+/**
+ *  Adds a suggested program tool (`McpSuggestionAccess::Program`, decision record 0063's
+ *  amendment of 2026-11-30): the host installs it at its pinned version off the actor (the
+ *  view's `install` says `installing`), then saves it as `SaveServer` adds a local server,
+ *  native confirm included: the list's fixed variables as plain values in its entry, and
+ *  `key` in the entry's `key_env`, in the keychain. Answers `Done` once saved, or once
+ *  cancelled with
+ *  nothing saved; `mcp.install_failed` or `mcp.runtime_missing` when the install did not
+ *  finish. A tool already installed is not installed again. An entry that is not a program
+ *  on this platform, a key for an entry with no `key_env` or none for one with it, or an
+ *  install already running is `command.invalid`.
+ */
+({ add_suggested_program: {
+	/**  The entry. */
+	id: McpSuggestionId,
+	/**
+	 *  The tool's key, for an entry whose access names a `key_env`. It encodes and prints
+	 *  as `[redacted]`.
+	 */
+	key?: RedactedString,
+} }) & { cancel_sign_in?: never; cancel_suggested_program?: never; import?: never; remove_server?: never; save_server?: never; set_server_enabled?: never; sign_in?: never; sign_out?: never } | 
+/**
+ *  Stops a program tool's install still running: it saves nothing, and its
+ *  `AddSuggestedProgram` answers `Done`. Answers `Done` with none running.
+ */
+({ cancel_suggested_program: {
+	/**  The entry. */
+	id: McpSuggestionId,
+} }) & { add_suggested_program?: never; cancel_sign_in?: never; import?: never; remove_server?: never; save_server?: never; set_server_enabled?: never; sign_in?: never; sign_out?: never };
 
 /**  Who decides the list of MCP servers. */
 export type McpControl = 
@@ -5130,6 +5163,18 @@ export type McpImportable = {
 	 */
 	servers?: McpImportServer[],
 };
+
+/**  Where a suggested program's install stands. */
+export type McpInstall = 
+/**  None runs, and the last one did not fail (or none ran since the host started). */
+"idle" | 
+/**  It runs: the app shows "Installing…" with Cancel. */
+"installing" | 
+/**  The last one did not finish: `code` is `mcp.install_failed` or `mcp.runtime_missing`. */
+{ failed: {
+	/**  Why. */
+	code: ErrorCode,
+} };
 
 /**  One variable or header of a [`McpServerEdit`]. */
 export type McpSecretEdit = {
@@ -5297,8 +5342,9 @@ export type McpSkipped = {
 
 /**
  *  A tool Clauseo suggests the lawyer add, from the host's built-in list (Settings › Tools'
- *  Suggested, and first start): always a web tool at an `https` address, never a program. The
- *  app words it by `id` (its maker, what it covers); the host gives what saving it needs.
+ *  Suggested, and first start): a web tool at an `https` address, or (Settings only) a program
+ *  Clauseo installs on this computer at a pinned version ([`McpSuggestionAccess::Program`]).
+ *  The app words it by `id` (its maker, what it covers); the host gives what saving it needs.
  */
 export type McpSuggestion = {
 	/**  Which tool. */
@@ -5307,8 +5353,8 @@ export type McpSuggestion = {
 	name: string,
 	/**  Whose law it covers; `None` for a tool that covers no one country's. */
 	region?: McpSuggestionRegion,
-	/**  Its address. */
-	url: string,
+	/**  Its address; left out for a program, which runs on this computer. */
+	url?: string,
 	/**  What the lawyer gives to add it. */
 	access: McpSuggestionAccess,
 	/**  The maker's `https` page where the lawyer gets a key; left out when there is none to get. */
@@ -5318,10 +5364,12 @@ export type McpSuggestion = {
 	/**  Whether first start offers it too; every suggestion is in Settings › Tools. */
 	first_start: boolean,
 	/**
-	 *  The lawyer's server that already uses its address (same host and path), by name; left
-	 *  out while none does.
+	 *  The lawyer's server that already uses its address (same host and path), or for a
+	 *  program the server that starts it, by name; left out while none does.
 	 */
 	added?: string,
+	/**  A program's install (`McpCommand::AddSuggestedProgram`); `idle` for a web tool. */
+	install?: McpInstall,
 };
 
 /**  What the lawyer gives to add a suggested tool. */
@@ -5337,12 +5385,23 @@ export type McpSuggestionAccess =
  *  A key from the maker, saved in the keychain and sent in the header `header`: as
  *  `Bearer <key>` when `bearer`, else as the key alone.
  */
-{ key: {
+({ key: {
 	/**  The header's name, such as `Authorization` or `x-api-key`. */
 	header: string,
 	/**  Whether the value is `Bearer <key>`. */
 	bearer: boolean,
-} };
+} }) & { program?: never } | 
+/**
+ *  A program Clauseo installs on this computer at a pinned version, then saves as a local
+ *  server (`McpCommand::AddSuggestedProgram`); Settings only, never first start.
+ */
+({ program: {
+	/**
+	 *  The variable its key goes in, kept in the keychain; left out for a tool that takes
+	 *  none.
+	 */
+	key_env?: string,
+} }) & { key?: never };
 
 /**  What a suggested tool costs, as its maker says. */
 export type McpSuggestionCost = 
@@ -5369,7 +5428,22 @@ export type McpSuggestionId =
 /**  `GovInfo`: US federal publications, from the US Government Publishing Office. */
 "govinfo_us" | 
 /**  The Chancery Lane Project: climate-aligned contract clauses. */
-"chancery_lane";
+"chancery_lane" | 
+/**  `sg-eli-mcp`: Singapore Statutes Online, from `MateMatic` Solutions (a program). */
+"sg_eli" | 
+/**  `my-eli-mcp`: the Laws of Malaysia, from `MateMatic` Solutions (a program). */
+"my_eli" | 
+/**  `de-eli-mcp`: German federal law (`NeuRIS`), from `MateMatic` Solutions (a program). */
+"de_eli" | 
+/**  `uk-legal-mcp`: UK case law, legislation and Parliament, from Paul Boucherat (a program). */
+"uk_legal" | 
+/**  `eur-lex-mcp-server`: EU law from EUR-Lex, from cyanheads (a program). */
+"eur_lex" | 
+/**
+ *  `companies-house-mcp`: UK company records from Companies House, from aicayzer (a
+ *  program that takes a key).
+ */
+"companies_house";
 
 /**  Whose law a suggested tool covers. */
 export type McpSuggestionRegion = 
@@ -5380,7 +5454,15 @@ export type McpSuggestionRegion =
 /**  The United States. */
 "united_states" | 
 /**  Canada. */
-"canada";
+"canada" | 
+/**  Singapore. */
+"singapore" | 
+/**  Malaysia. */
+"malaysia" | 
+/**  Germany. */
+"germany" | 
+/**  The European Union's own law. */
+"european_union";
 
 /**  The MCP servers Settings › Tools shows. */
 export type McpToolsView = {

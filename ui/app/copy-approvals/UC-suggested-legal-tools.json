@@ -449,5 +449,170 @@
     "at": "2026-11-29",
     "by": "suggested tools thread (for Rohan’s review)",
     "note": "mcp.sign_in_unsupported: a tool's sign-in service takes no new app (Settings › Tools, its row)"
+  },
+  "UC-1639": {
+    "en": "Singapore",
+    "hi": "सिंगापुर",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "suggested tools thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "suggested tools thread (for Rohan’s review)",
+    "note": "Settings › Tools, Suggested: a country's group head, for the tools that run on this computer"
+  },
+  "UC-1640": {
+    "en": "Malaysia",
+    "hi": "मलेशिया",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "suggested tools thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "suggested tools thread (for Rohan’s review)",
+    "note": "Settings › Tools, Suggested: a country's group head, for the tools that run on this computer"
+  },
+  "UC-1641": {
+    "en": "Germany",
+    "hi": "जर्मनी",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "suggested tools thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "suggested tools thread (for Rohan’s review)",
+    "note": "Settings › Tools, Suggested: a country's group head, for the tools that run on this computer"
+  },
+  "UC-1642": {
+    "en": "European Union",
+    "hi": "यूरोपीय संघ",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "suggested tools thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "suggested tools thread (for Rohan’s review)",
+    "note": "Settings › Tools, Suggested: the group head of EU law (EUR-Lex), a tool that runs on this computer"
+  },
+  "UC-1643": {
+    "en": "Runs on this computer. Made by {maker}, a community project.",
+    "hi": "इसी कंप्यूटर पर चलता है। {maker} ने बनाया है, यह एक सामुदायिक प्रोजेक्ट है।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "suggested tools thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "suggested tools thread (for Rohan’s review)",
+    "note": "Settings › Tools, Suggested: a program tool's card, in place of where its questions go; {maker} is the community maker"
+  },
+  "UC-1644": {
+    "en": "Installing…",
+    "hi": "इंस्टॉल हो रहा है…",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "suggested tools thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "suggested tools thread (for Rohan’s review)",
+    "note": "Settings › Tools, Suggested: a program tool's card while Clauseo installs it, beside Cancel"
+  },
+  "UC-1645": {
+    "en": "Singapore's Acts and subsidiary legislation, from Singapore Statutes Online.",
+    "hi": "सिंगापुर के अधिनियम और अधीनस्थ विधान, Singapore Statutes Online से।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "suggested tools thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "suggested tools thread (for Rohan’s review)",
+    "note": "Settings › Tools, Suggested: what a program tool covers, one line on its card"
+  },
+  "UC-1646": {
+    "en": "Malaysia's federal Acts, from the Laws of Malaysia.",
+    "hi": "मलेशिया के संघीय अधिनियम, Laws of Malaysia से।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "suggested tools thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "suggested tools thread (for Rohan’s review)",
+    "note": "Settings › Tools, Suggested: what a program tool covers, one line on its card"
+  },
+  "UC-1647": {
+    "en": "German federal law, court decisions and Bundestag papers.",
+    "hi": "जर्मनी का संघीय क़ानून, अदालतों के फ़ैसले और Bundestag के दस्तावेज़।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "suggested tools thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "suggested tools thread (for Rohan’s review)",
+    "note": "Settings › Tools, Suggested: what a program tool covers, one line on its card"
+  },
+  "UC-1648": {
+    "en": "UK case law from Find Case Law, legislation and Parliament's records.",
+    "hi": "Find Case Law से यूके का केस लॉ, विधान और संसद के रिकॉर्ड।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "suggested tools thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "suggested tools thread (for Rohan’s review)",
+    "note": "Settings › Tools, Suggested: what a program tool covers, one line on its card"
+  },
+  "UC-1649": {
+    "en": "EU treaties, regulations, directives and case law, from EUR-Lex.",
+    "hi": "EU की संधियाँ, विनियम, निर्देश और केस लॉ, EUR-Lex से।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "suggested tools thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "suggested tools thread (for Rohan’s review)",
+    "note": "Settings › Tools, Suggested: what a program tool covers, one line on its card"
+  },
+  "UC-1650": {
+    "en": "UK company records from Companies House: officers, filings and charges.",
+    "hi": "Companies House से यूके की कंपनियों के रिकॉर्ड: अधिकारी, फ़ाइलिंग और चार्ज।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "suggested tools thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "suggested tools thread (for Rohan’s review)",
+    "note": "Settings › Tools, Suggested: what a program tool covers, one line on its card"
+  },
+  "UC-1651": {
+    "en": "Tools for legal work. Most run online by their makers; some run on this computer.",
+    "hi": "कानूनी काम के टूल। ज़्यादातर को उनके निर्माता ऑनलाइन चलाते हैं; कुछ इसी कंप्यूटर पर चलते हैं।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "suggested tools thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "suggested tools thread (for Rohan’s review)",
+    "note": "Settings › Tools: Suggested's line under its head, once it lists a tool that runs on this computer (else UC-1601)"
+  },
+  "U3-err-mcp.install_failed": {
+    "en": "This tool didn't install, so nothing was added. Try again.",
+    "hi": "यह टूल इंस्टॉल नहीं हुआ, इसलिए कुछ भी नहीं जोड़ा गया। फिर से कोशिश करें।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "suggested tools thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "suggested tools thread (for Rohan’s review)",
+    "note": "mcp.install_failed: a suggested program tool's install didn't finish (Settings › Tools, its card)"
+  },
+  "U3-err-mcp.runtime_missing": {
+    "en": "This tool needs a part of Clauseo that isn't set up on this computer yet, so nothing was added. Try again once Clauseo finishes setting up.",
+    "hi": "इस टूल को Clauseo के एक ऐसे हिस्से की ज़रूरत है जो इस कंप्यूटर पर अभी सेट अप नहीं हुआ है, इसलिए कुछ भी नहीं जोड़ा गया। Clauseo का सेट अप पूरा होने के बाद फिर से कोशिश करें।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "suggested tools thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "suggested tools thread (for Rohan’s review)",
+    "note": "mcp.runtime_missing: a suggested program tool needs Clauseo's own Node or Python, not set up yet (Settings › Tools, its card)"
   }
 }

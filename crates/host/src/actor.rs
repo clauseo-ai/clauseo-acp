@@ -55,7 +55,7 @@ mod locate;
 mod main_loop;
 mod matter_details;
 mod matters;
-mod mcp;
+pub(crate) mod mcp;
 mod papers;
 pub(crate) mod protection;
 mod query;

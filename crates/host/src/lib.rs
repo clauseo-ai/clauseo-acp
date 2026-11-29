@@ -307,6 +307,16 @@ pub use config::mcp::{
     McpLaunchConfirm, McpResolver, find_mcp_imports_in, shown as mcp_shown,
 };
 pub use config::profile_hook::{LaunchSkills, ProfileChange};
+pub use config::program_tools::{ProgramCancel, ProgramFailure, ProgramLaunch, ProgramTools};
+
+/// The tools the suggested list's program entries install (`clauseo_agents`' ids), in its
+/// order: desktop's test checks each is one the agents crate pins.
+pub fn program_tool_ids() -> Vec<&'static str> {
+    actor::mcp::suggested_programs::PROGRAMS
+        .iter()
+        .map(|program| program.tool)
+        .collect()
+}
 pub use config::{
     CAP_MIN_IDLE, DEFAULT_TREE_WAIT, Detect, EgressProxy, HostConfig, IDLE_LIMIT,
     LAUNCH_WAIT_LIMIT, LIVE_AGENTS, LaunchWait, NoProfile, PackRequest, ProfileHook, Sandbox,

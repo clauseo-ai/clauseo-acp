@@ -6,7 +6,10 @@
 // view's `suggested` carries each one's `added` as the host works it out (the lawyer's server at the same host and
 // path), and a remote server at a sign-in tool's address waits for a sign-in until `signIn`, which `holdSignIn` keeps
 // waiting in the browser for a test. The suggested tool commands (first start's) act on a suggestion by id as the host
-// does: `suggestedSent` records each, an add saves the suggestion as it is listed, then signs in to a sign-in tool.
+// does: `suggestedSent` records each, an add saves the suggestion as it is listed, then signs in to a sign-in tool. A
+// program's add (`programsSent`) installs at once, or waits under `holdInstall` (the view saying `installing`) until
+// `releaseInstall` (done, or failed with a code, the view then saying `failed`) or its cancel; installed, it saves a
+// local server whose command is the tool's reference, as the host does, which marks the suggestion added.
 import {
   ENV_NAME,
   HEADER_NAME,
@@ -18,6 +21,7 @@ import {
   type McpSecretEdit,
   type McpServerEdit,
   type McpServerView,
+  type McpInstall,
   type McpSignIn,
   type McpSuggestion,
   type McpSuggestionId,
@@ -61,6 +65,17 @@ export class FakeTools implements ToolsCommands {
   /** Each suggested tool command, in order: its kind and the suggestion's id. */
   readonly suggestedSent: { command: "add" | "sign_in" | "cancel_sign_in"; id: McpSuggestionId }[] =
     [];
+  /** Each add_suggested_program and cancel_suggested_program, in order: its kind, the id, and whether a key came. */
+  readonly programsSent: {
+    command: "add_suggested_program" | "cancel_suggested_program";
+    id: McpSuggestionId;
+    key?: boolean;
+  }[] = [];
+  /** Keeps the next program install running until releaseInstall or its cancel. */
+  holdInstall = false;
+  private letInstallGo: ((answer: ToolsAnswer | "cancelled") => void) | null = null;
+  /** Each program's install as the view shows it. */
+  private readonly installs = new Map<McpSuggestionId, McpInstall>();
   /** Keeps the next sign-in waiting in the browser until releaseSignIn or cancelSignIn. */
   holdSignIn = false;
   private letSignInGo: ((answer: ToolsAnswer) => void) | null = null;
@@ -99,9 +114,16 @@ export class FakeTools implements ToolsCommands {
       .filter((i) => i.count > 0);
     const servers = this.view.servers;
     const suggested = this.view.suggested?.map((s) => {
-      const added = servers.find((v) => v.kind === "remote" && samePlace(v.url ?? "", s.url))?.name;
+      const ref = PROGRAM_REF[s.id];
+      const added = servers.find((v) =>
+        ref === undefined
+          ? v.kind === "remote" && samePlace(v.url ?? "", s.url ?? "")
+          : v.kind === "local" && v.command === ref,
+      )?.name;
       const next: McpSuggestion = { ...s };
       delete next.added;
+      const install = this.installs.get(s.id);
+      if (install !== undefined) next.install = install;
       return added === undefined ? next : { ...next, added };
     });
     return structuredClone({
@@ -197,7 +219,9 @@ export class FakeTools implements ToolsCommands {
       return "mcp.server_unknown";
     const command = server.command ?? "";
     if (server.kind === "local" && !isCommand(command)) return "mcp.command_invalid";
-    if (server.kind === "local" && !isFullPath(command) && !FOUND.includes(command))
+    // a program tool's reference, which the host resolves through its installs
+    const installed = Object.values(PROGRAM_REF).includes(command);
+    if (server.kind === "local" && !isFullPath(command) && !FOUND.includes(command) && !installed)
       return "mcp.command_not_found";
     if (server.kind === "remote" && !/^https?:\/\/[^\s/]+/.test(server.url ?? ""))
       return "mcp.url_invalid";
@@ -257,7 +281,7 @@ export class FakeTools implements ToolsCommands {
   /** A remote server's sign-in once saved: as it was, else waiting for one at a sign-in tool's address. */
   private signInOf(url: string, before: McpServerView | undefined): McpSignIn {
     if (before?.sign_in !== undefined && before.url === url) return before.sign_in;
-    const tool = this.view.suggested?.find((s) => samePlace(url, s.url));
+    const tool = this.view.suggested?.find((s) => samePlace(url, s.url ?? ""));
     return tool?.access === "sign_in" ? "needed" : "not_used";
   }
 
@@ -321,7 +345,7 @@ export class FakeTools implements ToolsCommands {
     const answer = this.check(null, {
       name: tool.name,
       kind: "remote",
-      url: tool.url,
+      url: tool.url ?? "",
       enabled: true,
     });
     if (answer !== null) return answer;
@@ -342,6 +366,71 @@ export class FakeTools implements ToolsCommands {
     const { tool, added } = this.suggestion(id);
     if (tool?.access !== "sign_in") return Promise.resolve("command.invalid");
     return added === undefined ? Promise.resolve(null) : this.cancelSignIn(added);
+  }
+
+  async addProgram(id: McpSuggestionId, key: string | null): Promise<ToolsAnswer> {
+    this.programsSent.push({ command: "add_suggested_program", id, key: key !== null });
+    const tool = this.current().suggested?.find((s) => s.id === id);
+    const ref = PROGRAM_REF[id];
+    if (tool === undefined || ref === undefined) return "command.invalid";
+    const keyEnv =
+      typeof tool.access === "object" && "program" in tool.access
+        ? (tool.access.program.key_env ?? null)
+        : null;
+    if ((keyEnv === null) !== (key === null)) return "command.invalid";
+    if (this.installs.get(id) === "installing") return "command.invalid";
+    const refusal = this.refused();
+    if (refusal === "mcp.install_failed" || refusal === "mcp.runtime_missing") {
+      this.installs.set(id, { failed: { code: refusal } });
+      this.changed();
+    }
+    if (refusal !== null) return refusal;
+    this.installs.set(id, "installing");
+    this.changed();
+    const ended: ToolsAnswer | "cancelled" = this.holdInstall
+      ? await new Promise<ToolsAnswer | "cancelled">((go) => (this.letInstallGo = go))
+      : null;
+    if (ended === "cancelled") {
+      this.installs.delete(id);
+      this.changed();
+      return null;
+    }
+    if (ended !== null) {
+      this.installs.set(id, { failed: { code: ended } });
+      this.changed();
+      return ended;
+    }
+    this.installs.delete(id);
+    if (tool.added !== undefined) {
+      this.changed();
+      return null;
+    }
+    const answer = this.check(null, {
+      name: tool.name,
+      kind: "local",
+      command: ref,
+      env: keyEnv === null || key === null ? [] : [{ name: keyEnv, value: { set: key } }],
+      enabled: true,
+    });
+    this.changed();
+    return answer;
+  }
+
+  cancelProgram(id: McpSuggestionId): Promise<ToolsAnswer> {
+    this.programsSent.push({ command: "cancel_suggested_program", id });
+    if (this.installs.get(id) === "installing") {
+      this.holdInstall = false;
+      this.letInstallGo?.("cancelled");
+      this.letInstallGo = null;
+    }
+    return Promise.resolve(null);
+  }
+
+  /** Ends an install held by `holdInstall`: done (null), or failed with `refusal`. */
+  releaseInstall(refusal: ToolsAnswer = null): void {
+    this.holdInstall = false;
+    this.letInstallGo?.(refusal);
+    this.letInstallGo = null;
   }
 
   /** Whether a value is saved under a server's secret name, for a test to check a kept value survived. */
@@ -404,6 +493,47 @@ export const local = (
   enabled: true,
   ...over,
 });
+
+/** Each program suggestion's command once added, as the host saves it (crates/host/src/actor/mcp/suggested_programs.rs:
+ * `clauseo-tool:<tool>`). */
+const PROGRAM_REF: Partial<Record<McpSuggestionId, string>> = {
+  sg_eli: "clauseo-tool:sg-eli-mcp",
+  my_eli: "clauseo-tool:my-eli-mcp",
+  de_eli: "clauseo-tool:de-eli-mcp",
+  uk_legal: "clauseo-tool:uk-legal-mcp",
+  eur_lex: "clauseo-tool:eur-lex-mcp-server",
+  companies_house: "clauseo-tool:companies-house-mcp",
+};
+
+/** A program suggestion as the host lists it, none added, its install idle. */
+const program = (
+  id: McpSuggestionId,
+  name: string,
+  region: McpSuggestion["region"],
+  over: Partial<McpSuggestion> = {},
+): McpSuggestion => ({
+  id,
+  name,
+  ...(region === undefined ? {} : { region }),
+  access: { program: {} },
+  cost: "free",
+  first_start: false,
+  install: "idle",
+  ...over,
+});
+
+/** The host's program suggestions (suggested_programs.rs), as its view lists them on macOS arm64, none added. */
+export const PROGRAMS: McpSuggestion[] = [
+  program("sg_eli", "sg-eli", "singapore"),
+  program("my_eli", "my-eli", "malaysia"),
+  program("de_eli", "de-eli", "germany"),
+  program("uk_legal", "uk-legal", "united_kingdom"),
+  program("eur_lex", "eur-lex", "european_union"),
+  program("companies_house", "companies-house", "united_kingdom", {
+    access: { program: { key_env: "COMPANIES_HOUSE_API_KEY" } },
+    key_page: "https://developer.company-information.service.gov.uk/",
+  }),
+];
 
 /** The host's suggested tools (crates/host/src/actor/mcp/suggested.rs), as its view lists them, none added. */
 export const SUGGESTED: McpSuggestion[] = [

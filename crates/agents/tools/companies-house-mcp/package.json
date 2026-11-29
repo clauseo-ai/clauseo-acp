@@ -1,0 +1,7 @@
+{
+  "name": "clauseo-tool-companies-house-mcp",
+  "private": true,
+  "dependencies": {
+    "companies-house-mcp": "4.0.1"
+  }
+}

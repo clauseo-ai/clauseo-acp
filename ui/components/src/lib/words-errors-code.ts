@@ -126,6 +126,8 @@ export type ErrorCode =
   | "mcp.sign_in_failed"
   | "mcp.sign_in_unsupported"
   | "mcp.import_too_large"
+  | "mcp.install_failed"
+  | "mcp.runtime_missing"
   | "matter.folder_backslash"
   | "agent.folder_inaccessible"
   | "blackline.nested_table"

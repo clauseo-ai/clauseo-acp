@@ -3,9 +3,10 @@
 //! Suggested, first start the entries marked for it, and a pick saves through the ordinary
 //! `McpCommand::SaveServer` (then `McpCommand::SignIn` for a sign-in tool), or through
 //! `HostCommand::SuggestedTool`, which names an entry by id and takes its name and address from
-//! here ([`pick`]); either way an added tool is a server like any other. Each entry is a web
-//! tool its maker runs, at an `https` address, never a program, and none is added unless the
-//! lawyer adds it.
+//! here ([`pick`]); either way an added tool is a server like any other. Each entry here is a
+//! web tool its maker runs, at an `https` address, and none is added unless the lawyer adds it.
+//! The tools that run as programs on this computer follow them in the view, from
+//! `suggested_programs.rs` (Settings only, `McpCommand::AddSuggestedProgram`).
 //!
 //! Tests may move every address to a local fake's origin, its path kept
 //! (`HostConfig::with_suggested_origin`, feature `test-support`): `origin` below. A release has
@@ -15,12 +16,15 @@
 //! which the session's "tool did not start" notice already says (`NoticeKind::ToolNotStarted`).
 
 use clauseo_protocol::{
-    McpSuggestion, McpSuggestionAccess, McpSuggestionCost, McpSuggestionId, McpSuggestionRegion,
+    McpInstall, McpSuggestion, McpSuggestionAccess, McpSuggestionCost, McpSuggestionId,
+    McpSuggestionRegion,
 };
 use std::collections::BTreeMap;
 
 use clauseo_settings::{McpServerLaunch, McpTransport};
 use url::Url;
+
+use super::suggested_programs::Here;
 
 /// One entry of the list.
 struct Entry {
@@ -123,18 +127,21 @@ const LIST: [Entry; 7] = [
     },
 ];
 
-/// The list as the view shows it, each entry with the lawyer's server that uses its address.
-/// `servers` is the lawyer's list, by name.
+/// The list as the view shows it, each entry with the lawyer's server that uses its address,
+/// then the program entries offered `here` with their installs' states. `servers` is the
+/// lawyer's list, by name.
 pub(crate) fn suggested(
     servers: &BTreeMap<String, McpServerLaunch>,
     origin: Option<&str>,
+    here: Here,
+    installs: &BTreeMap<McpSuggestionId, McpInstall>,
 ) -> Vec<McpSuggestion> {
     LIST.iter()
         .map(|entry| McpSuggestion {
             id: entry.id,
             name: entry.name.to_owned(),
             region: entry.region,
-            url: entry.address(origin),
+            url: Some(entry.address(origin)),
             access: match entry.access {
                 Access::Open => McpSuggestionAccess::Open,
                 Access::SignIn => McpSuggestionAccess::SignIn,
@@ -147,7 +154,9 @@ pub(crate) fn suggested(
             cost: entry.cost,
             first_start: entry.first_start,
             added: entry.added(servers, origin),
+            install: McpInstall::Idle,
         })
+        .chain(super::suggested_programs::shown(servers, here, installs))
         .collect()
 }
 
@@ -183,13 +192,17 @@ pub(crate) fn pick(id: McpSuggestionId, origin: Option<&str>) -> Option<Pick> {
     })
 }
 
-/// The lawyer's server at the entry `id`'s address (same host and path), by name, as the view's
-/// `added` names it; the first in name order when more than one is.
+/// The lawyer's server at the entry `id`'s address (same host and path), or that starts the
+/// program entry `id`, by name, as the view's `added` names it; the first in name order when
+/// more than one is.
 pub(crate) fn added(
     servers: &BTreeMap<String, McpServerLaunch>,
     id: McpSuggestionId,
     origin: Option<&str>,
 ) -> Option<String> {
+    if let Some(program) = super::suggested_programs::program(id) {
+        return program.added(servers);
+    }
     LIST.iter()
         .find(|entry| entry.id == id)?
         .added(servers, origin)
