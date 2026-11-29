@@ -265,11 +265,11 @@ export const BOTH: LimitsView = {
 export const U12: Entry[] = [
   // the toolbar's line at each band, with the reset and without one
   // U12-01 to U12-04, the band's words and the reset in one sentence, are retired for the band's words (U12-05,
-  // U12-06, U12-48) and the reset's own sentence (U12-49, U12-50), which a tight toolbar leaves out (29 Nov)
-  toolbar("U12-48", limitWords("Plenty left."), figures(30)),
-  toolbar("U12-49", limitWords("Resets at {time}."), figures(60), true),
+  // U12-06, UC-1561) and the reset's own sentence (UC-1562, UC-1563), which a tight toolbar leaves out (29 Nov)
+  toolbar("UC-1561", limitWords("Plenty left."), figures(30)),
+  toolbar("UC-1562", limitWords("Resets at {time}."), figures(60), true),
   toolbar(
-    "U12-50",
+    "UC-1563",
     limitWords("Resets {day} at {time}."),
     figures(80, { meter: meter(80, LATER_RESET) }),
     true,

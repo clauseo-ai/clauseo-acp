@@ -108,12 +108,6 @@ const UC_HELPER_CARD: Entry[] = [
     render: over(backgroundHelper),
   },
   {
-    id: "UC-1342",
-    words: stepWords("The helper working on {task} asks:"),
-    screen: "room/thread",
-    render: over(helperAsks),
-  },
-  {
     id: "UC-1343",
     words: stepWords("A helper asks:"),
     screen: "room/thread",
@@ -133,39 +127,45 @@ const UC_HELPER_CARD: Entry[] = [
   },
   // 29 Nov: the helpers as one block, each a helper by its task, opened in the right-hand pane
   {
-    id: "UC-1600",
+    id: "UC-1551",
     words: stepWords("Working with a helper"),
     screen: "room/thread",
     render: over(backgroundHelper),
   },
   {
-    id: "UC-1601",
+    id: "UC-1552",
     words: stepWords("Working with {n} helpers"),
     screen: "room/thread",
     render: over(claudeHelpers),
   },
   {
-    id: "UC-1602",
+    id: "UC-1553",
     words: stepWords("Worked with a helper"),
     screen: "room/thread",
     render: over(limitedHelper),
   },
   {
-    id: "UC-1603",
+    id: "UC-1554",
     words: stepWords("Worked with {n} helpers"),
     screen: "room/thread",
     render: over(settledHelpers),
   },
-  { id: "UC-1604", words: stepWords("Helper"), screen: "room/thread", render: opened },
+  { id: "UC-1555", words: stepWords("Helper"), screen: "room/thread", render: opened },
   {
-    id: "UC-1605",
+    id: "UC-1556",
     words: stepWords("Helper:"),
     screen: "room/thread",
     render: over(claudeHelpers),
   },
-  { id: "UC-1606", words: roomWords("Helper: {task}"), screen: "room/pane", render: opened },
-  { id: "UC-1607", words: roomWords("Close the helper"), screen: "room/pane", render: opened },
-  { id: "UC-1608", words: roomWords("Papers and the helper"), screen: "room/pane", render: opened },
+  { id: "UC-1557", words: roomWords("Helper: {task}"), screen: "room/pane", render: opened },
+  { id: "UC-1558", words: roomWords("Close the helper"), screen: "room/pane", render: opened },
+  { id: "UC-1559", words: roomWords("Papers and the helper"), screen: "room/pane", render: opened },
+  {
+    id: "UC-1560",
+    words: stepWords("The helper working on {task} asks:"),
+    screen: "room/thread",
+    render: over(helperAsks),
+  },
 ];
 
 export default UC_HELPER_CARD;

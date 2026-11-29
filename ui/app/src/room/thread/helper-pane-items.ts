@@ -11,9 +11,19 @@ export type PaneItem =
   | { readonly kind: "words"; readonly key: EntryId; readonly text: string }
   | { readonly kind: "step"; readonly key: EntryId; readonly call: ToolCallEntry };
 
-/** What a waiting row says: its words and its mark. */
-const said = (lang: Lang, call: ToolCallEntry): string =>
-  `${doneOf(lang, call)}\u0000${markOf(lang, call) ?? ""}`;
+/** What a waiting row says, its words and its mark, by language, kept per step entry: the store replaces an entry it
+ * changes and keeps the others, so a streamed chunk words only the steps it touched (the pane renders on each). */
+const saidOf = {
+  en: new WeakMap<ToolCallEntry, string>(),
+  hi: new WeakMap<ToolCallEntry, string>(),
+};
+const said = (lang: Lang, call: ToolCallEntry): string => {
+  const kept = saidOf[lang].get(call);
+  if (kept !== undefined) return kept;
+  const words = `${doneOf(lang, call)}\u0000${markOf(lang, call) ?? ""}`;
+  saidOf[lang].set(call, words);
+  return words;
+};
 
 export function paneItems(
   lang: Lang,

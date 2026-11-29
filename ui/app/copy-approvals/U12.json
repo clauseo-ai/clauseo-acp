@@ -1,33 +1,4 @@
 {
-  "U12-01": {
-    "en": "Plenty left until the {time} reset",
-    "hi": "{time} बजे के रीसेट तक काफ़ी बाकी है",
-    "status": "approved",
-    "at": "2026-11-03",
-    "by": "design"
-  },
-  "U12-02": {
-    "en": "Under half left. Resets at {time}.",
-    "hi": "आधे से कम बाकी। {time} बजे रीसेट।",
-    "status": "approved",
-    "at": "2026-11-03",
-    "by": "design"
-  },
-  "U12-03": {
-    "en": "Close to the limit. Resets at {time}.",
-    "hi": "सीमा के करीब। {time} बजे रीसेट होगा।",
-    "status": "approved",
-    "at": "2026-11-03",
-    "by": "design"
-  },
-  "U12-04": {
-    "en": "Plenty left",
-    "hi": "काफ़ी बाकी है",
-    "status": "approved",
-    "at": "2026-11-03",
-    "by": "Rohan",
-    "note": "Rohan, via the orchestrator: 'yeah the copy is fine' (U12-14/15 option a)"
-  },
   "U12-05": {
     "en": "Under half left.",
     "hi": "आधे से कम बाकी।",

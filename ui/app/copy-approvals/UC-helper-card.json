@@ -71,24 +71,6 @@
     "by": "app track (provisional, 24 Nov round)",
     "note": "A failed helper's card when it gave no reason (the host closes a helper still open at the answer's end as failed). {agent}: Claude or ChatGPT. New."
   },
-  "UC-1123": {
-    "en": "Before that: {what}",
-    "hi": null,
-    "hi_status": "later",
-    "status": "provisional",
-    "at": "2026-11-24",
-    "by": "app track (provisional, 24 Nov round)",
-    "note": "A failed helper's card, under why it failed: what it did, in the step group's words (\"2 papers read.\"). New."
-  },
-  "UC-1124": {
-    "en": "By then: {what}",
-    "hi": null,
-    "hi_status": "later",
-    "status": "provisional",
-    "at": "2026-11-24",
-    "by": "app track (provisional, 24 Nov round)",
-    "note": "A stopped helper's card: what it did before it was stopped, in the step group's words. New."
-  },
   "UC-1125": {
     "en": "Waiting for a helper to finish.",
     "hi": null,
@@ -106,24 +88,6 @@
     "at": "2026-11-24",
     "by": "app track (provisional, 24 Nov round)",
     "note": "The working line while the lead waits on two or more helpers. New."
-  },
-  "UC-1127": {
-    "en": "Paper reader",
-    "hi": null,
-    "hi_status": "later",
-    "status": "provisional",
-    "at": "2026-11-24",
-    "by": "app track (provisional, 24 Nov round)",
-    "note": "The name on the card of Claude's paper-reader helper (Clauseo's own type). New."
-  },
-  "UC-1128": {
-    "en": "Researcher",
-    "hi": null,
-    "hi_status": "later",
-    "status": "provisional",
-    "at": "2026-11-24",
-    "by": "app track (provisional, 24 Nov round)",
-    "note": "The name on the card of Claude's researcher helper (Clauseo's own type). New."
   },
   "UC-1129": {
     "en": "Helper {n}",
@@ -155,17 +119,6 @@
     "at": "2026-11-25",
     "by": "app track (provisional, helper card swap)",
     "note": "The helper card's state, on the right of its first line, for a helper still working after the lead's answer ended (a background helper the host leaves open when its turn ends by itself). No minutes count under a finished answer; it flips to Took {time} on its end. New."
-  },
-  "UC-1342": {
-    "en": "{helper} asks:",
-    "hi": "{helper} पूछ रहा है:",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-25",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, helper asks)",
-    "note": "Above a permission request or a question a helper sent (C2's #1310), {helper} its name as its card says it (\"Paper reader\", ChatGPT's \"Read documents\", \"Helper 2\"). The lead's own asks show no line. New."
   },
   "UC-1343": {
     "en": "A helper asks:",
