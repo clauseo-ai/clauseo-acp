@@ -5,7 +5,8 @@
 // app holds and sends the view with `last_import`, as A3's host does; `holdImport` keeps one in flight for a test. The
 // view's `suggested` carries each one's `added` as the host works it out (the lawyer's server at the same host and
 // path), and a remote server at a sign-in tool's address waits for a sign-in until `signIn`, which `holdSignIn` keeps
-// waiting in the browser for a test.
+// waiting in the browser for a test. The suggested tool commands (first start's) act on a suggestion by id as the host
+// does: `suggestedSent` records each, an add saves the suggestion as it is listed, then signs in to a sign-in tool.
 import {
   ENV_NAME,
   HEADER_NAME,
@@ -19,6 +20,7 @@ import {
   type McpServerView,
   type McpSignIn,
   type McpSuggestion,
+  type McpSuggestionId,
   type ToolsView,
   type Skipped,
   type ToolsAnswer,
@@ -56,6 +58,9 @@ export class FakeTools implements ToolsCommands {
   readonly imported: ImportSource[] = [];
   /** Each sign_in, cancel_sign_in and sign_out, in order, by the server's name. */
   readonly signs: { command: "sign_in" | "cancel_sign_in" | "sign_out"; name: string }[] = [];
+  /** Each suggested tool command, in order: its kind and the suggestion's id. */
+  readonly suggestedSent: { command: "add" | "sign_in" | "cancel_sign_in"; id: McpSuggestionId }[] =
+    [];
   /** Keeps the next sign-in waiting in the browser until releaseSignIn or cancelSignIn. */
   holdSignIn = false;
   private letSignInGo: ((answer: ToolsAnswer) => void) | null = null;
@@ -300,6 +305,43 @@ export class FakeTools implements ToolsCommands {
     if (refusal !== null) return Promise.resolve(refusal);
     this.signed(name, "needed");
     return Promise.resolve(null);
+  }
+
+  /** The suggestion `id` and the lawyer's server at its address, as the host finds them. */
+  private suggestion(id: McpSuggestionId): { tool: McpSuggestion | undefined; added?: string } {
+    const tool = this.current().suggested?.find((s) => s.id === id);
+    return tool?.added === undefined ? { tool } : { tool, added: tool.added };
+  }
+
+  async addSuggested(id: McpSuggestionId): Promise<ToolsAnswer> {
+    this.suggestedSent.push({ command: "add", id });
+    const { tool, added } = this.suggestion(id);
+    if (tool === undefined || typeof tool.access === "object") return "command.invalid";
+    if (added !== undefined) return null;
+    const answer = this.check(null, {
+      name: tool.name,
+      kind: "remote",
+      url: tool.url,
+      enabled: true,
+    });
+    if (answer !== null) return answer;
+    this.changed();
+    return tool.access === "sign_in" ? this.signIn(tool.name) : null;
+  }
+
+  signInSuggested(id: McpSuggestionId): Promise<ToolsAnswer> {
+    this.suggestedSent.push({ command: "sign_in", id });
+    const { tool, added } = this.suggestion(id);
+    if (tool?.access !== "sign_in") return Promise.resolve("command.invalid");
+    if (added === undefined) return Promise.resolve("mcp.server_unknown");
+    return this.signIn(added);
+  }
+
+  cancelSuggestedSignIn(id: McpSuggestionId): Promise<ToolsAnswer> {
+    this.suggestedSent.push({ command: "cancel_sign_in", id });
+    const { tool, added } = this.suggestion(id);
+    if (tool?.access !== "sign_in") return Promise.resolve("command.invalid");
+    return added === undefined ? Promise.resolve(null) : this.cancelSignIn(added);
   }
 
   /** Whether a value is saved under a server's secret name, for a test to check a kept value survived. */

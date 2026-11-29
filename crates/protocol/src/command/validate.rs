@@ -245,7 +245,9 @@ impl HostCommand {
             // Checked in `CommandEnvelope::validate` (`skill_add::check_add`).
             | Self::AddSkills { .. }
             // A flag the host keeps the last of; and desktop's own, with no fields.
-            | Self::SetNetwork { online: _ } | Self::KeychainReadAgain {} => Ok(()),
+            | Self::SetNetwork { online: _ } | Self::KeychainReadAgain {}
+            // An id by its type; whether the entry may be added or signed in to is the host's.
+            | Self::SuggestedTool(_) => Ok(()),
             Self::AllowBlockedSite { .. } | Self::RevokeAllowedSite { .. } => sites(self),
             Self::SetUpdateMode { mode } => check_update_mode(*mode),
             // Ids by shape; whether the connector or pack is known, live or added is state.

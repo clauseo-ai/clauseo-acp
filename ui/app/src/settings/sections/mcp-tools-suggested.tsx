@@ -16,27 +16,15 @@ import { say, ui } from "@clauseo/components/lib/words-ui.ts";
 import { Button } from "@clauseo/components/ui/button.tsx";
 import { TextField } from "@clauseo/components/ui/text-field.tsx";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { refusalOf } from "./mcp-tools-refusal.ts";
 import { Group } from "./parts.tsx";
 import type { McpSuggestion, ToolsAnswer } from "./tools-model.ts";
-import { cardGroups, costWords, FACTS, regionName } from "./tools-suggested.ts";
+import { cardGroups, cardLine, costWords, FACTS, regionName } from "./tools-suggested.ts";
 
 /** The key field's name: what Save reads. */
 const KEY = "key";
 
 /** What a suggested tool's Add does: saves it (with the pasted key, for a key tool), and answers the save's answer. */
 export type AddTool = (tool: McpSuggestion, key: string | null) => Promise<ToolsAnswer>;
-
-/** A refusal's line on a card; none for Cancel in the host's own confirm. A name the lawyer already gave another tool
- * says so, since the card has no name to change. */
-function cardLine(lang: Lang, tool: McpSuggestion, answer: ToolsAnswer): string | null {
-  if (answer === null || answer === "mcp.save_declined") return null;
-  if (answer === "mcp.name_taken")
-    return sg(lang, "You already have a tool named {name}. Rename or remove it to add this one.", {
-      name: tool.name,
-    });
-  return refusalOf(lang, answer).words;
-}
 
 export function Suggested({
   lang,

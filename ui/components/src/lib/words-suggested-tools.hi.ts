@@ -56,4 +56,18 @@ export const HI = {
     "Clauseo का भारतीय केस लॉ Indian Kanoon द्वारा संचालित है।",
   // UC-1630: the lawyer's own list, under Suggested
   "Your tools": "आपके टूल",
+  // UC-1631 to UC-1633: first start's step, its heading and its lead; {name} is the plan in play
+  "Tools for your research": "आपकी रिसर्च के लिए टूल",
+  "{name} can search these for you. Add any now, or later in Settings › Tools.":
+    "{name} आपके लिए इनमें खोज सकता है। कोई भी अभी जोड़ें, या बाद में सेटिंग्स › टूल में।",
+  "Claude or ChatGPT can search these for you. Add any now, or later in Settings › Tools.":
+    "Claude या ChatGPT आपके लिए इनमें खोज सकता है। कोई भी अभी जोड़ें, या बाद में सेटिंग्स › टूल में।",
+  // UC-1634, UC-1635: a card once its tool is added; the step's button once one is
+  Added: "जोड़ा गया",
+  Done: "पूरे हुए",
+  // UC-1636 to UC-1638: the step folded to one line
+  "1 tool added": "1 टूल जोड़ा गया",
+  "{count} tools added": "{count} टूल जोड़े गए",
+  "No tools added. Add them any time in Settings › Tools.":
+    "कोई टूल नहीं जोड़ा गया। इन्हें कभी भी सेटिंग्स › टूल में जोड़ें।",
 } as const;

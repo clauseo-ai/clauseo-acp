@@ -183,6 +183,12 @@ golden! { HostCommand::name_of {
     Mcp => mcp: HostCommand::Mcp(clauseo_protocol::McpCommand::RemoveServer {
         name: "github".to_owned(),
     });
+    // Each `SuggestedToolCommand` has its own golden in `snapshots/mcp.rs`.
+    SuggestedTool => suggested_tool: HostCommand::SuggestedTool(
+        clauseo_protocol::SuggestedToolCommand::Add {
+            id: clauseo_protocol::McpSuggestionId::LexUk,
+        },
+    );
     SetAddonScope => set_addon_scope: HostCommand::SetAddonScope(clauseo_protocol::SetAddonScope {
         kind: clauseo_protocol::AddonKind::Skill,
         id: "pdf".to_owned(),

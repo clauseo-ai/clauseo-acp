@@ -226,7 +226,7 @@ wire_types! {
     command::{
         CommandEnvelope, CommandOutcome, ConfigValue, ConnectorCommand, DeliveryRequest,
         HostCommand, MatterSource, McpCommand, McpSecretEdit, McpSecretValue, McpServerEdit,
-        RefreshWhy, RestoreRequest,
+        RefreshWhy, RestoreRequest, SuggestedToolCommand,
     },
     connectors::{
         Balance, ConnectorErrorKind, ConnectorStatus, ConnectorView, ConnectorsState,

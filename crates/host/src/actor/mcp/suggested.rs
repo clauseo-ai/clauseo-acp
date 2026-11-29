@@ -1,9 +1,15 @@
 //! The tools Clauseo suggests ([`McpSuggestion`], decision record 0063): one built-in list, the
 //! one home of each tool's name, address, access and cost. Settings › Tools shows it under
 //! Suggested, first start the entries marked for it, and a pick saves through the ordinary
-//! `McpCommand::SaveServer` (then `McpCommand::SignIn` for a sign-in tool), so an added tool is
-//! a server like any other. Each entry is a web tool its maker runs, at an `https` address,
-//! never a program, and none is added unless the lawyer adds it.
+//! `McpCommand::SaveServer` (then `McpCommand::SignIn` for a sign-in tool), or through
+//! `HostCommand::SuggestedTool`, which names an entry by id and takes its name and address from
+//! here ([`pick`]); either way an added tool is a server like any other. Each entry is a web
+//! tool its maker runs, at an `https` address, never a program, and none is added unless the
+//! lawyer adds it.
+//!
+//! Tests may move every address to a local fake's origin, its path kept
+//! (`HostConfig::with_suggested_origin`, feature `test-support`): `origin` below. A release has
+//! no way to set it.
 //!
 //! The list changes only with a release. An address that moves stops its tool from starting,
 //! which the session's "tool did not start" notice already says (`NoticeKind::ToolNotStarted`).
@@ -14,6 +20,7 @@ use clauseo_protocol::{
 use std::collections::BTreeMap;
 
 use clauseo_settings::{McpServerLaunch, McpTransport};
+use url::Url;
 
 /// One entry of the list.
 struct Entry {
@@ -118,13 +125,16 @@ const LIST: [Entry; 7] = [
 
 /// The list as the view shows it, each entry with the lawyer's server that uses its address.
 /// `servers` is the lawyer's list, by name.
-pub(crate) fn suggested(servers: &BTreeMap<String, McpServerLaunch>) -> Vec<McpSuggestion> {
+pub(crate) fn suggested(
+    servers: &BTreeMap<String, McpServerLaunch>,
+    origin: Option<&str>,
+) -> Vec<McpSuggestion> {
     LIST.iter()
         .map(|entry| McpSuggestion {
             id: entry.id,
             name: entry.name.to_owned(),
             region: entry.region,
-            url: entry.url.to_owned(),
+            url: entry.address(origin),
             access: match entry.access {
                 Access::Open => McpSuggestionAccess::Open,
                 Access::SignIn => McpSuggestionAccess::SignIn,
@@ -136,39 +146,103 @@ pub(crate) fn suggested(servers: &BTreeMap<String, McpServerLaunch>) -> Vec<McpS
             key_page: entry.key_page.map(str::to_owned),
             cost: entry.cost,
             first_start: entry.first_start,
-            added: servers.iter().find_map(|(name, server)| {
-                let McpTransport::Remote { url, .. } = &server.transport else {
-                    return None;
-                };
-                entry.uses(url).then(|| name.clone())
-            }),
+            added: entry.added(servers, origin),
         })
         .collect()
 }
 
+/// What adding an entry takes, from the list.
+pub(crate) struct Pick {
+    /// The name it is added under.
+    pub(crate) name: &'static str,
+    /// Its address.
+    pub(crate) url: String,
+    /// What the lawyer gives to add it.
+    pub(crate) access: PickAccess,
+}
+
+/// What the lawyer gives to add an entry.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum PickAccess {
+    Open,
+    SignIn,
+    Key,
+}
+
+/// The entry `id`, as adding it takes it.
+pub(crate) fn pick(id: McpSuggestionId, origin: Option<&str>) -> Option<Pick> {
+    let entry = LIST.iter().find(|entry| entry.id == id)?;
+    Some(Pick {
+        name: entry.name,
+        url: entry.address(origin),
+        access: match entry.access {
+            Access::Open => PickAccess::Open,
+            Access::SignIn => PickAccess::SignIn,
+            Access::Key { .. } => PickAccess::Key,
+        },
+    })
+}
+
+/// The lawyer's server at the entry `id`'s address (same host and path), by name, as the view's
+/// `added` names it; the first in name order when more than one is.
+pub(crate) fn added(
+    servers: &BTreeMap<String, McpServerLaunch>,
+    id: McpSuggestionId,
+    origin: Option<&str>,
+) -> Option<String> {
+    LIST.iter()
+        .find(|entry| entry.id == id)?
+        .added(servers, origin)
+}
+
 impl Entry {
-    /// Whether a server at `url` is this tool: the same host and path (a trailing `/` and any
-    /// query aside).
-    fn uses(&self, url: &str) -> bool {
-        Place::of(url).is_some_and(|theirs| Place::of(self.url).is_some_and(|ours| ours == theirs))
+    /// Its address: the list's, or, under a test's `origin`, the same path there.
+    fn address(&self, origin: Option<&str>) -> String {
+        match (origin, Url::parse(self.url)) {
+            (Some(origin), Ok(ours)) => format!("{origin}{}", ours.path()),
+            _ => self.url.to_owned(),
+        }
+    }
+
+    /// The lawyer's server at this entry's address, by name: the first in name order.
+    fn added(
+        &self,
+        servers: &BTreeMap<String, McpServerLaunch>,
+        origin: Option<&str>,
+    ) -> Option<String> {
+        let ours = Place::of(&self.address(origin))?;
+        servers
+            .iter()
+            .find_map(|(name, server)| match &server.transport {
+                McpTransport::Remote { url, .. } => {
+                    (Place::of(url).as_ref() == Some(&ours)).then(|| name.clone())
+                }
+                McpTransport::Local { .. } => None,
+            })
     }
 }
 
-/// An `https` address's host, lower-cased, and its path without a trailing `/`.
+/// A web address's scheme, its host lower-cased, its port, and its path without a trailing `/`
+/// (any query aside). Every entry of the list is `https`, so a plain `http` server is never one;
+/// only a test's fake origin is `http`.
 #[derive(PartialEq, Eq)]
 struct Place {
+    scheme: String,
     host: String,
+    port: Option<u16>,
     path: String,
 }
 
 impl Place {
     fn of(url: &str) -> Option<Place> {
-        let url = url::Url::parse(url).ok()?;
-        if url.scheme() != "https" {
+        let url = Url::parse(url).ok()?;
+        if !matches!(url.scheme(), "https" | "http") {
             return None;
         }
         Some(Place {
+            scheme: url.scheme().to_owned(),
             host: url.host_str()?.to_ascii_lowercase(),
+            port: url.port(),
             path: url.path().trim_end_matches('/').to_owned(),
         })
     }

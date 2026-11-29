@@ -25,6 +25,8 @@ import type {
   UiCount,
 } from "../../transport/protocol.ts";
 import { fakeNext } from "../fake-next.ts";
+import type { AppEvent } from "../host-next.ts";
+import { provideTools, type ToolsCommands } from "../../settings/sections/tools-model.ts";
 import { Room } from "../room.tsx";
 import { connectRoom } from "../start.ts";
 import { providePermissions, type PermissionsHost } from "./permissions-host.ts";
@@ -144,6 +146,11 @@ export type RigOptions = {
   online?: boolean;
   /** The first screen's permissions step's host (permissions-host.ts); none lists no rows. */
   permissions?: PermissionsHost;
+  /** Settings › Tools' view and commands (tools-model.ts, a FakeTools), which first start's suggested tools read; none
+   * draws no step. */
+  tools?: ToolsCommands;
+  /** The app feed's catch-up (a `connectors_changed`, for Clauseo's card): with it the room has the app part. */
+  app?: AppEvent[];
 };
 
 /** The room over a fake host with the setup wire. */
@@ -198,23 +205,31 @@ async function mountRoom(o: RigOptions) {
       first: () => o.first ?? [],
       ...(o.command === undefined ? {} : { command: o.command }),
     },
-    next: fakeNext({
-      matters: () => [],
-      agents: () =>
-        (o.agents ?? [CLAUDE, CODEX]).map((id) => ({
-          id,
-          ...(o.models === undefined ? {} : { models: o.models }),
-          ...(id === CLAUDE
-            ? { kind: "claude" as const }
-            : id === CODEX
-              ? { kind: "codex" as const }
-              : {}),
-        })),
-      parts: o.settingsPart === true ? ["agents", "settings"] : ["agents"],
-    }),
+    next: {
+      ...fakeNext({
+        matters: () => [],
+        agents: () =>
+          (o.agents ?? [CLAUDE, CODEX]).map((id) => ({
+            id,
+            ...(o.models === undefined ? {} : { models: o.models }),
+            ...(id === CLAUDE
+              ? { kind: "claude" as const }
+              : id === CODEX
+                ? { kind: "codex" as const }
+                : {}),
+          })),
+        parts: [
+          "agents",
+          ...(o.settingsPart === true ? (["settings"] as const) : []),
+          ...(o.app === undefined ? [] : (["app"] as const)),
+        ],
+      }),
+      ...(o.app === undefined ? {} : { first: () => o.app ?? [] }),
+    },
   };
   const transport = new FakeTransport(fake);
   if (o.permissions !== undefined) providePermissions(transport, o.permissions);
+  if (o.tools !== undefined) provideTools(transport, o.tools);
   connectRoom(transport, { language: o.language ?? "en" });
   host = document.createElement("div");
   document.body.append(host);
@@ -229,6 +244,14 @@ async function mountRoom(o: RigOptions) {
   );
   await settle();
   return transport;
+}
+
+/** Closes the window's room, as quitting does: a later mountFirstRun is the next start. */
+export async function unmountRoom() {
+  await act(async () => root?.unmount());
+  host?.remove();
+  root = null;
+  host = null;
 }
 
 /** The window going online or offline, as its `online` / `offline` event says, then the room renders. */

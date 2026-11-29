@@ -31,7 +31,8 @@ import { Switch } from "@clauseo/components/ui/switch.tsx";
 import { guessRegion } from "@clauseo/components/clauseo/suggested-order.ts";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { SectionContext } from "../sections.tsx";
-import { ClauseoCard, ClauseoPanel } from "./mcp-tools-clauseo.tsx";
+import { ClauseoCard } from "./clauseo-card.tsx";
+import { ClauseoPanel } from "./mcp-tools-clauseo.tsx";
 import { SignIn } from "./mcp-tools-sign-in.tsx";
 import { Suggested, type AddTool } from "./mcp-tools-suggested.tsx";
 import { signInOf, suggestionEdit } from "./tools-suggested.ts";
@@ -231,7 +232,7 @@ function Tools({
         clauseoListed ? (
           <ClauseoCard
             key="clauseo"
-            ctx={ctx}
+            connectors={ctx.connectors}
             lang={lang}
             onOpen={() => setPanel((p) => ({ ...p, open: true, pressed: true }))}
           />

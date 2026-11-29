@@ -1,7 +1,7 @@
 // Settings › Tools' Suggested (UC-1600 on): what each suggested tool is called, who makes it and what it covers, by the
 // host's id (McpSuggestion, whose address, access and cost are the host's: crates/host/src/actor/mcp/suggested.rs);
 // the save each access kind sends; and the list as the section orders it, the lawyer's country first, with Clauseo's
-// own case-law card leading India's tools. Pure; first start's step is to read the same.
+// own case-law card leading India's tools; first start's cards (`firstStartGroups`), in the same order. Pure.
 import type { Lang } from "@clauseo/components/lib/display.ts";
 import { sg, type SuggestedToolsKey } from "@clauseo/components/lib/words-suggested-tools.ts";
 import {
@@ -9,6 +9,7 @@ import {
   type Region,
   type RegionGroup,
 } from "@clauseo/components/clauseo/suggested-order.ts";
+import { refusalOf } from "./mcp-tools-refusal.ts";
 import type {
   McpServerEdit,
   McpServerView,
@@ -16,6 +17,7 @@ import type {
   McpSuggestion,
   McpSuggestionId,
   McpSuggestionRegion,
+  ToolsAnswer,
 } from "./tools-model.ts";
 
 /** A tool's name and maker as they write them, and its one line on what it covers. */
@@ -111,9 +113,33 @@ export function cardGroups(
   clauseo: boolean,
   first: Region | null,
 ): RegionGroup<Card>[] {
-  const tools: Card[] = suggested
-    .filter((s) => s.added === undefined)
-    .map((tool) => ({ kind: "tool", tool }));
+  return grouped(
+    suggested.filter((s) => s.added === undefined),
+    clauseo,
+    first,
+  );
+}
+
+/** First start's cards, in Settings' order: the suggestions marked for first start, added ones too (the step says
+ * Added where Settings takes the card away), never one that takes a key, with Clauseo's card where it is listed. */
+export function firstStartGroups(
+  suggested: readonly McpSuggestion[],
+  clauseo: boolean,
+  first: Region | null,
+): RegionGroup<Card>[] {
+  return grouped(
+    suggested.filter((s) => s.first_start && typeof s.access !== "object"),
+    clauseo,
+    first,
+  );
+}
+
+function grouped(
+  suggested: readonly McpSuggestion[],
+  clauseo: boolean,
+  first: Region | null,
+): RegionGroup<Card>[] {
+  const tools: Card[] = suggested.map((tool) => ({ kind: "tool", tool }));
   if (clauseo) {
     const india = tools.findIndex((c) => regionOfCard(c) === "india");
     tools.splice(india === -1 ? tools.length : india, 0, { kind: "clauseo" });
@@ -124,3 +150,14 @@ export function cardGroups(
 /** Where a row's sign-in stands: the host's, or waiting while this window's own sign-in is out. */
 export const signInOf = (server: McpServerView, signing: boolean): McpSignIn =>
   signing ? "waiting" : (server.sign_in ?? "not_used");
+
+/** A refusal's line on a card; none for Cancel in the host's own confirm. A name the lawyer already gave another tool
+ * says so, since the card has no name to change. */
+export function cardLine(lang: Lang, tool: McpSuggestion, answer: ToolsAnswer): string | null {
+  if (answer === null || answer === "mcp.save_declined") return null;
+  if (answer === "mcp.name_taken")
+    return sg(lang, "You already have a tool named {name}. Rename or remove it to add this one.", {
+      name: tool.name,
+    });
+  return refusalOf(lang, answer).words;
+}

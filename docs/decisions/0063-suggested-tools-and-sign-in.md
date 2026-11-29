@@ -27,6 +27,17 @@ this record Clauseo sent only fixed headers to a remote server, so none of those
   (Canadian law) on first start; IndiaCos, GovInfo and The Chancery Lane Project in Settings only.
 - **A pick is an ordinary server.** Settings saves it with `McpCommand::SaveServer`, then
   `McpCommand::SignIn` for a sign-in tool; its switch, Edit and Remove are every tool's.
+- **First start adds by id (Rohan, 2026-11-30, option B).** The main window may not send
+  `HostCommand::Mcp` (0019), so first start has a command of its own,
+  `HostCommand::SuggestedTool` (`Add`, `SignIn`, `CancelSignIn`), which names an entry of the
+  built-in list by its `McpSuggestionId` and nothing else: no name, address, key or program. The
+  host takes the name and address from its list and saves an `open` or `sign_in` entry through
+  `SaveServer`'s own path (its checks, the native confirm, the receipt, the view and the
+  settings write), switched on; a `sign_in` entry then signs in as `McpCommand::SignIn` does,
+  and `Add` is answered when that ends. A `key` entry is `command.invalid` (its key is typed in
+  Settings), an entry already added at its address is `Done` with nothing changed, another server
+  holding the name is `mcp.name_taken`, and the firm's list is `settings.locked`. The bridge
+  admits it from `main` and the settings window (0019's amendment of 2026-11-30).
 - **The browser sign-in.** For a remote server that asks (a 401 naming its protected-resource
   metadata, RFC 9728), the host discovers the sign-in service (RFC 8414), registers Clauseo with
   it (RFC 7591, a public client with a loopback redirect), and opens the sign-in page with PKCE,
@@ -46,7 +57,10 @@ this record Clauseo sent only fixed headers to a remote server, so none of those
 - An address in the list that moves stops its tool from starting until the next release; the
   session's "tool did not start" notice says so. A signed, fetched list (as the block list is)
   can replace the built-in one later without changing the view.
-- The main window still never adds a tool (0019). How first start adds one is decided separately.
+- The main window still never sends `HostCommand::Mcp` (0019); what an XSS in it can do with
+  `SuggestedTool` is ask to add one of the list's web tools, behind the lawyer's native confirm.
+  A sign-in tool then reaches nothing for the lawyer until they finish signing in, in their own
+  browser.
 - The connector's server sends its own copy of the instructions and a "Powered by Indian Kanoon"
   line in each result; those change in the `clauseo-connectors` repository, together with the
   app's fallback copy and its hash (`connectors/src/mcp/tests.rs`).

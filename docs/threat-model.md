@@ -67,6 +67,10 @@ converted document. From there they can call any IPC command the page can reach.
 - `built`: `dispatch` and `query` are allow-lists that name every host command and read, with no
   catch-all, so one the host adds is refused by the build until the bridge admits it
   ([0019](decisions/0019-app-stream-to-the-window.md))
+- `built`: The main window, which shows agent output, never changes the lawyer's MCP servers; it
+  adds a suggested tool only by its id in the host's built-in list (`HostCommand::SuggestedTool`,
+  [0063](decisions/0063-suggested-tools-and-sign-in.md)), so script there names no address,
+  header, key or program, and the add asks the same native confirm as Settings' add
 - `built`: A minimal command surface: dispatch, query, subscribe (a stream, or the app-wide events,
   which take nothing from the page), acknowledge, answer a permission, pick a folder
   ([0012](decisions/0012-desktop-bridge.md)), open a link or a matter's document, and show a

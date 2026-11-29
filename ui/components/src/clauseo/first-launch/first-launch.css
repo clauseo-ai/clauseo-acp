@@ -330,6 +330,44 @@
 
   /* the permissions step (permissions.tsx), at the head of the question: the composer's well, as the gate's, one row
      per thing macOS asks for, each with its name, its reason, and its Allow or its outcome */
+  /* first start's suggested tools (room/first-run/first-tools.tsx): the sign-in step's heading and edge, then the cards
+     on their plates as Settings › Tools draws them, and a quiet way past it; folded, one line on that edge */
+  .fl-research {
+    justify-self: stretch;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s3);
+  }
+  .fl-research > .fl-step-head {
+    padding-bottom: 0;
+  }
+  .fl-research-lead {
+    @apply text-small text-muted;
+    padding-left: var(--s4);
+    margin-top: calc(-1 * var(--s2));
+  }
+  /* the country heads and Not now's words on the heading's edge, the plates on the wells' */
+  .fl-research .sg-region-title {
+    padding-left: var(--s4);
+  }
+  .fl-research-later {
+    justify-self: start;
+    margin-left: var(--s1);
+  }
+  .fl-research-folded {
+    @apply text-small-row text-muted;
+    justify-self: stretch;
+    min-height: var(--size-control);
+    align-items: center;
+    padding-left: var(--s4);
+  }
+  .fl-research-added {
+    @apply text-small text-muted;
+  }
+  .fl-research-note {
+    @apply text-small text-muted;
+  }
   .fl-perms {
     width: 100%;
     display: grid;

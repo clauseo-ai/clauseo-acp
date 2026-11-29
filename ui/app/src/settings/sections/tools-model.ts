@@ -7,7 +7,9 @@
 // (A3): the view's `importable` names the apps with servers to import; `import` answers Done, and how it went comes
 // in a later view as `last_import`, carrying the command's id. Suggested tools: the view's `suggested` lists them, each
 // with the lawyer's server at its address (`added`); adding one is an ordinary save, then `sign_in` for a tool that asks
-// for a browser sign-in, whose state each remote server's `sign_in` carries.
+// for a browser sign-in, whose state each remote server's `sign_in` carries. First start's step (room/first-run/
+// first-tools.tsx) reads the same view from the main window and sends only `HostCommand { suggested_tool }`, which
+// names an entry of the host's list by id (decision record 0063): the host refuses the main window's `mcp`.
 // Tests, the copy review and the probe hand a fake over with provideTools (tools-fake.ts, never shipped).
 import { useCallback, useSyncExternalStore } from "react";
 import { nextHostOf } from "../../room/host-next.ts";
@@ -21,7 +23,9 @@ import type {
   McpServerEdit,
   McpSkipped,
   McpSkipReason,
+  McpSuggestionId,
   McpToolsView,
+  SuggestedToolCommand,
 } from "../../transport/protocol.ts";
 
 export type {
@@ -104,6 +108,13 @@ export interface ToolsCommands {
   cancelSignIn(name: string): Promise<ToolsAnswer>;
   /** `sign_out`: forgets the tool's sign-in; it waits for a new one. */
   signOut(name: string): Promise<ToolsAnswer>;
+  /** `suggested_tool`'s `add`: the host adds the suggestion `id` from its own list, behind its confirm, and for a
+   * sign-in tool answers once its sign-in ends (as `signIn`). The main window's way to add one (first start). */
+  addSuggested(id: McpSuggestionId): Promise<ToolsAnswer>;
+  /** `suggested_tool`'s `sign_in`: the sign-in of the lawyer's server at the suggestion's address. */
+  signInSuggested(id: McpSuggestionId): Promise<ToolsAnswer>;
+  /** `suggested_tool`'s `cancel_sign_in`: stops that sign-in while it waits in the browser. */
+  cancelSuggestedSignIn(id: McpSuggestionId): Promise<ToolsAnswer>;
 }
 
 /** A refusal's code as the section maps it: one of MCP_ERROR_CODES, else `command.invalid`'s generic line. */
@@ -139,8 +150,11 @@ function hostTools(transport: HostTransport): ToolsCommands | null {
     view = next;
     for (const listener of listeners) listener(next);
   });
-  const send = async (mcp: McpCommand, id: string = crypto.randomUUID()): Promise<ToolsAnswer> => {
-    const command: HostCommand = { mcp };
+  const send = async (mcp: McpCommand, id: string = crypto.randomUUID()): Promise<ToolsAnswer> =>
+    dispatch({ mcp }, id);
+  const suggestedTool = (suggested_tool: SuggestedToolCommand): Promise<ToolsAnswer> =>
+    dispatch({ suggested_tool }, crypto.randomUUID());
+  const dispatch = async (command: HostCommand, id: string): Promise<ToolsAnswer> => {
     try {
       await transport.dispatch({ command_id: id, command });
       return null;
@@ -185,6 +199,9 @@ function hostTools(transport: HostTransport): ToolsCommands | null {
     signIn: (name) => send({ sign_in: { name } }),
     cancelSignIn: (name) => send({ cancel_sign_in: { name } }),
     signOut: (name) => send({ sign_out: { name } }),
+    addSuggested: (id) => suggestedTool({ add: { id } }),
+    signInSuggested: (id) => suggestedTool({ sign_in: { id } }),
+    cancelSuggestedSignIn: (id) => suggestedTool({ cancel_sign_in: { id } }),
     mcpImport: async (source) => {
       const id = crypto.randomUUID();
       const answer = await send({ import: { source } }, id);
@@ -210,8 +227,8 @@ export function provideTools(transport: HostTransport, commands: ToolsCommands):
 }
 
 /** The tools commands for a transport: a fake handed over, else the host's, made once and listening from the first ask; null
- * where the transport has no app feed. Only the settings window's sections ask (sections.tsx's Tools): the host accepts MCP commands from
- * the settings window alone and refuses the main window's. */
+ * where the transport has no app feed. The settings window's Tools section asks (sections.tsx), and the main window's first
+ * start for the view and the suggested commands only: the host accepts `mcp` from the settings window alone. */
 export function toolsCommandsOf(transport: HostTransport): ToolsCommands | null {
   const fake = provided.get(transport);
   if (fake !== undefined) return fake;

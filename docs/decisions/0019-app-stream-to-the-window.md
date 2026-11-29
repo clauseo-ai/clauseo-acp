@@ -224,6 +224,20 @@ host added later reached the page without anyone deciding it should.
     never a host, a proxy or bytes. Stage C's case 1 (proxy killed) had the probe run unseen:
     host.log keeps INFO from the lifecycle targets only.
 
+## Amendment 2026-11-30: the suggested tools from first start (0063)
+
+- **One more host command family, `HostCommand::SuggestedTool`** (`Add`, `SignIn`,
+  `CancelSignIn`), on `dispatch` as the rule above says: one arm in `admit_main` and one in the
+  settings window's list, and the bridge tests list it. No new Tauri command and no new
+  permission. `HostCommand::Mcp` stays the settings window's alone.
+- **What it carries:** an `McpSuggestionId`, an entry of the host's built-in list, and nothing
+  else. The host takes the entry's name and its `https` address from its own list, so the page
+  can name no address, header, key or program.
+- **What it can do:** add an `open` or `sign_in` entry as the lawyer's remote server, switched
+  on, behind the same native confirm as Settings' add; and start or stop a `sign_in` entry's
+  browser sign-in, which reaches nothing for the lawyer until they finish signing in, in their
+  own browser. A `key` entry is refused.
+
 ## Status
 
 proposed

@@ -1,0 +1,11 @@
+---
+source: crates/protocol/tests/snapshots/host_command.rs
+expression: "HostCommand::SuggestedTool(clauseo_protocol::SuggestedToolCommand::Add\n{ id: clauseo_protocol::McpSuggestionId::LexUk, },)"
+---
+{
+  "suggested_tool": {
+    "add": {
+      "id": "lex_uk"
+    }
+  }
+}

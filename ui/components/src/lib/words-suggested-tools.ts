@@ -1,4 +1,4 @@
-// Suggested tools (UC-1600 to UC-1649): the legal tools Clauseo suggests in Settings › Tools (and, later, first start),
+// Suggested tools (UC-1600 to UC-1649): the legal tools Clauseo suggests in Settings › Tools and on first start's step,
 // each a card with what it covers, what it costs and where the agent's questions go; the sign-in states of a tool the
 // lawyer added; Clauseo's own case-law card and its panel; and the credit to Indian Kanoon in About. As in words.ts the
 // English is the key, the exact string on screen; Hindi provisional. A tool's name and its maker ({maker}) are proper

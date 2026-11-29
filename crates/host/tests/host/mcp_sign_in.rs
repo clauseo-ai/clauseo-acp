@@ -34,7 +34,7 @@ const DOCS: &str = "docs";
 
 /// How the opener stand-in plays the browser.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Browser {
+pub(crate) enum Browser {
     /// Goes through the fake's sign-in at once, on a thread of its own.
     SignsIn,
     /// Opens the page and does nothing more.
@@ -72,13 +72,13 @@ struct Rig {
 }
 
 /// The fake tool server and the host's keychain double.
-fn fake() -> (Arc<FakeTool>, Arc<MemoryStore>) {
+pub(crate) fn fake() -> (Arc<FakeTool>, Arc<MemoryStore>) {
     let fake = Arc::new(FakeToolServer::start(Arc::new(SystemClock)).unwrap());
     (fake, store(&[]))
 }
 
 /// `config` with the keychain, the resolver and the sign-in over `fake`, played by `browser`.
-fn signing(
+pub(crate) fn signing(
     config: HostConfig,
     dir: &Dir,
     (fake, store): (&Arc<FakeTool>, &Arc<MemoryStore>),

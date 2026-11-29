@@ -394,6 +394,9 @@ mod packs_timing;
 #[path = "host/papers.rs"]
 mod papers;
 #[cfg(test)]
+#[path = "host/suggested_tool.rs"]
+mod suggested_tool;
+#[cfg(test)]
 #[path = "host/too_long.rs"]
 mod too_long;
 #[cfg(test)]

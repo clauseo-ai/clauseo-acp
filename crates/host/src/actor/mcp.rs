@@ -25,6 +25,8 @@
 //!   and puts its result in the view; the counts the view shows come from a scan of the apps'
 //!   config off the actor.
 //! - `SignIn`, `CancelSignIn` and `SignOut`: a remote server's browser sign-in (`sign_in.rs`).
+//! - `HostCommand::SuggestedTool` (`suggested_add.rs`): an entry of the built-in list, by id,
+//!   saved as `SaveServer` adds a server, then signed in for a sign-in entry; queued the same way.
 //! - A session reads the list at its launch (`agent::loads::lawyer`). Each change bumps the
 //!   Tools revision ([`McpOnActor::tools_rev`]); a save that writes a keychain value also bumps
 //!   that server's ([`McpOnActor::secret_revs`]). A live agent whose servers would differ is
@@ -33,8 +35,12 @@
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use clauseo_connectors::StoreError;
-use clauseo_protocol::{AddonKind, AddonScope, ErrorCode, McpCommand, McpServerEdit};
-use clauseo_settings::{ItemScope, McpServerLaunch, McpValueKind, SystemFiles, keychain_account};
+use clauseo_protocol::{
+    AddonKind, AddonScope, ErrorCode, McpCommand, McpServerEdit, SuggestedToolCommand,
+};
+use clauseo_settings::{
+    ItemScope, McpServerLaunch, McpTransport, McpValueKind, SystemFiles, keychain_account,
+};
 
 use super::Actor;
 use super::commands::CommandCtx;
@@ -49,6 +55,7 @@ pub(crate) mod read_again;
 pub(crate) mod scan;
 pub(crate) mod sign_in;
 pub(crate) mod suggested;
+mod suggested_add;
 pub(crate) mod view;
 
 #[cfg(test)]
@@ -98,6 +105,8 @@ pub(crate) struct McpOnActor {
 enum Queued {
     /// An MCP command.
     Mcp(CommandCtx, McpCommand),
+    /// A suggested tool's command.
+    Suggested(CommandCtx, SuggestedToolCommand),
     /// A tool's scope, switch or removal (`addon_change/tools.rs`).
     Addon(CommandCtx, String, super::addon_change::Change),
 }
@@ -110,6 +119,8 @@ pub(crate) struct Save {
     after: Vec<String>,
     /// The edit's scope, when it gave one.
     place: Option<AddonScope>,
+    /// A suggested sign-in tool's add: the browser sign-in starts once written, and answers.
+    sign_in_after: bool,
 }
 
 /// What a keychain thread posts back.
@@ -166,6 +177,15 @@ pub(super) fn run(actor: &mut Actor, ctx: &CommandCtx, command: McpCommand) {
         return;
     }
     begin(actor, *ctx, command);
+}
+
+/// A suggested tool's command: run now, or queued as [`run`] queues.
+pub(super) fn run_suggested(actor: &mut Actor, ctx: &CommandCtx, command: SuggestedToolCommand) {
+    if actor.mcp.running {
+        actor.mcp.queue.push_back(Queued::Suggested(*ctx, command));
+        return;
+    }
+    suggested_add::begin(actor, *ctx, command);
 }
 
 /// Queues a tool's scope, switch or removal while keychain work runs: `true` when queued.
@@ -256,7 +276,7 @@ fn begin(actor: &mut Actor, ctx: CommandCtx, command: McpCommand) {
         McpCommand::SaveServer {
             previous_name,
             server,
-        } => save(actor, ctx, previous_name, &server),
+        } => save(actor, ctx, previous_name, &server, false),
         McpCommand::Import { source } => import::import(actor, ctx, source),
         McpCommand::SignIn { name } => sign_in::sign_in(actor, ctx, &name),
         McpCommand::CancelSignIn { name } => sign_in::cancel(actor, ctx, &name),
@@ -284,12 +304,14 @@ fn remove(actor: &mut Actor, ctx: CommandCtx, name: &str) -> Result<(), Error> {
 }
 
 /// `SaveServer`: the plan and the checks on the actor, then the keychain steps off it, or the
-/// settings at once when there is none.
+/// settings at once when there is none. With `sign_in_after` (a suggested sign-in tool's add),
+/// the server is saved as one that asks for a sign-in, and the sign-in follows the write.
 fn save(
     actor: &mut Actor,
     ctx: CommandCtx,
     previous: Option<String>,
     edit: &McpServerEdit,
+    sign_in_after: bool,
 ) -> Result<(), Error> {
     if actor.effective.mcp_locked() {
         return Err(Error::Settings(clauseo_settings::Error::Locked {
@@ -319,6 +341,9 @@ fn save(
     if let Some(scope) = place {
         server.scope = matches!(scope, AddonScope::Matter(_)).then_some(ItemScope::Matter);
     }
+    if let (true, McpTransport::Remote { sign_in, .. }) = (sign_in_after, &mut server.transport) {
+        *sign_in = true;
+    }
     actor
         .effective
         .check_mcp_server(previous.as_deref(), &edit.name, &server)?;
@@ -330,6 +355,7 @@ fn save(
         server,
         after: plan.after,
         place,
+        sign_in_after,
     });
     let command = save.server.command().map(str::to_owned);
     if command.is_none() && plan.steps.is_empty() && ask.is_none() {
@@ -406,6 +432,7 @@ fn write_settings(
         server,
         after,
         place,
+        sign_in_after,
     } = save;
     if let Err(error) =
         actor
@@ -452,6 +479,10 @@ fn write_settings(
         }
         // A rename carries the matters' switches (its scope came with its entry).
         (None, Some(previous)) => changed_moving(actor, ctx, (previous, Some(&name))),
+        (None, None) if sign_in_after => {
+            actor.mcp.tools_rev += 1;
+            suggested_add::sign_in_after(actor, ctx, &name);
+        }
         (None, None) => changed(actor, ctx),
     }
     tidy(actor, after, None);
@@ -571,6 +602,7 @@ fn next(actor: &mut Actor) {
         match actor.mcp.queue.pop_front() {
             None => return,
             Some(Queued::Mcp(ctx, command)) => begin(actor, ctx, command),
+            Some(Queued::Suggested(ctx, command)) => suggested_add::begin(actor, ctx, command),
             Some(Queued::Addon(ctx, id, change)) => {
                 super::addon_change::tools::dequeued(actor, &ctx, &id, change);
             }

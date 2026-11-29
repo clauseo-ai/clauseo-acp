@@ -136,4 +136,14 @@ impl HostConfig {
         self.wiring.skill_server = Some(origin.to_owned());
         self
     }
+
+    /// Moves every suggested tool's address to `origin` (a fake's `http://127.0.0.1:<port>`),
+    /// its path kept, so `HostCommand::SuggestedTool` adds and signs in to the fake. For tests;
+    /// unset, the built-in list's own `https` addresses.
+    #[cfg(feature = "test-support")]
+    #[must_use]
+    pub fn with_suggested_origin(mut self, origin: &str) -> Self {
+        self.wiring.suggested_origin = Some(origin.trim_end_matches('/').to_owned());
+        self
+    }
 }

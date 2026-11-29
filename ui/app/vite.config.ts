@@ -189,7 +189,8 @@ function probeEntry(): Plugin {
  * jump-entry chunk they share with the list (isLazyShared); the tool line (its own chunk) only the first load, and its
  * popover only those and the line; UD2's first read's start only the first load and the small
  * chunks it shares with the list (isLazyShared), and its offer (D-015) the same; U17's tool result block only those
- * and the list. The Hindi words (ui/components' words-hi.ts, every words
+ * and the list; first start's suggested tools (room/first-run/first-tools.tsx) only the first load and the small chunks
+ * it shares with the list (isLazyShared). The Hindi words (ui/components' words-hi.ts, every words
  * file's .hi.ts) import only the first load's words registry: display.ts loads them before a Hindi display shows.
  * The dialogs that share the dialog primitives are
  * PRELOADED_CHUNKS, not here. vite-config.test.ts checks that, and that no chunk carries a preload list except the
@@ -209,6 +210,7 @@ export const BARE_CHUNKS = [
   "result",
   "first-read-start",
   "first-read-offer",
+  "first-tools",
   "words-hi",
 ];
 

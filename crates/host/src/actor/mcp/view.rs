@@ -38,7 +38,10 @@ pub(crate) fn view(actor: &Actor) -> McpToolsView {
     let (importable, suggested) = match control {
         McpControl::Lawyer => (
             super::scan::importable(actor),
-            super::suggested::suggested(actor.effective.mcp_servers()),
+            super::suggested::suggested(
+                actor.effective.mcp_servers(),
+                actor.wiring.suggested_origin.as_deref(),
+            ),
         ),
         McpControl::FirmList | McpControl::FirmManaged => (Vec::new(), Vec::new()),
     };

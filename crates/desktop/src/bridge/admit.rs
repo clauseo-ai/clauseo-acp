@@ -26,7 +26,8 @@
 //! The default location (`SetDefaultLocation`) is `main`'s alone, with a folder ref its own
 //! `pick_folder` issued in this run, as `CreateMatter` takes one. The lawyer's MCP server commands
 //! (Settings › Tools) are the settings window's alone: each server is a program that runs with
-//! the lawyer's access.
+//! the lawyer's access. `SuggestedTool` (0063) comes from both: it names an entry of the host's
+//! built-in list by id and nothing else, so first start's step adds one from `main`.
 
 use clauseo_protocol::{
     ConfigValue, ConnectorCommand, FolderRefId, HostCommand, HostError, MatterSource,
@@ -69,6 +70,8 @@ pub(super) fn admit(bridge: &Bridge, label: &str, command: &HostCommand) -> Resu
             | HostCommand::AddSkills { .. }
             // Tools: the lawyer's own MCP servers, each a program that runs as the lawyer.
             | HostCommand::Mcp(_)
+            // Suggested tools by id (0063): an entry of the host's built-in list only.
+            | HostCommand::SuggestedTool(_)
             // Skills and tools: scope, a matter's switch, removal (D2a), as from main.
             | HostCommand::SetAddonScope(_)
             | HostCommand::SetAddonOn(_)
@@ -83,8 +86,8 @@ pub(super) fn admit(bridge: &Bridge, label: &str, command: &HostCommand) -> Resu
                  set_privacy_settings, set_skill_pack, add_skill, add_skills, remove_skill, \
                  refresh_limits, set_update_mode, \
                  check_for_update, retry_protection, remove_sandbox_setup, revoke_allowed_site, \
-                 set_addon_scope, set_addon_on, remove_addon, the MCP server commands and the \
-                 connector commands",
+                 set_addon_scope, set_addon_on, remove_addon, the MCP server commands, the \
+                 suggested tool commands and the connector commands",
             )),
         },
         _ => Err(invalid(format!("window {label} may send no command"))),
@@ -177,7 +180,13 @@ fn admit_main(bridge: &Bridge, command: &HostCommand) -> Result<(), HostError> {
         // The Skills and Connectors place adds what its preview staged (0040, "Adding from a
         // link"): the host reads only its own staging folder, and the lawyer saw the skills
         // and where they come from first.
-        | HostCommand::AddSkills { .. } => Ok(()),
+        | HostCommand::AddSkills { .. }
+        // First start's suggested tools (0063). Safe from the window that shows agent output: it
+        // names an entry of the host's built-in list by id only (no name, address, header or
+        // program), the host takes those from its own list, adds only a web tool its maker runs,
+        // behind the same native confirm as Settings' add, and refuses a key entry. A sign-in
+        // tool cannot act for the lawyer until they finish signing in, in their own browser.
+        | HostCommand::SuggestedTool(_) => Ok(()),
         HostCommand::AnswerPermission { .. } => Err(invalid(
             "a permission is answered with answer_permission, not dispatch",
         )),

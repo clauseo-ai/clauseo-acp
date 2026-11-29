@@ -106,6 +106,9 @@ pub(crate) struct LaunchWiring {
     /// The fake server skill downloads and searches go to, for tests
     /// (`HostConfig::with_skill_server`); `None`: GitHub and skills.sh over https.
     pub(crate) skill_server: Option<String>,
+    /// Where every suggested tool's address moves for a test (`with_suggested_origin`); `None`
+    /// in every release, where the list's own addresses stand.
+    pub(crate) suggested_origin: Option<String>,
 }
 
 impl Default for LaunchWiring {
@@ -131,6 +134,7 @@ impl Default for LaunchWiring {
             mcp_resolve: Arc::new(crate::agent::loads::lawyer::resolve_here),
             mcp_confirm: None,
             mcp_find: None,
+            suggested_origin: None,
             run_removal_hook: None,
             tree_wait: super::DEFAULT_TREE_WAIT,
             tree_wait_hook: None,

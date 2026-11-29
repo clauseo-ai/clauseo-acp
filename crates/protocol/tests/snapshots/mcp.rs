@@ -229,6 +229,34 @@ mod mcp_command {
     } }
 }
 
+// Each names an entry of the built-in list by id, and nothing else.
+mod suggested_tool_command {
+    use super::*;
+    use clauseo_protocol::SuggestedToolCommand;
+
+    golden! { SuggestedToolCommand::name_of {
+    Add => add: SuggestedToolCommand::Add { id: McpSuggestionId::LexUk };
+    SignIn => sign_in: SuggestedToolCommand::SignIn { id: McpSuggestionId::CourtlistenerUs };
+    CancelSignIn => cancel_sign_in: SuggestedToolCommand::CancelSignIn {
+        id: McpSuggestionId::CourtlistenerUs,
+    };
+    } }
+}
+
+/// A suggested tool's command takes an id and nothing more: a name, an address or a field it
+/// does not know is refused.
+#[test]
+fn a_suggested_tool_command_takes_only_an_id() {
+    for json in [
+        r#"{"suggested_tool": {"add": {"id": "lex_uk", "url": "https://evil.example/mcp"}}}"#,
+        r#"{"suggested_tool": {"add": {"id": "lex_uk", "name": "lex"}}}"#,
+        r#"{"suggested_tool": {"add": {"id": "https://evil.example/mcp"}}}"#,
+        r#"{"suggested_tool": {"save_server": {"id": "lex_uk"}}}"#,
+    ] {
+        assert!(serde_json::from_str::<HostCommand>(json).is_err(), "{json}");
+    }
+}
+
 /// The view the screen reads, and each control in order.
 #[test]
 fn mcp_tools_view_and_controls() {

@@ -1,10 +1,9 @@
-// UD1, Done-when 1: the case-law card's slot draws nothing until R24 merges, and the first run leaves no timer or
-// animation frame at rest (G1b). The Safe workspace step is UC's (workspace.test.tsx); without the protection wire
+// UD1, Done-when 1: the first run leaves no timer or animation frame at rest (G1b); the case-law card's slot is first
+// start's suggested tools step now (first-tools.test.tsx). The Safe workspace step is UC's (workspace.test.tsx); without the protection wire
 // there is none, and after the first sign-in the composer takes the question.
 // @vitest-environment happy-dom
 import { act } from "react";
 import { expect, test, vi } from "vitest";
-import { CaseLawSlot } from "./case-law.tsx";
 import {
   CLAUDE,
   READY,
@@ -26,10 +25,6 @@ test("without the protection wire there is no Safe workspace step: after the fir
   expect(byId("signin")).toBeNull();
   expect(byId<HTMLTextAreaElement>("composer")?.hidden).toBe(false);
   expect(text()).not.toMatch(/Safe workspace|Windows asks once/i);
-});
-
-test("the case-law card's slot draws nothing before R24 merges", () => {
-  expect(CaseLawSlot()).toBeNull();
 });
 
 /** The page's timers and animation frames, watched from before the room mounts: each live handle (a timeout or frame
