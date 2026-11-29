@@ -218,6 +218,17 @@ rustix = "1.1.6"
 # clauseo-sandbox: the macOS proxy settings and PAC runs of the egress proxy's upstream lookup
 # (crates/sandbox/src/proxy/upstream/macos.rs). Only the modules the crate line names.
 objc2-cf-network = { version = "0.3.2", default-features = false }
+# clauseo-desktop: the interactive view check's snapshot of its webview on macOS
+# (crates/desktop/src/view_check/snapshot/macos.rs): WKWebView's takeSnapshot, the NSImage it
+# answers with as PNG, and the completion block. All at the versions wry already locks; features
+# go on the crate's own lines.
+objc2 = "0.6.5"
+objc2-app-kit = { version = "0.3.2", default-features = false }
+objc2-web-kit = { version = "0.3.2", default-features = false }
+block2 = "0.6.2"
+# clauseo-desktop: the view check's screenshots read and written again, smaller
+# (crates/desktop/src/view_check/image.rs). 0.18.1 is already in the lock through muda.
+png = "0.18.1"
 # clauseo-counts: its compile-fail test (dev only). Its gzip uses the flate2 entry above, whose
 # default rust_backend is pure Rust and builds for wasm32.
 trybuild = "1.0.122"

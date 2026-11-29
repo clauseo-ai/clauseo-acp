@@ -275,7 +275,8 @@ fn an_unknown_value_name_about_mcp_locks_the_list() {
         [
             Leaf::Refused("tools.web_search".to_owned()),
             Leaf::Refused("tools.browser".to_owned()),
-            Leaf::Refused("tools.connectors".to_owned())
+            Leaf::Refused("tools.connectors".to_owned()),
+            Leaf::Refused("tools.views".to_owned())
         ]
     );
 }

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Clauseo view check</title>
+<style>html,body{margin:0;padding:0;background:#fff}iframe{border:0;display:block}</style>
+</head>
+<body>
+<script>
+"use strict";
+// The check window's top page (crates/desktop/src/page_scheme.rs, view_check.rs). It fetches
+// the pending page once, then for each width the desktop names holds one sealed frame at that
+// width, plays the parent's side of the bridge in "check" mode, and posts what the frame said
+// to /check/<token>/report. The answer names the next width ({"next": px}) or ends the check.
+(function () {
+  var HELLO_MS = 2000; // the frame's first hello, from its creation
+  var READY_MS = 5000; // ready, from load
+  var MEASURE_MS = 1500; // measure, from ready
+  var MAX_PROBLEMS = 20;
+  var MAX_TEXT = 300;
+  var NONCE = /^[0-9a-f]{32}$/;
+  var base = location.pathname;
+  var html = null;
+
+  function post(entry) {
+    return fetch(base + "/report", {
+      method: "POST",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify({ widths: entry ? [entry] : [] }),
+    }).then(function (response) {
+      return response.ok ? response.json() : null;
+    });
+  }
+
+  function run(width) {
+    var frame = document.createElement("iframe");
+    frame.setAttribute("sandbox", "allow-scripts");
+    frame.setAttribute("title", "page");
+    frame.style.width = width + "px";
+    frame.style.height = "150px";
+    var entry = { width: width, started: false, ready: false, height: 0, report: null, problems: [] };
+    var nonce = null;
+    var done = false;
+    var timer = 0;
+
+    function finish() {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      window.removeEventListener("message", onMessage);
+      post(entry).then(
+        function (answer) {
+          frame.remove();
+          if (answer && Number.isInteger(answer.next) && answer.next > 0 && answer.next <= 8192) {
+            run(answer.next);
+          }
+        },
+        function () {},
+      );
+    }
+
+    function wait(ms) {
+      clearTimeout(timer);
+      timer = setTimeout(finish, ms);
+    }
+
+    function onMessage(event) {
+      if (event.source !== frame.contentWindow || event.origin !== "null") return;
+      var data = event.data;
+      if (!data || typeof data !== "object" || data.clauseo_view !== 1) return;
+      if (typeof data.nonce !== "string" || !NONCE.test(data.nonce)) return;
+      if (nonce === null) {
+        if (data.type !== "hello") return;
+        nonce = data.nonce;
+        entry.started = true;
+        frame.contentWindow.postMessage(
+          { clauseo_view: 1, type: "load", nonce: nonce, html: html, theme: "light", tokens: {}, lang: "en", mode: "check" },
+          "*",
+        );
+        wait(READY_MS);
+        return;
+      }
+      if (data.nonce !== nonce) return;
+      if (data.type === "ready") {
+        if (!entry.ready) {
+          entry.ready = true;
+          wait(MEASURE_MS);
+        }
+      } else if (data.type === "height") {
+        if (Number.isInteger(data.px) && data.px >= 1 && data.px <= 20000) {
+          entry.height = data.px;
+          frame.style.height = data.px + "px";
+        }
+      } else if (data.type === "problem") {
+        if (typeof data.text === "string" && entry.problems.length < MAX_PROBLEMS) {
+          entry.problems.push(data.text.slice(0, MAX_TEXT));
+        }
+      } else if (data.type === "measure") {
+        if (data.report && typeof data.report === "object") {
+          entry.ready = true;
+          entry.report = data.report;
+          finish();
+        }
+      }
+    }
+
+    window.addEventListener("message", onMessage);
+    wait(HELLO_MS);
+    frame.src = "/frame";
+    document.body.appendChild(frame);
+  }
+
+  fetch(base + "/page")
+    .then(function (response) {
+      if (!response.ok) throw new Error("no page");
+      return response.text();
+    })
+    .then(
+      function (text) {
+        html = text;
+        run(window.innerWidth);
+      },
+      function () {
+        post(null);
+      },
+    );
+})();
+</script>
+</body>
+</html>

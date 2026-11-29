@@ -30,3 +30,8 @@ export async function hostDisplayInfo(transport: HostTransport): Promise<Display
     };
   return transport.displayInfo();
 }
+
+/** The origin of Clauseo's private address for an interactive view's sealed frame (the desktop's `clauseo-page` scheme):
+ * WebView2 reaches a custom scheme only as an http host on Windows; WKWebView and WebKitGTK take the scheme itself. */
+export const pageOrigin = (platform: Platform): string =>
+  platform === "windows" ? "http://clauseo-page.localhost" : "clauseo-page://localhost";

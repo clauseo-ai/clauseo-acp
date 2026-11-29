@@ -101,6 +101,12 @@ pub(crate) struct LaunchWiring {
     /// The fake server skill downloads and searches go to, for tests
     /// (`HostConfig::with_skill_server`); `None`: GitHub and skills.sh over https.
     pub(crate) skill_server: Option<String>,
+    /// The interactive views' check (`HostConfig::with_view_checker`); `NoViewChecker` checks
+    /// nothing.
+    pub(crate) view_checker: Arc<dyn crate::views::ViewChecker>,
+    /// Hears each view relay a launch opens, for tests (`HostConfig::with_view_relay_tap`).
+    #[cfg(feature = "test-support")]
+    pub(crate) view_tap: Option<crate::views::ViewRelayTap>,
 }
 
 impl Default for LaunchWiring {
@@ -132,6 +138,9 @@ impl Default for LaunchWiring {
             blocklist: None,
             stetdoc: None,
             skill_server: None,
+            view_checker: Arc::new(crate::views::NoViewChecker),
+            #[cfg(feature = "test-support")]
+            view_tap: None,
         }
     }
 }

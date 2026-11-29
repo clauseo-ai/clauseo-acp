@@ -1,4 +1,5 @@
-// The thread's rows, one per entry. A live row reads only its own entry and its own text from the view store, and is
+// The thread's rows, one per entry. An interactive view stands where the agent showed it (views/view-row.tsx, its own
+// chunk). A live row reads only its own entry and its own text from the view store, and is
 // memoized on its id, so a flush renders only the rows whose part changed. A paged row (older entries, page_entries)
 // shows the entry it was given. Permissions and elicitations are permission-row.tsx's; a restore made from Versions
 // while the conversation was open shows as a quiet line; other markers, versions and compaction show nothing yet.
@@ -6,7 +7,7 @@
 // place. A queued or removed message shows nothing (the queue's strip holds it), a steer taken into the
 // answer shows as its mark, a steer not yet resolved as its words waiting, with Send now, and a steer never sent as its
 // words and that they were not sent (steer.ts, steer-rows.tsx).
-import { memo, use, useState, useSyncExternalStore } from "react";
+import { lazy, memo, Suspense, use, useState, useSyncExternalStore } from "react";
 import { QuestionLine, Who } from "@clauseo/components/clauseo/answer.tsx";
 import { FoldedQuestion } from "@clauseo/components/clauseo/question-fold.tsx";
 import { Say } from "@clauseo/components/clauseo/say.tsx";
@@ -60,6 +61,10 @@ import { doingOf, plainOf, thoughtText, titled, unsettled } from "./step-names.t
 import { skillOf } from "./skill-words.ts";
 import { toolNameOf } from "./tool-names.ts";
 import { overTitle, skillDone } from "./tool-words.ts";
+import { loadViews, viewOf } from "../views/beside.ts";
+
+/** An interactive view, from the views' chunk: loaded the first time an answer holds one. */
+const ViewRow = lazy(() => loadViews().then((m) => ({ default: m.ViewRow })));
 
 const QUIET = "text-small text-quiet";
 /** The space above a row under another in its section, on the spacing tokens; first in its section, the thread's own
@@ -344,6 +349,13 @@ function EntryRow({
   if (entry.notice !== undefined) return <Notice id={id} entry={entry.notice} />;
   if (entry.elicitation !== undefined) return <Elicitation id={id} entry={entry.elicitation} />;
   if (entry.marker !== undefined) return <Marker id={id} entry={entry.marker} />;
+  const view = viewOf(entry);
+  if (view !== undefined)
+    return (
+      <Suspense fallback={null}>
+        <ViewRow id={id} entry={view} />
+      </Suspense>
+    );
   return null;
 }
 

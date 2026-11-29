@@ -1,12 +1,11 @@
 //! The placeholders the profile leaves for the host to fill per session, and the one way to
 //! fill them.
 //!
-//! The hook sees only the agent's id, so anything that differs per session goes out as a
-//! token. The host fills [`IN_INSTRUCTIONS`] in `_meta.systemPrompt.append` and in Codex's
-//! `developer_instructions`, and [`IN_SERVERS`] in every argument and variable of the
-//! `browser` and `case-law` entries, both with [`fill`]. `{author}` is not here: the profile
-//! fills it itself (`instructions::Instructions::compose`), since it knows the author when it is
-//! built.
+//! The hook sees only the agent's id, so anything that differs per session goes out as a token. The
+//! host fills [`IN_INSTRUCTIONS`] in `_meta.systemPrompt.append` and in Codex's
+//! `developer_instructions`, and [`IN_SERVERS`] in every argument and variable of the `browser`,
+//! `case-law` and `views` entries, both with [`fill`]. `{author}` is not here: the profile fills it
+//! itself (`instructions::Instructions::compose`), since it knows the author when it is built.
 //!
 //! This module is the one home of the token strings and of the fill: the host depends on
 //! `clauseo-profile` and calls [`fill`] with these constants, with no copy of its own
@@ -92,19 +91,35 @@ pub const RELAY_PORT: &str = "{relay_port}";
 /// `dunce`-simplified path. Unfillable (no relay): the host drops `case-law`.
 pub const RELAY_TOKEN_FILE: &str = "{relay_token_file}";
 
+/// The interactive views part, right after `{connectors}`, with no separator. The host fills it
+/// with [`crate::instructions::views_part`]: a blank line and the part naming `show_view` in a
+/// session with `tools.views` on, its own `{work_folder}` filled first; nothing at all with it
+/// off, so the instructions are then exactly as they were before views. Instructions only.
+pub const VIEWS: &str = "{views}";
+
+/// The port of the session's view relay, as `CLAUSEO_RELAY=127.0.0.1:{views_relay_port}` in the
+/// `views` entry. Unfillable (no view relay): the host drops `views`.
+pub const VIEWS_RELAY_PORT: &str = "{views_relay_port}";
+/// The session's view relay token file, `<data>/run/<session id>/views-token`, as the `views`
+/// entry's `CLAUSEO_RELAY_TOKEN_FILE`: a path, never the token. The host fills it with a
+/// `dunce`-simplified path. Unfillable (no view relay): the host drops `views`.
+pub const VIEWS_TOKEN_FILE: &str = "{views_token_file}";
+
 /// The tokens the host fills in the instructions. An unfillable one is a host bug: the host
 /// fails the launch with `agent.launch_failed`, naming the token ([`Unfilled`]'s message).
-pub const IN_INSTRUCTIONS: [&str; 5] = [
+pub const IN_INSTRUCTIONS: [&str; 6] = [
     WORK_FOLDER,
     MATTER_NOTES,
     MATTER_HISTORY,
     CONNECTORS,
     BROWSER,
+    VIEWS,
 ];
-/// The tokens the host fills in the `browser` and `case-law` entries. The browser entry holds
-/// [`SOCKET_DIR`] on macOS and Linux only and [`DAEMON_PORT`] on Windows only; the host fills
-/// whichever it finds. Only `case-law` holds [`RELAY_PORT`] and [`RELAY_TOKEN_FILE`].
-pub const IN_SERVERS: [&str; 12] = [
+/// The tokens the host fills in the `browser`, `case-law` and `views` entries. The browser entry
+/// holds [`SOCKET_DIR`] on macOS and Linux only and [`DAEMON_PORT`] on Windows only; the host
+/// fills whichever it finds. Only `case-law` holds [`RELAY_PORT`] and [`RELAY_TOKEN_FILE`], and
+/// only `views` [`VIEWS_RELAY_PORT`] and [`VIEWS_TOKEN_FILE`].
+pub const IN_SERVERS: [&str; 14] = [
     BROWSER_DIR,
     MATTER_DOWNLOADS,
     MATTER_FALLBACK_DOWNLOADS,
@@ -117,6 +132,8 @@ pub const IN_SERVERS: [&str; 12] = [
     DAEMON_PORT,
     RELAY_PORT,
     RELAY_TOKEN_FILE,
+    VIEWS_RELAY_PORT,
+    VIEWS_TOKEN_FILE,
 ];
 
 /// A token in `tokens` that [`fill`] had no value for.

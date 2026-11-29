@@ -12,19 +12,20 @@ use clauseo_protocol::{
     AgentContentEntry, AgentTextEntry, BackgroundMark, CheckpointKind, ContentBlock, ContextUsage,
     Deliverable, Delivery, ElicitationEntry, ElicitationRequest, ElicitationState, Endpoint,
     ExpiryReason, HandoffEntry, HandoffEntryStatus, HeaderEntry, HelperEntry, HelperOutcome,
-    HelperTextEntry, ImportSummary, LimitStopEntry, LimitStopReason, MarkerEntry, MarkerKind,
-    MatterHeaderEntry, MatterKind, NamedChoice, NoticeEntry, NoticeKind, NoticeLevel, PageVia,
-    PermissionAbout, PermissionChoice, PermissionEntry, PermissionKind, PermissionOption,
-    PermissionState, Principal, QueueHoldReason, StepEntry, StopReason, TextKind, TextOrBlob,
-    ThreadStatus, Timestamp, ToolCallEntry, ToolCallPage, ToolCallSearch, ToolCallWeb,
-    UserMessageEntry, UserMessageStatus, VersionEntry, ViewEntry, WebResult,
+    HelperTextEntry, ImportSummary, InteractiveViewEntry, LimitStopEntry, LimitStopReason,
+    MarkerEntry, MarkerKind, MatterHeaderEntry, MatterKind, NamedChoice, NoticeEntry, NoticeKind,
+    NoticeLevel, PageVia, PermissionAbout, PermissionChoice, PermissionEntry, PermissionKind,
+    PermissionOption, PermissionState, Principal, QueueHoldReason, StepEntry, StopReason, TextKind,
+    TextOrBlob, ThreadStatus, Timestamp, ToolCallEntry, ToolCallPage, ToolCallSearch, ToolCallWeb,
+    UserMessageEntry, UserMessageStatus, VersionEntry, ViewChecked, ViewEntry, WebResult,
 };
 
 use crate::examples::helpers::helper_started;
 use crate::examples::{file_changes, tool_call_started};
 use crate::fixtures::{
-    agent, checkpoint_id, count, elicitation_id, event_id, handoff_id, helper_id, matter_id,
-    message_id, path, permission_request_id, raw, seq, short, thread_id, turn_id,
+    agent, blob, checkpoint_id, count, elicitation_id, event_id, handoff_id, helper_id,
+    interactive_view_id, matter_id, message_id, path, permission_request_id, raw, seq, short,
+    thread_id, turn_id,
 };
 
 /// One example of every `ViewEntry` kind, in declaration order.
@@ -323,5 +324,16 @@ fn matter_entries() -> Vec<ViewEntry> {
             status: HandoffEntryStatus::Delivered,
             ts: Timestamp::new(1_760_000_000_000).unwrap(),
         }),
+        ViewEntry::InteractiveView(Box::new(InteractiveViewEntry {
+            order: seq(4),
+            view: interactive_view_id(21),
+            turn: turn_id(3),
+            name: short("views/chronology.html"),
+            version: 2,
+            title: short("Chronology of the lease"),
+            html: blob(7, 2048),
+            checked: ViewChecked::Checked,
+            shown_at: Timestamp::new(1_760_000_000_000).unwrap(),
+        })),
     ]
 }

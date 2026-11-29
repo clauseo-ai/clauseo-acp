@@ -650,6 +650,9 @@ mod update_install;
 #[path = "host/versions.rs"]
 mod versions;
 #[cfg(test)]
+#[path = "host/views.rs"]
+mod views;
+#[cfg(test)]
 #[path = "host/word_open.rs"]
 mod word_open;
 

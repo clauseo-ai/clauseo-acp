@@ -9,10 +9,10 @@ use std::path::Path;
 use clauseo_profile::instructions::{
     BrowserPart, BrowserRoute, CLAUDE_FILES, CLAUDE_SHELL_MACOS, CODEX_REFUSAL, LEGAL,
     SCALE_CLAUDE, STETDOC_CLI, TOOLS, browser_part, browser_part_for, codex_agents_md, codex_shell,
-    codex_shell_net, codex_shell_net_on, connectors_part, word_count,
+    codex_shell_net, codex_shell_net_on, connectors_part, views_part, word_count,
 };
 use clauseo_profile::placeholders::{
-    BROWSER, CONNECTORS, IN_INSTRUCTIONS, MATTER_HISTORY, MATTER_NOTES, WORK_FOLDER,
+    BROWSER, CONNECTORS, IN_INSTRUCTIONS, MATTER_HISTORY, MATTER_NOTES, VIEWS, WORK_FOLDER,
 };
 use clauseo_profile::subagents::{PAPER_READER, ResearcherArm, researcher_prompt, subagents};
 use clauseo_profile::{ClauseoProfile, Instructions};
@@ -24,21 +24,23 @@ const LEGAL_MAX: usize = 1450;
 /// The text both agents share (the tools part with the stetdoc line, and the legal part), filled:
 /// 0058's cap, raised to the next 50 for the permission-settings line, and again for the
 /// unfinished-work line and the mechanics' examples (orchestrator, 24 Nov: caps rise by what a
-/// ruled line needs).
-const SHARED_MAX: usize = 1900;
+/// ruled line needs); 1950 for the interactive views part (29 Nov, 1908 words).
+const SHARED_MAX: usize = 1950;
 /// Claude's whole `systemPrompt.append` on macOS: the tools part with the stetdoc line, the
 /// legal part, the files line, the shell line and "Working at scale"; raised to the next 50 for
 /// the version history line, again for the permission-settings line, and again for the files
-/// line (the orchestrator's ruling, 24 Nov: the cap rises by what it needs).
-const CLAUDE_MAX: usize = 2400;
+/// line (the orchestrator's ruling, 24 Nov: the cap rises by what it needs); 2450 for the
+/// interactive views part (29 Nov, 2443 words).
+const CLAUDE_MAX: usize = 2450;
 /// Codex's whole `developer_instructions` on macOS: the tools part with the stetdoc line, the
 /// legal part, the shell-net line (online with web search), the refusal line, the shell line and
 /// the built-in skills index.
 /// A launch's pack lines come on top, capped by their own budget (decision record 0040).
 /// 2000 until the browser part's certificate-error rule (20 words) took the count from 1996 to
 /// 2016; 2100 for the version history line; 2150 for the permission-settings line; 2200 for the
-/// unfinished-work line and the mechanics' examples (24 Nov).
-const CODEX_MAX: usize = 2200;
+/// unfinished-work line and the mechanics' examples (24 Nov); 2250 for the interactive views
+/// part (29 Nov, 2205 words).
+const CODEX_MAX: usize = 2250;
 /// Codex's `AGENTS.md` (when to start sub-agents): its own cap, as it is no part of
 /// `developer_instructions`. 24 Nov's text was 143 words; 150 with the sentence that keeps
 /// helpers from starting helpers (C-3b), since no config key caps their depth for the second
@@ -54,12 +56,18 @@ const RESEARCHER_MAX: usize = 650;
 const DATA: &str = "/Users/Ann Mary/Library/Application Support/Clauseo";
 
 /// `text` with the host's tokens filled as for a session under [`DATA`] with the case-law
-/// entry, `{browser}` given `browser`.
+/// entry and interactive views on (the longest parts), `{browser}` given `browser`.
 #[cfg(test)]
 fn filled(text: &str, browser: &str) -> String {
     let work = format!("{DATA}/run/0b7e3c1a-5d2f-4e8a-9c61-2f4d8e7a1b30/work");
     let notes = format!("{DATA}/agent-state/matter-4821/notes");
     let history = format!("{DATA}/matters/matter-4821/history.git");
+    let views = clauseo_profile::placeholders::fill(
+        views_part(true),
+        &[WORK_FOLDER],
+        &[(WORK_FOLDER, &work)],
+    )
+    .unwrap();
     clauseo_profile::placeholders::fill(
         text,
         &IN_INSTRUCTIONS,
@@ -69,6 +77,7 @@ fn filled(text: &str, browser: &str) -> String {
             (MATTER_HISTORY, &history),
             (CONNECTORS, connectors_part(true)),
             (BROWSER, browser),
+            (VIEWS, &views),
         ],
     )
     .unwrap()
@@ -89,6 +98,7 @@ fn legal_word_budget() {
         whole,
         Instructions::tools()
             .with_connectors()
+            .with_views()
             .with_part(LEGAL)
             .compose("")
     );

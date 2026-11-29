@@ -31,6 +31,7 @@ fn get_settings_is_a_plain_string_and_answers_settings() {
         tools: ToolsSettingsView {
             web_search: true,
             browser: false,
+            views: true,
         },
         privacy: PrivacySettings {
             counts: true,
@@ -42,7 +43,7 @@ fn get_settings_is_a_plain_string_and_answers_settings() {
     });
     assert_eq!(
         serde_json::to_string(&answer).unwrap(),
-        r#"{"settings":{"ui":{"theme":"system","font_size":16,"language":"en","lite":"automatic","motion":"system"},"tools":{"web_search":true,"browser":false},"privacy":{"counts":true,"crash_reports":false,"counts_started":false},"locked":["ui.theme"]}}"#
+        r#"{"settings":{"ui":{"theme":"system","font_size":16,"language":"en","lite":"automatic","motion":"system"},"tools":{"web_search":true,"browser":false,"views":true},"privacy":{"counts":true,"crash_reports":false,"counts_started":false},"locked":["ui.theme"]}}"#
     );
     round_trips(&answer);
 }
@@ -279,6 +280,7 @@ fn plans_carry_names_and_never_values() {
         tools: ToolsSettingsView {
             web_search: true,
             browser: false,
+            views: true,
         },
         privacy: PrivacySettings {
             counts: true,

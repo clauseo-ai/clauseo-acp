@@ -97,6 +97,7 @@ fn folders(session: &Session) -> Folders<'_> {
         notes: session.notes.to_str().unwrap(),
         connectors: "",
         browser: "",
+        views: "",
     }
 }
 
@@ -119,6 +120,7 @@ fn settings(
         forced_ask,
         data: &NO_DENY,
         case_law: false,
+        views: false,
         browser: if browser {
             crate::agent::loads::profile::ClaudeBrowser::Shell
         } else {
@@ -517,6 +519,7 @@ fn the_matter_marker_is_denied_to_claudes_edit() {
         forced_ask: false,
         data: &NO_DENY,
         case_law: false,
+        views: false,
         browser: crate::agent::loads::profile::ClaudeBrowser::None,
         sandbox: None,
         matter: Some(&session.matter),

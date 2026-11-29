@@ -57,7 +57,7 @@ fn read(path: &str) -> String {
 /// (`window_frame/tests.rs` holds that there are only these two) go through the guard before they
 /// are built, and nothing else sets arguments.
 #[test]
-fn both_windows_take_the_arguments_on_windows() {
+fn every_window_takes_the_arguments_on_windows() {
     let navigation = read("src/navigation.rs");
     let guard = navigation.find("pub(crate) fn guard<").expect("the guard");
     let call = "    #[cfg(windows)]\n    let builder = browser_args::apply(builder, app);\n";
@@ -80,6 +80,10 @@ fn both_windows_take_the_arguments_on_windows() {
         (
             "src/settings_window.rs",
             "crate::navigation::guard(builder, manager)",
+        ),
+        (
+            "src/view_check/window.rs",
+            "crate::navigation::guard(builder, app)",
         ),
     ] {
         let text = read(path);

@@ -28,6 +28,7 @@ fn options(hook: &Value, browser_mcp: bool, shell: bool, forced_ask: bool) -> Va
         forced_ask,
         data: &deny,
         case_law: false,
+        views: false,
         browser: ClaudeBrowser::of(browser_mcp, shell),
         sandbox: None,
         matter: None,

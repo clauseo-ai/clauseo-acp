@@ -244,7 +244,7 @@ source: crates/settings/src/schema/tests.rs
             "$ref": "#/$defs/McpServerLaunch"
           },
           "default": {},
-          "description": "The MCP servers by name: 1 to 64 letters, digits, `_` or `-`, never holding `__` nor\nending in `_`; `browser`, `case-law`, `ide`, `claude-in-chrome` and `computer-use` are\nkept for Clauseo's and Claude Code's own. Each is off until it is turned on. A policy\nvalue replaces the whole list. Empty by default. Settings › Tools writes the lawyer's list\nhere, every value they type in the keychain.",
+          "description": "The MCP servers by name: 1 to 64 letters, digits, `_` or `-`, never holding `__` nor ending\nin `_`; `browser`, `case-law`, `views`, `ide`, `claude-in-chrome` and `computer-use` are\nkept for Clauseo's and Claude Code's own. Each is off until it is turned on. A policy value\nreplaces the whole list. Empty by default. Settings › Tools writes the lawyer's list here,\nevery value they type in the keychain.",
           "type": "object"
         }
       },
@@ -502,6 +502,11 @@ source: crates/settings/src/schema/tests.rs
           "description": "Whether data connectors (R24's paid case-law connector) may run. On by default, but\nnothing runs until the lawyer adds a connector. A firm turns every connector off here.",
           "type": "boolean"
         },
+        "views": {
+          "default": true,
+          "description": "Whether the agent may show the lawyer interactive views: pages it writes in its work\nfolder and shows inline through Clauseo's `views` MCP server. On by default.",
+          "type": "boolean"
+        },
         "web_search": {
           "default": true,
           "description": "Whether the agent may search the web and read web pages. On by default.",
@@ -669,6 +674,7 @@ source: crates/settings/src/schema/tests.rs
       "default": {
         "browser": "[per OS]",
         "connectors": true,
+        "views": true,
         "web_search": true
       },
       "description": "Clauseo's own tools an agent may use. Read at start-up; a change applies after a restart."

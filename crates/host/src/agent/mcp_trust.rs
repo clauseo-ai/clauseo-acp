@@ -1,9 +1,9 @@
 //! The lawyer's MCP servers run without asking: adding a server to `mcp.servers` is the trust
 //! (Rohan, 2026-11-11; `measurements/mcp-tools/plan.md`). A server is trusted when it is in the
-//! effective list (the lawyer's, or the firm's policy list that replaces it), turned on, not one
-//! of Clauseo's reserved names (`browser`, `case-law`, which keep their own rules), and Clauseo
-//! controls MCP on this machine ([`McpControl::Clauseo`]; under the firm's `managed-mcp.json` no
-//! listed server is sent, so none is trusted).
+//! effective list (the lawyer's, or the firm's policy list that replaces it), turned on, not one of
+//! Clauseo's reserved names (`browser`, `case-law`, `views`, which keep their own rules), and
+//! Clauseo controls MCP on this machine ([`McpControl::Clauseo`]; under the firm's
+//! `managed-mcp.json` no listed server is sent, so none is trusted).
 //!
 //! - Claude: `allowedTools` gains `mcp__<name>` per trusted server ([`claude_rule`];
 //!   `agent/loads/profile.rs`), the pattern of case law's pre-allow. Claude Code splits a tool
@@ -60,10 +60,13 @@ pub(crate) fn is_trusted(trusted: &[String], server: &str) -> bool {
 /// payment, and any other tool still ask. The
 /// server name is reserved: no settings entry of it, in any case, is sent
 /// (`clauseo_settings::reserved_mcp_server`), so a lawyer's or firm's server cannot borrow it.
-/// The `browser`'s own rule is `sources::browser::auto_allowed_browser_tool`.
+/// The `browser`'s own rule is `sources::browser::auto_allowed_browser_tool`. Clauseo's own
+/// `views` server's `show_view` never asks either (`loads::views::never_asks`): it only shows a
+/// page the agent wrote in its own work folder, and its name is reserved too.
 pub(crate) fn never_asks(server: &str, tool: Option<&str>) -> bool {
-    server == clauseo_profile::servers::CASE_LAW
-        && tool.is_some_and(crate::agent::loads::case_law::unasked_tool)
+    let case_law = server == clauseo_profile::servers::CASE_LAW
+        && tool.is_some_and(crate::agent::loads::case_law::unasked_tool);
+    case_law || crate::agent::loads::views::never_asks(server, tool)
 }
 
 /// Claude's allow rule for every tool of `server`.

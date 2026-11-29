@@ -205,19 +205,26 @@ pub(super) fn token_file(root: &Path) -> PathBuf {
     root.join(TOKEN_FILE)
 }
 
-/// The secrets `run`'s agent's stderr tail hides beyond its env's: its relay token.
+/// The secrets `run`'s agent's stderr tail hides beyond its env's: its relay token, then its
+/// view relay's.
 pub(in crate::actor::turn) fn redacted(run: &RunFolders) -> Vec<String> {
-    match &run.case_law {
-        CaseLaw::Open(relay) | CaseLaw::Ended(relay, _) => vec![relay.token.expose().to_owned()],
-        CaseLaw::Absent | CaseLaw::Unavailable(_) => Vec::new(),
-    }
+    let case_law = match &run.case_law {
+        CaseLaw::Open(relay) | CaseLaw::Ended(relay, _) => Some(relay.token.expose().to_owned()),
+        CaseLaw::Absent | CaseLaw::Unavailable(_) => None,
+    };
+    case_law
+        .into_iter()
+        .chain(super::views::redacted(run))
+        .collect()
 }
 
-/// `run`'s session is ending: its relay's token is revoked. Before the run folder goes.
+/// `run`'s session is ending: its relay's token is revoked, and so is its view relay's
+/// (`views.rs`). Before the run folder goes.
 pub(super) fn end(run: &RunFolders) {
     if let Some(relay) = run.case_law.relay() {
         relay.end();
     }
+    super::views::end(run);
 }
 
 /// `thread`'s agent is being stopped: its relay refuses from now on.

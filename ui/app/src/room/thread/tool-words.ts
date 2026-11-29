@@ -8,6 +8,7 @@ import { skillOf, skillTitle } from "./skill-words.ts";
 import {
   caseLawOf,
   readableTool,
+  showViewOf,
   toolLabelOf,
   toolNameOf,
   type CaseLaw,
@@ -50,6 +51,10 @@ export function caseLawDone(lang: Lang, title: string, tried: boolean): string |
   return law === null ? null : steps(lang, CASE_LAW_DONE[law][tried ? 1 : 0]);
 }
 
+/** The show_view step (tool-names.ts, showViewOf) once over: the view checked, or tried; null for any other title. */
+export const viewDone = (lang: Lang, title: string, tried: boolean): string | null =>
+  showViewOf(title) ? steps(lang, tried ? "Tried to check the view." : "Checked the view.") : null;
+
 /** A known name's words once its step is over: done, or tried (failed or stopped). */
 export const toolDone = (lang: Lang, as: ToolAs, tried: boolean): string =>
   steps(lang, tried ? TRIED[as] : DONE[as]);
@@ -81,7 +86,7 @@ export function skillDone(lang: Lang, entry: ToolCallEntry, tried: boolean): str
 export function overTitle(lang: Lang, title: string, tried: boolean): string {
   const skill = skillTitle(title);
   if (skill !== null) return guideDone(lang, skill, tried);
-  const law = caseLawDone(lang, title, tried);
+  const law = caseLawDone(lang, title, tried) ?? viewDone(lang, title, tried);
   if (law !== null) return law;
   const tool = toolNameOf(title);
   if (tool === undefined) return title;

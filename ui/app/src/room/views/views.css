@@ -1,0 +1,193 @@
+/* An interactive view's own sheet, loaded with its chunk the first time an answer holds a view (views-chunk.ts), so
+   the room's first load carries none of it: the view inline in the answer, wider than the reading column by the
+   turned page's margins (--page-extra) where the work has room, its line under it as the answer's own line is set; one
+   line for an earlier version; the pane in the wall's place, wider than the wall, with its versions as Versions lists
+   them; and the view over the whole window. Compiled against the design system's (referenced, not repeated). */
+@reference "../../styles/system.css";
+
+@layer components {
+  /* ---------- inline, in the answer ---------- */
+  /* the reading column plus up to half the turned page's extra either side, never past the work's own padding */
+  .vw-inline {
+    --vw-out: clamp(0px, calc(var(--gutter, 0px) - var(--s5)), calc(var(--page-extra) / 2));
+    margin: var(--s4) calc(-1 * var(--vw-out)) 0;
+  }
+  .vw-inline:first-child {
+    margin-top: 0;
+  }
+  /* the frame's box: sized to the page's content, no edge, no inner scroll; it grows as the app's parts grow */
+  .vw-box {
+    position: relative;
+    height: calc(var(--lh-ui) * var(--k) + 2 * var(--s3));
+    overflow: hidden;
+    transition: height var(--dur-grow) var(--ease-arrive);
+  }
+  .vw-frame {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: transparent;
+    color-scheme: inherit;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity var(--dur-arrive) var(--ease-arrive);
+  }
+  .vw-box[data-state="ready"] .vw-frame {
+    opacity: 1;
+    visibility: visible;
+  }
+  .vw-frame:focus-visible {
+    outline: var(--ring-w) solid var(--primary);
+    outline-offset: var(--ring-gap);
+    border-radius: var(--r-ref);
+  }
+  /* the wait, and a view that didn't open: the thread's quiet line, where the view will stand */
+  .vw-wait {
+    @apply text-small text-quiet;
+    position: absolute;
+    inset: 0 auto auto 0;
+    padding: var(--s3) 0;
+  }
+  /* the line under a view: its title, its version, Open beside and Expand, as an answer's own line */
+  .vw-line {
+    @apply text-small-row text-quiet;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--s2);
+    margin-top: var(--s1);
+    padding-inline: var(--vw-out, 0px);
+  }
+  .vw-title {
+    @apply text-primary font-ui;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .vw-acts {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--s1);
+    margin-left: auto;
+  }
+  /* an earlier version, folded to one line */
+  .vw-folded {
+    @apply text-small-row text-quiet;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--s2);
+    margin-top: var(--s3);
+  }
+  .vw-folded:first-child {
+    margin-top: 0;
+  }
+
+  /* ---------- beside, in the wall's place: the wall's column widens while a view stands in it ---------- */
+  .room-window:not([data-wall="hidden"]):has(.vw-pane) {
+    --pane-w: var(--pane-w-view);
+  }
+  .vw-pane {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+  }
+  .vw-bar {
+    display: flex;
+    align-items: center;
+    margin-left: calc(-1 * var(--s2));
+  }
+  .vw-head {
+    display: grid;
+    gap: var(--s0-5);
+  }
+  .vw-head .wall-title {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .vw-head .wall-title:focus-visible {
+    outline: var(--ring-w) solid var(--primary);
+    outline-offset: var(--ring-gap);
+    border-radius: var(--r-ref);
+  }
+  .vw-sub {
+    @apply text-small text-quiet;
+  }
+  /* the versions, as Versions lists them: the chosen one raised on the tile */
+  .vw-versions {
+    display: grid;
+    gap: var(--s0-5);
+    margin: 0 calc(-1 * var(--s3));
+  }
+  .vw-version {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: var(--s2);
+    padding: var(--s1-5) var(--s3);
+    border-radius: var(--r-tile);
+    background: transparent;
+    text-align: left;
+    transition:
+      background-color var(--dur-quick) var(--ease-arrive),
+      box-shadow var(--dur-quick) var(--ease-arrive);
+    @apply text-ui text-muted is-hover:bg-ground-hover is-active:bg-ground-press;
+  }
+  .vw-version[aria-current="true"] {
+    @apply text-primary font-chip;
+    background: var(--tile-hover);
+    box-shadow: var(--e0);
+  }
+  .vw-version-note {
+    @apply text-small text-quiet font-ui;
+  }
+  .vw-version[data-undone] .vw-version-name {
+    text-decoration-line: line-through;
+    text-decoration-thickness: var(--hairline);
+  }
+
+  /* ---------- over the whole window ---------- */
+  .vw-full {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--ground);
+    color: var(--primary);
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+  .vw-full::backdrop {
+    background: var(--ground);
+  }
+  .vw-full-bar {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s1) var(--s3);
+    padding: var(--s3) var(--s6);
+    background: var(--ground);
+    box-shadow: 0 var(--hairline) 0 var(--divide);
+  }
+  .vw-full-bar .wall-title {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .vw-full-body {
+    padding: var(--s6) var(--s8) var(--s10);
+  }
+  .vw-full-body .vw-box {
+    max-width: calc(2 * (var(--measure) + var(--page-extra)));
+    margin: 0 auto;
+  }
+}

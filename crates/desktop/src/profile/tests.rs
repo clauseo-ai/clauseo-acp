@@ -147,7 +147,7 @@ fn codex_launch_writes_put_claudes_plugin_first() {
 }
 
 #[test]
-fn every_agent_with_a_kind_gets_the_author_and_the_case_law_entry() {
+fn every_agent_with_a_kind_gets_the_author_the_case_law_and_the_views_entries() {
     let scratch = Scratch::new("profile-env-servers", &[]);
     let profile = profile(&scratch);
     let hook = DesktopProfile::new(profile.clone(), true);
@@ -163,9 +163,9 @@ fn every_agent_with_a_kind_gets_the_author_and_the_case_law_entry() {
             "{id}"
         );
         // Both agents get `browser` first on every OS
-        // (`clauseo_profile::servers::browser_mcp`) and get `case-law` (R24). The host fills
-        // each per session or leaves it out (no relay, the connector not signed in, the firm's
-        // managed MCP).
+        // (`clauseo_profile::servers::browser_mcp`), then `case-law` (R24) and `views`. The host
+        // fills each per session or leaves it out (no relay, the connector not signed in, the
+        // firm's managed MCP, `tools.views` off).
         let mut servers = hook.mcp_servers(&agent(id));
         assert!(clauseo_profile::servers::browser_mcp(AgentKind::of(
             &agent(id)
@@ -181,10 +181,24 @@ fn every_agent_with_a_kind_gets_the_author_and_the_case_law_entry() {
                 args: case_law_args,
                 env: case_law_env,
             },
+            McpServer::Stdio {
+                name: views,
+                command: views_command,
+                args: views_args,
+                env: views_env,
+            },
         ] = servers.as_slice()
         else {
-            panic!("one stdio server after Codex's browser: {servers:?}");
+            panic!("case-law and views after the browser: {servers:?}");
         };
+        // `views` last (`clauseo_profile::servers::views_mcp`): the interactive views relay,
+        // through the same sidecar mode as case-law; the host leaves it out when
+        // `tools.views` is off.
+        assert_eq!(views, "views");
+        assert_eq!(views_command, &clauseo_mcp);
+        assert_eq!(views_args, &["connector", "views"]);
+        let names: Vec<&str> = views_env.iter().map(|(name, _)| name.as_str()).collect();
+        assert_eq!(names, ["CLAUSEO_RELAY", "CLAUSEO_RELAY_TOKEN_FILE"]);
         assert_eq!(case_law, "case-law");
         assert_eq!(case_law_command, &clauseo_mcp);
         assert_eq!(case_law_args, &["connector", "case-law"]);

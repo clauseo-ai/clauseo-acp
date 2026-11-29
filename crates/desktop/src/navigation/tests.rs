@@ -156,14 +156,99 @@ fn the_dev_url_passes_only_in_a_build_without_custom_protocol() {
 }
 
 #[test]
-fn both_windows_are_guarded() {
+fn every_window_is_guarded() {
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-    for file in ["lib.rs", "settings_window.rs"] {
+    for file in ["lib.rs", "settings_window.rs", "view_check/window.rs"] {
         let text = std::fs::read_to_string(dir.join(file)).unwrap();
         assert_eq!(
             text.matches("navigation::guard(").count(),
             1,
             "{file} builds a window without the navigation guard"
+        );
+    }
+}
+
+/// `clauseo-page`'s origin on the platform under test, and the other platforms' forms.
+#[cfg(windows)]
+const PAGE: &str = "https://clauseo-page.localhost";
+#[cfg(windows)]
+const OTHER_PAGE_FORMS: &[&str] = &[
+    "clauseo-page://localhost/frame",
+    "http://clauseo-page.localhost/frame",
+];
+#[cfg(not(windows))]
+const PAGE: &str = "clauseo-page://localhost";
+#[cfg(not(windows))]
+const OTHER_PAGE_FORMS: &[&str] = &[
+    "https://clauseo-page.localhost/frame",
+    "http://clauseo-page.localhost/frame",
+];
+
+const CHECK_TOKEN: &str = "0123456789abcdef0123456789abcdef";
+
+#[test]
+fn clauseo_pages_frame_and_a_checks_top_page_are_allowed() {
+    for case in [
+        format!("{PAGE}/frame"),
+        format!("{PAGE}/check/{CHECK_TOKEN}"),
+    ] {
+        assert!(check(&case, None), "{case} should be allowed");
+        assert!(check(&case, Some(DEV)), "{case} should be allowed in dev");
+    }
+}
+
+#[test]
+fn nothing_else_on_clauseo_page_is_a_page() {
+    let host = PAGE.split("://").nth(1).unwrap();
+    let scheme = PAGE.split("://").next().unwrap();
+    let cases = [
+        PAGE.to_owned(),
+        format!("{PAGE}/"),
+        format!("{PAGE}/frame/"),
+        format!("{PAGE}/Frame"),
+        format!("{PAGE}/fr%61me"),
+        format!("{PAGE}/frame.html"),
+        format!("{PAGE}/index.html"),
+        format!("{PAGE}/view/frame.js"),
+        format!("{PAGE}/fonts/AnekLatin-var-latin.woff2"),
+        format!("{PAGE}/check/{CHECK_TOKEN}/page"),
+        format!("{PAGE}/check/{CHECK_TOKEN}/report"),
+        format!("{PAGE}/check/{CHECK_TOKEN}/"),
+        format!("{PAGE}/check/0123"),
+        format!("{PAGE}/check/0123456789ABCDEF0123456789ABCDEF"),
+        // Queries and hashes.
+        format!("{PAGE}/frame?x=1"),
+        format!("{PAGE}/frame?"),
+        format!("{PAGE}/frame#x"),
+        format!("{PAGE}/check/{CHECK_TOKEN}?data=secret"),
+        format!("{PAGE}/check/{CHECK_TOKEN}#x"),
+        // User info and ports.
+        format!("{scheme}://user@{host}/frame"),
+        format!("{scheme}://user:pass@{host}/frame"),
+        format!("{PAGE}:8080/frame"),
+        format!("{PAGE}:1/check/{CHECK_TOKEN}"),
+        // Other hosts.
+        format!("{scheme}://evil.test/frame"),
+        format!("{scheme}://{host}.evil.test/frame"),
+        format!("{scheme}://LOCALHOST/frame"),
+        format!("{scheme}://tauri.localhost/frame"),
+        "clauseo-page:frame".to_owned(),
+        "clauseo-page:/frame".to_owned(),
+        "clauseo-page:///frame".to_owned(),
+        "https://clauseo-page.localhost.evil.test/frame".to_owned(),
+        "https://evil.test/clauseo-page.localhost/frame".to_owned(),
+    ];
+    for case in &cases {
+        assert!(!check(case, None), "{case} should be refused");
+        assert!(
+            !check(case, Some(DEV)),
+            "{case} should be refused in dev too"
+        );
+    }
+    for case in OTHER_PAGE_FORMS {
+        assert!(
+            !check(case, None),
+            "{case} should be refused on this platform"
         );
     }
 }

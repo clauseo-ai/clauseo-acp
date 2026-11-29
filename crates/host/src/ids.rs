@@ -3,8 +3,8 @@
 
 use clauseo_protocol::{
     BlockedSiteId, CheckpointId, ElicitationId, EventId, FileRefId, FolderRefId, HandoffId,
-    HelperId, MatterId, MessageId, PermissionRequestId, ThreadId, Timestamp, ToolCallId, TurnId,
-    ViewEpoch,
+    HelperId, InteractiveViewId, MatterId, MessageId, PermissionRequestId, ThreadId, Timestamp,
+    ToolCallId, TurnId, ViewEpoch,
 };
 use uuid::Uuid;
 
@@ -125,6 +125,7 @@ mint_id!(
     FileRefId,
     FolderRefId,
     HandoffId,
+    InteractiveViewId,
     ViewEpoch,
     BlockedSiteId,
 );

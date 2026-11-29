@@ -12,17 +12,23 @@ use super::{Rendered, SKILL_MD, SkillFile, SkillSource, stetdoc::STETDOC};
 use crate::error::ProfileError;
 use crate::placeholders::IN_INSTRUCTIONS;
 
-/// R22's three skills, by name: the fixed list the renderer and cleanup act on.
-pub const BUILTIN: [&str; 3] = ["legal-drafting", "legal-research", "matter-brief"];
+/// R22's three skills and the interactive views' (decision record 0063), by name: the fixed list
+/// the renderer and cleanup act on.
+pub const BUILTIN: [&str; 4] = [
+    "interactive-views",
+    "legal-drafting",
+    "legal-research",
+    "matter-brief",
+];
 
 /// Built-in skills a past Clauseo shipped and this one does not: `write_skills` removes their
 /// files and manifest entries ([`super::retire`]). Empty at launch. A name goes here when it
 /// leaves [`BUILTIN`], and never names `stetdoc` or a current built-in (tested).
 pub const RETIRED_BUILTINS: [&str; 0] = [];
 
-/// Every source file of the three, as `(skill, path, text)`. A test checks that this list is
+/// Every source file of the four, as `(skill, path, text)`. A test checks that this list is
 /// exactly the files under `assets/skills/<name>/`.
-pub const ASSETS: [(&str, &str, &str); 4] = [
+pub const ASSETS: [(&str, &str, &str); 5] = [
     (
         "legal-drafting",
         SKILL_MD,
@@ -43,6 +49,11 @@ pub const ASSETS: [(&str, &str, &str); 4] = [
         SKILL_MD,
         include_str!("../../assets/skills/matter-brief/SKILL.md"),
     ),
+    (
+        "interactive-views",
+        SKILL_MD,
+        include_str!("../../assets/skills/interactive-views/SKILL.md"),
+    ),
 ];
 
 /// The browser's skill: agent-browser v0.41.1's `skill-data/core/SKILL.md`, trimmed for legal
@@ -55,9 +66,9 @@ pub const AGENT_BROWSER: &str = "agent-browser";
 /// The browser skill's source text, `assets/skills/agent-browser/SKILL.md`.
 pub const AGENT_BROWSER_SKILL: &str = include_str!("../../assets/skills/agent-browser/SKILL.md");
 
-/// The one-line use the Codex index gives each skill Clauseo renders: the three, stetdoc's and
+/// The one-line use the Codex index gives each skill Clauseo renders: the four, stetdoc's and
 /// the browser's.
-const USES: [(&str, &str); 5] = [
+const USES: [(&str, &str); 6] = [
     (
         "legal-drafting",
         "drafting or revising a legal document, or marking up a draft",
@@ -69,6 +80,10 @@ const USES: [(&str, &str); 5] = [
     (
         "matter-brief",
         "reading and updating the matter brief when work starts and before a turn ends",
+    ),
+    (
+        "interactive-views",
+        "building an interactive view of an answer, such as a chronology, a comparison or a chart",
     ),
     (STETDOC, "reading and editing Word files"),
     (
@@ -104,7 +119,7 @@ pub fn sources() -> Result<Vec<SkillSource>, ProfileError> {
         .collect()
 }
 
-/// The browser's skill as a source, rendered as the three are. Pure; an error is a bug in the
+/// The browser's skill as a source, rendered as the four are. Pure; an error is a bug in the
 /// shipped text, which the tests catch.
 pub fn agent_browser_source() -> Result<SkillSource, ProfileError> {
     SkillSource::builtin(
@@ -116,7 +131,7 @@ pub fn agent_browser_source() -> Result<SkillSource, ProfileError> {
     )
 }
 
-/// stetdoc's skill (when it loaded), then the three: the list `ClauseoProfile::with_skills`
+/// stetdoc's skill (when it loaded), then the four: the list `ClauseoProfile::with_skills`
 /// renders. The three's error, if any, comes back beside the list, which then holds stetdoc's
 /// alone.
 pub fn with_stetdoc(stetdoc: Option<SkillSource>) -> (Vec<SkillSource>, Vec<ProfileError>) {

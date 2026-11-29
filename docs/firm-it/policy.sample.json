@@ -30,7 +30,8 @@
   "tools": {
     "web_search": true,
     "browser": false,
-    "connectors": false
+    "connectors": false,
+    "views": true
   },
   "privacy": {
     "counts": false,

@@ -539,6 +539,7 @@ impl Actor {
             Input::Update(input) => update::on_input(self, input),
             Input::Recorded(recorded) => last_exit::on_recorded(self, *recorded),
             Input::Connector(input) => connectors::on_input(self, *input),
+            Input::View(input) => turn::views::on_input(self, *input),
             Input::Mcp(input) => mcp::on_input(self, *input),
             Input::Protection(done) => protection::work::on_done(self, *done),
             Input::Allowed(input) => allowed::on_input(self, *input),

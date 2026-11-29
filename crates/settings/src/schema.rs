@@ -264,11 +264,11 @@ pub enum SkillsExtra {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(default)]
 pub struct McpSettings {
-    /// The MCP servers by name: 1 to 64 letters, digits, `_` or `-`, never holding `__` nor
-    /// ending in `_`; `browser`, `case-law`, `ide`, `claude-in-chrome` and `computer-use` are
-    /// kept for Clauseo's and Claude Code's own. Each is off until it is turned on. A policy
-    /// value replaces the whole list. Empty by default. Settings › Tools writes the lawyer's list
-    /// here, every value they type in the keychain.
+    /// The MCP servers by name: 1 to 64 letters, digits, `_` or `-`, never holding `__` nor ending
+    /// in `_`; `browser`, `case-law`, `views`, `ide`, `claude-in-chrome` and `computer-use` are
+    /// kept for Clauseo's and Claude Code's own. Each is off until it is turned on. A policy value
+    /// replaces the whole list. Empty by default. Settings › Tools writes the lawyer's list here,
+    /// every value they type in the keychain.
     pub servers: BTreeMap<String, McpServerLaunch>,
 }
 
@@ -276,6 +276,10 @@ pub struct McpSettings {
 /// cannot be read, or a policy value that does not type, locks each `false`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(default)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each field is its own `tools.*` key, which a policy sets and locks apart"
+)]
 pub struct ToolsSettings {
     /// Whether the agent may search the web and read web pages. On by default.
     pub web_search: bool,
@@ -285,6 +289,9 @@ pub struct ToolsSettings {
     /// Whether data connectors (R24's paid case-law connector) may run. On by default, but
     /// nothing runs until the lawyer adds a connector. A firm turns every connector off here.
     pub connectors: bool,
+    /// Whether the agent may show the lawyer interactive views: pages it writes in its work
+    /// folder and shows inline through Clauseo's `views` MCP server. On by default.
+    pub views: bool,
 }
 
 impl Default for ToolsSettings {
@@ -293,6 +300,7 @@ impl Default for ToolsSettings {
             web_search: true,
             browser: cfg!(any(target_os = "macos", windows)),
             connectors: true,
+            views: true,
         }
     }
 }

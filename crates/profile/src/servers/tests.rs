@@ -2,7 +2,10 @@ use std::path::{Path, PathBuf};
 
 use clauseo_settings::Locations;
 
-use super::{CASE_LAW, browser_for, browser_mcp_on, case_law, no_browser_on, shell_browser_on};
+use super::{
+    CASE_LAW, VIEWS, browser_for, browser_mcp_on, case_law, no_browser_on, shell_browser_on, views,
+    views_mcp,
+};
 use crate::{BrowserSidecars, ProfilePaths};
 
 fn paths() -> ProfilePaths {
@@ -113,6 +116,34 @@ fn the_case_law_entry_names_the_relay_and_the_token_file_only() {
             ("CLAUSEO_RELAY_TOKEN_FILE", "{relay_token_file}"),
         ]
     );
+}
+
+/// The `views` entry: `clauseo-mcp connector views` with the view relay's address and its token
+/// file's path as tokens of its own, and no token anywhere in it. Codex and Claude get it; an
+/// agent with no kind does not.
+#[test]
+fn the_views_entry_names_its_relay_and_token_file_only() {
+    let entry = views(&paths());
+    assert_eq!(entry.name, VIEWS);
+    assert_eq!(entry.command, paths().browser.clauseo_mcp);
+    assert_eq!(entry.args, ["connector", "views"]);
+    let env: Vec<(&str, &str)> = entry
+        .env
+        .iter()
+        .map(|(name, value)| (name.as_str(), value.as_str()))
+        .collect();
+    assert_eq!(
+        env,
+        [
+            ("CLAUSEO_RELAY", "127.0.0.1:{views_relay_port}"),
+            ("CLAUSEO_RELAY_TOKEN_FILE", "{views_token_file}"),
+        ]
+    );
+    assert!(
+        views_mcp(Some(clauseo_protocol::AgentKind::Codex))
+            && views_mcp(Some(clauseo_protocol::AgentKind::Claude))
+    );
+    assert!(!views_mcp(None));
 }
 
 /// Both agents get the entry on every OS, Windows included (the guard's session key, #1091).

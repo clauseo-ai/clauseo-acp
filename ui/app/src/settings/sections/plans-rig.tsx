@@ -85,7 +85,7 @@ export async function mountPlans(o: PlansRig = {}): Promise<FakeTransport> {
               lite: "automatic",
               motion: "system",
             },
-            tools: { web_search: true, browser: true },
+            tools: { web_search: true, browser: true, views: true },
             privacy: { counts: true, crash_reports: false, counts_started: true },
             locked: o.locked ?? [],
             ...(o.plans === undefined ? {} : { plans: o.plans }),

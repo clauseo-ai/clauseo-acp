@@ -96,7 +96,8 @@ macro_rules! logged_enums {
                 MatterHold,
                 HelperOutcome,
                 UnsentCause,
-                HandoffStatus;
+                HandoffStatus,
+                ViewChecked;
             closed: TextOrBlob, RawPayload, StreamId;
         }
     };

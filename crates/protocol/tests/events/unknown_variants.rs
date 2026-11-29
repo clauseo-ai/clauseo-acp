@@ -9,7 +9,7 @@ use clauseo_protocol::{
     ExpiryReason, HostError, LimitSource, Notice, NoticeKind, NoticeLevel, PackId, PackSkipReason,
     PermissionAbout, PermissionKind, RawFrom, RawPayload, RenameSource, SkippedFileReason,
     StaleReason, SteerOutcome, StopReason, TextOrBlob, Timestamp, ToolCallStatus, ToolKind,
-    TurnFailed, UnavailableReason,
+    TurnFailed, UnavailableReason, ViewChecked,
 };
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -276,6 +276,15 @@ fn skipped_file_reason() {
         (SkippedFileReason::UnreadFolder, "unread_folder"),
     ];
     unit_enum(&SkippedFileReason::ALL, &cases, SkippedFileReason::Unknown);
+}
+
+#[test]
+fn view_checked() {
+    let cases = [
+        (ViewChecked::Checked, "checked"),
+        (ViewChecked::NotChecked, "not_checked"),
+    ];
+    unit_enum(&ViewChecked::ALL, &cases, ViewChecked::Unknown);
 }
 
 /// Checks the catch-all of an enum with data: an unknown string and an unknown key with a

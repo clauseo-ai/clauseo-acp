@@ -118,8 +118,8 @@ fn the_index_puts_builtins_first_and_stops_at_40_entries_or_600_words() {
         names.len()
     );
     let builtins: Vec<&str> = [STETDOC].into_iter().chain(BUILTIN).collect();
-    assert_eq!(&names[..4], builtins.as_slice());
-    assert_eq!(names[4], "kit-0--s0");
+    assert_eq!(&names[..5], builtins.as_slice());
+    assert_eq!(names[5], "kit-0--s0");
     assert!(index.split_whitespace().count() <= INDEX_WORDS);
     // Long descriptions: the word cap binds first, and each is cut to 24 words.
     let scratch = Scratch::new("index-words");

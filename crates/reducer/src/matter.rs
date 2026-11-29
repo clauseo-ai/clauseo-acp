@@ -104,6 +104,7 @@ pub(crate) fn fold(state: &mut MatterState, envelope: &Envelope, out: &mut Appli
         | DomainEvent::HelperEnded(_)
         | DomainEvent::WebSearchRecorded(_)
         | DomainEvent::PageVisited(_)
+        | DomainEvent::InteractiveViewShown(_)
         | DomainEvent::PermissionRequested(_)
         | DomainEvent::PermissionResolved(_)
         | DomainEvent::PermissionExpired(_)

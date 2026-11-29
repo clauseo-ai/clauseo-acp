@@ -103,6 +103,7 @@ fn the_reserved_mcp_server_name_is_left_out_and_the_rest_load() {
         [
             "browser",
             "case-law",
+            "views",
             "ide",
             "claude-in-chrome",
             "computer-use"

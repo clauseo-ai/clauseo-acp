@@ -24,6 +24,7 @@ pub(crate) fn settings_view() -> SettingsView {
         tools: ToolsSettingsView {
             web_search: false,
             browser: true,
+            views: true,
         },
         privacy: PrivacySettings {
             counts: true,

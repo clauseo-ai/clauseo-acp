@@ -43,6 +43,7 @@ bundled! {
         "claude-files-one-turn",
         "claude-helper-background",
         "claude-hindi-answer",
+        "claude-interactive-view",
         "claude-limit-rejected",
         "claude-limit-warning",
         "claude-permission-cancelled",

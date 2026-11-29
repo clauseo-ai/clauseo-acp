@@ -41,11 +41,13 @@ fn keys(web_search: Switch, login: Login, browser: bool) -> ClaudeKeys<'static> 
             notes: "/data/agent-state/m/notes",
             connectors: "",
             browser: "",
+            views: "",
         },
         seed_sites: SEED_SITES,
         forced_ask: false,
         data: &NO_DENY,
         case_law: false,
+        views: false,
         browser: if browser {
             ClaudeBrowser::Shell
         } else {

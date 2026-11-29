@@ -30,8 +30,10 @@ pub(crate) mod hint;
 mod limits;
 pub(crate) use limits::civil_from_days;
 mod relay;
+// The view relay (`views/relay.rs`) reads lines and answers its hello as this relay does.
+pub(crate) use relay::{Line, read_line};
 pub(crate) mod state;
-mod texts;
+pub(crate) mod texts;
 mod wiring;
 
 use std::time::Duration;

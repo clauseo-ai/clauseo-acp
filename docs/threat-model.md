@@ -129,6 +129,25 @@ converted document. From there they can call any IPC command the page can reach.
   `dns-prefetch`/`preconnect` targets can still put a name of the page's choosing into a DNS
   query (and, for preconnect, a TLS handshake), with no WKWebView API to turn that off, to be
   closed before the Mac release
+- `built`: An interactive view is script the agent wrote, so it is treated as an attacker's page
+  from the start ([0063](decisions/0063-interactive-views.md)). It runs in a frame with
+  `sandbox="allow-scripts"` alone, an opaque origin, from the `clauseo-page` scheme, which serves
+  only fixed documents and the app's bundled files, never the page itself: the page arrives by
+  `postMessage` and is written into the frame after a cleaner drops `meta`, `link`, `base`,
+  nested frames, objects, form targets and password fields. The frame's own policy allows no
+  connection, frame, worker, form or outside image, style or font; the app's CSP allows only that
+  scheme as a frame, and the navigation guard only its `/frame` and `/check/<token>` pages. It
+  cannot read the room (another origin) or call the IPC: WebKit shows every frame the window's
+  message handlers, and Tauri counts a registered scheme as local, but each call needs the
+  per-launch invoke key, which only the main frame's scripts hold. Its four actions (open a paper
+  of the wall, a web link through `open_external`, fill the composer, copy) need the lawyer's
+  press in the frame, 800 ms apart. The check runs it first in the `view-check` window, which no
+  capability names. `ui/app/scripts/view-probe.swift` runs a hostile page through the real
+  policies in WebKit. Residual: a view can show misleading words; a script the lawyer's press
+  starts can loop and freeze the room for as long as it runs (the check catches a page that hangs
+  on load, and ends that window's own process on macOS); and on macOS a navigation the page tries
+  is refused by the guard after WebKit may have looked up its host, the known DNS gap above,
+  which a view reaches without an XSS
 - `designed`: Markdown renders without raw HTML; DOMPurify only on the few HTML-string paths
 
 ## Agents

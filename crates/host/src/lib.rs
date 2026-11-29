@@ -146,6 +146,15 @@
 //!   that cross it ([`Offer`], [`Downloaded`], [`Opaque`], [`ProgressSink`], [`UpdaterError`]),
 //!   `update.json`'s [`UpdateMarker`], and [`NoUpdater`], updates unavailable so nothing is
 //!   ever checked. [`read_update_marker`] reads `update.json` as the last run left it.
+//! - Interactive views ([`views`]): the [`ViewChecker`](views::ViewChecker) seam
+//!   (`HostConfig::with_view_checker`; [`NoViewChecker`](views::NoViewChecker), the default,
+//!   checks nothing) and the values that cross it, and one loopback view relay per launch with
+//!   `tools.views` on (`views/relay.rs`, its token in `<run>/views-token`), which answers the
+//!   agent's `show_view` itself. A call's page is read off the actor, checked on the pool, and
+//!   committed as a blob with `InteractiveViewShown` before the call is answered
+//!   (`actor/turn/views.rs`); a check that stops the page commits nothing. The `views` entry,
+//!   Claude's `mcp__views__show_view` rule and the `{views}` part go only with the relay
+//!   (`agent/loads/views.rs`); with `tools.views` off a launch is as it was before views.
 //! - The updater in the actor (`actor/update.rs`): `HostConfig::with_updater`, its jitter seed
 //!   and the app's version start the pure machine (`update/machine.rs`) once the host serves.
 //!   Its check and download run on the pool, one timer on the host clock, `update.json` on the
@@ -283,6 +292,7 @@ mod testing;
 mod undo_note;
 mod update;
 mod view;
+pub mod views;
 mod window;
 mod write;
 

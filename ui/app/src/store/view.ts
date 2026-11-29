@@ -97,6 +97,7 @@ const ID_FIELD = {
   // C2's helper kinds, from the one file that knows their shape
   ...HELPER_ID_FIELD,
   handoff: "handoff",
+  interactive_view: "view",
 } as const satisfies { readonly [K in Kind]-?: keyof NonNullable<ViewEntry[K]> };
 
 /** The stream of a thread's view, in protocol's text form. */

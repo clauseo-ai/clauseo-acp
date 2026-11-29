@@ -355,10 +355,11 @@ fn sources(dir: &Path, out: &mut Vec<(String, String)>) {
 
 /// Tauri's window commands take a `label` and act on any window of the app, so a page's grant
 /// reaches every window there is. The app builds `main` (`lib.rs`) and `settings`
-/// (`settings_window.rs`), whose mutual reach 0028 records as harmless; any other window needs
-/// a record first.
+/// (`settings_window.rs`), whose mutual reach 0028 records as harmless, and the view check's
+/// hidden window (`view_check/window.rs`, whose contract says what that reach can do to it);
+/// any other window needs a record first.
 #[test]
-fn main_and_settings_are_the_only_windows_the_app_builds() {
+fn main_settings_and_the_view_check_are_the_only_windows_the_app_builds() {
     let mut files = Vec::new();
     sources(&manifest_dir().join("src"), &mut files);
     let builders: Vec<String> = files
@@ -380,8 +381,8 @@ fn main_and_settings_are_the_only_windows_the_app_builds() {
         .collect();
     assert_eq!(
         builders.len(),
-        2,
-        "{builders:?}: the app builds a window besides main and settings. The pages' window \
+        3,
+        "{builders:?}: the app builds a window besides main, settings and the view check's. The pages' window \
          commands (capabilities/main.json, settings.json, frame.json) take a label and would \
          reach it: read docs/decisions/0015-window-frame.md and 0028-settings-window.md, and \
          give the new window label-free commands or record why reaching it is harmless"
@@ -389,11 +390,15 @@ fn main_and_settings_are_the_only_windows_the_app_builds() {
     let mut places: Vec<&str> = builders.iter().map(String::as_str).collect();
     places.sort_unstable();
     assert!(
-        places[0].ends_with("lib.rs") && places[1].ends_with("settings_window.rs"),
+        places[0].ends_with("lib.rs")
+            && places[1].ends_with("settings_window.rs")
+            && places[2].ends_with("view_check/window.rs"),
         "{builders:?}"
     );
     let lib = read("src/lib.rs");
     assert!(lib.contains("WebviewWindowBuilder::new(app, MAIN_WINDOW,"));
     let settings = read("src/settings_window.rs");
     assert!(settings.contains("WebviewWindowBuilder::new(manager, SETTINGS_WINDOW,"));
+    let check = read("src/view_check/window.rs");
+    assert!(check.contains("WebviewWindowBuilder::new(app, VIEW_CHECK_WINDOW,"));
 }

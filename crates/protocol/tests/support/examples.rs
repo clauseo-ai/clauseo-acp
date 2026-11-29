@@ -13,20 +13,21 @@ use clauseo_protocol::{
     AgentSessionDetached, AgentSwitched, ChangeKind, CheckpointKind, CheckpointRecorded,
     CompactionChanged, CompactionStatus, ContentAppended, ContentBlock, ContentId, ContextHandoff,
     Cost, Delivery, DetachReason, DomainEvent, DoneBy, Endpoint, ErrorCode, FileChange,
-    FilesChanged, HandoffSettled, HandoffStatus, HelperOutcome, ImportSummary, LimitStopReason,
-    MatterCreated, MatterKind, MatterRelocated, MessageId, NamedChoice, Notice, NoticeLevel,
-    OutsideEdits, PageVia, PageVisited, PromptCapabilities, QueuedPromptEdited, RawFrom,
-    RenameSource, RestoreScope, SessionCapabilities, SkippedFile, SkippedFileReason, SnoozeBy,
-    SteerOutcome, SteerResolved, SteeringCapability, StepUndone, StopReason, TextAppended,
-    TextKind, TextOrBlob, ThreadArchived, ThreadCreated, ThreadDone, ThreadRenamed, ThreadSnoozed,
-    Timestamp, ToolCallContent, ToolCallPatch, ToolCallStarted, ToolCallStatus, ToolCallUpdated,
-    ToolKind, ToolLocation, TurnEnded, TurnFailed, TurnQueued, TurnStarted, TurnStoppedAtLimit,
-    TurnUsage, UsageUpdated, UserMessage, VersionRestored, WebResult, WebSearchRecorded,
+    FilesChanged, HandoffSettled, HandoffStatus, HelperOutcome, ImportSummary,
+    InteractiveViewShown, LimitStopReason, MatterCreated, MatterKind, MatterRelocated, MessageId,
+    NamedChoice, Notice, NoticeLevel, OutsideEdits, PageVia, PageVisited, PromptCapabilities,
+    QueuedPromptEdited, RawFrom, RenameSource, RestoreScope, SessionCapabilities, SkippedFile,
+    SkippedFileReason, SnoozeBy, SteerOutcome, SteerResolved, SteeringCapability, StepUndone,
+    StopReason, TextAppended, TextKind, TextOrBlob, ThreadArchived, ThreadCreated, ThreadDone,
+    ThreadRenamed, ThreadSnoozed, Timestamp, ToolCallContent, ToolCallPatch, ToolCallStarted,
+    ToolCallStatus, ToolCallUpdated, ToolKind, ToolLocation, TurnEnded, TurnFailed, TurnQueued,
+    TurnStarted, TurnStoppedAtLimit, TurnUsage, UsageUpdated, UserMessage, VersionRestored,
+    ViewChecked, WebResult, WebSearchRecorded,
 };
 
 use crate::fixtures::{
-    agent, checkpoint_id, count, finite, handoff_id, matter_id, message_id, path, short, thread_id,
-    tool_call_id, turn_id,
+    agent, blob, checkpoint_id, count, finite, handoff_id, interactive_view_id, matter_id,
+    message_id, path, short, thread_id, tool_call_id, turn_id,
 };
 
 #[path = "examples/helpers.rs"]
@@ -106,7 +107,7 @@ pub fn file_changes() -> Vec<FileChange> {
 /// corpus writer finds a holder for it: error codes no example turn fails with, the page vias
 /// no example opens a page with, the stop reasons no example turn ends with, the steer
 /// outcomes no example steer resolves with, the matter holds no example queued turn waits
-/// for, and the unsent causes no example unstarted turn ends with.
+/// for, the unsent causes no example unstarted turn ends with, and a view shown unchecked.
 pub fn later_variants() -> Vec<DomainEvent> {
     vec![
         ThreadRenamed {
@@ -209,6 +210,7 @@ pub fn later_variants() -> Vec<DomainEvent> {
         CheckpointRecorded::new(checkpoint_id(18), CheckpointKind::Revisions, None, None)
             .unwrap()
             .into(),
+        interactive_view_shown(2, ViewChecked::NotChecked).into(),
         // Never a turn's failure in practice (the updater's code); here for the corpus.
         TurnFailed {
             turn: turn_id(3),
@@ -450,7 +452,21 @@ fn streaming_events() -> Vec<DomainEvent> {
             PageVia::Browser,
         )
         .into(),
+        interactive_view_shown(1, ViewChecked::Checked).into(),
     ]
+}
+
+/// Version `version` of the chronology view, checked as `checked`.
+pub fn interactive_view_shown(version: u32, checked: ViewChecked) -> InteractiveViewShown {
+    InteractiveViewShown {
+        view: interactive_view_id(20 + u64::from(version)),
+        turn: turn_id(3),
+        name: short("views/chronology.html"),
+        version,
+        title: short("Chronology of the lease"),
+        html: blob(7, 2048),
+        checked,
+    }
 }
 
 /// Usage, notices, files and the end of a turn.

@@ -288,6 +288,8 @@ pub(crate) enum Input {
     Update(super::update::UpdateInput),
     /// A connector command's work, or a relay's event (`connectors.rs`).
     Connector(Box<super::connectors::ConnectorInput>),
+    /// An interactive view's `show_view` call or its check (`turn/views.rs`).
+    View(Box<super::turn::views::ViewInput>),
     /// A keychain thread of an MCP server command (`mcp.rs`).
     Mcp(Box<super::mcp::McpInput>),
     /// A sandbox set-up, removal or check ended, from its thread (`protection/work.rs`).
@@ -351,6 +353,7 @@ impl std::fmt::Debug for Input {
             Self::SkillsAdded(_) => "SkillsAdded",
             Self::Update(_) => "Update",
             Self::Connector(_) => "Connector",
+            Self::View(_) => "View",
             Self::Mcp(_) => "Mcp",
             Self::Protection(_) => "Protection",
             Self::SiteBlocked { .. } => "SiteBlocked",

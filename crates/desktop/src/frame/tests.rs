@@ -230,6 +230,7 @@ fn no_host_event_kind_takes_a_reserved_key() {
             tools: clauseo_protocol::ToolsSettingsView {
                 web_search: true,
                 browser: false,
+                views: true,
             },
             privacy: clauseo_protocol::PrivacySettings {
                 counts: true,

@@ -26,6 +26,7 @@ use crate::error::Error;
 use crate::log_file::LIFECYCLE;
 
 pub(super) mod claude;
+mod views;
 
 /// `tools.web_search` and `tools.browser`, with whether each is locked; the browser off too
 /// in a matter that switches it off (`addon_rules.rs`), which is the lawyer's, never locked.
@@ -86,9 +87,11 @@ pub(super) fn launch_keys(
         let kind = AgentKind::of(&agent_id);
         let none_here = browser::no_browser(kind, cfg!(windows)).then_some(BrowserPart::Off);
         let browser = session_part(shell.as_ref(), entry.as_ref(), &prepared.run, none_here);
+        let views = views::launch_part(actor, &prepared.run, &agent_id);
         let folders = Folders::of(&prepared.run.work, &prepared.run.notes)?
             .with_connectors(part)
-            .with_browser(browser_part(browser, route(kind, shell.is_none())));
+            .with_browser(browser_part(browser, route(kind, shell.is_none())))
+            .with_views(views);
         let (web_search, _) = switches(actor, prepared.run.key.matter);
         let packs = prepared.run.packs_written.as_deref();
         let keys = actor
@@ -113,11 +116,20 @@ pub(super) fn launch_keys(
 pub(super) type SessionLoads = (Map<String, Value>, Vec<McpServer>, Vec<PathBuf>);
 
 /// Notes on `thread`'s agent what may run unasked in its session (`agent/mcp_trust.rs`): only
-/// what Clauseo sent, the lawyer's `trusted` servers and `case-law` when its entry went.
-fn note_mcp_sent(actor: &mut Actor, thread: ThreadId, trusted: &[String], case_law: bool) {
+/// what Clauseo sent, the lawyer's `trusted` servers, `case-law` and `views` when each one's
+/// entry went.
+fn note_mcp_sent(
+    actor: &mut Actor,
+    thread: ThreadId,
+    trusted: &[String],
+    (case_law, views): (bool, bool),
+) {
     let mut sent = trusted.to_vec();
     if case_law {
         sent.push(clauseo_profile::servers::CASE_LAW.to_owned());
+    }
+    if views {
+        sent.push(clauseo_profile::servers::VIEWS.to_owned());
     }
     if let Some(agent) = super::state(actor, thread).and_then(|state| state.agent.as_deref_mut())
         && let Some(slot) = agent.mcp_sent.as_mut()
@@ -209,6 +221,7 @@ pub(super) fn session_loads(
         cfg!(windows),
     );
     let offered = browser::offered(actor.profile.mcp_servers(&agent_id), none_here);
+    let (offered, views_entry) = views::servers(&run, offered, control, &entry_windows_env(actor));
     let (hook, case_law_entry, case_law_state) = case_law_servers(actor, &run, offered, control);
     let part = connectors_part(case_law_entry.is_some());
     let downloads = matter.join(browser::DOWNLOADS_FOLDER);
@@ -229,7 +242,8 @@ pub(super) fn session_loads(
     }
     let folders = Folders::of(&run.work, &run.notes)?
         .with_connectors(part)
-        .with_browser(browser_part(session_browser, route(kind, shell.is_none())));
+        .with_browser(browser_part(session_browser, route(kind, shell.is_none())))
+        .with_views(views::part(views_entry.is_some()));
     let settings_env = actor
         .effective
         .agent(agent_id.as_str())
@@ -262,6 +276,7 @@ pub(super) fn session_loads(
         forced_ask,
         data: &run.data_deny,
         case_law: case_law_entry.is_some(),
+        views: views_entry.is_some(),
         browser: ClaudeBrowser::of(entry_went, browser_on),
         sandbox: sandbox.as_ref(),
         matter: Some(matter),
@@ -293,9 +308,11 @@ pub(super) fn session_loads(
     }
     let mut servers = lawyer_sent;
     super::super::mcp::left_out(actor, left_out, run.mcp_secrets.refused());
-    note_mcp_sent(actor, thread, &trusted, case_law_entry.is_some());
+    let own = (case_law_entry.is_some(), views_entry.is_some());
+    note_mcp_sent(actor, thread, &trusted, own);
     servers.extend(hook_servers);
     servers.extend(case_law_entry);
+    servers.extend(views_entry);
     if entry_went {
         // The session holds its slot until it ends (`launch_checks::discard`).
         actor.wiring.browser_slots.take(run.key);
@@ -379,18 +396,7 @@ fn case_law_servers(
             token_file: &run.relay_token,
         },
     };
-    let inherited: Vec<(OsString, OsString)> = match &actor.wiring.inherited_env {
-        Some(env) => env.clone(),
-        None if cfg!(windows) => std::env::vars_os().collect(),
-        None => Vec::new(),
-    };
-    let lookup = |name: &str| {
-        inherited
-            .iter()
-            .find(|(key, _)| key.eq_ignore_ascii_case(name))
-            .map(|(_, value)| value.clone())
-    };
-    let windows_env = case_law::windows_env(cfg!(windows), lookup, case_law::windows_directory);
+    let windows_env = entry_windows_env(actor);
     let inputs = CaseLawInputs {
         relay,
         control,
@@ -407,6 +413,23 @@ fn case_law_servers(
         relay.end();
     }
     (rest, entry, state)
+}
+
+/// The variables a Clauseo relay entry (`case-law`, `views`) carries on Windows
+/// (`case_law::windows_env`); none elsewhere.
+fn entry_windows_env(actor: &Actor) -> Vec<(String, String)> {
+    let inherited: Vec<(OsString, OsString)> = match &actor.wiring.inherited_env {
+        Some(env) => env.clone(),
+        None if cfg!(windows) => std::env::vars_os().collect(),
+        None => Vec::new(),
+    };
+    let lookup = |name: &str| {
+        inherited
+            .iter()
+            .find(|(key, _)| key.eq_ignore_ascii_case(name))
+            .map(|(_, value)| value.clone())
+    };
+    case_law::windows_env(cfg!(windows), lookup, case_law::windows_directory)
 }
 
 /// What the `browser` entry of `run`'s session needs (`agent::loads::browser`), given the

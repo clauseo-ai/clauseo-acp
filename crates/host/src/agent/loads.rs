@@ -44,6 +44,7 @@ pub(crate) mod tls_roots;
 pub(crate) mod tools;
 #[cfg(test)]
 mod tools_tests;
+pub(crate) mod views;
 
 pub use codex::{GUARD_EXE, codex_guard_program, codex_hook_config, codex_hook_config_with_home};
 

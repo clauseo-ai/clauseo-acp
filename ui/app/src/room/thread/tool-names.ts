@@ -102,6 +102,14 @@ export function caseLawOf(title: string): CaseLaw | null {
   return tool !== undefined && Object.hasOwn(CASE_LAW_TOOLS, tool) ? CASE_LAW_TOOLS[tool]! : null;
 }
 
+/** Clauseo's interactive views' one tool, as Claude names it ("mcp__views__show_view") or ChatGPT does
+ * ("mcp.views.show_view"): the host checks the page the agent wrote and shows it in the answer. */
+const SHOW_VIEW = /^(?:mcp__views__|mcp\.views\.)show_view$/;
+
+/** Whether a title names the show_view tool: said as the view being checked, never by its name. */
+export const showViewOf = (title: string): boolean =>
+  SHOW_VIEW.test(title.trim().replace(/^`+|`+$/g, ""));
+
 /** A title that is a tool's name: what it does when Clauseo knows it (`as`), null when it doesn't; undefined for a
  * title in words, which is shown. A known name counts in any shape, "Bash" as much as "exec_command". */
 export function toolNameOf(title: string): { as: ToolAs | null } | undefined {
@@ -238,8 +246,8 @@ export const readableTool = (tool: string): string =>
 /** Claude's MCP title, `mcp__<server>__<tool>`, and ChatGPT's, `mcp.<server>.<tool>`. */
 const MCP = /^mcp(?:__(.+?)__(.+)|\.([^.]+)\.(.+))$/;
 
-/** An MCP call of a server other than Clauseo's own (the browser's and the case-law connector's, which say what they
- * do): its server and tool as they came, from the title, or from ChatGPT's input `{server, tool}`; null for any other
+/** An MCP call of a server other than Clauseo's own (the browser's, the case-law connector's and the views', which say
+ * what they do): its server and tool as they came, from the title, or from ChatGPT's input `{server, tool}`; null for any other
  * call. */
 export function mcpOf(title: string, raw?: string): { server: string; tool: string } | null {
   const t = title.trim().replace(/^`+|`+$/g, "");
@@ -257,7 +265,13 @@ export function mcpOf(title: string, raw?: string): { server: string; tool: stri
       // no input to read: no server
     }
   }
-  if (server === null || tool === null || server === "browser" || server === "case-law")
+  if (
+    server === null ||
+    tool === null ||
+    server === "browser" ||
+    server === "case-law" ||
+    server === "views"
+  )
     return null;
   return { server, tool };
 }

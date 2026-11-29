@@ -63,6 +63,8 @@
       <false/>
       <key>tools.connectors</key>
       <false/>
+      <key>tools.views</key>
+      <true/>
       <key>privacy.counts</key>
       <false/>
       <key>privacy.crash_reports</key>

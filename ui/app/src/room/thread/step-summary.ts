@@ -10,6 +10,7 @@ import { skillOf } from "./skill-words.ts";
 import { placeOf, siteQuery } from "./step-names.ts";
 import {
   mcpOf,
+  showViewOf,
   readableServer,
   readableTool,
   toolLabelOf,
@@ -95,6 +96,7 @@ type Sort =
   | "case_law_check"
   | "case_law_credits"
   | "case_law_payment"
+  | "view"
   | "execute"
   | "skill"
   | "helper"
@@ -117,6 +119,7 @@ function sortOf(c: ToolCallEntry): { sort: Sort; name: string | null } {
   const skill = skillOf(c);
   if (skill !== null)
     return { sort: "skill", name: skill.name === "" ? null : readableTool(skill.name) };
+  if (showViewOf(c.title)) return { sort: "view", name: null };
   const mcp = mcpOf(c.title, c.raw_input?.inline);
   if (mcp !== null) return { sort: "used", name: readableServer(mcp.server) };
   const k = groupKindOf(c);
@@ -154,6 +157,7 @@ const COUNTED: Partial<Record<Sort, [one: StepKey, many: StepKey]>> = {
     "got a payment link for case-law credits",
     "got {n} payment links for case-law credits",
   ],
+  view: ["checked the view", "checked the view {n} times"],
 };
 
 /** Names joined as the language lists them ("Indian Kanoon and SCC Online"). */

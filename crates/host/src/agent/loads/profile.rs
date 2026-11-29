@@ -10,7 +10,8 @@
 //!   is dropped), so a fetch from any other host goes to the permission mode (decision record
 //!   0030), and `mcp__case-law__<tool>` per search and read tool (`case_law::UNASKED_TOOLS`)
 //!   only in a session that got the `case-law` entry (any hook rule for that server is dropped
-//!   otherwise), and before it `mcp__<name>` for each of the lawyer's servers that runs
+//!   otherwise), and `mcp__views__show_view` only in a session that got the `views` entry
+//!   (likewise), and before it `mcp__<name>` for each of the lawyer's servers that runs
 //!   without asking (`agent/mcp_trust.rs`), and `mcp__browser` in a session that got the
 //!   guarded `browser` entry (any hook rule for that server is dropped otherwise); in forced
 //!   ask (`agent/forced_ask.rs`) there is no `allowedTools` at all, the hook's included.
@@ -45,7 +46,7 @@ use std::ffi::OsString;
 use std::path::Path;
 
 use clauseo_profile::placeholders::{
-    self, BROWSER, CONNECTORS, IN_INSTRUCTIONS, MATTER_HISTORY, MATTER_NOTES, WORK_FOLDER,
+    self, BROWSER, CONNECTORS, IN_INSTRUCTIONS, MATTER_HISTORY, MATTER_NOTES, VIEWS, WORK_FOLDER,
 };
 use clauseo_protocol::{
     AgentKind, ClauseoTool, ErrorCode, ToolAvailability, ToolState, ToolsUnavailableReason,
@@ -134,6 +135,10 @@ pub(crate) struct Folders<'a> {
     /// `agent-browser` rules in a session with the shell tool, else the sentence that says it
     /// has no browser, which [`Folders::of`] starts with.
     pub(crate) browser: &'a str,
+    /// `{views}`: the interactive views part (`clauseo_profile::instructions::views_part`) in a
+    /// session that got the `views` entry, its own `{work_folder}` filled with [`Self::work`]
+    /// when the instructions are; else nothing, which [`Folders::of`] starts with.
+    pub(crate) views: &'a str,
 }
 
 impl<'a> Folders<'a> {
@@ -155,7 +160,13 @@ impl<'a> Folders<'a> {
             browser: clauseo_profile::instructions::browser_part(
                 clauseo_profile::instructions::BrowserPart::Off,
             ),
+            views: clauseo_profile::instructions::views_part(false),
         })
+    }
+
+    /// The same folders, with `{views}` filled by `views`.
+    pub(crate) fn with_views(self, views: &'a str) -> Self {
+        Self { views, ..self }
     }
 
     /// The same folders, with `{browser}` filled by `browser`.
@@ -192,6 +203,9 @@ pub(crate) struct ClaudeKeys<'a> {
     pub(crate) case_law: bool,
     /// How the session reaches the browser, if at all ([`ClaudeBrowser`]).
     pub(crate) browser: ClaudeBrowser,
+    /// The session gets the `views` entry: `allowedTools` gains `mcp__views__show_view`.
+    /// Without it, any hook rule for a `views` server is dropped.
+    pub(crate) views: bool,
     /// Claude Code's own sandbox (`agent::loads::sandbox`), on macOS and Linux; none on
     /// Windows, where commands keep asking.
     pub(crate) sandbox: Option<&'a super::sandbox::ClaudeSandbox>,
@@ -235,6 +249,10 @@ pub(crate) fn claude_options(options: &mut Map<String, Value>, keys: &ClaudeKeys
         for rule in super::case_law::claude_allow() {
             push_new(&mut allowed, &rule);
         }
+    }
+    allowed.retain(|rule| !rule.as_str().is_some_and(super::views::is_views_rule));
+    if keys.views {
+        push_new(&mut allowed, super::views::CLAUDE_RULE);
     }
     let names_browser = |rule: &Value| rule.as_str().is_some_and(|r| r.contains("agent-browser"));
     allowed.retain(|rule| !names_browser(rule) && !rule.as_str().is_some_and(is_browser_mcp_rule));
@@ -504,10 +522,17 @@ pub(crate) fn fill_meta(meta: &mut Map<String, Value>, folders: Folders<'_>) -> 
 }
 
 /// The instructions with `{work_folder}`, `{matter_notes}`, `{matter_history}` (found from the
-/// notes, `agent::history`), `{connectors}` and `{browser}` filled, in one pass. An unfillable
-/// token is a host bug: `agent.launch_failed`, naming it in the log.
+/// notes, `agent::history`), `{connectors}`, `{browser}` and `{views}` filled, in one pass;
+/// `{views}`'s own `{work_folder}` is filled first. An unfillable token is a host bug:
+/// `agent.launch_failed`, naming it in the log.
 pub(crate) fn fill_instructions(text: &str, folders: Folders<'_>) -> Result<String, Error> {
     let history = crate::agent::history::history_text(folders.notes);
+    let views = placeholders::fill(
+        folders.views,
+        &[WORK_FOLDER],
+        &[(WORK_FOLDER, folders.work)],
+    )
+    .unwrap_or_default();
     placeholders::fill(
         text,
         &IN_INSTRUCTIONS,
@@ -517,6 +542,7 @@ pub(crate) fn fill_instructions(text: &str, folders: Folders<'_>) -> Result<Stri
             (MATTER_HISTORY, &history),
             (CONNECTORS, folders.connectors),
             (BROWSER, folders.browser),
+            (VIEWS, &views),
         ],
     )
     .map_err(|unfilled| {

@@ -1,7 +1,7 @@
 //! What a launch reads on the actor before its checks go to the launch-prep thread
 //! ([`super::prepare`]): the matter folder, the agent's home, the session's folders, its skill
 //! writes and their wait (`skill_wait.rs`), its skill packs, its egress proxy and its browser
-//! and case-law claims. Reads only; nothing is made here.
+//! case-law and view relays' claims. Reads only; nothing is made here.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -14,6 +14,7 @@ use super::egress::{EgressPrep, egress_prep};
 use super::packs::{PackPrep, pack_prep};
 use super::relay::{self, CaseLawPrep};
 use super::skill_wait::{SkillsPrep, skills_prep};
+use super::views::{ViewsPrep, views_prep};
 use crate::actor::Actor;
 use crate::agent::loads::tls_roots;
 use crate::agent::shell_path::{self, SessionPath};
@@ -49,6 +50,8 @@ pub(super) struct Claims {
     pub(super) browser: BrowserPrep,
     /// The case-law relay.
     pub(super) case_law: CaseLawPrep,
+    /// The view relay.
+    pub(super) views: ViewsPrep,
     /// The egress proxy.
     pub(super) egress: EgressPrep,
     /// Where the run's parts go when it drops without a completed wait.
@@ -117,6 +120,7 @@ pub(super) fn launch_paths(actor: &Actor, thread: ThreadId, id: u64) -> Result<L
         egress: egress_prep(actor, &row.agent, &browser),
         browser,
         case_law: relay::case_law_prep(actor, &row.agent, row.matter),
+        views: views_prep(actor, &row.agent),
         held: actor.wiring.held.clone(),
         path: PathPrep {
             prepend: actor.wiring.path_prepend.clone(),

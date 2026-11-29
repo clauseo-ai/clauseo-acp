@@ -126,6 +126,10 @@ entries page in on scroll through `HostQuery::PageEntries`, which returns `Query
 | Undo marker | `ViewEntry::Marker` with `MarkerKind::StepUndone` | the step's turn, the new checkpoint, restored paths, kept paths |
 | Restore marker (the matter's stream, and the conversation it was asked from) | `ViewEntry::Marker` with `MarkerKind::VersionRestored` | the version restored from, the new checkpoint, scope, the restore it undid (`undoes`) |
 | Located folder marker ("Found at ...") | `ViewEntry::Marker` with `MarkerKind::MatterRelocated` | the folder's path |
+| Interactive view: one version of a page the agent showed (`show_view`), sealed in a frame sized to its content, with Open beside and Expand | `ViewEntry::InteractiveView` | name (the page's identity in the thread), version, title, the turn, `html` (a `BlobRef`: the page by `HostQuery::ReadBlob`), checked, shown at; a version whose step was undone (`MarkerKind::StepUndone` for its turn) is marked undone and skipped as the latest |
+| Interactive view the check passed (with or without problems it told the agent) | `ViewChecked::Checked` | as above |
+| Interactive view shown without a check (no checker, or its window was not available) | `ViewChecked::NotChecked` | as above |
+| Interactive view check state from a newer Clauseo | `ViewChecked::Unknown` | as above; shown as not checked |
 
 ## 3. Step card
 

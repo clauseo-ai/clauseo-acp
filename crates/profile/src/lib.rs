@@ -202,12 +202,15 @@ impl ClauseoProfile {
 
     /// The servers for an agent of `kind`: `browser` for Codex and Claude on every OS
     /// ([`servers::browser_mcp`]), then `case-law` (R24), which the host sends only in a
-    /// session whose relay it opened.
+    /// session whose relay it opened, then `views` for Codex and Claude
+    /// ([`servers::views_mcp`]), which the host sends only in a session with `tools.views` on
+    /// whose view relay opened.
     pub fn servers(&self, kind: Option<AgentKind>) -> Vec<ProfileServer> {
         servers::browser_mcp(kind)
             .then(|| servers::browser(&self.paths))
             .into_iter()
             .chain([servers::case_law(&self.paths)])
+            .chain(servers::views_mcp(kind).then(|| servers::views(&self.paths)))
             .collect()
     }
 

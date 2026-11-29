@@ -85,6 +85,15 @@ Granted by the orchestrator on 24 Nov, when the first block ran out; one sub-ran
 | step lines, fourth block                     | UC-1480 to UC-1499 | 2026-11-24 |
 | not yet handed out                           | UC-1500 to UC-1599 | 2026-11-25 |
 
+### Interactive views: UC-1600 to UC-1629
+
+The 1500 block was taken in use past what its row says, so interactive views (UC-interactive-views.json) take the
+next free block, handed out 2026-11-29 for the lead to confirm.
+
+| Part                                                                            | UC ids             | Handed out |
+| ------------------------------------------------------------------------------- | ------------------ | ---------- |
+| interactive views: the thread's line, beside, expanded, kit, Settings, the step | UC-1600 to UC-1629 | 2026-11-29 |
+
 ## Other prefixes: closed to new ids
 
 **Every new lawyer-facing string takes a UC id from its thread's block, whatever screen it's on.**

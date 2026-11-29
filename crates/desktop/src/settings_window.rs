@@ -22,6 +22,7 @@
 use tauri::{Manager, Runtime, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 
 use crate::bridge::Bridge;
+use crate::view_check::VIEW_CHECK_WINDOW;
 use crate::{MAIN_WINDOW, csp, window_frame, window_size};
 
 /// The settings window's label. `capabilities/settings.json` grants by it
@@ -188,17 +189,20 @@ pub(crate) fn on_destroyed<R: Runtime>(window: &WebviewWindow<R>, built: Option<
 }
 
 /// What follows the window `label`, built as number `built`, being destroyed: the bridge drops
-/// its stream (`Bridge::close_window`), and when it is `main` the settings window is destroyed
-/// too, so the app ends as it did with one window.
+/// its stream (`Bridge::close_window`), and when it is `main` the settings window and the view
+/// check's hidden one are destroyed too, so the app ends as it did with one window.
 pub(crate) fn closed<R: Runtime, M: Manager<R>>(manager: &M, label: &str, built: Option<u64>) {
     if let (Some(built), Some(bridge)) = (built, manager.try_state::<Bridge>()) {
         bridge.close_window(label, built);
     }
-    if label == MAIN_WINDOW
-        && let Some(settings) = manager.get_webview_window(SETTINGS_WINDOW)
-    {
-        // Best effort: a window that cannot be destroyed stays, and closing it ends the app.
-        let _destroyed = settings.destroy();
+    if label != MAIN_WINDOW {
+        return;
+    }
+    for other in [SETTINGS_WINDOW, VIEW_CHECK_WINDOW] {
+        if let Some(window) = manager.get_webview_window(other) {
+            // Best effort: a window that cannot be destroyed stays, and closing it ends the app.
+            let _destroyed = window.destroy();
+        }
     }
 }
 

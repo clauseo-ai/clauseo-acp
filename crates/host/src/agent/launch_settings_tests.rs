@@ -37,6 +37,7 @@ fn claude_meta(deny: &LaunchDeny, run: &Path, notes: &Path, matter: &Path) -> Ma
         forced_ask: false,
         data: deny,
         case_law: true,
+        views: false,
         browser: crate::agent::loads::profile::ClaudeBrowser::Shell,
         sandbox: None,
         matter: Some(matter),

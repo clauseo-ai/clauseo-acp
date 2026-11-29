@@ -240,6 +240,7 @@
   --rail-w: clamp(240px, 18vw, 264px); /* the rail */
   --pane-w: clamp(352px, 28vw, 416px); /* the wall */
   --pane-w-mid: 400px; /* the wall at 1000 to 1199 px */
+  --pane-w-view: clamp(440px, 40vw, 640px); /* the wall while an interactive view stands in it */
   --pane-w-wide: clamp(
     416px,
     34vw,

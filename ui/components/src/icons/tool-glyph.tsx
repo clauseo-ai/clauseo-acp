@@ -2,13 +2,14 @@
 // firm's lock dimmed, its lower right corner given to the lock. The words for the state go in the tooltip and the accessible name.
 import { useId } from "react";
 import { Icon } from "./icon.tsx";
-import { IconBrowser, IconWebsite } from "./icons.tsx";
+import { IconBrowser, IconListOfDates, IconWebsite } from "./icons.tsx";
 
 export type ToolGlyphState = "on" | "off" | "locked";
 
 export type ToolGlyphProps = {
-  /** web: web search, the globe; browser: Clauseo's own browser, the window. */
-  glyph: "web" | "browser";
+  /** web: web search, the globe; browser: Clauseo's own browser, the window; views: interactive views in answers,
+   * the list of dates a chronology is. */
+  glyph: "web" | "browser" | "views";
   state: ToolGlyphState;
   /** 14 in a row, 16 in a menu row or a Settings section, 11 in a chip. */
   size?: 11 | 14 | 16;
@@ -28,7 +29,7 @@ const LOCK_SHACKLE = "M6 9.25V6a4 4 0 0 1 8 0v3.25";
 
 export function ToolGlyph({ glyph, state, size = 14, label, className }: ToolGlyphProps) {
   const mask = `tool-glyph-${useId().replace(/[^\w-]/g, "")}`;
-  const Glyph = glyph === "web" ? IconWebsite : IconBrowser;
+  const Glyph = glyph === "web" ? IconWebsite : glyph === "views" ? IconListOfDates : IconBrowser;
   // the glyph's own svg nests at the full 20 grid; its stroke stays 1.5 px, as it never scales
   const shape = <Glyph size={20} />;
   return (

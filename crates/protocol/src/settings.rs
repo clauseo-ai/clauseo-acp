@@ -175,6 +175,8 @@ pub struct ToolsSettingsView {
     pub web_search: bool,
     /// Whether the agent gets Clauseo's browser (`tools.browser`).
     pub browser: bool,
+    /// Whether the agent may show interactive views in its answers (`tools.views`).
+    pub views: bool,
 }
 
 /// The privacy switches in force: the lawyer's, with policy's `false` over them (a policy can
@@ -224,6 +226,10 @@ pub struct ToolsPatch {
     /// command but sign-out and remove, and no session started after gets case law.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub connectors: Option<bool>,
+    /// The new interactive views setting (`tools.views`): whether sessions started after it
+    /// get the `views` MCP server and its instructions.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub views: Option<bool>,
 }
 
 /// A change to the display settings: each field set is changed, the rest stay. A patch that

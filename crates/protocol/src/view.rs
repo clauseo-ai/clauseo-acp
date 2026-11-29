@@ -13,14 +13,15 @@ use crate::open_enum::enum_with_names;
 use crate::stream::{split_kind, unknown_prefix};
 use crate::{
     CheckpointId, ContentBlock, Cost, Count, ElicitationId, Error, EventId, HandoffId, HelperId,
-    MatterId, MessageId, PermissionRequestId, Seq, TextOrBlob, ThreadId, Timestamp,
-    ToolCallContent, ToolCallId, TurnId,
+    InteractiveViewId, MatterId, MessageId, PermissionRequestId, Seq, TextOrBlob, ThreadId,
+    Timestamp, ToolCallContent, ToolCallId, TurnId,
 };
 
 mod entry;
 mod handoff;
 mod helpers;
 mod hold;
+mod interactive;
 mod tools;
 
 pub use entry::{
@@ -32,6 +33,7 @@ pub use entry::{
 pub use handoff::{HandoffEntry, HandoffEntryStatus};
 pub use helpers::{HelperEntry, HelperTextEntry};
 pub use hold::QueueHoldReason;
+pub use interactive::InteractiveViewEntry;
 pub use tools::{ClauseoTool, ToolAvailability, ToolState, ToolsUnavailableReason};
 
 enum_with_names! {
@@ -208,6 +210,8 @@ view_entries! {
         Version(VersionEntry, checkpoint: CheckpointId) = "version",
         /// The earlier conversation handed to the agent the thread switched to.
         Handoff(HandoffEntry, handoff: HandoffId) = "handoff",
+        /// One version of an interactive view the agent showed.
+        InteractiveView(Box<InteractiveViewEntry>, view: InteractiveViewId) = "interactive_view",
     }
 }
 
@@ -220,8 +224,9 @@ impl ViewEntry {
     /// 0), taken in this order, each item's fields in declaration order: for a `ToolCall`,
     /// `raw_input`, `raw_output`, then `content` items; for a `Helper`, `task` then `summary`;
     /// for a `UserMessage`, `content` items; for an `AgentContent`, its block; for a compaction
-    /// `Marker`, its `summary`. Every other entry costs 0, a `HelperText` too: the host cuts each
-    /// one's text to the limit. Message text (`ContentBlock::Text`, an agent text's `text`) is a
+    /// `Marker`, its `summary`. Every other entry costs 0: a `HelperText` too, as the host cuts
+    /// each one's text to the limit, and an `InteractiveView`, whose page is always a blob.
+    /// Message text (`ContentBlock::Text`, an agent text's `text`) is a
     /// `String`, not a `TextOrBlob`, and is not counted here: the reducer splits it into text
     /// patches.
     pub fn inline_len(&self) -> usize {
@@ -250,7 +255,8 @@ impl ViewEntry {
             | Self::Notice(_)
             | Self::MatterHeader(_)
             | Self::Version(_)
-            | Self::Handoff(_) => 0,
+            | Self::Handoff(_)
+            | Self::InteractiveView(_) => 0,
         }
     }
 }

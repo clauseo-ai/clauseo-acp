@@ -52,7 +52,7 @@ export const SIGNED_IN: ConnectorView["status"] = {
 const SETTINGS: Settings = {
   ui: { theme: "system", font_size: 16, language: "en", lite: "automatic", motion: "system" },
   locked: [],
-  tools: { web_search: true, browser: true },
+  tools: { web_search: true, browser: true, views: true },
 };
 
 export type Rig = {
