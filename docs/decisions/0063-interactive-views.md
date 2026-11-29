@@ -165,8 +165,12 @@ sandbox, the guard and the engine switches are.
 
 ### Settings and instructions
 
-`tools.views` (default on; a security key, so an unreadable policy locks it off), in Settings ›
-Privacy beside the other tool switches. Off: no `views` server, no allow rule, no guide and an
+`tools.views` (a security key, so an unreadable policy locks it off), in Settings › Privacy
+beside the other tool switches. Its default follows the build's release mode
+(`CLAUSEO_RELEASE_MODE`, compiled in): on in test and dry builds and in development, off in a
+release build while the macOS DNS gap below is open (`views_default_for`, tested); a firm or the
+lawyer may still turn it on. The release default flips to on once that gap is closed.
+Off: no `views` server, no allow rule, no guide and an
 empty `{views}` part, so the session's requests are byte for byte what they were before; a host
 test compares the real profile's Claude and Codex `session/new` and config with views off
 against the same profile without views. On: one sentence naming the guide, the folder and
@@ -188,8 +192,8 @@ against the same profile without views. On: one sentence naming the guide, the f
   - macOS: `<link rel=dns-prefetch>` is looked up even with WebKit's DNS prefetching switch off
     (probe on mDNSResponder's log, 2026-11-30), and a page's script can add one, so a page can
     put a name of its choosing into a DNS query. Refused navigations, preconnect and prefetch
-    made no lookup. **This must be closed before the Mac release**; until then views are on
-    for internal test builds only.
+    made no lookup. **This must be closed before the Mac release**; until then a release
+    build ships with views off (above), and test builds have them on.
   - Windows: WebRTC over TCP to a raw IP address is stopped only by the starter removing the
     constructors.
 - `ui/app/scripts/view-probe.swift` (`pnpm probe:views`) loads a hostile page through the real

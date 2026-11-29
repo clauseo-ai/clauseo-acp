@@ -7,17 +7,17 @@
 // gesture: a link on a trusted click, the kit's calls while the frame has the lawyer's transient activation, read
 // through a getter taken before any page script ran; and one such action per gesture. Before the page's code it takes
 // away what a page must never reach: the desktop's IPC globals (WebView2 may give a subframe Tauri's), the WebRTC
-// constructors, and moving the focus in from outside.
+// constructors, moving the focus in from outside, and any child frame of its own (frames.ts).
 // document.open() erases every listener on the window and the document, so the starter listens again after it, before
 // it writes, and so hears the page's first script's errors too.
 import { clean } from "./clean.ts";
+import { sealFrames, watchFrames } from "./frames.ts";
 import { compose, themeAttr, tokenRule } from "./compose.ts";
 import { routeOf } from "./links.ts";
 import { measure } from "./measure.ts";
 import {
   BRIDGE,
   cut,
-  KIT_POSTS,
   type Bridge,
   isMessage,
   LIMITS,
@@ -381,10 +381,13 @@ export function startFrame(win: Window & typeof globalThis, fontsCss: string): v
       fontsCss,
     });
     seal();
+    // no child frame, by any route, from here on; the page's own document.write is refused, the starter's goes through
+    const writePage = sealFrames(win, problem);
     // the kit's calls, checked as they run: the page can call this with anything
     const bridge: Bridge = {
       post: (type: unknown, fields: unknown) => {
-        if (typeof type !== "string" || !KIT_POSTS.has(type)) return;
+        // compared by ===, never a Set's has, which the page could replace
+        if (type !== "open" && type !== "ask" && type !== "copy" && type !== "problem") return;
         const f =
           typeof fields === "object" && fields !== null ? (fields as Record<string, unknown>) : {};
         const field = type === "open" ? "path" : "text";
@@ -401,7 +404,14 @@ export function startFrame(win: Window & typeof globalThis, fontsCss: string): v
     Object.defineProperty(win, BRIDGE, { configurable: true, enumerable: false, value: bridge });
     doc.open();
     listen();
-    doc.write(html);
+    watchFrames(win, problem);
+    // the page's root first, then the IPC globals away again, then the rest: an engine runs its document-start
+    // scripts (WebKit's user scripts; WebView2's, with Tauri's IPC) as the written document's root is made, which is
+    // after document.open() and before any script of the page's
+    const head = html.indexOf("<head>") + "<head>".length;
+    writePage(html.slice(0, head));
+    unplug(win);
+    writePage(html.slice(head));
     doc.close();
     // the page can't collapse itself to the frame's height (html, body { height: 100% }): its content sets it
     for (const el of [doc.documentElement, doc.body]) {

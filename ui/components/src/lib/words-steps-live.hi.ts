@@ -43,7 +43,7 @@ export const HI = {
   "Checking the citations.": null,
   "Checking your case-law credits.": null,
   "Getting a payment link for case-law credits.": null,
-  // the agent's show_view step while it runs: Clauseo checks the page before it shows it (UC-1621; provisional Hindi)
+  // the agent's show_view step while it runs: Clauseo checks the page before it shows it (UC-1691; provisional Hindi)
   "Checking the view.": "व्यू जाँचा जा रहा है।",
   // Claude's Yield, its wait for its own background work (UC-1204; provisional; hi: later)
   "Waiting for the background work.": null,

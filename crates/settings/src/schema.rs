@@ -290,7 +290,9 @@ pub struct ToolsSettings {
     /// nothing runs until the lawyer adds a connector. A firm turns every connector off here.
     pub connectors: bool,
     /// Whether the agent may show the lawyer interactive views: pages it writes in its work
-    /// folder and shows inline through Clauseo's `views` MCP server. On by default.
+    /// folder and shows inline through Clauseo's `views` MCP server. On by default in test and dry
+    /// builds and in development, off in a release build until the macOS DNS gap is closed
+    /// ([`views_default_for`], decision record 0063); a firm or the lawyer may turn it on.
     pub views: bool,
 }
 
@@ -300,9 +302,21 @@ impl Default for ToolsSettings {
             web_search: true,
             browser: cfg!(any(target_os = "macos", windows)),
             connectors: true,
-            views: true,
+            views: views_default_for(RELEASE_MODE),
         }
     }
+}
+
+/// The build's release mode as release.yml compiles it in (`CLAUSEO_RELEASE_MODE`: `release` for
+/// a `v*` tag, `test`, `dry`; unset in development and CI).
+const RELEASE_MODE: Option<&str> = option_env!("CLAUSEO_RELEASE_MODE");
+
+/// `tools.views`'s default in a build whose release mode is `mode`: off in a release build, on in
+/// every other. A view can still put a name of its page's choosing into a DNS query on macOS
+/// (`<link rel=dns-prefetch>`, decision record 0063), so released builds ship views off until
+/// that is closed; then this returns true for every mode.
+pub(crate) fn views_default_for(mode: Option<&str>) -> bool {
+    mode != Some("release")
 }
 
 /// The `privacy` section: the anonymous usage counts and crash reports (decision record 0036).

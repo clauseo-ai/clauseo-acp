@@ -140,7 +140,7 @@ export const HI = {
   "got a payment link for case-law credits": null,
   "got {n} payment links for case-law credits": null,
   // the agent's show_view step (tool-names.ts, showViewOf): Clauseo checks the page and shows it as an interactive
-  // view, done and tried, and the folded line's part for it (UC-1617 to UC-1620; provisional Hindi)
+  // view, done and tried, and the folded line's part for it (UC-1687 to UC-1690; provisional Hindi)
   "Checked the view.": "व्यू जाँचा।",
   "Tried to check the view.": "व्यू जाँचने की कोशिश की।",
   "checked the view": "व्यू जाँचा",

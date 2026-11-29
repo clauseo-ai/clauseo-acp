@@ -1,4 +1,4 @@
-// UC's entries for interactive views in answers (UC-1600 to UC-1622): the view in the answer while its frame starts and
+// UC's entries for interactive views in answers (UC-1670 to UC-1692): the view in the answer while its frame starts and
 // when it didn't open, its line with Open beside and Expand, an earlier version folded to one line with Show (Hide once
 // shown), a version whose step was undone; the pane beside with its versions and Back; the view over the window with
 // Close; the kit's filter inside a view; and the Settings switch beside the browser. The real room over FakeTransport;
@@ -137,7 +137,7 @@ const stepEntry = (id: string, words: WordsRef, render: Entry["render"]): Entry 
 /** The line under a view whose copy the clipboard refused: the review loads no frame to ask for a copy, so the line
  * shows as the view sets it, under the view's own line. */
 const uncopied: Entry = {
-  id: "UC-1622",
+  id: "UC-1692",
   words: viewWords("Nothing was copied from the view."),
   screen: "room/thread",
   width: 640,
@@ -155,40 +155,40 @@ const uncopied: Entry = {
 };
 
 export const UC_VIEWS: Entry[] = [
-  entry("UC-1600", "Building the view…", room(one())),
-  entry("UC-1601", "The view didn't open.", room(one("refused"))),
-  entry("UC-1602", "Version {n}", room(two)),
-  entry("UC-1603", "Open beside", room(one())),
-  entry("UC-1604", "Expand", room(one())),
-  entry("UC-1605", "{title}, version {n}", room(two)),
-  entry("UC-1606", "Show", room(two)),
-  entry("UC-1607", "Hide", clicking(two, "view-show")),
-  entry("UC-1608", "Undone", room(undone)),
-  entry("UC-1609", "Latest", clicking(undone, "view-beside")),
-  entry("UC-1610", "Versions of this view", clicking(undone, "view-beside")),
-  entry("UC-1611", "Back", clicking(two, "view-beside")),
-  entry("UC-1612", "Close", clicking(one(), "view-expand")),
-  kit("UC-1613", "Filter"),
-  kit("UC-1614", "No rows match."),
-  settings("UC-1615", "Interactive views in answers"),
+  entry("UC-1670", "Building the view…", room(one())),
+  entry("UC-1671", "The view didn't open.", room(one("refused"))),
+  entry("UC-1672", "Version {n}", room(two)),
+  entry("UC-1673", "Open beside", room(one())),
+  entry("UC-1674", "Expand", room(one())),
+  entry("UC-1675", "{title}, version {n}", room(two)),
+  entry("UC-1676", "Show", room(two)),
+  entry("UC-1677", "Hide", clicking(two, "view-show")),
+  entry("UC-1678", "Undone", room(undone)),
+  entry("UC-1679", "Latest", clicking(undone, "view-beside")),
+  entry("UC-1680", "Versions of this view", clicking(undone, "view-beside")),
+  entry("UC-1681", "Back", clicking(two, "view-beside")),
+  entry("UC-1682", "Close", clicking(one(), "view-expand")),
+  kit("UC-1683", "Filter"),
+  kit("UC-1684", "No rows match."),
+  settings("UC-1685", "Interactive views in answers"),
   settings(
-    "UC-1616",
+    "UC-1686",
     "Chronologies, charts and tables you can sort, in the answer. Sealed off from the web.",
   ),
-  stepEntry("UC-1617", stepWords("Checked the view."), opened([showView("completed")])),
-  stepEntry("UC-1618", stepWords("Tried to check the view."), opened([showView("failed")])),
+  stepEntry("UC-1687", stepWords("Checked the view."), opened([showView("completed")])),
+  stepEntry("UC-1688", stepWords("Tried to check the view."), opened([showView("failed")])),
   stepEntry(
-    "UC-1619",
+    "UC-1689",
     stepWords("checked the view"),
     room(stepHost([read, showView("completed")])),
   ),
   stepEntry(
-    "UC-1620",
+    "UC-1690",
     stepWords("checked the view {n} times"),
     room(stepHost([showView("completed"), showView("completed", 1)])),
   ),
   stepEntry(
-    "UC-1621",
+    "UC-1691",
     stepLiveWords("Checking the view."),
     room(stepHost([showView("in_progress")], true)),
   ),

@@ -174,3 +174,16 @@ fn an_agent_launch_s_debug_names_each_variable_and_shows_no_value() {
     assert!(shown.contains("ANTHROPIC_API_KEY"), "{shown}");
     assert!(shown.contains("/opt/agent"), "{shown}");
 }
+
+/// Interactive views ship off in a release build (decision record 0063: the macOS DNS gap is
+/// open) and on in test and dry builds and in development, where the build has no release mode.
+#[test]
+fn views_are_off_by_default_only_in_a_release_build() {
+    use super::views_default_for;
+    assert!(!views_default_for(Some("release")), "release");
+    assert!(views_default_for(Some("test")), "test");
+    assert!(views_default_for(Some("dry")), "dry");
+    assert!(views_default_for(None), "development and CI");
+    // this build has no release mode, so its default is on
+    assert!(super::ToolsSettings::default().views);
+}

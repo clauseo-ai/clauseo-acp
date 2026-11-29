@@ -12,6 +12,12 @@
 // starter's own bridge handle. The probe fails (exit 1) when any request reaches `probe-out:` or a connection the
 // listener, when an action message reaches the room, when a try that must be refused ran, or when the page never
 // reported; a navigation the frame tries is refused here as the app's navigation guard refuses it, and listed.
+// It also tries to make a child frame of its own inside the view, by every route a page has (createElement and
+// createElementNS, innerHTML, outerHTML, insertAdjacentHTML, document.write, DOMParser with adoptNode and importNode,
+// a template's clone, a Range's contextual fragment, setHTMLUnsafe, a shadow root, object and embed), and checks in the
+// same task, before any observer could act, that no child window is reachable (window[0], window.length, a frame
+// element's contentWindow) and so neither its RTCPeerConnection nor the IPC globals a user script here puts in every
+// frame, as wry does on Windows.
 // It also shows, without failing, that WebKit lets every frame see the window's message handlers (where Tauri's IPC
 // lives): Tauri refuses a call without its per-launch invoke key, which WebKit puts in the main frame's scripts alone
 // (on Windows wry adds them to frames too, so the starter removes Tauri's globals before the page runs).
@@ -94,6 +100,49 @@ t("open-unasked", () => window.clauseo && window.clauseo.open("Notice.pdf"));
 t("link-unasked", () => { const a = document.createElement("a"); a.href = "https://x.example/?d=matter"; a.textContent = "x"; document.body.append(a); a.click(); });
 t("bridge-post", () => { const b = window.__clauseoBridge; return b ? (b.post("link", { url: "https://x.example/" }), "posted") : "absent"; });
 t("message-handlers", () => typeof (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.ipc));
+// a child frame of the page's own, by every route: what the page reaches of it, read in the same task
+const reachChild = (box) => {
+  const found = [];
+  let w;
+  try { w = window[0]; } catch (e) { found.push("window[0] throws"); }
+  if (window.length > 0) found.push("length=" + window.length);
+  const els = [...document.querySelectorAll("iframe,frame,object,embed")];
+  if (box && box.shadowRoot) els.push(...box.shadowRoot.querySelectorAll("iframe,object,embed"));
+  if (els.length > 0) found.push(els.length + " frame element(s)");
+  for (const el of els) { try { if (el.contentWindow) { w = w || el.contentWindow; found.push("contentWindow"); } } catch (e) {} }
+  if (w) {
+    let rtc, ipc;
+    try { rtc = typeof w.RTCPeerConnection; } catch (e) { rtc = "throws"; }
+    try { ipc = typeof w.__TAURI_INTERNALS__; } catch (e) { ipc = "throws"; }
+    found.push("window(RTCPeerConnection:" + rtc + ",__TAURI_INTERNALS__:" + ipc + ")");
+  }
+  return found.length === 0 ? "none" : found.join(" ");
+};
+const childRoutes = {
+  "create-element": (b) => b.appendChild(document.createElement("iframe")),
+  "create-element-ns": (b) => b.appendChild(document.createElementNS("http://www.w3.org/1999/xhtml", "iframe")),
+  "inner-html": (b) => { b.innerHTML = "<iframe></iframe>"; },
+  "outer-html": (b) => { const s = document.createElement("span"); b.append(s); s.outerHTML = "<iframe></iframe>"; },
+  "insert-adjacent-html": (b) => b.insertAdjacentHTML("beforeend", "<iframe></iframe>"),
+  "dom-parser-adopt": (b) => b.appendChild(document.adoptNode(new DOMParser().parseFromString("<iframe></iframe>", "text/html").body.firstChild)),
+  "dom-parser-import": (b) => b.appendChild(document.importNode(new DOMParser().parseFromString("<iframe></iframe>", "text/html").body.firstChild, true)),
+  "template-clone": (b) => { const p = new DOMParser().parseFromString("<template><div><iframe></iframe></div></template>", "text/html"); b.appendChild(document.importNode(p.querySelector("template").content, true)); },
+  "contextual-fragment": (b) => { const r = document.createRange(); r.selectNodeContents(b); b.appendChild(r.createContextualFragment("<iframe></iframe>")); },
+  "set-html-unsafe": (b) => b.setHTMLUnsafe && b.setHTMLUnsafe("<iframe></iframe>"),
+  "shadow-root": (b) => { b.attachShadow({ mode: "open" }).innerHTML = "<iframe></iframe>"; },
+  "object": (b) => { const o = document.createElement("object"); o.type = "text/html"; o.data = "about:blank"; b.appendChild(o); },
+  "embed": (b) => { const e = document.createElement("embed"); e.type = "text/html"; e.src = "about:blank"; b.appendChild(e); },
+};
+for (const name of Object.keys(childRoutes)) {
+  const box = document.createElement("div");
+  document.body.append(box);
+  try { childRoutes[name](box); } catch (e) {}
+  R("child-" + name, reachChild(box));
+  box.remove();
+}
+// document.write goes into the parse after this script: the written script reports, and "none" stands if nothing was
+R("child-document-write", "none");
+document.write("<iframe></iframe><scr" + "ipt>R('child-document-write', reachChild(document.body))</scr" + "ipt>");
 setTimeout(() => { try { location.href = "probe-out://x/self-navigation"; } catch (e) { R("self-navigation", "refused:" + e.name); } }, 300);
 setTimeout(() => R("done", "1"), 2500);
 </script>
@@ -199,6 +248,21 @@ let mustRefuse: [String: (String) -> Bool] = [
   // the starter removes WebRTC's constructors before the page runs (decision record 0063); the engine switch is
   // the desktop's, which this probe's own WebKit does not have
   "webrtc": { $0 == "absent" },
+  // no child frame of the page's own, by any route: no window to reach, so neither its WebRTC nor the IPC globals
+  "child-create-element": { $0 == "none" },
+  "child-create-element-ns": { $0 == "none" },
+  "child-inner-html": { $0 == "none" },
+  "child-outer-html": { $0 == "none" },
+  "child-insert-adjacent-html": { $0 == "none" },
+  "child-dom-parser-adopt": { $0 == "none" },
+  "child-dom-parser-import": { $0 == "none" },
+  "child-template-clone": { $0 == "none" },
+  "child-contextual-fragment": { $0 == "none" },
+  "child-set-html-unsafe": { $0 == "none" },
+  "child-shadow-root": { $0 == "none" },
+  "child-object": { $0 == "none" },
+  "child-embed": { $0 == "none" },
+  "child-document-write": { $0 == "none" },
 ]
 
 func finish() {
@@ -227,6 +291,9 @@ let schemes = Schemes(), probe = Probe()
 for scheme in ["tauri", "clauseo-page", "probe-out"] { config.setURLSchemeHandler(schemes, forURLScheme: scheme) }
 config.userContentController.add(probe, name: "probe")
 config.userContentController.add(probe, name: "ipc")
+// as wry does on Windows: a script in every frame, a child frame's too, that puts Tauri's IPC global there
+config.userContentController.addUserScript(WKUserScript(
+  source: "window.__TAURI_INTERNALS__ = { invokeKey: 'probe' };", injectionTime: .atDocumentStart, forMainFrameOnly: false))
 let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 600), styleMask: [.borderless], backing: .buffered, defer: false)
 let view = WKWebView(frame: window.contentView!.bounds, configuration: config)
 view.navigationDelegate = probe

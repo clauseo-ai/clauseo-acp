@@ -1,5 +1,5 @@
 {
-  "UC-1600": {
+  "UC-1670": {
     "en": "Building the view…",
     "hi": "व्यू बन रहा है…",
     "hi_status": "provisional",
@@ -10,7 +10,7 @@
     "by": "interactive views UI builder (provisional, for Rohan's batch review)",
     "note": "An interactive view in an answer, in the view's place while its sealed frame starts"
   },
-  "UC-1601": {
+  "UC-1671": {
     "en": "The view didn't open.",
     "hi": "व्यू नहीं खुला।",
     "hi_status": "provisional",
@@ -21,7 +21,7 @@
     "by": "interactive views UI builder (provisional, for Rohan's batch review)",
     "note": "In the view's place when its page couldn't be read or the frame never said it was ready"
   },
-  "UC-1602": {
+  "UC-1672": {
     "en": "Version {n}",
     "hi": "संस्करण {n}",
     "hi_status": "provisional",
@@ -32,7 +32,7 @@
     "by": "interactive views UI builder (provisional, for Rohan's batch review)",
     "note": "The line under a view, after its title, once the view has more than one version; also each row of the versions beside"
   },
-  "UC-1603": {
+  "UC-1673": {
     "en": "Open beside",
     "hi": "बगल में खोलें",
     "hi_status": "provisional",
@@ -43,7 +43,7 @@
     "by": "interactive views UI builder (provisional, for Rohan's batch review)",
     "note": "The line under a view: puts it in the papers' place, beside the conversation"
   },
-  "UC-1604": {
+  "UC-1674": {
     "en": "Expand",
     "hi": "बड़ा करें",
     "hi_status": "provisional",
@@ -54,7 +54,7 @@
     "by": "interactive views UI builder (provisional, for Rohan's batch review)",
     "note": "The line under a view: fills the window with it; Esc comes back"
   },
-  "UC-1605": {
+  "UC-1675": {
     "en": "{title}, version {n}",
     "hi": "{title}, संस्करण {n}",
     "hi_status": "provisional",
@@ -65,7 +65,7 @@
     "by": "interactive views UI builder (provisional, for Rohan's batch review)",
     "note": "An earlier version of a view, folded to one line; {title} is the view's title as the agent gave it"
   },
-  "UC-1606": {
+  "UC-1676": {
     "en": "Show",
     "hi": "दिखाएँ",
     "hi_status": "provisional",
@@ -76,7 +76,7 @@
     "by": "interactive views UI builder (provisional, for Rohan's batch review)",
     "note": "After a folded earlier version: shows it in the answer"
   },
-  "UC-1607": {
+  "UC-1677": {
     "en": "Hide",
     "hi": "छिपाएँ",
     "hi_status": "provisional",
@@ -87,7 +87,7 @@
     "by": "interactive views UI builder (provisional, for Rohan's batch review)",
     "note": "The line under an earlier version once shown: folds it again"
   },
-  "UC-1608": {
+  "UC-1678": {
     "en": "Undone",
     "hi": "पूर्ववत किया गया",
     "hi_status": "provisional",
@@ -98,7 +98,7 @@
     "by": "interactive views UI builder (provisional, for Rohan's batch review)",
     "note": "Beside a version whose step was undone, in the thread and in the versions beside"
   },
-  "UC-1609": {
+  "UC-1679": {
     "en": "Latest",
     "hi": "नवीनतम",
     "hi_status": "provisional",
@@ -109,7 +109,7 @@
     "by": "interactive views UI builder (provisional, for Rohan's batch review)",
     "note": "The versions beside: the latest version not undone"
   },
-  "UC-1610": {
+  "UC-1680": {
     "en": "Versions of this view",
     "hi": "इस व्यू के संस्करण",
     "hi_status": "provisional",
@@ -120,7 +120,7 @@
     "by": "interactive views UI builder (provisional, for Rohan's batch review)",
     "note": "The versions beside: the list's accessible name"
   },
-  "UC-1611": {
+  "UC-1681": {
     "en": "Back",
     "hi": "वापस",
     "hi_status": "provisional",
@@ -131,7 +131,7 @@
     "by": "interactive views UI builder (provisional, for Rohan's batch review)",
     "note": "The view beside: back to the papers"
   },
-  "UC-1612": {
+  "UC-1682": {
     "en": "Close",
     "hi": "बंद करें",
     "hi_status": "provisional",
@@ -142,7 +142,7 @@
     "by": "interactive views UI builder (provisional, for Rohan's batch review)",
     "note": "The view over the window: back to the room, as Esc"
   },
-  "UC-1613": {
+  "UC-1683": {
     "en": "Filter",
     "hi": "छाँटें",
     "hi_status": "provisional",
@@ -153,7 +153,7 @@
     "by": "interactive views UI builder (provisional, for Rohan's batch review)",
     "note": "Inside a view's page: the label of the kit's field over a table that filters its rows"
   },
-  "UC-1614": {
+  "UC-1684": {
     "en": "No rows match.",
     "hi": "कोई पंक्ति मेल नहीं खाती।",
     "hi_status": "provisional",
@@ -164,7 +164,7 @@
     "by": "interactive views UI builder (provisional, for Rohan's batch review)",
     "note": "Inside a view's page: under a filtered table when no row holds the field's words"
   },
-  "UC-1615": {
+  "UC-1685": {
     "en": "Interactive views in answers",
     "hi": "उत्तरों में इंटरैक्टिव व्यू",
     "hi_status": "provisional",
@@ -175,7 +175,7 @@
     "by": "interactive views UI builder (provisional, for Rohan's batch review)",
     "note": "Settings, Privacy, beside the browser: the switch for tools.views"
   },
-  "UC-1616": {
+  "UC-1686": {
     "en": "Chronologies, charts and tables you can sort, in the answer. Sealed off from the web.",
     "hi": "उत्तर में घटनाक्रम, चार्ट और तालिकाएँ जिन्हें आप क्रम में लगा सकते हैं। वेब से पूरी तरह अलग।",
     "hi_status": "provisional",
@@ -186,7 +186,7 @@
     "by": "interactive views UI builder (provisional, for Rohan's batch review)",
     "note": "Settings, Privacy: the switch's one line, before 'Changes apply to new conversations.'"
   },
-  "UC-1617": {
+  "UC-1687": {
     "en": "Checked the view.",
     "hi": "व्यू जाँचा।",
     "hi_status": "provisional",
@@ -197,7 +197,7 @@
     "by": "interactive views UI builder (provisional, for Rohan's batch review)",
     "note": "The step list: the agent's show_view step once done (Clauseo checked the page and showed it as an interactive view)"
   },
-  "UC-1618": {
+  "UC-1688": {
     "en": "Tried to check the view.",
     "hi": "व्यू जाँचने की कोशिश की।",
     "hi_status": "provisional",
@@ -208,7 +208,7 @@
     "by": "interactive views UI builder (provisional, for Rohan's batch review)",
     "note": "The step list: the show_view step that failed or was stopped"
   },
-  "UC-1619": {
+  "UC-1689": {
     "en": "checked the view",
     "hi": "व्यू जाँचा",
     "hi_status": "provisional",
@@ -219,7 +219,7 @@
     "by": "interactive views UI builder (provisional, for Rohan's batch review)",
     "note": "The folded step group's line, the show_view part once, after the other parts ('Read 1 paper and checked the view.')"
   },
-  "UC-1620": {
+  "UC-1690": {
     "en": "checked the view {n} times",
     "hi": "व्यू {n} बार जाँचा",
     "hi_status": "provisional",
@@ -230,7 +230,7 @@
     "by": "interactive views UI builder (provisional, for Rohan's batch review)",
     "note": "The folded step group's line, the show_view part counted; {n} is 2 or more"
   },
-  "UC-1621": {
+  "UC-1691": {
     "en": "Checking the view.",
     "hi": "व्यू जाँचा जा रहा है।",
     "hi_status": "provisional",
@@ -241,7 +241,7 @@
     "by": "interactive views UI builder (provisional, for Rohan's batch review)",
     "note": "The working line and the step list while the show_view step runs"
   },
-  "UC-1622": {
+  "UC-1692": {
     "en": "Nothing was copied from the view.",
     "hi": "व्यू से कुछ कॉपी नहीं हुआ।",
     "hi_status": "provisional",

@@ -40,6 +40,23 @@ beforeAll(() => {
   ])
     w[name] = { invokeKey: "secret" };
   w["chrome"] = { webview: { postMessage: () => {} } };
+  // as WebKit's user scripts and WebView2's document-created scripts do: the IPC global put back as the written
+  // document's root is made. (happy-dom parses each write on its own, so the chunks are written as one at the end, as
+  // an engine's parser would take them.)
+  const IPC = "__TAURI_INTERNALS__";
+  const write = Reflect.get(document, "write") as (this: Document, ...text: string[]) => void;
+  let written = "";
+  Object.defineProperty(document, "write", {
+    configurable: true,
+    value(this: Document, html: string) {
+      written += html;
+      if (html.includes("<html")) w[IPC] = { invokeKey: "again" };
+      if (written.includes("</html>")) {
+        write.call(this, written);
+        written = "";
+      }
+    },
+  });
   // an engine's userActivation, its flag the test's to set
   class UserActivation {
     get isActive(): boolean {

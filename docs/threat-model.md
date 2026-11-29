@@ -159,7 +159,8 @@ converted document. From there they can call any IPC command the page can reach.
   which a page's script can add, is looked up even with WebKit's DNS prefetching switch off, so
   a view can put a name of its choosing into a DNS query (refused navigations, preconnect and
   prefetch made no lookup in a probe of mDNSResponder's log, 2026-11-30). That must be closed
-  before the Mac release; until then views are for internal test builds
+  before the Mac release; until then `tools.views` defaults to off in a release build
+  (`CLAUSEO_RELEASE_MODE=release`) and on in test and dry builds
 - `designed`: Markdown renders without raw HTML; DOMPurify only on the few HTML-string paths
 
 ## Agents

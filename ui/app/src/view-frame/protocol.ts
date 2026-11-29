@@ -47,9 +47,8 @@ export const ACTIONS: ReadonlySet<string> = new Set(["open", "link", "ask", "cop
 /** The internal handle the kit takes from the starter, once, before the page's scripts run (kit-api.ts). */
 export const BRIDGE = "__clauseoBridge";
 
-/** What the kit may send through the starter: these types alone, checked when it runs (the page can call it with
- * anything). */
-export const KIT_POSTS: ReadonlySet<string> = new Set(["open", "ask", "copy", "problem"]);
+/** What the kit may send through the starter: these types alone, checked by the starter when it runs (the page can
+ * call it with anything). */
 export type Bridge = {
   post: (type: "open" | "ask" | "copy" | "problem", fields: Record<string, unknown>) => void;
 };
