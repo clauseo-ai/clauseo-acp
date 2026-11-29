@@ -1,13 +1,3 @@
----
-name: interactive-views
-description: Use when an answer has structure the lawyer can work with, such as dated events or a chronology, deadlines, a comparison of clauses, versions or parties, parties and how they relate, or figures. Covers building an interactive view, one HTML page in your work folder's views folder shown to the lawyer in the conversation with the show_view tool, in Clauseo's own look, checked at three widths before you reply.
-metadata:
-  clauseo:
-    version: 1
-    author: Clauseo
-    tools: []
-    tier: builtin
----
 # Interactive views
 
 An interactive view is a page you write and Clauseo shows inside the conversation, as part of your answer. The lawyer can filter it, sort it, open a source paper from it and keep it open beside the conversation. A table or list in your reply flattens structure into text the lawyer can only scroll; a view lets them work with it.
@@ -28,7 +18,7 @@ The frame takes the page's height: never set heights in `vh`, never `height: 100
 
 - One self-contained HTML file in your work folder's `views` folder, for example `views/chronology.html`. Put style, markup, data and script in separate blocks, with lines under about 200 characters, so later edits can be small.
 - Pages have no network. No CDN script, web font, remote image or `fetch`: they fail, and the check says so. Images go in as `data:` URLs or inline SVG.
-- Clauseo puts these in every page before yours: its design tokens (below), its stylesheet with the classes below, its fonts, `window.clauseo` and `window.d3` (d3 7.9.0). Do not load them yourself.
+- Clauseo puts these in every page before yours: its design tokens (below), its stylesheet with the classes below, its fonts and `window.clauseo`, and `window.d3` (d3 7.9.0) when your page uses `d3.`. Do not load them yourself.
 - Storage, cookies, pop-ups, forms that submit and navigation are switched off. Keep state in variables.
 - A `<title>` is optional; the title you give show_view is the one the lawyer sees.
 
@@ -65,14 +55,14 @@ You write the page without seeing it until the check, so plan for the three widt
 
 The lawyer must be able to check every fact against its paper.
 
-- Link each event, figure or quote to the paper it came from, by its path in the matter, with spaces written `%20` and the page when you know it: `<a href="Correspondence/Notice%20to%20the%20bank.pdf#page=3">Notice of 4 March, p. 3</a>`, inside a `cl-source`. A click opens that paper; Clauseo opens only papers the matter holds. `clauseo.open(path, {page: 3})` does the same from script.
+- Link each event, figure or quote to the paper it came from, by its path in the matter, with spaces written `%20`, and name the page in the link's words when you know it: `<a href="Correspondence/Notice%20to%20the%20bank.pdf">Notice of 4 March, p. 3</a>`, inside a `cl-source`. A click opens that paper in its own app, at its start (Clauseo cannot open a paper at a page); Clauseo opens only papers the matter holds. `clauseo.open(path)` does the same from a button's click.
 - Quote exactly what you read. Never retype or tidy a quote, and take a page or paragraph number only from the document itself.
 - A web source is an ordinary `https://` link; Clauseo opens it in the browser, asking first when it should.
 - Dates: write them in the data as `YYYY-MM-DD` and show them with `clauseo.date(iso)` ("4 March 2026"); say when a date is approximate or inferred and from what.
 
 ## `window.clauseo`
 
-- `open(path, {page})`: opens a paper of the matter (path at most 1024 characters, page 1 to 100000).
+- `open(path)`: opens a paper of the matter (path at most 1024 characters).
 - `ask(text)`: puts a question for you in the lawyer's composer, after what they typed; it never sends. Use it for "Ask about this event" buttons. At most 2000 characters.
 - `copy(text)`: copies text for the lawyer, such as a table as tab-separated lines. At most 200000 characters.
 - `theme` (`"light"` or `"dark"`), `lang` (`"en"` or `"hi"`), `onTheme(callback)`: redraw a canvas or chart when the look changes; returns a function that stops it.
@@ -82,7 +72,7 @@ The lawyer must be able to check every fact against its paper.
 - `diff(a, b, into)`: a word-level comparison as `[{op: "same" | "ins" | "del", text}]`, drawn into `into` when given.
 - `tabs(el, first)`: makes a `cl-tabs` work with the keyboard; returns `{choose(i)}`.
 
-An action (open, ask, copy, a link) works only from the lawyer's own click in the page, at most one a second. A call outside its limits does nothing.
+An action (open, ask, copy, a link) works only inside the lawyer's own click or key press in the page: one action for each press, at most one a second. A call from a timer, from page load or from a script's `click()` does nothing, nor does a call outside its limits. A web link always asks the lawyer before it opens.
 
 ## Show it, then check what the lawyer will see
 

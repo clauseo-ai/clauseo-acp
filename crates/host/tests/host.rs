@@ -653,6 +653,12 @@ mod versions;
 #[path = "host/views.rs"]
 mod views;
 #[cfg(test)]
+#[path = "host/views_off.rs"]
+mod views_off;
+#[cfg(test)]
+#[path = "host/views_turns.rs"]
+mod views_turns;
+#[cfg(test)]
 #[path = "host/word_open.rs"]
 mod word_open;
 

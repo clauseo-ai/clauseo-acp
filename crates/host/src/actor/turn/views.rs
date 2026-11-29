@@ -1,9 +1,10 @@
 //! A `show_view` call on the host thread (`views/relay.rs` hands it over). The call must come
 //! from the thread's live launch while a turn runs; then the `ViewChecker` checks the page on
-//! the pool, never on the actor, and when it answers a page the check passed or could not check
-//! is committed as a blob with `InteractiveViewShown` (its version one past the name's latest
-//! in the thread's view), and the call is answered once the commit is durable. A page the check
-//! stopped (`Hung`, `Refused`) commits nothing. A launch that ends aborts its check.
+//! the pool, never on the actor, and when it answers, while the same turn still runs, a page
+//! the check passed or could not check is committed as a blob with `InteractiveViewShown` (its
+//! version one past the name's latest in the thread's view), and the call is answered once the
+//! commit is durable. A page the check stopped (`Hung`, `Refused`), or whose turn ended while it
+//! was checked, commits nothing. A launch that ends aborts its check.
 
 use std::sync::Arc;
 
@@ -125,6 +126,12 @@ fn checked(actor: &mut Actor, pending: Pending, report: Option<ViewCheckReport>)
         return;
     }
     let thread = pending.session.thread;
+    // The view belongs to the turn it was asked in: one that ended (or gave way to another)
+    // while the page was checked gets nothing.
+    if super::running_turn(actor, thread) != Some(pending.turn) {
+        answer(pending.reply, ShowAnswer::Refused(NO_TURN));
+        return;
+    }
     let Some(latest) = latest_version(actor, thread, &pending.name) else {
         answer(pending.reply, ShowAnswer::Refused(NOT_SAVED));
         return;

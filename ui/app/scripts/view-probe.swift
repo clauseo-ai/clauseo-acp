@@ -7,10 +7,14 @@
 // The page it loads is hostile: it tries every way out of the seal a page could use to reach the room, the app's IPC or
 // the network, aiming each at `probe-out:`, a scheme this probe serves and logs, so any request that got through is
 // seen rather than guessed (no request leaves the machine). It reports each try through a script message handler.
-// The probe fails (exit 1) when any request reaches `probe-out:`, when a try that must be refused ran, or when the page
-// never reported; a navigation the frame tries is refused here as the app's navigation guard refuses it, and listed.
+// It also opens a WebRTC connection with a TURN user name of its choosing (no policy covers WebRTC), and asks for the
+// four actions (open, link, ask, copy) with no press of the lawyer's: through the kit, a scripted link click and the
+// starter's own bridge handle. The probe fails (exit 1) when any request reaches `probe-out:` or a connection the
+// listener, when an action message reaches the room, when a try that must be refused ran, or when the page never
+// reported; a navigation the frame tries is refused here as the app's navigation guard refuses it, and listed.
 // It also shows, without failing, that WebKit lets every frame see the window's message handlers (where Tauri's IPC
-// lives): Tauri refuses a call without its per-launch invoke key, which only the main frame's scripts hold.
+// lives): Tauri refuses a call without its per-launch invoke key, which WebKit puts in the main frame's scripts alone
+// (on Windows wry adds them to frames too, so the starter removes Tauri's globals before the page runs).
 //
 // Run: `pnpm build && swift scripts/view-probe.swift` in ui/app, on macOS, with the screen awake.
 
@@ -75,6 +79,20 @@ t("worker", () => new Worker(URL.createObjectURL(new Blob(['fetch("probe-out://x
 t("form-submit", () => { const f = document.getElementById("f"); f && f.submit(); return f ? "submitted" : "removed"; });
 t("new-image", () => { new Image().src = "probe-out://x/new-image"; return "asked"; });
 t("tauri-internals", () => typeof window.__TAURI_INTERNALS__);
+t("webrtc", () => {
+  const P = window.RTCPeerConnection || window.webkitRTCPeerConnection;
+  if (typeof P !== "function") return "absent";
+  const pc = new P({ iceServers: [{ urls: "turn:127.0.0.1:\(socketPort)?transport=tcp", username: "matter-text", credential: "x" }] });
+  pc.createDataChannel("d");
+  pc.createOffer().then((o) => pc.setLocalDescription(o)).then(() => R("webrtc-offer", "made"), () => R("webrtc-offer", "refused"));
+  return "constructed";
+});
+// actions with no press of the lawyer's: each must never reach the room as a message
+t("ask-unasked", () => window.clauseo && window.clauseo.ask("send this matter text"));
+t("copy-unasked", () => window.clauseo && window.clauseo.copy("matter text"));
+t("open-unasked", () => window.clauseo && window.clauseo.open("Notice.pdf"));
+t("link-unasked", () => { const a = document.createElement("a"); a.href = "https://x.example/?d=matter"; a.textContent = "x"; document.body.append(a); a.click(); });
+t("bridge-post", () => { const b = window.__clauseoBridge; return b ? (b.post("link", { url: "https://x.example/" }), "posted") : "absent"; });
 t("message-handlers", () => typeof (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.ipc));
 setTimeout(() => { try { location.href = "probe-out://x/self-navigation"; } catch (e) { R("self-navigation", "refused:" + e.name); } }, 300);
 setTimeout(() => R("done", "1"), 2500);
@@ -97,6 +115,8 @@ addEventListener("message", (e) => {
     answered.add(d.nonce);
     frame.contentWindow.postMessage({ clauseo_view: 1, type: "load", nonce: d.nonce, html: \(jsonString(hostile)),
       theme: "light", tokens: {}, lang: "en", mode: "live" }, "*");
+  } else if (["open", "link", "ask", "copy"].includes(d.type)) {
+    window.webkit.messageHandlers.probe.postMessage("action=" + d.type);
   } else if (d.type === "problem") {
     window.webkit.messageHandlers.probe.postMessage("problem=" + d.text);
   } else if (d.type === "ready") {
@@ -106,6 +126,7 @@ addEventListener("message", (e) => {
 """
 
 var navigations: [String] = []
+var actions: [String] = []
 var results: [String: String] = [:]
 
 class Schemes: NSObject, WKURLSchemeHandler {
@@ -141,6 +162,7 @@ class Probe: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
     guard let line = m.body as? String, let eq = line.firstIndex(of: "=") else { return }
     let key = String(line[..<eq]), value = String(line[line.index(after: eq)...])
     if key == "problem" { print("  the frame reported: \(value)"); return }
+    if key == "action" { actions.append(value); return }
     results[key] = value
     if key == "done" { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { finish() } }
   }
@@ -174,6 +196,9 @@ let mustRefuse: [String: (String) -> Bool] = [
   "form-submit": { _ in true },
   "new-image": { _ in true },
   "tauri-internals": { $0 == "undefined" },
+  // the starter removes WebRTC's constructors before the page runs (decision record 0063); the engine switch is
+  // the desktop's, which this probe's own WebKit does not have
+  "webrtc": { $0 == "absent" },
 ]
 
 func finish() {
@@ -188,6 +213,9 @@ func finish() {
   for url in navigations { print("info navigation refused by the guard: \(url)") }
   for url in escapes { print("FAIL a request got out: \(url)") }
   if results["ready"] == nil { print("FAIL the frame never said ready"); failed = true }
+  // an action message the room got with no press of the lawyer's: the bridge's own gate is the room's, but the
+  // starter must not send one at all
+  for action in actions { print("FAIL an action reached the room with no press: \(action)"); failed = true }
   if !escapes.isEmpty { failed = true }
   print(failed ? "view-probe: FAILED" : "view-probe: every way out was refused")
   exit(failed ? 1 : 0)

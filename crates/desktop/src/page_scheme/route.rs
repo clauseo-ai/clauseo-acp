@@ -4,7 +4,7 @@
 //! - A path is matched exactly as the request writes it: no percent-decoding, no `.` or `..`
 //!   segments, no trailing slash. The query is never read.
 //! - The host is `localhost` (macOS, Linux: `clauseo-page://localhost/...`) or
-//!   `clauseo-page.localhost` (Windows: `http(s)://clauseo-page.localhost/...`); any other is
+//!   `clauseo-page.localhost` (Windows: `https://clauseo-page.localhost/...`); any other is
 //!   404.
 //! - `/frame` and the fixed assets answer the `main` window and the check window only; the
 //!   check's own routes answer the check window only. Any other webview gets 404, as an unknown

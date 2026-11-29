@@ -487,6 +487,16 @@ pub(crate) fn symlink_file(target: &Path, link: &Path) -> io::Result<()> {
     std::os::windows::fs::symlink_file(target, link)
 }
 
+/// Makes a named pipe at `path`. For unit tests: a pipe named like a page.
+#[cfg(all(test, unix))]
+pub(crate) fn make_fifo(path: &Path) -> io::Result<()> {
+    nix::unistd::mkfifo(
+        path,
+        nix::sys::stat::Mode::S_IRUSR | nix::sys::stat::Mode::S_IWUSR,
+    )
+    .map_err(io::Error::from)
+}
+
 /// Makes `link` a second name of the file `target`. For unit tests: a hard link at the guard's
 /// record.
 #[cfg(test)]

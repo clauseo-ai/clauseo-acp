@@ -87,6 +87,7 @@ a `respond` step sent, or of the last `session/load` request an `expect` matched
 | `transcript_user` | A string: the lawyer's words. | Appends Claude Code's transcript line for words it took in, `{"type":"user","timestamp":"2999-01-01T00:00:00.000Z","sessionId":...,"cwd":...,"message":{"role":"user","content":[{"type":"text","text":...}]}}`, to `<CLAUDE_CONFIG_DIR>/projects/<project key of the session cwd>/<current session>.jsonl`, making its folders. The host confirms a steer claude-agent-acp answered `injected` only from such a line (`crates/host/src/actor/turn/queue/transcript.rs`); the project key is Claude Code's, as the host computes it. Stamped far ahead, since the agent reads no clock. Fails (exit 3) before any session, with no current session, when `CLAUDE_CONFIG_DIR` is unset or empty (the host always sets it for a Claude agent), or for a session id that is not a plain file name. | The text is not blank. |
 | `stderr` | `line`: string. `repeat`: optional integer, default `1`. | Writes `line` and `\n` to stderr `repeat` times, in one write. | `repeat` is 0 to 100,000 (`MAX_REPEAT`). |
 | `spawn_child` | `pid_file`: relative path. `own_group`: optional boolean, default `false`. | Starts `fake_agent --hold` with null stdio and never waits for it, writes its PID and `\n` to `pid_file`, then writes `fake_agent: child <pid>` to stderr. `pid_file` is relative to the agent's working directory (the process folder), not the session cwd, so it needs no session. With `own_group: true` the child leads a process group of its own on Unix, as a command Codex starts in a session of its own does, so a signal to the agent's group misses it; on Windows the flag changes nothing (the child stays in the agent's job). | `pid_file` as `write_file`'s `path`. |
+| `save_params` | `of`: label. `path`: relative path. | Writes the params of the request labelled `of`, as compact JSON (`null` when it had none), to `path` under the process folder, replacing any file there, so a test can compare two launches' requests whole. | `of` names an earlier `expect` label. `path` as `spawn_child`'s `pid_file`. |
 | `exit` | `code`: integer. | Flushes stdout and exits with `code`. Later steps never run. | `code` is 0 to 255 and not 2 or 3, which `fake_agent` keeps for itself (see [Exit codes](#exit-codes)). |
 | `include` | A file name such as `"handshake.jsonl"`. | Never runs itself: at load, the included file's steps take its place. | See [Includes](#includes). |
 
@@ -105,6 +106,7 @@ Examples from the bundled scenarios:
 {"transcript_user":"Focus on clause 4"}
 {"stderr":{"line":"fake_agent exit-mid-turn stderr filler.","repeat":200}}
 {"spawn_child":{"pid_file":"grandchild.pid"}}
+{"save_params":{"of":"new","path":"session-new.json"}}
 {"exit":{"code":1}}
 {"include":"handshake.jsonl"}
 ```

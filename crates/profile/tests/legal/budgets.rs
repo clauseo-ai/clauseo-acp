@@ -62,10 +62,13 @@ fn filled(text: &str, browser: &str) -> String {
     let work = format!("{DATA}/run/0b7e3c1a-5d2f-4e8a-9c61-2f4d8e7a1b30/work");
     let notes = format!("{DATA}/agent-state/matter-4821/notes");
     let history = format!("{DATA}/matters/matter-4821/history.git");
+    let guide =
+        format!("{DATA}/run/0b7e3c1a-5d2f-4e8a-9c61-2f4d8e7a1b30-1/guides/interactive-views.md");
+    let guide_token = clauseo_profile::placeholders::VIEWS_GUIDE;
     let views = clauseo_profile::placeholders::fill(
         views_part(true),
-        &[WORK_FOLDER],
-        &[(WORK_FOLDER, &work)],
+        &[WORK_FOLDER, guide_token],
+        &[(WORK_FOLDER, &work), (guide_token, &guide)],
     )
     .unwrap();
     clauseo_profile::placeholders::fill(

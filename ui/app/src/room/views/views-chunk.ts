@@ -6,6 +6,7 @@ import sheet from "./views.css?url";
 
 export { ViewRow } from "./view-row.tsx";
 export { ViewPane } from "./view-pane.tsx";
+export { forgetPages } from "./read-page.ts";
 
 let loading: Promise<void> | null = null;
 

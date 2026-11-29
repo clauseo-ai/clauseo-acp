@@ -24,6 +24,9 @@ pub(crate) const ENDED: &str = "The view was not shown: this conversation's sess
 /// No turn runs, so there is no answer to show it in.
 pub(crate) const NO_TURN: &str =
     "The view was not shown: show_view works only while you answer the lawyer.";
+/// Too many `show_view` calls wait for their check in this launch.
+pub(crate) const BUSY: &str = "The view was not shown: Clauseo is still checking your earlier \
+     views. Wait for their results, then call show_view again.";
 /// The view could not be saved.
 pub(crate) const NOT_SAVED: &str = "Clauseo could not save the view. Call show_view again.";
 

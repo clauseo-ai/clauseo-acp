@@ -3,6 +3,11 @@
 // reports: its content's height on every change of size, `ready` once the page's scripts ran and the faces settled,
 // each script error, refused capability or blocked load as a `problem`, and in check mode its layout (measure.ts). It
 // routes every link (links.ts) and keeps the page from opening windows, going back, or keeping anything.
+// What reaches the lawyer (a link, a paper opened, words put in the composer, a copy) goes only in the lawyer's own
+// gesture: a link on a trusted click, the kit's calls while the frame has the lawyer's transient activation, read
+// through a getter taken before any page script ran; and one such action per gesture. Before the page's code it takes
+// away what a page must never reach: the desktop's IPC globals (WebView2 may give a subframe Tauri's), the WebRTC
+// constructors, and moving the focus in from outside.
 // document.open() erases every listener on the window and the document, so the starter listens again after it, before
 // it writes, and so hears the page's first script's errors too.
 import { clean } from "./clean.ts";
@@ -12,6 +17,7 @@ import { measure } from "./measure.ts";
 import {
   BRIDGE,
   cut,
+  KIT_POSTS,
   type Bridge,
   isMessage,
   LIMITS,
@@ -32,7 +38,7 @@ const PROBLEMS_MAX = 20;
 
 const hex = (bytes: Uint8Array) => [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
 
-/** The page's origin from its address: `clauseo-page://localhost` or `http://clauseo-page.localhost`. A custom scheme's
+/** The page's origin from its address: `clauseo-page://localhost` or `https://clauseo-page.localhost`. A custom scheme's
  * URL has no origin of its own (`URL.origin` is "null"), so it is put together from its parts. */
 export const originOf = (href: string): string => {
   const u = new URL(href);
@@ -65,10 +71,118 @@ function memoryStorage(): Storage {
   };
 }
 
+/** The desktop's IPC globals, by name, and by prefix any other Tauri or wry puts on a window. */
+const IPC_GLOBALS = [
+  "__TAURI_INTERNALS__",
+  "__TAURI__",
+  "__TAURI_IPC__",
+  "ipc",
+  "isTauri",
+] as const;
+const IPC_PREFIX = /^__(?:TAURI|WRY)/;
+/** The WebRTC constructors, by name, and by prefix the rest of them (an engine's newer ones, a vendor's). */
+const RTC_GLOBALS = [
+  "RTCPeerConnection",
+  "webkitRTCPeerConnection",
+  "RTCDataChannel",
+  "RTCIceTransport",
+  "RTCIceCandidate",
+  "RTCSessionDescription",
+  "RTCRtpSender",
+  "RTCRtpReceiver",
+  "RTCRtpTransceiver",
+  "RTCDtlsTransport",
+  "RTCSctpTransport",
+  "RTCCertificate",
+  "RTCDTMFSender",
+] as const;
+const RTC_PREFIX = /^(?:webkit|moz)?RTC/;
+
+/** Takes `name` off `win`: deleted, or, where it is held fast, set to undefined. False where neither worked. */
+function takeAway(win: object, name: string): boolean {
+  if (!(name in win)) return true;
+  try {
+    if (Reflect.deleteProperty(win, name) && !Object.hasOwn(win, name)) return true;
+  } catch {
+    // held fast: set it instead
+  }
+  try {
+    Object.defineProperty(win, name, { value: undefined, configurable: false, writable: false });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Takes the desktop's IPC globals and the WebRTC constructors off `win`, and WebView2's host channel
+ * (`chrome.webview`); gives back the names it could not take away. */
+export function unplug(win: Window): string[] {
+  const names = new Set<string>([...IPC_GLOBALS, ...RTC_GLOBALS]);
+  for (const name of Object.getOwnPropertyNames(win))
+    if (IPC_PREFIX.test(name) || RTC_PREFIX.test(name)) names.add(name);
+  const left = [...names].filter((name) => !takeAway(win, name));
+  const chrome = (win as unknown as { chrome?: object }).chrome;
+  if (typeof chrome === "object" && chrome !== null && !takeAway(chrome, "webview"))
+    left.push("chrome.webview");
+  return left;
+}
+
+/** The lawyer's transient activation as the frame has it, through the getter as it was before any page script ran;
+ * null where the engine has no `navigator.userActivation`. */
+export function activationOf(win: Window): () => boolean | null {
+  const ua = (win.navigator as Navigator & { userActivation?: object }).userActivation;
+  const proto = (win as unknown as { UserActivation?: { prototype: object } }).UserActivation;
+  // the descriptor as a plain field of function type, so the getter is taken as the value it is and called on `ua`
+  const descriptor = (
+    proto === undefined ? undefined : Object.getOwnPropertyDescriptor(proto.prototype, "isActive")
+  ) as { get?: (this: unknown) => unknown } | undefined;
+  const get = descriptor?.get;
+  if (ua === undefined || get === undefined) return () => null;
+  return () => get.call(ua) === true;
+}
+
+/** Where the engine has no userActivation: a trusted gesture this recent counts as the lawyer's, in ms. */
+const GESTURE_MS = 1_000;
+
+/** The content's height: the root's box and the body's whole content (its scrollHeight, so a page that pins
+ * html and body to the frame's height is still measured by what it holds). Not the root's scrollHeight, which never
+ * falls below the frame's own height, so a view could only grow. Between 1 and the height limit. */
+export function contentHeight(doc: Document, win: Window): number {
+  const body = doc.body;
+  const h = Math.max(
+    doc.documentElement.getBoundingClientRect().height,
+    body === null ? 0 : body.scrollHeight,
+    body === null ? 0 : body.getBoundingClientRect().bottom + win.scrollY,
+  );
+  return Math.min(LIMITS.heightMax, Math.max(1, Math.ceil(h)));
+}
+
 /** Starts the frame in `win`. `fontsCss`: Clauseo's @font-face rules (fonts.css). */
 export function startFrame(win: Window & typeof globalThis, fontsCss: string): void {
   const doc = win.document;
   const parent = win.parent;
+  // before anything of the page's: the IPC globals and WebRTC off the window, and the activation getter taken
+  unplug(win);
+  const activation = activationOf(win);
+  const now = () => win.performance.now();
+  // the lawyer's gestures (trusted clicks and keys), counted; each lets one action through, once
+  let gesture = 0;
+  let gestureAt = Number.NEGATIVE_INFINITY;
+  let spent = 0;
+  const onGesture = (e: Event) => {
+    if (!e.isTrusted) return;
+    gesture += 1;
+    gestureAt = now();
+  };
+  /** Whether an action may go now: in a gesture of the lawyer's not yet spent, while the frame has the activation it
+   * gives (or, with no userActivation, within GESTURE_MS of it). Spends the gesture, whether it goes or not. */
+  const mayAct = (): boolean => {
+    if (gesture === spent) return false;
+    const active = activation();
+    // spent either way: a gesture whose activation has run out never counts later
+    spent = gesture;
+    return active === true || (active === null && now() - gestureAt <= GESTURE_MS);
+  };
   const nonce = hex(win.crypto.getRandomValues(new Uint8Array(16)));
   const post = (type: string, fields: Record<string, unknown> = {}) =>
     parent.postMessage({ ...fields, [MARK]: 1, type, nonce }, "*");
@@ -86,15 +200,7 @@ export function startFrame(win: Window & typeof globalThis, fontsCss: string): v
     post("problem", { text: t });
   };
 
-  const heightNow = () => {
-    const root = doc.documentElement;
-    const body = doc.body;
-    const h = Math.max(
-      root.getBoundingClientRect().height,
-      body === null ? 0 : body.getBoundingClientRect().bottom + win.scrollY,
-    );
-    return Math.min(LIMITS.heightMax, Math.max(1, Math.ceil(h)));
-  };
+  const heightNow = () => contentHeight(doc, win);
   const tellHeight = () => {
     const px = heightNow();
     if (px === told) return;
@@ -105,7 +211,8 @@ export function startFrame(win: Window & typeof globalThis, fontsCss: string): v
   const onMessage = (e: MessageEvent) => {
     if (e.source !== parent) return;
     const d: unknown = e.data;
-    if (!isMessage(d) || own(d, "nonce") !== nonce) return;
+    // the room sends no nonce (the page hears its messages): it is known by being the parent
+    if (!isMessage(d)) return;
     const type = own(d, "type");
     const theme = own(d, "theme");
     const lang = own(d, "lang");
@@ -119,7 +226,7 @@ export function startFrame(win: Window & typeof globalThis, fontsCss: string): v
       loaded = true;
       win.clearInterval(hello);
       mode = m;
-      write({ type, nonce, html, theme: theme as ViewTheme, lang: lang as ViewLang, tokens, mode });
+      write({ type, html, theme: theme as ViewTheme, lang: lang as ViewLang, tokens, mode });
     } else if (type === "theme" && loaded) {
       retheme(theme as ViewTheme, lang as ViewLang, tokens);
     }
@@ -160,6 +267,25 @@ export function startFrame(win: Window & typeof globalThis, fontsCss: string): v
       problem("The page tried to open a window; a view stays in its place.");
       return null;
     };
+    // the focus moves within the frame only once the lawyer is in it: from outside, no focus() takes it in
+    const hold = (proto: { focus?: (o?: FocusOptions) => void } | undefined) => {
+      const focus = proto?.focus;
+      if (proto === undefined || focus === undefined) return;
+      try {
+        Object.defineProperty(proto, "focus", {
+          configurable: true,
+          writable: true,
+          value(this: HTMLElement, o?: FocusOptions) {
+            if (doc.hasFocus()) focus.call(this, o);
+          },
+        });
+      } catch {
+        // as below
+      }
+    };
+    hold(win.HTMLElement?.prototype);
+    hold(win.SVGElement?.prototype);
+    win.focus = () => {};
     for (const name of ["back", "forward", "go", "pushState", "replaceState"] as const) {
       try {
         Object.defineProperty(win.history, name, {
@@ -180,6 +306,11 @@ export function startFrame(win: Window & typeof globalThis, fontsCss: string): v
     const href =
       a.getAttribute("href") ?? a.getAttributeNS("http://www.w3.org/1999/xlink", "href") ?? null;
     const route = routeOf(href);
+    // a link or a paper only in the lawyer's own click: a script's a.click() goes nowhere
+    if ((route.kind === "link" || route.kind === "open") && !(e.isTrusted && mayAct())) {
+      problem("A link went nowhere: only the lawyer's own click follows one.");
+      return;
+    }
     if (route.kind === "scroll") {
       const at = route.id === "" ? null : (doc.getElementById(route.id) ?? null);
       if (at === null) win.scrollTo(0, 0);
@@ -188,14 +319,13 @@ export function startFrame(win: Window & typeof globalThis, fontsCss: string): v
       // the words it showed go too: the host asks first when they name another site, as for an answer's link
       const shown = (a.textContent ?? "").replace(/\s+/g, " ").trim();
       post("link", { url: route.url, text: cut(shown, LIMITS.linkTextMax) });
-    } else if (route.kind === "open")
-      post(
-        "open",
-        route.page === undefined ? { path: route.path } : { path: route.path, page: route.page },
-      );
+    } else if (route.kind === "open") post("open", { path: route.path });
   };
 
   const listen = () => {
+    // first, so no page handler comes before them
+    win.addEventListener("click", onGesture, true);
+    win.addEventListener("keydown", onGesture, true);
     win.addEventListener("message", onMessage);
     win.addEventListener("error", (e: ErrorEvent) => {
       const where = e.lineno > 0 ? ` (line ${e.lineno})` : "";
@@ -251,15 +381,33 @@ export function startFrame(win: Window & typeof globalThis, fontsCss: string): v
       fontsCss,
     });
     seal();
+    // the kit's calls, checked as they run: the page can call this with anything
     const bridge: Bridge = {
-      post: (type, fields) =>
-        type === "problem" ? problem(String(fields["text"])) : post(type, fields),
+      post: (type: unknown, fields: unknown) => {
+        if (typeof type !== "string" || !KIT_POSTS.has(type)) return;
+        const f =
+          typeof fields === "object" && fields !== null ? (fields as Record<string, unknown>) : {};
+        const field = type === "open" ? "path" : "text";
+        const value = f[field];
+        if (typeof value !== "string") return;
+        if (type === "problem") return problem(value);
+        if (!mayAct()) {
+          problem(`clauseo.${type} went nowhere: it goes only in the lawyer's own click or key.`);
+          return;
+        }
+        post(type, { [field]: value });
+      },
     };
     Object.defineProperty(win, BRIDGE, { configurable: true, enumerable: false, value: bridge });
     doc.open();
     listen();
     doc.write(html);
     doc.close();
+    // the page can't collapse itself to the frame's height (html, body { height: 100% }): its content sets it
+    for (const el of [doc.documentElement, doc.body]) {
+      el?.style.setProperty("height", "auto", "important");
+      el?.style.setProperty("min-height", "0", "important");
+    }
     const sizes = new win.ResizeObserver(() => tellHeight());
     sizes.observe(doc.documentElement);
     if (doc.body !== null) sizes.observe(doc.body);

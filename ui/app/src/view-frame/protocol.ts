@@ -14,8 +14,6 @@ export const LIMITS = {
   heightMax: 20_000,
   /** A source paper's matter-relative path. */
   pathMax: 1_024,
-  /** A paper's page. */
-  pageMax: 100_000,
   /** Words the view asks the lawyer to send, put in the composer. */
   askMax: 2_000,
   /** Words the view copies. */
@@ -35,7 +33,7 @@ export type FrameMessage =
   | { type: "hello"; nonce: string }
   | { type: "ready"; nonce: string }
   | { type: "height"; nonce: string; px: number }
-  | { type: "open"; nonce: string; path: string; page?: number }
+  | { type: "open"; nonce: string; path: string }
   | { type: "link"; nonce: string; url: string; text?: string }
   | { type: "ask"; nonce: string; text: string }
   | { type: "copy"; nonce: string; text: string }
@@ -49,7 +47,9 @@ export const ACTIONS: ReadonlySet<string> = new Set(["open", "link", "ask", "cop
 /** The internal handle the kit takes from the starter, once, before the page's scripts run (kit-api.ts). */
 export const BRIDGE = "__clauseoBridge";
 
-/** What the kit may send through the starter. */
+/** What the kit may send through the starter: these types alone, checked when it runs (the page can call it with
+ * anything). */
+export const KIT_POSTS: ReadonlySet<string> = new Set(["open", "ask", "copy", "problem"]);
 export type Bridge = {
   post: (type: "open" | "ask" | "copy" | "problem", fields: Record<string, unknown>) => void;
 };
@@ -59,10 +59,10 @@ export type ViewTheme = "light" | "dark";
 export type ViewLang = "en" | "hi";
 export type ViewMode = "live" | "check";
 
-/** What the room sends: the page with the tokens, then each change of light, text size or language. */
+/** What the room sends: the page with the tokens, then each change of light, text size or language. Never the frame's
+ * nonce: the page's own scripts hear every message the room sends, and the frame knows the room by `e.source`. */
 export type LoadMessage = {
   type: "load";
-  nonce: string;
   html: string;
   theme: ViewTheme;
   tokens: Record<string, string>;
@@ -71,7 +71,6 @@ export type LoadMessage = {
 };
 export type ThemeMessage = {
   type: "theme";
-  nonce: string;
   theme: ViewTheme;
   tokens: Record<string, string>;
   lang: ViewLang;
@@ -128,12 +127,7 @@ export function frameMessage(data: unknown): FrameMessage | null {
     }
     case "open": {
       const path = own(data, "path");
-      const page = own(data, "page");
-      if (!text(path, LIMITS.pathMax)) return null;
-      if (page === undefined) return { type, nonce, path };
-      if (typeof page !== "number" || !Number.isInteger(page) || page < 1 || page > LIMITS.pageMax)
-        return null;
-      return { type, nonce, path, page };
+      return text(path, LIMITS.pathMax) ? { type, nonce, path } : null;
     }
     case "link": {
       const url = own(data, "url");

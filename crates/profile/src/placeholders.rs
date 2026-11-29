@@ -97,6 +97,12 @@ pub const RELAY_TOKEN_FILE: &str = "{relay_token_file}";
 /// off, so the instructions are then exactly as they were before views. Instructions only.
 pub const VIEWS: &str = "{views}";
 
+/// The guide the views part tells the agent to read first, `<data>/run/<session id>/guides/
+/// interactive-views.md` ([`crate::instructions::VIEWS_GUIDE_PATH`]), filled by the host into
+/// the views part alone, with a `dunce`-simplified path, before `{views}` is. Never in
+/// [`IN_INSTRUCTIONS`]: no other text holds it.
+pub const VIEWS_GUIDE: &str = "{views_guide}";
+
 /// The port of the session's view relay, as `CLAUSEO_RELAY=127.0.0.1:{views_relay_port}` in the
 /// `views` entry. Unfillable (no view relay): the host drops `views`.
 pub const VIEWS_RELAY_PORT: &str = "{views_relay_port}";

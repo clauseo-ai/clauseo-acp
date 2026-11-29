@@ -17,7 +17,7 @@ const REMOVED = [
 ];
 
 /** Attributes removed wherever they stand: a form's address and target, a button's, a link's target, a frame's
- * document, a link's ping. */
+ * document, a link's ping, autofocus. */
 const ATTRIBUTES: readonly [selector: string, attribute: string][] = [
   ["form[action]", "action"],
   ["form[target]", "target"],
@@ -26,6 +26,8 @@ const ATTRIBUTES: readonly [selector: string, attribute: string][] = [
   ["a[target], area[target]", "target"],
   ["[srcdoc]", "srcdoc"],
   ["[ping]", "ping"],
+  // a field that takes the focus as the page loads would pull the lawyer's focus into the frame unasked
+  ["[autofocus]", "autofocus"],
 ];
 
 /** A page as the starter writes it: the head's and the body's markup, and the attributes of <html> and <body>. */

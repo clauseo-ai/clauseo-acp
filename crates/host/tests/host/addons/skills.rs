@@ -59,7 +59,6 @@ fn the_built_ins_are_listed_with_descriptions() {
     assert_eq!(
         ids,
         [
-            (AddonKind::Skill, "interactive-views"),
             (AddonKind::Skill, "legal-drafting"),
             (AddonKind::Skill, "legal-research"),
             (AddonKind::Skill, "matter-brief"),
@@ -154,7 +153,7 @@ fn packs_show_their_scripts_descriptions_and_states() {
         .filter(|item| item.kind == AddonKind::Skill)
         .map(|item| item.id.as_str())
         .collect();
-    assert_eq!(skills[4..], ["plain-kit", "script-kit"]);
+    assert_eq!(skills[3..], ["plain-kit", "script-kit"]);
 
     write::write(
         &dir.data()

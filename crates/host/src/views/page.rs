@@ -1,10 +1,14 @@
 //! Reading the page a `show_view` call names, off the host thread. The path is relative to the
 //! session's work folder and must stay in it, links followed; the file is a regular `.html` or
-//! `.htm` file of at most [`MAX_PAGE_BYTES`] of UTF-8. Each refusal is a fixed English text the
-//! agent reads, so it can fix the call.
+//! `.htm` file of one link (no second name) of at most [`MAX_PAGE_BYTES`] of UTF-8. Each refusal
+//! is a fixed English text the agent reads, so it can fix the call.
+//!
+//! The path is checked first, its links resolved; then the checked path is opened following no
+//! link at all (`open.rs`), and the open file itself is checked, so a link an agent swaps in
+//! between is never followed, and a pipe named like a page never blocks the read.
 
 use std::fs::File;
-use std::io::{self, Read};
+use std::io::{self, Read as _};
 use std::path::{Path, PathBuf};
 
 use super::MAX_PAGE_BYTES;
@@ -35,6 +39,12 @@ pub(crate) const TOO_BIG: &str = "The page is over 1.5 MB. Make it smaller: keep
 /// The page is not UTF-8.
 pub(crate) const NOT_UTF8: &str = "The page is not valid UTF-8 text. Save it as UTF-8, then call \
      show_view again.";
+/// A folder or the page became a link between the check and the open.
+pub(crate) const CHANGED: &str = "The page changed while Clauseo was reading it. Write it once \
+     more in your work folder, then call show_view again.";
+/// The page is a second name (a hard link) of a file.
+pub(crate) const LINKED: &str = "The page has a second name (a hard link). Write the page itself \
+     in your work folder, then call show_view again.";
 /// The page could not be read.
 pub(crate) const UNREADABLE: &str = "Clauseo could not read the page. Write it again, then call \
      show_view.";
@@ -52,6 +62,12 @@ pub(crate) struct Page {
 
 /// Reads the page at `path` under `work`, or the refusal for the first rule it breaks.
 pub(crate) fn read(work: &Path, path: &str) -> Result<Page, &'static str> {
+    read_with(work, path, || {})
+}
+
+/// [`read`], running `between` after the path is checked and before the file is opened: the
+/// window an agent could swap a link in (tests).
+fn read_with(work: &Path, path: &str, between: impl FnOnce()) -> Result<Page, &'static str> {
     let parts = parts(path)?;
     let name = parts.join("/").to_lowercase();
     if !is_page_name(&name) {
@@ -69,7 +85,9 @@ pub(crate) fn read(work: &Path, path: &str) -> Result<Page, &'static str> {
     if !is_page_name(&resolved_name) {
         return Err(NOT_HTML);
     }
-    let html = read_capped(&resolved)?;
+    between();
+    let file = open::open_inside(&root, &resolved)?;
+    let html = read_capped(file)?;
     Ok(Page { name, html })
 }
 
@@ -121,18 +139,19 @@ fn resolve(path: &Path) -> Result<PathBuf, &'static str> {
     })
 }
 
-/// The regular file at `path`, read at most one byte past [`MAX_PAGE_BYTES`], as UTF-8.
-fn read_capped(path: &Path) -> Result<String, &'static str> {
-    let file = File::open(path).map_err(|error| {
-        if error.kind() == io::ErrorKind::NotFound {
-            MISSING
-        } else {
-            UNREADABLE
-        }
-    })?;
+/// The open `file`, when it is a regular file of one link, read at most one byte past
+/// [`MAX_PAGE_BYTES`], as UTF-8.
+fn read_capped(file: File) -> Result<String, &'static str> {
     let meta = file.metadata().map_err(|_unread| UNREADABLE)?;
     if !meta.is_file() {
         return Err(NOT_FILE);
+    }
+    #[cfg(unix)]
+    let links = std::os::unix::fs::MetadataExt::nlink(&meta);
+    #[cfg(windows)]
+    let links = u64::from(crate::network_paths::link_count(&file).map_err(|_unread| UNREADABLE)?);
+    if links != 1 {
+        return Err(LINKED);
     }
     if meta.len() > MAX_PAGE_BYTES {
         return Err(TOO_BIG);
@@ -147,6 +166,8 @@ fn read_capped(path: &Path) -> Result<String, &'static str> {
     }
     String::from_utf8(bytes).map_err(|_not_text| NOT_UTF8)
 }
+
+mod open;
 
 #[cfg(test)]
 mod tests;

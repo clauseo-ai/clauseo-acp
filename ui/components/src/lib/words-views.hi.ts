@@ -9,6 +9,8 @@ export const HI = {
   "Building the view…": "व्यू बन रहा है…",
   // the frame never said it was ready, or its page couldn't be read
   "The view didn't open.": "व्यू नहीं खुला।",
+  // under a view, when the clipboard refused the words the view asked to copy
+  "Nothing was copied from the view.": "व्यू से कुछ कॉपी नहीं हुआ।",
   // the line under a view: its title, then its version when it has had more than one
   "Version {n}": "संस्करण {n}",
   // puts the view in the papers' place, beside the conversation

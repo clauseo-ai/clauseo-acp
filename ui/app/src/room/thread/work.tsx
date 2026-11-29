@@ -48,7 +48,7 @@ import { LocateButton } from "../locate-button.tsx";
 import { hasSetup } from "../first-run/hold.ts";
 import { useThreadMenus } from "../config-menus.ts";
 import { useHold, useHoldEnds, type Holds } from "../held-agent.ts";
-import { useRoomViews } from "../views/beside.ts";
+import { forgetViewPages, useRoomViews } from "../views/beside.ts";
 
 /** Folder rights' notice, loaded only for a matter whose folder Clauseo can't fence. */
 const FolderNotice = lazy(() =>
@@ -153,7 +153,8 @@ export function Work({
   useEffect(() => {
     if (focus !== null) field.current?.focus();
   }, [focus]);
-  // an interactive view's ask: its words after the field's, never sent; a view beside goes with its conversation
+  // an interactive view's ask: its words after the field's, never sent; a view beside, and the views' pages read, go
+  // with its conversation
   const views = useRoomViews();
   useEffect(() => {
     if (views === null) return;
@@ -164,6 +165,8 @@ export function Work({
     return () => {
       forget();
       views.close();
+      // the views' pages go with their conversation
+      forgetViewPages();
     };
   }, [views]);
   const session = useThreadSession(

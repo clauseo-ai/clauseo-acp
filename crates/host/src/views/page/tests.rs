@@ -2,6 +2,8 @@
 
 use std::path::Path;
 
+#[cfg(unix)]
+use super::read_with;
 use super::{
     EMPTY, MAX_PATH_BYTES, MISSING, NOT_FILE, NOT_HTML, NOT_RELATIVE, NOT_UTF8, OUTSIDE, PARENT,
     TOO_BIG, TOO_LONG, read,
@@ -176,10 +178,62 @@ fn every_refusal_is_its_own_text() {
         TOO_BIG,
         NOT_UTF8,
         super::UNREADABLE,
+        super::CHANGED,
+        super::LINKED,
     ];
     let distinct: std::collections::BTreeSet<_> = all.iter().collect();
     assert_eq!(distinct.len(), all.len());
     for text in all {
         assert!(text.ends_with('.') && !text.contains("  "), "{text}");
     }
+}
+
+/// The work folder, and a folder outside it holding `views/a.html` with a secret.
+#[cfg(unix)]
+fn swap_rig(test: &str) -> (TempDir, std::path::PathBuf, std::path::PathBuf) {
+    let (dir, work) = work(test);
+    write::write_file(&work.join("views/a.html"), b"<p>the agent's</p>").unwrap();
+    let outside = dir.path().join("elsewhere");
+    write::create_dir_all(&outside.join("views")).unwrap();
+    write::write_file(&outside.join("views/a.html"), b"<p>secret</p>").unwrap();
+    (dir, work, outside)
+}
+
+#[cfg(unix)]
+#[test]
+fn a_folder_swapped_for_a_link_after_the_check_is_refused() {
+    let (_dir, work, outside) = swap_rig("swap-folder");
+    let swapped = read_with(&work, "views/a.html", || {
+        write::rename(&work.join("views"), &work.join("views-old")).unwrap();
+        write::symlink(&outside.join("views"), &work.join("views")).unwrap();
+    });
+    assert_eq!(swapped.map(|page| page.html), Err(super::CHANGED));
+}
+
+#[cfg(unix)]
+#[test]
+fn a_page_swapped_for_a_link_after_the_check_is_refused() {
+    let (_dir, work, outside) = swap_rig("swap-page");
+    let swapped = read_with(&work, "views/a.html", || {
+        write::remove_file(&work.join("views/a.html")).unwrap();
+        write::symlink(&outside.join("views/a.html"), &work.join("views/a.html")).unwrap();
+    });
+    assert_eq!(swapped.map(|page| page.html), Err(super::CHANGED));
+}
+
+#[cfg(unix)]
+#[test]
+fn a_pipe_named_like_a_page_is_refused_without_waiting() {
+    let (_dir, work) = work("fifo");
+    write::make_fifo(&work.join("views/pipe.html")).unwrap();
+    assert_eq!(refusal(&work, "views/pipe.html"), NOT_FILE);
+}
+
+#[test]
+fn a_second_name_of_a_file_outside_is_refused() {
+    let (dir, work) = work("hard-link");
+    let outside = dir.path().join("elsewhere/secret.html");
+    write::write_file(&outside, b"<p>secret</p>").unwrap();
+    write::hard_link(&outside, &work.join("views/second.html")).unwrap();
+    assert_eq!(refusal(&work, "views/second.html"), super::LINKED);
 }

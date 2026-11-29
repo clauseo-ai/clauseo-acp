@@ -209,13 +209,13 @@ fn the_frame_policy_is_the_contracts() {
     assert_eq!(
         FRAME_CSP,
         "default-src 'none'; \
-         script-src 'unsafe-inline' clauseo-page: http://clauseo-page.localhost https://clauseo-page.localhost; \
-         style-src 'unsafe-inline' clauseo-page: http://clauseo-page.localhost https://clauseo-page.localhost; \
-         font-src clauseo-page: http://clauseo-page.localhost https://clauseo-page.localhost; \
+         script-src 'unsafe-inline' clauseo-page: https://clauseo-page.localhost; \
+         style-src 'unsafe-inline' clauseo-page: https://clauseo-page.localhost; \
+         font-src clauseo-page: https://clauseo-page.localhost; \
          img-src data: blob:; media-src data: blob:; connect-src 'none'; frame-src 'none'; \
          worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; \
          frame-ancestors tauri://localhost https://tauri.localhost \
-         clauseo-page: http://clauseo-page.localhost https://clauseo-page.localhost"
+         clauseo-page: https://clauseo-page.localhost"
     );
 }
 
@@ -224,8 +224,8 @@ fn the_check_policy_reaches_only_its_own_scheme() {
     assert_eq!(
         CHECK_CSP,
         "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; \
-         connect-src clauseo-page: http://clauseo-page.localhost https://clauseo-page.localhost; \
-         frame-src clauseo-page: http://clauseo-page.localhost https://clauseo-page.localhost; \
+         connect-src clauseo-page: https://clauseo-page.localhost; \
+         frame-src clauseo-page: https://clauseo-page.localhost; \
          img-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; \
          frame-ancestors 'none'"
     );
@@ -279,7 +279,25 @@ fn assert_base(response: &Response<std::borrow::Cow<'static, [u8]>>, cache: &str
         header(response, REFERRER_POLICY.as_str()),
         Some("no-referrer")
     );
+    assert_eq!(header(response, "x-dns-prefetch-control"), Some("off"));
     assert_eq!(header(response, CACHE_CONTROL.as_str()), Some(cache));
+}
+
+/// Nothing serves `http://clauseo-page.localhost` (every window uses the https scheme), and a
+/// `*.localhost` name reaches 127.0.0.1: no policy, the app's included, may name it.
+#[test]
+fn no_policy_names_the_http_form() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tauri.conf.json");
+    let config = std::fs::read_to_string(path).unwrap();
+    for (name, policy) in [
+        ("frame", FRAME_CSP),
+        ("check", CHECK_CSP),
+        ("tauri.conf.json", config.as_str()),
+        ("page origins", PAGE_ORIGINS),
+    ] {
+        assert!(!policy.contains("http://clauseo-page"), "{name}");
+    }
+    assert!(!frame_csp(None).contains("http://clauseo-page"));
 }
 
 #[test]
@@ -466,4 +484,43 @@ fn two_checks_have_two_tokens() {
     let two = checks.open(Arc::from("b")).unwrap();
     assert_ne!(one.token(), two.token());
     assert_eq!(checks.len(), 2);
+}
+
+/// The frame's starter page goes only to a webview whose `WebRTC` `no_webrtc::turn_off`
+/// confirmed off: none before, and none after its window goes.
+#[test]
+fn the_frame_is_served_only_where_webrtc_is_off() {
+    use super::webrtc_off;
+    use crate::no_webrtc::Sealed;
+    assert!(!webrtc_off(None, MAIN), "no record at all");
+    let sealed = Sealed::default();
+    assert!(!webrtc_off(Some(&sealed), MAIN));
+    sealed.insert(MAIN);
+    assert!(webrtc_off(Some(&sealed), MAIN));
+    assert!(
+        !webrtc_off(Some(&sealed), CHECK),
+        "one window's switch is not another's"
+    );
+    sealed.insert(CHECK);
+    sealed.remove(CHECK);
+    assert!(!webrtc_off(Some(&sealed), CHECK));
+}
+
+/// Both windows that show views turn `WebRTC` off, and a check window that could not refuses
+/// the page; the check window's retirement forgets its label.
+#[test]
+fn the_view_windows_turn_webrtc_off() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let read = |file: &str| std::fs::read_to_string(dir.join(file)).unwrap();
+    let lib = read("lib.rs");
+    let main_at = lib.find("fn open_main_window(").unwrap();
+    assert!(lib[main_at..].contains("no_webrtc::turn_off(&sealed).await;"));
+    let check = read("view_check.rs");
+    assert!(check.contains(
+        "if !crate::no_webrtc::turn_off(window.window()).await {\n        \
+         // Dropped: retired like any other. The frame is not served there anyway.\n        \
+         return could_not_check();"
+    ));
+    assert!(read("view_check/window.rs").contains("sealed.remove(window.label());"));
+    assert!(read("page_scheme.rs").contains("if !webrtc_off(app.try_state::<Sealed>()"));
 }

@@ -1,13 +1,13 @@
-// The interactive-views skill tells the agent which tokens it may use (its "## Tokens you can use" section); the room
-// lends exactly VIEW_TOKENS. The two lists are one list in two files that cannot share it, so this fails when they
-// disagree: a name the skill offers that the frame never gets would draw nothing, and one the frame gets that the skill
-// leaves out goes unused.
+// The interactive-views guide (crates/profile/assets/guides/) tells the agent which tokens it may use (its "## Tokens
+// you can use" section); the room lends exactly VIEW_TOKENS. The two lists are one list in two files that cannot share
+// it, so this fails when they disagree: a name the guide offers that the frame never gets would draw nothing, and one
+// the frame gets that the guide leaves out goes unused.
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { VIEW_TOKENS } from "./tokens.ts";
 
 const SKILL = new URL(
-  "../../../../crates/profile/assets/skills/interactive-views/SKILL.md",
+  "../../../../crates/profile/assets/guides/interactive-views.md",
   import.meta.url,
 );
 const HEADING = "## Tokens you can use";

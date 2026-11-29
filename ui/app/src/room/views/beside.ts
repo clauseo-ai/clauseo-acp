@@ -114,6 +114,15 @@ export function loadViews(): Promise<ViewsChunk> {
   return late(chunk);
 }
 
+/** Forgets the pages the views read, once their conversation has gone (thread/work.tsx); nothing where no view was
+ * ever shown, as the chunk never loaded. */
+export function forgetViewPages(): void {
+  void chunk?.then(
+    (m) => m.forgetPages(),
+    () => {},
+  );
+}
+
 /** The interactive view an entry holds, or undefined. */
 export const viewOf = (entry: ViewEntry | undefined): InteractiveViewEntry | undefined =>
   entry?.interactive_view;

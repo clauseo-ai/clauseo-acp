@@ -105,6 +105,10 @@ fn path_outside_cwd_is_load_error() {
             "it must stay under the process folder (the agent's working directory)",
         ),
         (
+            r#"{"save_params":{"of":"x","path":"/tmp/p"}}"#,
+            "path `/tmp/p` is absolute; it must be relative to the process folder",
+        ),
+        (
             r#"{"write_file":{"path":"/x","content":""}}"#,
             "path `/x` is absolute; it must be relative to the session cwd",
         ),
@@ -126,6 +130,10 @@ fn static_checks_name_file_and_line() {
         (
             &[r#"{"respond":{"to":"init","result":{}}}"#],
             "t.jsonl:2: respond.to `init` names no earlier expect label",
+        ),
+        (
+            &[r#"{"save_params":{"of":"init","path":"p.json"}}"#],
+            "t.jsonl:2: save_params.of `init` names no earlier expect label",
         ),
         (
             &[r#"{"expect_response":{"id":"perm-1","result":{}}}"#],
@@ -193,7 +201,7 @@ fn static_checks_name_file_and_line() {
 /// Every step key, in the order `body.rs` declares them.
 const KEYS: &str = "expect, expect_response, all, one_of, respond, update, notify, request, \
                     send_line, write_file, delete_file, move_file, transcript_user, stderr, \
-                    spawn_child, exit, include";
+                    spawn_child, save_params, exit, include";
 
 #[test]
 fn a_wrong_step_key_lists_every_key() {

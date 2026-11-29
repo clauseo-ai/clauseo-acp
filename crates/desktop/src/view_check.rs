@@ -8,7 +8,8 @@
 //!   dropping it aborts the task, which drops the window (destroyed) and the pending check (its
 //!   token gone). One check at a time in the app: the window has one label.
 //! - It opens a pending check of the HTML, builds the check window at the first width showing
-//!   `/check/<token>` (`window.rs`), and for each width in turn (`widths.rs`: 668, 512 and
+//!   `/check/<token>` (`window.rs`), turns its `WebRTC` off (`no_webrtc.rs`; a window where that
+//!   is not confirmed refuses the page), and for each width in turn (`widths.rs`: 668, 512 and
 //!   1280 CSS px) waits for the check page's report: at most [`FIRST_WAIT`] for the first,
 //!   which includes the window's load, and [`WIDTH_WAIT`] for each other; the page's own
 //!   budgets (`check.html`: 5 s for ready after load) fit inside. Then it takes a native
@@ -16,12 +17,14 @@
 //!   height and scaled to a long edge of at most 1568 px (`image.rs`), resizes the window to
 //!   the next width and answers the report with it (`{"next": px}`), or `{"done": true}`.
 //! - It stops at the first width that hung, was blank or whose frame never started.
-//! - A page that went silent has its own web content process ended before its window goes
-//!   (`hung.rs`: macOS only, never a process another window runs in).
-//! - Outcome and lines (`lines.rs`): `NotChecked` when no window or token could be made, or the
-//!   check page never fetched the page, or no frame started; `Hung` when the page went silent
-//!   after it was fetched, or its frame never said ready; `Refused` when the page shows
-//!   nothing; else `Passed`. At most 40 lines.
+//! - However the check ends (done, hung, timed out, cancelled, the host's future dropped), the
+//!   check window's own web content process is ended before the window is destroyed
+//!   (`window.rs`'s drop, `hung.rs`: macOS only, never a process another window may run in).
+//! - Outcome and lines (`lines.rs`): `Hung` when the page went silent after it was fetched, or
+//!   its frame never said ready; `Refused` when the page shows nothing, and when the check could
+//!   not run (no token, no window, the check page never fetched the page, no frame started, the
+//!   task ended without a report), so the host commits nothing; else `Passed`. Never
+//!   `NotChecked`: that is the host's `NoViewChecker` alone. At most 40 lines.
 //! - A page's scripts run inside the sealed frame under its own policy (`page_scheme.rs`); the
 //!   check page only relays what the frame said, so every string in a line is the agent's own
 //!   page's, cleaned.
@@ -40,9 +43,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use clauseo_host::HostConfig;
-use clauseo_host::views::{
-    NOT_CHECKED_LINE, Outcome, ViewCheckReport, ViewCheckRequest, ViewChecker, WidthReport,
-};
+use clauseo_host::views::{Outcome, ViewCheckReport, ViewCheckRequest, ViewChecker, WidthReport};
 use futures::channel::oneshot;
 use futures::future::{BoxFuture, Either};
 use futures::lock::Mutex;
@@ -109,16 +110,21 @@ async fn check<R: Runtime>(
 ) -> ViewCheckReport {
     let widths = widths::widths();
     let Some(entry) = checks.open(html) else {
-        tracing::warn!("no random token for the view check: the view is shown unchecked");
-        return not_checked();
+        tracing::warn!("no random token for the view check: the view is refused");
+        return could_not_check();
     };
     let mut waiting = Some(entry.arm());
+    window::wait_retired(app).await;
     let (build_app, token, first) = (app.clone(), entry.token().to_owned(), widths[0]);
     let built =
         tauri::async_runtime::spawn_blocking(move || window::build(&build_app, &token, first));
     let Ok(Some(window)) = built.await else {
-        return not_checked();
+        return could_not_check();
     };
+    if !crate::no_webrtc::turn_off(window.window()).await {
+        // Dropped: retired like any other. The frame is not served there anyway.
+        return could_not_check();
+    }
     let mut seen: Vec<(u32, PostedWidth)> = Vec::new();
     let mut shots = Vec::new();
     let mut ending = Ending::Posted;
@@ -159,10 +165,7 @@ async fn check<R: Runtime>(
             break;
         }
     }
-    if matches!(ending, Ending::Silent(_)) {
-        // A page that never answered may still spin: end its own process (`hung.rs`).
-        hung::end(app, window.window()).await;
-    }
+    // Its drop ends the window's own process, then destroys it (`window.rs`, `hung.rs`).
     drop(window);
     let (outcome, lines) = lines::summarize(&seen, ending);
     ViewCheckReport {
@@ -212,17 +215,17 @@ async fn within<T>(limit: Duration, future: impl Future<Output = T>) -> Option<T
     }
 }
 
-/// The report of a check that could not run.
-fn not_checked() -> ViewCheckReport {
+/// The report of a check that could not run: the page is refused (see the contract).
+fn could_not_check() -> ViewCheckReport {
     ViewCheckReport {
-        outcome: Outcome::NotChecked,
-        lines: vec![NOT_CHECKED_LINE.to_owned()],
+        outcome: Outcome::Refused,
+        lines: vec![lines::COULD_NOT_CHECK.to_owned()],
         widths: Vec::new(),
     }
 }
 
 /// Runs `work` on Tauri's runtime and returns a future over its report; dropping that future
-/// aborts the task. A task that ended without a report is [`not_checked`].
+/// aborts the task. A task that ended without a report is [`could_not_check`].
 fn on_runtime(
     work: impl Future<Output = ViewCheckReport> + Send + 'static,
 ) -> BoxFuture<'static, ViewCheckReport> {
@@ -234,7 +237,7 @@ fn on_runtime(
     let abort = AbortOnDrop(task);
     Box::pin(async move {
         let _abort = abort;
-        reported.await.unwrap_or_else(|_canceled| not_checked())
+        reported.await.unwrap_or_else(|_canceled| could_not_check())
     })
 }
 

@@ -3,7 +3,8 @@ use std::ffi::{OsStr, OsString};
 use tauri::Url;
 
 use super::{
-    ENV_OVERRIDE, NO_DNS, WRY_DEFAULT_ARGS, browser_args, env_override_with_rule, registry_warning,
+    ENV_OVERRIDE, GUARDS, NO_DNS, NO_WEBRTC_UDP, WRY_DEFAULT_ARGS, browser_args,
+    env_override_with_rule, registry_warning,
 };
 
 /// wry 0.57.0's default arguments, as `src/webview2/mod.rs` writes them when none are passed.
@@ -14,8 +15,9 @@ fn the_arguments_keep_every_wry_default_and_add_the_rule() {
     let args = browser_args(None);
     assert_eq!(
         args,
-        r#"--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --host-resolver-rules="MAP * ~NOTFOUND""#
+        r#"--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --force-webrtc-ip-handling-policy=disable_non_proxied_udp --host-resolver-rules="MAP * ~NOTFOUND""#
     );
+    assert!(args.contains(NO_WEBRTC_UDP), "{args}");
     assert!(args.starts_with(WRY_DEFAULT_ARGS), "{args}");
     let features = WRY_DEFAULT_ARGS
         .strip_prefix("--disable-features=")
@@ -32,8 +34,12 @@ fn the_rule_is_one_quoted_argument() {
     let args = browser_args(None);
     assert_eq!(args.matches('"').count(), 2, "{args}");
     let switches: Vec<&str> = args.split(" --").collect();
-    assert_eq!(switches.len(), 2, "{args}");
-    assert_eq!(switches[1], r#"host-resolver-rules="MAP * ~NOTFOUND""#);
+    assert_eq!(switches.len(), 3, "{args}");
+    assert_eq!(
+        switches[1],
+        "force-webrtc-ip-handling-policy=disable_non_proxied_udp"
+    );
+    assert_eq!(switches[2], r#"host-resolver-rules="MAP * ~NOTFOUND""#);
 }
 
 #[test]
@@ -42,7 +48,9 @@ fn a_development_build_excludes_only_the_dev_url_host() {
     let args = browser_args(Some(&dev));
     assert_eq!(
         args,
-        format!(r#"{WRY_DEFAULT_ARGS} --host-resolver-rules="MAP * ~NOTFOUND, EXCLUDE localhost""#)
+        format!(
+            r#"{WRY_DEFAULT_ARGS} {NO_WEBRTC_UDP} --host-resolver-rules="MAP * ~NOTFOUND, EXCLUDE localhost""#
+        )
     );
     assert_eq!(args.matches('"').count(), 2, "{args}");
 }
@@ -130,38 +138,49 @@ fn an_unset_override_variable_stays_unset() {
 fn a_set_override_variable_keeps_its_flags_and_gains_the_rule() {
     assert_eq!(
         env_override_with_rule(Some(OsStr::new("--auto-open-devtools-for-tabs"))),
-        Some(OsString::from(
-            r#"--auto-open-devtools-for-tabs --host-resolver-rules="MAP * ~NOTFOUND""#
-        ))
+        Some(OsString::from(format!(
+            "--auto-open-devtools-for-tabs {GUARDS}"
+        )))
     );
     assert_eq!(
         env_override_with_rule(Some(OsStr::new(""))),
-        Some(OsString::from(NO_DNS))
+        Some(OsString::from(GUARDS))
     );
+    // A variable that took the place of the arguments keeps the WebRTC switch too.
+    let appended = env_override_with_rule(Some(OsStr::new("--x"))).unwrap();
+    assert!(appended.to_string_lossy().contains(NO_WEBRTC_UDP));
 }
 
 #[test]
 fn the_rule_goes_last_after_the_variable_s_own_rules() {
     assert_eq!(
         env_override_with_rule(Some(OsStr::new(r#"--host-resolver-rules="MAP foo bar""#))),
-        Some(OsString::from(
-            r#"--host-resolver-rules="MAP foo bar" --host-resolver-rules="MAP * ~NOTFOUND""#
-        ))
+        Some(OsString::from(format!(
+            r#"--host-resolver-rules="MAP foo bar" {GUARDS}"#
+        )))
     );
-    // Our rule earlier, then another: ours again, last.
-    let value = format!(r#"{NO_DNS} --host-resolver-rules="MAP * 127.0.0.1""#);
+    // Our rules earlier, then others: ours again, last.
+    let value = format!(
+        r#"{GUARDS} --host-resolver-rules="MAP * 127.0.0.1" --force-webrtc-ip-handling-policy=default"#
+    );
     assert_eq!(
         env_override_with_rule(Some(OsStr::new(&value))),
-        Some(OsString::from(format!("{value} {NO_DNS}")))
+        Some(OsString::from(format!("{value} {GUARDS}")))
+    );
+    // A variable that ends with the old rule alone gains the WebRTC switch.
+    assert_eq!(
+        env_override_with_rule(Some(OsStr::new(NO_DNS))),
+        Some(OsString::from(format!("{NO_DNS} {GUARDS}")))
     );
 }
 
 #[test]
 fn a_variable_already_ending_with_the_rule_is_left_as_it_is() {
+    assert_eq!(GUARDS, format!("{NO_WEBRTC_UDP} {NO_DNS}"));
     for value in [
-        NO_DNS.to_owned(),
-        format!("--remote-debugging-port=0 {NO_DNS}"),
-        format!("--remote-debugging-port=0 {NO_DNS} "),
+        GUARDS.to_owned(),
+        format!("--remote-debugging-port=0 {GUARDS}"),
+        format!("--remote-debugging-port=0 {GUARDS} "),
     ] {
         assert_eq!(
             env_override_with_rule(Some(OsStr::new(&value))),

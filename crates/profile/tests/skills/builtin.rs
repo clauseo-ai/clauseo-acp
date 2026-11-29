@@ -105,7 +105,7 @@ fn manifest_detects_change() {
     let second = write_rendered(&root, &rendered).unwrap();
     assert_eq!(second.drifted, std::slice::from_ref(&target));
     assert_eq!(second.written, std::slice::from_ref(&target));
-    let want = rendered.skills()[2].files()[0].bytes.clone();
+    let want = rendered.skills()[1].files()[0].bytes.clone();
     assert_eq!(read(&target), want);
     assert_eq!(read(&lawyer), b"the lawyer's own");
     assert_eq!(read(&system), b"codex's own");

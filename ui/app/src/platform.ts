@@ -32,6 +32,8 @@ export async function hostDisplayInfo(transport: HostTransport): Promise<Display
 }
 
 /** The origin of Clauseo's private address for an interactive view's sealed frame (the desktop's `clauseo-page` scheme):
- * WebView2 reaches a custom scheme only as an http host on Windows; WKWebView and WebKitGTK take the scheme itself. */
+ * WebView2 reaches a custom scheme only as a host under localhost on Windows, and every window there uses the https form
+ * (`use_https_scheme`), the only one the app's CSP and the navigation guard allow; WKWebView and WebKitGTK take the
+ * scheme itself. Never `http://clauseo-page.localhost`: nothing serves it, and any `*.localhost` resolves to this computer. */
 export const pageOrigin = (platform: Platform): string =>
-  platform === "windows" ? "http://clauseo-page.localhost" : "clauseo-page://localhost";
+  platform === "windows" ? "https://clauseo-page.localhost" : "clauseo-page://localhost";

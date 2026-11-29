@@ -4,19 +4,16 @@ import { expect, test } from "vitest";
 import { LIMITS } from "./protocol.ts";
 import { routeOf } from "./links.ts";
 
-test("a relative path is a paper of the matter, decoded, with its page", () => {
+test("a relative path is a paper of the matter, decoded, and never at a page", () => {
   expect(routeOf("Notice%20to%20the%20bank.pdf#page=3")).toEqual({
     kind: "open",
     path: "Notice to the bank.pdf",
-    page: 3,
   });
   expect(routeOf("./papers/Lease.pdf")).toEqual({ kind: "open", path: "papers/Lease.pdf" });
   expect(routeOf("/papers/Lease.pdf?x=1#zoom=2")).toEqual({
     kind: "open",
     path: "papers/Lease.pdf",
   });
-  expect(routeOf("Lease.pdf#page=0")).toEqual({ kind: "open", path: "Lease.pdf" });
-  expect(routeOf("Lease.pdf#page=1000000")).toEqual({ kind: "open", path: "Lease.pdf" });
   expect(routeOf("bad%zzname.pdf")).toEqual({ kind: "open", path: "bad%zzname.pdf" });
   expect(routeOf("a".repeat(LIMITS.pathMax + 1))).toEqual({ kind: "none" });
 });

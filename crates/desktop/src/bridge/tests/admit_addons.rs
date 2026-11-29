@@ -30,7 +30,7 @@ fn list_addons_from_main_and_settings_is_admitted() {
                 panic!("{window}: {answer:?}");
             };
             let first = list.items.first().map(|item| item.id.as_str());
-            assert_eq!(first, Some("interactive-views"), "{window}: {answer:?}");
+            assert_eq!(first, Some("legal-drafting"), "{window}: {answer:?}");
         }
     }
     let other = block_on(bridge.query("other", read(json!({"list_addons": {}})))).unwrap_err();

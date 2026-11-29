@@ -49,6 +49,12 @@
     inset: 0 auto auto 0;
     padding: var(--s3) 0;
   }
+  /* what a view's action said, as the thread's quiet lines say it: a copy the clipboard refused */
+  .vw-said {
+    @apply text-small text-quiet;
+    margin-top: var(--s1);
+    padding-inline: var(--vw-out, 0px);
+  }
   /* the line under a view: its title, its version, Open beside and Expand, as an answer's own line */
   .vw-line {
     @apply text-small-row text-quiet;

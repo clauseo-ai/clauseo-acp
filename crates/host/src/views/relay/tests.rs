@@ -208,3 +208,55 @@ fn an_ended_relay_drops_its_check_and_refuses_every_token() {
     let good = json!({"clauseo_relay": 1, "token": rig.token, "connector": "views"});
     assert_eq!(hello(&rig, &good).2["error"], json!("bad_token"));
 }
+
+#[test]
+fn past_one_check_and_two_waiting_a_call_is_refused_busy() {
+    let rig = rig("busy");
+    let (mut reader, mut stream) = connect(&rig);
+    call(&mut stream, 1, "views/a.html");
+    let first = rig.calls.recv().unwrap();
+    call(&mut stream, 2, "views/a.html");
+    call(&mut stream, 3, "views/a.html");
+    call(&mut stream, 4, "views/a.html");
+    let busy = next(&mut reader);
+    assert_eq!(busy["id"], json!(4), "{busy}");
+    assert_eq!(busy["result"]["isError"], json!(true));
+    assert_eq!(busy["result"]["content"][0]["text"], json!(answer::BUSY));
+    assert!(rig.calls.try_recv().is_err(), "the waiting calls wait");
+    // Once the first is answered, the next goes, and a new call is let in again.
+    assert!(
+        first
+            .reply
+            .send(ShowAnswer::Refused(answer::NO_TURN))
+            .is_ok()
+    );
+    assert_eq!(next(&mut reader)["id"], json!(1));
+    let second = rig.calls.recv().unwrap();
+    assert!(
+        second
+            .reply
+            .send(ShowAnswer::Refused(answer::NO_TURN))
+            .is_ok()
+    );
+    assert_eq!(next(&mut reader)["id"], json!(2));
+    let third = rig.calls.recv().unwrap();
+    assert!(
+        third
+            .reply
+            .send(ShowAnswer::Refused(answer::NO_TURN))
+            .is_ok()
+    );
+    assert_eq!(next(&mut reader)["id"], json!(3));
+}
+
+#[test]
+fn an_ended_relay_answers_a_waiting_call_that_it_ended() {
+    let rig = rig("ended-answer");
+    let (mut reader, mut stream) = connect(&rig);
+    call(&mut stream, 1, "views/a.html");
+    let _waiting = rig.calls.recv().unwrap();
+    rig.relay.end();
+    let result = next(&mut reader);
+    assert_eq!(result["id"], json!(1), "{result}");
+    assert_eq!(result["result"]["content"][0]["text"], json!(answer::ENDED));
+}

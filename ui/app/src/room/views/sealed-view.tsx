@@ -5,7 +5,8 @@
 // inside itself; it grows as the app's parts grow (views.css), or at once under reduced motion and lite. Until the page
 // says it is ready, a quiet line stands in its place; a page that can't be read, or never gets ready, says it didn't
 // open. A view's `open` goes through the answers' host (only the wall's papers open, a refusal shows as an answer
-// link's does), `link` through the computer's browser, `ask` into the composer, `copy` onto the clipboard.
+// link's does), `link` through the computer's browser after the host's confirm (always: a view is the agent's page),
+// `ask` into the composer, `copy` onto the clipboard, and a copy the clipboard refused says so under the view.
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { useDisplay } from "@clauseo/components/lib/display.ts";
 import { vw } from "@clauseo/components/lib/words-views.ts";
@@ -15,6 +16,7 @@ import { lentTokens, ViewBridge, type Look } from "./bridge.ts";
 import type { BlobRef } from "../../transport/protocol.ts";
 import type { InteractiveViewEntry } from "./entry.ts";
 import { readPage } from "./read-page.ts";
+import { quietly } from "../open.ts";
 
 /** How long a frame may take, once its own page has loaded, to say it is ready before its line says it didn't open,
  * in ms. */
@@ -37,6 +39,7 @@ function bridgeOf(
   box: RefObject<HTMLDivElement | null>,
   at: RefObject<Reach>,
   ready: () => void,
+  copied: (ok: boolean) => void,
 ): ViewBridge {
   let tall: number | null = null;
   let shown = false;
@@ -54,9 +57,20 @@ function bridgeOf(
       if (shown) fit();
     },
     open: (path) => at.current.views?.host.openPath(path),
-    link: (url, text) => at.current.views?.host.openExternal(url, text),
+    // a view's link always asks first, whatever its words say: the page is the agent's
+    link: (url, text) => {
+      const transport = at.current.views?.transport;
+      if (transport != null) void quietly("open_external", transport.openExternal(url, text, true));
+    },
     ask: (text) => void at.current.views?.compose(text),
-    copy: (text) => void navigator.clipboard?.writeText(text).catch(() => {}),
+    copy: (text) => {
+      const clip = navigator.clipboard as Clipboard | undefined;
+      if (clip === undefined) return copied(false);
+      clip.writeText(text).then(
+        () => copied(true),
+        () => copied(false),
+      );
+    },
     problem: (text) => console.warn(`interactive view "${at.current.title}": ${text}`),
     escape: () => at.current.onEscape?.(),
   });
@@ -77,6 +91,8 @@ export function SealedView({
   const frame = useRef<HTMLIFrameElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<State>("building");
+  // the last copy the clipboard refused, said under the view until a copy goes through
+  const [uncopied, setUncopied] = useState(false);
   // what the bridge's calls reach, as of the last render: the bridge itself lives as long as its frame
   const at = useRef<Reach>({
     views,
@@ -98,7 +114,13 @@ export function SealedView({
   // messages come to the window, each checked by it; the page goes to the frame once read
   const hash = entry.html.hash;
   useEffect(() => {
-    const b = (bridge.current ??= bridgeOf(frame, box, at, () => setState("ready")));
+    const b = (bridge.current ??= bridgeOf(
+      frame,
+      box,
+      at,
+      () => setState("ready"),
+      (ok) => setUncopied(!ok),
+    ));
     window.addEventListener("message", b.receive);
     let live = true;
     readPage(at.current.views?.transport ?? null, at.current.html).then(
@@ -135,25 +157,32 @@ export function SealedView({
   }, [loaded]);
   const src = `${pageOrigin(display.platform)}/frame`;
   return (
-    <div ref={box} className="vw-box" data-state={state} data-testid="view-box">
-      <iframe
-        ref={frame}
-        className="vw-frame"
-        title={entry.title}
-        src={src}
-        sandbox="allow-scripts"
-        referrerPolicy="no-referrer"
-        loading={place === "inline" ? "lazy" : "eager"}
-        onLoad={() => setLoaded(true)}
-        data-testid="view-frame"
-      />
-      {state !== "ready" && (
-        <p className="vw-wait" role="status" data-testid="view-wait">
-          {state === "failed"
-            ? vw(display.lang, "The view didn't open.")
-            : vw(display.lang, "Building the view…")}
+    <>
+      <div ref={box} className="vw-box" data-state={state} data-testid="view-box">
+        <iframe
+          ref={frame}
+          className="vw-frame"
+          title={entry.title}
+          src={src}
+          sandbox="allow-scripts"
+          referrerPolicy="no-referrer"
+          loading={place === "inline" ? "lazy" : "eager"}
+          onLoad={() => setLoaded(true)}
+          data-testid="view-frame"
+        />
+        {state !== "ready" && (
+          <p className="vw-wait" role="status" data-testid="view-wait">
+            {state === "failed"
+              ? vw(display.lang, "The view didn't open.")
+              : vw(display.lang, "Building the view…")}
+          </p>
+        )}
+      </div>
+      {uncopied && (
+        <p className="vw-said" role="status" data-testid="view-uncopied">
+          {vw(display.lang, "Nothing was copied from the view.")}
         </p>
       )}
-    </div>
+    </>
   );
 }

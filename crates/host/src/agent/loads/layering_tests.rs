@@ -404,10 +404,13 @@ fn every_claude_session_denies_the_data_folders_clauseo_only_subtrees() {
             rules.contains(&"Edit(//data/skill-packs/**)"),
             "{hook}: {rules:?}"
         );
-        // Codex's install and settings.json are denied; so is a run folder's work folder.
+        // Codex's install and settings.json are denied; so is a run folder's work folder, and
+        // the case-law and view relays' token files.
         for rule in [
             "Read(//data/agents/codex-acp/**)",
             "Read(//data/settings.json)",
+            "Read(//data/run/*/relay-token)",
+            "Read(//data/run/*/views-token)",
             "Read(//data/run/*/work/**)",
             "Edit(//data/run/*/work/**)",
         ] {
@@ -417,6 +420,7 @@ fn every_claude_session_denies_the_data_folders_clauseo_only_subtrees() {
             !rules.iter().any(|rule| {
                 (rule.contains("/run/")
                     && !rule.ends_with("/run/*/relay-token)")
+                    && !rule.ends_with("/run/*/views-token)")
                     && !rule.ends_with("/run/*/proxy-secret)")
                     && !rule.ends_with("/run/*/agent-browser/config.json)")
                     && !rule.ends_with("/run/*/work/**)"))

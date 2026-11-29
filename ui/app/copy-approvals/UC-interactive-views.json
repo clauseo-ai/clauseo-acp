@@ -240,5 +240,16 @@
     "at": "2026-11-30",
     "by": "interactive views UI builder (provisional, for Rohan's batch review)",
     "note": "The working line and the step list while the show_view step runs"
+  },
+  "UC-1622": {
+    "en": "Nothing was copied from the view.",
+    "hi": "व्यू से कुछ कॉपी नहीं हुआ।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "interactive views (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "interactive views UI builder (provisional, for Rohan's batch review)",
+    "note": "A quiet line under a view when the clipboard refused the words the view asked to copy; it goes once a copy goes through"
   }
 }

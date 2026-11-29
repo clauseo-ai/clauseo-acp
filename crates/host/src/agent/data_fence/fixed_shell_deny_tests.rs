@@ -220,6 +220,7 @@ fn commands(lead: &str, sep: char) -> Vec<String> {
         "agents/claude-acp/home/.credentials.json",
         "agents/claude-acp/home/.claude.json",
         "run/01a1d5c4-90d5-7548-96d0-4a1610744900-1/relay-token",
+        "run/01a1d5c4-90d5-7548-96d0-4a1610744900-1/views-token",
         "run/01a1d5c4-90d5-7548-96d0-4a1610744900-1/proxy-secret",
         "launch-settings/other-run.json",
         "settings.json",

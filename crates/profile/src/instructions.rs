@@ -49,9 +49,19 @@ pub fn connectors_part(with_case_law: bool) -> &'static str {
 }
 
 /// The interactive views part: what a session with `tools.views` on is told about `show_view`.
-/// It holds `{work_folder}`, which the host fills before it puts the part in place of
-/// `{views}` through [`views_part`].
+/// It holds `{work_folder}` and `{views_guide}` ([`crate::placeholders::VIEWS_GUIDE`]), which
+/// the host fills before it puts the part in place of `{views}` through [`views_part`].
 pub const VIEWS: &str = include_str!("../assets/instructions/views.txt");
+
+/// How to build an interactive view, for the agent: no skill (a skill is installed and indexed
+/// for every session, `tools.views` on or off), but a guide the host writes into the session's
+/// run folder ([`VIEWS_GUIDE_PATH`]) only when the session gets the `views` entry, and which
+/// [`VIEWS`] names.
+pub const VIEWS_GUIDE: &str = include_str!("../assets/guides/interactive-views.md");
+
+/// Where the host writes [`VIEWS_GUIDE`] under a session's run folder: `guides/` then
+/// `interactive-views.md`, one part each.
+pub const VIEWS_GUIDE_PATH: [&str; 2] = ["guides", "interactive-views.md"];
 
 /// What the host fills `{views}` with: a blank line and [`VIEWS`] in a session with
 /// `tools.views` on (`on`), else nothing, so a session without views gets the instructions it got

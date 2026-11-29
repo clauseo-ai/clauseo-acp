@@ -7,16 +7,19 @@
 //! one check at a time, and goes to the host thread through the sink, which answers it when the
 //! check and the commit are done.
 //!
-//! [`ViewRelay::end`] revokes the token and drops the check under way; dropping the relay
-//! stops the listener. Threads: one accept thread, one per connection, one per pending
-//! handshake's deadline, one per `show_view` call.
+//! A launch holds at most [`MAX_SHOWS`] calls at once, one checked and the rest waiting; a call
+//! past them is refused at once ([`answer::BUSY`]). [`ViewRelay::end`] revokes the token, drops the
+//! check under way and answers every call still waiting with [`answer::ENDED`] before its
+//! connection closes; dropping the relay stops the listener. Threads: one accept thread, one per
+//! connection, one per pending handshake's deadline, one per `show_view` call.
 
 use std::collections::BTreeMap;
 use std::fmt;
 use std::io::{self, BufReader, Write as _};
 use std::net::{Shutdown, SocketAddr, TcpListener, TcpStream};
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread::JoinHandle;
 use std::time::Duration;
 
@@ -39,6 +42,8 @@ use crate::connectors::{
 
 /// The connector name the hello must give.
 const CONNECTOR: &str = clauseo_profile::servers::VIEWS;
+/// The most `show_view` calls a launch holds at once: one checked, two waiting.
+pub(crate) const MAX_SHOWS: usize = 3;
 /// Room kept under the sidecar's line cap for the JSON-RPC around a result.
 const LINE_ROOM: usize = 1024;
 
@@ -115,11 +120,38 @@ struct Shared {
     sink: ShowSink,
     gate: Mutex<Gate>,
     conns: Mutex<Conns>,
-    /// Held across a call's wait for the host: one check at a time per launch.
-    check: Mutex<()>,
+    /// Whose turn it is: one call at a time per launch, in the order they came.
+    check: Mutex<Turns>,
+    check_turn: Condvar,
     /// The check under way, aborted by [`ViewRelay::end`].
     cancel: Mutex<Option<AbortHandle>>,
+    /// The calls the launch holds, checked or waiting: at most [`MAX_SHOWS`].
+    shows: Mutex<usize>,
+    /// Dropped by [`ViewRelay::end`]: every call waiting on [`Self::ended`] then answers.
+    end: Mutex<Option<async_channel::Sender<()>>>,
+    ended: async_channel::Receiver<()>,
     dispatch: Dispatch,
+}
+
+/// The calls' turns, first come first served: the next ticket to hand out, and the one whose
+/// turn it is.
+#[derive(Default)]
+struct Turns {
+    next: u64,
+    serving: u64,
+}
+
+/// A call's turn: the next call's comes when it drops.
+struct Turn<'a> {
+    shared: &'a Shared,
+}
+
+impl Drop for Turn<'_> {
+    fn drop(&mut self) {
+        let mut turns = lock(&self.shared.check);
+        turns.serving = turns.serving.wrapping_add(1);
+        self.shared.check_turn.notify_all();
+    }
 }
 
 /// The token's digest and whether the relay still takes calls, under one lock.
@@ -134,8 +166,16 @@ struct Conns {
     pending: usize,
     open: usize,
     next: u64,
-    /// Each connection's socket, so `end` can shut it down, and whether it is past its hello.
-    live: BTreeMap<u64, (TcpStream, bool)>,
+    /// Each connection, so `end` can shut it down.
+    live: BTreeMap<u64, Conn>,
+}
+
+/// One connection: a clone of its socket, whether it is past its hello, and how many of its
+/// calls are under way (their answers still to write).
+struct Conn {
+    stream: TcpStream,
+    past: bool,
+    shows: Arc<AtomicUsize>,
 }
 
 /// Starts `key`'s relay on `listener` (bound on loopback; any other address is
@@ -156,6 +196,7 @@ pub(crate) fn open(
         ));
     }
     let token = new_relay_token();
+    let (end, ended) = async_channel::bounded(1);
     let shared = Arc::new(Shared {
         key,
         work,
@@ -166,8 +207,12 @@ pub(crate) fn open(
             stopped: false,
         }),
         conns: Mutex::new(Conns::default()),
-        check: Mutex::new(()),
+        check: Mutex::new(Turns::default()),
+        check_turn: Condvar::new(),
         cancel: Mutex::new(None),
+        shows: Mutex::new(0),
+        end: Mutex::new(Some(end)),
+        ended,
         dispatch: tracing::dispatcher::get_default(Dispatch::clone),
     });
     let accepting = Arc::clone(&shared);
@@ -227,9 +272,60 @@ impl Shared {
         if let Some(check) = lock(&self.cancel).take() {
             check.abort();
         }
-        for (stream, _) in lock(&self.conns).live.values() {
-            hang_up(stream);
+        // Then every waiting call answers that it ended.
+        lock(&self.end).take();
+        for conn in lock(&self.conns).live.values() {
+            // A connection with an answer still to write stops reading only; its last call
+            // closes it once the answer is written ([`finish_show`]).
+            if conn.shows.load(Ordering::SeqCst) == 0 {
+                hang_up(&conn.stream);
+            } else if conn.stream.shutdown(Shutdown::Read).is_err() {
+                // Already gone.
+            }
         }
+    }
+
+    /// Takes a place for a call among the [`MAX_SHOWS`]; `false` when they are taken.
+    fn reserve_show(&self) -> bool {
+        let mut shows = lock(&self.shows);
+        if *shows >= MAX_SHOWS {
+            return false;
+        }
+        *shows = shows.saturating_add(1);
+        true
+    }
+
+    /// The next call's ticket, taken on the connection's reader in the order calls come.
+    fn ticket(&self) -> u64 {
+        let mut turns = lock(&self.check);
+        let ticket = turns.next;
+        turns.next = turns.next.wrapping_add(1);
+        ticket
+    }
+
+    /// Waits until it is `ticket`'s turn.
+    fn turn(&self, ticket: u64) -> Turn<'_> {
+        let mut turns = lock(&self.check);
+        while turns.serving != ticket {
+            turns = self
+                .check_turn
+                .wait(turns)
+                .unwrap_or_else(PoisonError::into_inner);
+        }
+        Turn { shared: self }
+    }
+
+    fn release_show(&self) {
+        let mut shows = lock(&self.shows);
+        *shows = shows.saturating_sub(1);
+    }
+
+    /// The counter of connection `id`'s calls under way.
+    fn shows_of(&self, id: u64) -> Option<Arc<AtomicUsize>> {
+        lock(&self.conns)
+            .live
+            .get(&id)
+            .map(|conn| Arc::clone(&conn.shows))
     }
 
     fn stopped(&self) -> bool {
@@ -251,7 +347,12 @@ impl Shared {
         let id = conns.next;
         conns.next = conns.next.wrapping_add(1);
         conns.pending = conns.pending.saturating_add(1);
-        conns.live.insert(id, (clone, false));
+        let conn = Conn {
+            stream: clone,
+            past: false,
+            shows: Arc::default(),
+        };
+        conns.live.insert(id, conn);
         Some(id)
     }
 
@@ -261,10 +362,10 @@ impl Shared {
         if conns.open >= MAX_CONNECTIONS_PER_TOKEN {
             return Err(texts::BUSY);
         }
-        let Some((_, past)) = conns.live.get_mut(&id) else {
+        let Some(conn) = conns.live.get_mut(&id) else {
             return Err(texts::CLOSED);
         };
-        *past = true;
+        conn.past = true;
         conns.pending = conns.pending.saturating_sub(1);
         conns.open = conns.open.saturating_add(1);
         Ok(())
@@ -272,8 +373,8 @@ impl Shared {
 
     fn forget(&self, id: u64) {
         let mut conns = lock(&self.conns);
-        if let Some((_, past)) = conns.live.remove(&id) {
-            if past {
+        if let Some(conn) = conns.live.remove(&id) {
+            if conn.past {
                 conns.open = conns.open.saturating_sub(1);
             } else {
                 conns.pending = conns.pending.saturating_sub(1);
@@ -314,7 +415,7 @@ fn accept_loop(shared: &Arc<Shared>, listener: &TcpListener) {
 }
 
 /// One connection: its hello, then its lines until it closes.
-fn serve(shared: &Arc<Shared>, id: u64, stream: TcpStream) {
+fn serve(shared: &Arc<Shared>, conn_id: u64, stream: TcpStream) {
     let Ok(read_half) = stream.try_clone() else {
         return;
     };
@@ -329,7 +430,7 @@ fn serve(shared: &Arc<Shared>, id: u64, stream: TcpStream) {
     let Line::Text(hello) = hello else {
         return;
     };
-    match check_hello(shared, &hello).and_then(|()| shared.promote(id)) {
+    match check_hello(shared, &hello).and_then(|()| shared.promote(conn_id)) {
         Ok(()) => write_line(&writer, &texts::hello_ok()),
         Err(code) => {
             write_line(&writer, &texts::hello_refused(code));
@@ -349,19 +450,62 @@ fn serve(shared: &Arc<Shared>, id: u64, stream: TcpStream) {
                 mcp::Line::Quiet => {}
                 mcp::Line::Answer(answer) => write_line(&writer, &answer),
                 mcp::Line::Show { id, path, title } => {
-                    let (shared, writer) = (Arc::clone(shared), Arc::clone(&writer));
-                    let spawned = std::thread::Builder::new()
-                        .name("clauseo-view-show".to_owned())
-                        .spawn(move || {
-                            let result = show(&shared, &path, title);
-                            write_line(&writer, &mcp::result(&id, &result));
-                        });
-                    if spawned.is_err() {
-                        tracing::warn!("view relay: no thread for a show_view call");
-                    }
+                    start_show(shared, conn_id, &writer, (id, path, title));
                 }
             },
         }
+    }
+}
+
+/// Runs a `show_view` call on a thread of its own, when the launch has a place for it among
+/// [`MAX_SHOWS`]; else answers [`answer::BUSY`] at once.
+fn start_show(
+    shared: &Arc<Shared>,
+    conn_id: u64,
+    writer: &Arc<Mutex<TcpStream>>,
+    (id, path, title): (Value, String, String),
+) {
+    let Some(here) = shared.shows_of(conn_id) else {
+        return;
+    };
+    if !shared.reserve_show() {
+        write_line(writer, &mcp::result(&id, &answer::refused(answer::BUSY)));
+        return;
+    }
+    here.fetch_add(1, Ordering::SeqCst);
+    let ticket = shared.ticket();
+    let (shared, writer) = (Arc::clone(shared), Arc::clone(writer));
+    let finish = (Arc::clone(&shared), Arc::clone(&writer), Arc::clone(&here));
+    let failed = id.clone();
+    let spawned = std::thread::Builder::new()
+        .name("clauseo-view-show".to_owned())
+        .spawn(move || {
+            let turn = shared.turn(ticket);
+            let result = show(&shared, &path, title);
+            drop(turn);
+            write_line(&writer, &mcp::result(&id, &result));
+            finish_show(&shared, &writer, &here);
+        });
+    if spawned.is_err() {
+        tracing::warn!("view relay: no thread for a show_view call");
+        let (shared, writer, here) = finish;
+        // Its turn still comes and goes, so the calls after it are not held up.
+        drop(shared.turn(ticket));
+        write_line(
+            &writer,
+            &mcp::result(&failed, &answer::refused(answer::NOT_SAVED)),
+        );
+        finish_show(&shared, &writer, &here);
+    }
+}
+
+/// A call's answer is written: its place is free, and once the relay ended, the connection's
+/// last call closes it.
+fn finish_show(shared: &Shared, writer: &Mutex<TcpStream>, here: &AtomicUsize) {
+    let left = here.fetch_sub(1, Ordering::SeqCst).saturating_sub(1);
+    shared.release_show();
+    if left == 0 && !shared.is_open() {
+        hang_up(&lock(writer));
     }
 }
 
@@ -421,7 +565,8 @@ fn check_hello(shared: &Shared, line: &[u8]) -> Result<(), &'static str> {
     Ok(())
 }
 
-/// A `show_view` call: its page read, then the host's answer, as the call's MCP result.
+/// A `show_view` call, in its turn: its page read, then the host's answer, as the call's MCP
+/// result.
 fn show(shared: &Shared, path: &str, title: String) -> Value {
     let page = match page::read(&shared.work, path) {
         Ok(page) => page,
@@ -429,8 +574,6 @@ fn show(shared: &Shared, path: &str, title: String) -> Value {
     };
     let html: Arc<str> = Arc::from(page.html.as_str());
     let blob = BlobIn::new(page.html.into_bytes());
-    // One check at a time: a second call waits here for the first's answer.
-    let _turn = lock(&shared.check);
     if !shared.is_open() {
         return answer::refused(answer::ENDED);
     }
@@ -446,15 +589,25 @@ fn show(shared: &Shared, path: &str, title: String) -> Value {
         cancel,
         reply,
     });
-    let answered = futures::executor::block_on(answered);
-    lock(&shared.cancel).take();
+    // The host's answer, or the relay's end, whichever comes first.
+    let ended = shared.ended.clone();
+    let ending = std::pin::pin!(async move { ended.recv().await });
+    let answered = futures::executor::block_on(future::select(answered, ending));
+    // A check the end left running is aborted, not only forgotten.
+    if let Some(check) = lock(&shared.cancel).take()
+        && matches!(answered, Either::Right(_))
+    {
+        check.abort();
+    }
     match answered {
-        Ok(ShowAnswer::Shown(shown)) => {
+        Either::Left((Ok(ShowAnswer::Shown(shown)), _)) => {
             answer::shown(&shown, MAX_LINE_BYTES.saturating_sub(LINE_ROOM))
         }
-        Ok(ShowAnswer::Stopped(report)) => answer::stopped(&report),
-        Ok(ShowAnswer::Refused(why)) => answer::refused(why),
-        Err(oneshot::Canceled) => answer::refused(answer::ENDED),
+        Either::Left((Ok(ShowAnswer::Stopped(report)), _)) => answer::stopped(&report),
+        Either::Left((Ok(ShowAnswer::Refused(why)), _)) => answer::refused(why),
+        Either::Left((Err(oneshot::Canceled), _)) | Either::Right(_) => {
+            answer::refused(answer::ENDED)
+        }
     }
 }
 

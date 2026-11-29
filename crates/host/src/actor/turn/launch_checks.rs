@@ -181,6 +181,10 @@ pub(crate) struct RunFolders {
     /// `<root>/views-token`: the view relay's token file, written only when it opened, gone
     /// with the run folder.
     pub(crate) views_token: PathBuf,
+    /// `<root>/guides/interactive-views.md`: how to build a view, written beside the token file
+    /// when the view relay opened (`clauseo_profile::instructions::VIEWS_GUIDE`); the views part
+    /// names it.
+    pub(crate) views_guide: PathBuf,
     /// The session's view relay ([`views`]), opened on the launch-prep thread when
     /// `tools.views` is on and the hook offers a `views` entry; it stops when the last clone
     /// drops, as the case-law relay does.
@@ -231,6 +235,7 @@ impl RunFolders {
             skill_packs: root.join("skill-packs"),
             relay_token: relay::token_file(&root),
             views_token: views::token_file(&root),
+            views_guide: views::guide_file(&root),
             proxy_secret: egress::secret_file(&root),
             notes: notes_dir(data, key.matter),
             root,

@@ -1,14 +1,15 @@
 // `window.clauseo`, what an interactive view's page may call (kit.ts puts it there). It takes the starter's handle
-// once and hides it, so the page reaches the room only through these calls, each of which the room
-// holds to its limits, to the frame having the focus and to one action in 800 ms (room/views/bridge.ts).
+// once and hides it, so the page reaches the room only through these calls. The starter sends open, ask and copy only
+// in the lawyer's own gesture (starter.ts), and the room holds each to its limits, to the lawyer's activation, to the
+// frame having the focus in a window in front, and to one action in 800 ms (room/views/bridge.ts).
 import { HI } from "@clauseo/components/lib/words-views.hi.ts";
 import { diffInto, table, tabs, type KitWords, type TableOpts } from "./kit-dom.ts";
 import { formatDate, lanes } from "./kit-text.ts";
 import { BRIDGE, cut, LIMITS, type Bridge, type ViewLang, type ViewTheme } from "./protocol.ts";
 
 export type Clauseo = {
-  /** Opens a paper of the matter at its matter-relative path, at `page`, as an answer's link to it does. */
-  open: (path: string, opts?: { page?: number }) => void;
+  /** Opens a paper of the matter at its matter-relative path, as an answer's link to it does. */
+  open: (path: string) => void;
   /** Puts `text` in the composer for the lawyer to send, or not. */
   ask: (text: string) => void;
   /** Copies `text`. */
@@ -42,14 +43,10 @@ export function makeKit(win: Window): Clauseo {
   const pick = <T extends Element>(el: T | string): T | null =>
     typeof el === "string" ? doc.querySelector<T>(el) : el;
   return {
-    open: (path, opts) => {
+    open: (path) => {
       if (typeof path !== "string" || path === "" || path.length > LIMITS.pathMax)
         return problem("clauseo.open needs a paper's path inside the matter.");
-      const page = opts?.page;
-      if (page === undefined) return send("open", { path });
-      if (!Number.isInteger(page) || page < 1 || page > LIMITS.pageMax)
-        return problem("clauseo.open's page is a whole number from 1.");
-      send("open", { path, page });
+      send("open", { path });
     },
     ask: (text) => {
       if (typeof text !== "string" || text.trim() === "" || text.length > LIMITS.askMax)

@@ -2,7 +2,8 @@ use std::path::Path;
 
 use super::image::{self, MAX_EDGE, Rgba, cut_rows, fit, fit_png, fitted};
 use super::lines::{
-    Class, Ending, MAX_LINE, MAX_LINES, Measure, NOT_CHECKED, Posted, PostedWidth, clean, summarize,
+    COULD_NOT_CHECK, Class, Ending, MAX_LINE, MAX_LINES, Measure, Posted, PostedWidth, clean,
+    summarize,
 };
 use super::widths::{self, HEIGHT, MEASURE, PAGE_EXTRA, PANE, WINDOW, pane_at};
 use super::window::{VIEW_CHECK_WINDOW, page_url};
@@ -150,16 +151,18 @@ fn a_blank_page_is_refused() {
     assert!(lines[0].starts_with("At 668 px the page shows nothing"));
 }
 
+/// A check that could not run refuses the page: only the host's `NoViewChecker` shows one
+/// unchecked.
 #[test]
-fn a_check_that_never_started_is_not_checked() {
+fn a_check_that_never_started_refuses_the_page() {
     for (seen, ending) in [
         (Vec::new(), Ending::Posted),
         (Vec::new(), Ending::NotStarted),
         (vec![(668, PostedWidth::default())], Ending::Posted),
     ] {
         let (outcome, lines) = summarize(&seen, ending);
-        assert_eq!(outcome, Outcome::NotChecked);
-        assert_eq!(lines, [NOT_CHECKED]);
+        assert_eq!(outcome, Outcome::Refused);
+        assert_eq!(lines, [COULD_NOT_CHECK]);
     }
 }
 
@@ -384,11 +387,87 @@ fn no_capability_grants_the_check_window() {
 #[test]
 fn a_hung_views_process_is_ended_only_when_it_is_its_own() {
     use super::hung::endable;
-    assert!(endable(4242, &[Some(17), None]));
+    assert!(endable(4242, &[Some(17), Some(18)]));
+    assert!(endable(4242, &[]), "no other window");
+    assert!(
+        !endable(4242, &[Some(17), None]),
+        "another window's process unknown: it may be this one"
+    );
+    assert!(!endable(4242, &[None]));
     assert!(
         !endable(17, &[Some(17), None]),
         "the main window's process is never ended"
     );
     assert!(!endable(0, &[]), "pid 0 is the process group");
     assert!(!endable(-1, &[]), "-1 is every process the app may signal");
+}
+
+/// Every way the desktop fails to check a page refuses it: the report it gives when it has no
+/// token or window, or its task ended without a report.
+#[test]
+fn a_check_the_desktop_could_not_run_refuses_the_page() {
+    let report = super::could_not_check();
+    assert_eq!(report.outcome, Outcome::Refused);
+    assert_eq!(report.lines, [COULD_NOT_CHECK]);
+    assert_eq!(report.widths.len(), 0);
+    let source = std::fs::read_to_string(manifest_dir().join("src/view_check.rs")).unwrap();
+    assert!(
+        !source.contains("Outcome::NotChecked"),
+        "the desktop never reports NotChecked"
+    );
+}
+
+/// A retired window has its process ended first, while the window can still name it.
+#[test]
+fn a_check_window_is_retired_process_first() {
+    let order = std::cell::RefCell::new(Vec::new());
+    futures::executor::block_on(super::window::retire(
+        async { order.borrow_mut().push("end") },
+        || order.borrow_mut().push("destroy"),
+    ));
+    assert_eq!(order.into_inner(), ["end", "destroy"]);
+}
+
+/// The check window's drop retires it whatever ended the check (done, hung, timed out,
+/// cancelled, the task aborted), not only a page that went silent.
+#[test]
+fn every_drop_of_the_check_window_ends_its_process() {
+    let window = std::fs::read_to_string(manifest_dir().join("src/view_check/window.rs")).unwrap();
+    let drop_at = window
+        .find("impl<R: Runtime> Drop for CheckWindow<R>")
+        .unwrap();
+    let body = &window[drop_at..drop_at + window[drop_at..].find("\n}\n").unwrap()];
+    assert!(
+        body.contains("retire(super::hung::end(&app, &window)"),
+        "{body}"
+    );
+    let check = std::fs::read_to_string(manifest_dir().join("src/view_check.rs")).unwrap();
+    assert!(
+        !check.contains("hung::end("),
+        "the check never ends a process itself"
+    );
+    assert!(check.contains("window::wait_retired(app).await;"));
+}
+
+/// A new check waits for the last window's retirement, up to its limit.
+#[test]
+fn a_new_check_waits_for_the_last_window_to_go() {
+    use std::time::Duration;
+    let mut looks = 0;
+    let gone = futures::executor::block_on(super::window::wait_until(
+        || {
+            looks += 1;
+            looks == 3
+        },
+        Duration::from_millis(100),
+        Duration::from_millis(1),
+    ));
+    assert!(gone);
+    assert_eq!(looks, 3);
+    let never = futures::executor::block_on(super::window::wait_until(
+        || false,
+        Duration::from_millis(5),
+        Duration::from_millis(1),
+    ));
+    assert!(!never);
 }

@@ -8,7 +8,7 @@
 //! - At most [`MAX_LINES`] lines, each at most [`MAX_LINE`] characters: past that the last line
 //!   counts what was left out.
 
-use clauseo_host::views::{MAX_REPORT_LINE_CHARS, MAX_REPORT_LINES, NOT_CHECKED_LINE, Outcome};
+use clauseo_host::views::{MAX_REPORT_LINE_CHARS, MAX_REPORT_LINES, Outcome};
 use serde::Deserialize;
 
 /// The most lines a report has (the host's limit).
@@ -20,8 +20,11 @@ pub(super) const MAX_LINE: usize = MAX_REPORT_LINE_CHARS;
 /// The longest label quoted, in characters (the frame sends at most 40).
 const MAX_LABEL: usize = 40;
 
-/// The line of a check that could not run: the host's `NoViewChecker`'s.
-pub(super) const NOT_CHECKED: &str = NOT_CHECKED_LINE;
+/// The line of a check that could not run here (no token, no window, a check page or frame that
+/// never started). The page is refused, never shown unchecked: `NotChecked` is the host's
+/// `NoViewChecker`'s alone.
+pub(super) const COULD_NOT_CHECK: &str =
+    "Clauseo couldn't check the page this time, so it isn't shown. Call show_view again.";
 
 /// The body the check page posts: `{ widths: [...] }`, one entry per post.
 #[derive(Debug, Default, Deserialize)]
@@ -118,7 +121,8 @@ pub(super) enum Ending {
 
 /// The outcome and the lines of a check that saw `seen` (each width and what it posted, in
 /// order) and ended as `ending`. A width whose frame never started says nothing of the page,
-/// so it is left out; with none left, the check could not run.
+/// so it is left out; with none left, the check could not run, and the page is refused: only a
+/// host with no checker shows a page unchecked.
 pub(super) fn summarize(seen: &[(u32, PostedWidth)], ending: Ending) -> (Outcome, Vec<String>) {
     if let Ending::Silent(width) = ending {
         return (Outcome::Hung, vec![hung(width)]);
@@ -130,7 +134,7 @@ pub(super) fn summarize(seen: &[(u32, PostedWidth)], ending: Ending) -> (Outcome
         .collect();
     let last = seen.last().map(|(width, posted)| (*width, posted.class()));
     if ending == Ending::NotStarted || last.is_none() {
-        return (Outcome::NotChecked, vec![NOT_CHECKED.to_owned()]);
+        return (Outcome::Refused, vec![COULD_NOT_CHECK.to_owned()]);
     }
     let seen = seen.as_slice();
     let mut lines = Lines::default();

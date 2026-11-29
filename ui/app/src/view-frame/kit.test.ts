@@ -26,11 +26,11 @@ afterEach(() => {
 test("the kit takes the starter's handle once and hides it from the page", () => {
   const k = kit();
   expect(BRIDGE in window).toBe(false);
-  k.open("Notice to the bank.pdf", { page: 3 });
+  k.open("Notice to the bank.pdf");
   k.ask("Draft the reply on these dates");
   k.copy("4 March 2026");
   expect(posts).toEqual([
-    ["open", { path: "Notice to the bank.pdf", page: 3 }],
+    ["open", { path: "Notice to the bank.pdf" }],
     ["ask", { text: "Draft the reply on these dates" }],
     ["copy", { text: "4 March 2026" }],
   ]);
@@ -40,12 +40,10 @@ test("a call outside its limits goes nowhere; the page hears why as a problem", 
   const k = kit();
   k.open("");
   k.open("a".repeat(LIMITS.pathMax + 1));
-  k.open("Lease.pdf", { page: 0 });
-  k.open("Lease.pdf", { page: 2.5 });
   k.ask(" ");
   k.ask("x".repeat(LIMITS.askMax + 1));
   k.copy("x".repeat(LIMITS.copyMax + 1));
-  expect(posts.map(([type]) => type)).toEqual(Array.from({ length: 7 }, () => "problem"));
+  expect(posts.map(([type]) => type)).toEqual(Array.from({ length: 5 }, () => "problem"));
 });
 
 test("theme and lang read the frame's root; onTheme hears each change until stopped", () => {

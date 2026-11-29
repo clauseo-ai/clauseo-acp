@@ -30,3 +30,10 @@ test("a name off the list fails the rule", () => {
   const used = names(".x { color: var(--brand); margin: var(--s3) }");
   expect([...used].filter((n) => !lent.has(n))).toEqual(["--brand"]);
 });
+
+test("html and body take their content's height: a page can't pin them to the frame and collapse its view", () => {
+  const css = read("./kit.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  expect(css).toMatch(
+    /html,\s*body\s*\{\s*height:\s*auto\s*!important;\s*min-height:\s*0\s*!important;\s*\}/,
+  );
+});

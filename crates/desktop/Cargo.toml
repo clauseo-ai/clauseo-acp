@@ -181,7 +181,9 @@ libc = { workspace = true }
 security-framework = { workspace = true }
 # The interactive view check's snapshot of its webview (src/view_check/snapshot/macos.rs):
 # WKWebView's takeSnapshotWithConfiguration:completionHandler:, the NSImage as PNG through
-# NSBitmapImageRep, and the completion block. wry already builds each crate.
+# NSBitmapImageRep, and the completion block. WebRTC off in the windows that show views
+# (src/no_webrtc/macos.rs): the view's WKWebViewConfiguration and its WKPreferences. wry already
+# builds each crate.
 objc2 = { workspace = true }
 objc2-foundation = { workspace = true, features = [
   "std",
@@ -202,6 +204,8 @@ objc2-web-kit = { workspace = true, features = [
   "objc2-core-foundation",
   "block2",
   "WKWebView",
+  "WKWebViewConfiguration",
+  "WKPreferences",
   "WKSnapshotConfiguration",
 ] }
 block2 = { workspace = true }

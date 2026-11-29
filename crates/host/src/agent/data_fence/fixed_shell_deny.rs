@@ -31,6 +31,7 @@ use crate::agent::data_fence::LaunchDeny;
 /// - `agents/claude-acp/home/.claude.json`: Claude's account state, with an API key when one
 ///   is set.
 /// - `run/*/relay-token`: the case-law relay's token (R24), which `clauseo-mcp` reads itself.
+/// - `run/*/views-token`: the view relay's token, which `clauseo-mcp` reads itself.
 /// - `run/*/proxy-secret`: the session proxy's password file (ADR 0053).
 /// - `launch-settings`: every session's Claude settings, with their rules
 ///   (`agent::launch_settings`).
@@ -40,13 +41,14 @@ use crate::agent::data_fence::LaunchDeny;
 ///
 /// Not Claude's home whole (its plans and its own project's tool results are its own), nor the
 /// agents' runtime (Clauseo's Python is run by name on the `PATH`).
-pub(crate) const TARGETS: [&str; 11] = [
+pub(crate) const TARGETS: [&str; 12] = [
     "agents/codex-acp",
     "agents/signin",
     "agents/claude-acp/login-source",
     "agents/claude-acp/home/.credentials.json",
     "agents/claude-acp/home/.claude.json",
     "run/*/relay-token",
+    "run/*/views-token",
     "run/*/proxy-secret",
     crate::agent::launch_settings::FOLDER,
     clauseo_settings::SETTINGS_FILE,

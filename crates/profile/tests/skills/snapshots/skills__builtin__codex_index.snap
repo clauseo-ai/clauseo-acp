@@ -6,7 +6,6 @@ expression: index
 
 Your skills are files on this computer. When a task fits one, read the file before you start, and the references it names, and follow it.
 
-- interactive-views (building an interactive view of an answer, such as a chronology, a comparison or a chart): `<root>/profile/claude-plugin/skills/interactive-views/SKILL.md`
 - legal-drafting (drafting or revising a legal document, or marking up a draft): `<root>/profile/claude-plugin/skills/legal-drafting/SKILL.md`
 - legal-research (Indian legal research that needs more than one search): `<root>/profile/claude-plugin/skills/legal-research/SKILL.md`
 - matter-brief (reading and updating the matter brief when work starts and before a turn ends): `<root>/profile/claude-plugin/skills/matter-brief/SKILL.md`

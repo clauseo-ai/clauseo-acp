@@ -3,8 +3,8 @@
 //! would, with a fake `ViewChecker`: a dated chronology shown as version 1 and its page read
 //! back as a blob, the same path again as version 2, a hung check that commits nothing, each
 //! page refusal, and a wrong token. And the launch: the `views` entry, Claude's rule and the
-//! `{views}` part with `tools.views` on, and with it off a launch byte-identical to one whose
-//! profile has no views at all.
+//! `{views}` part naming the session's guide with `tools.views` on (with it off:
+//! `views_off.rs`).
 
 use std::collections::VecDeque;
 use std::io::{BufRead, BufReader, Write};
@@ -41,7 +41,7 @@ const PNG: [u8; 67] = [
 ];
 
 /// The page the agent shows: a dated chronology.
-const CHRONOLOGY: &str = "<!doctype html><title>Chronology</title><ol>\
+pub(crate) const CHRONOLOGY: &str = "<!doctype html><title>Chronology</title><ol>\
     <li><time datetime=\"2026-01-04\">4 January</time> Lease signed</li>\
     <li><time datetime=\"2026-06-30\">30 June</time> Notice window closes</li></ol>";
 
@@ -88,7 +88,7 @@ impl ViewChecker for FakeChecker {
 }
 
 /// The `views` entry as `clauseo_profile::servers::views` builds it.
-fn views_server() -> McpServer {
+pub(crate) fn views_server() -> McpServer {
     McpServer::Stdio {
         name: "views".to_owned(),
         command: sidecar(),
@@ -107,7 +107,7 @@ fn views_server() -> McpServer {
 }
 
 /// The hook: the instructions hold `instructions`, and the servers `servers`.
-fn hook(instructions: &str, servers: Vec<McpServer>) -> Hook {
+pub(crate) fn hook(instructions: &str, servers: Vec<McpServer>) -> Hook {
     Hook {
         meta: json!({"systemPrompt": {"append": instructions}}),
         codex: json!({"developer_instructions": instructions}),
@@ -117,13 +117,13 @@ fn hook(instructions: &str, servers: Vec<McpServer>) -> Hook {
 }
 
 /// The views-on hook, as the app's profile is: `{views}` after `{connectors}`, and the entry.
-fn views_hook() -> Hook {
+pub(crate) fn views_hook() -> Hook {
     hook("Tools.{connectors}{views}", vec![views_server()])
 }
 
 /// The entry `session/new` carries once filled: any port, the session's own token file, and
 /// on Windows the variables Winsock needs (as `case-law`'s).
-fn filled_views() -> Value {
+pub(crate) fn filled_views() -> Value {
     let mut env = vec![
         json!({"name": "CLAUSEO_RELAY", "value": "{{any}}"}),
         json!({"name": "CLAUSEO_RELAY_TOKEN_FILE",
@@ -142,8 +142,11 @@ fn filled_views() -> Value {
 }
 
 /// What the instructions become: the views part (its work folder the session's) when on.
-fn instructions(views: bool) -> String {
-    let part = clauseo_profile::instructions::views_part(views).replace("{work_folder}", "@WORK@");
+pub(crate) fn instructions(views: bool) -> String {
+    let guide = format!("@RUN@{MAIN_SEPARATOR}guides{MAIN_SEPARATOR}interactive-views.md");
+    let part = clauseo_profile::instructions::views_part(views)
+        .replace("{work_folder}", "@WORK@")
+        .replace("{views_guide}", &guide);
     format!(
         "Tools.{}{part}",
         clauseo_profile::instructions::connectors_part(false)
@@ -151,7 +154,7 @@ fn instructions(views: bool) -> String {
 }
 
 /// Claude's `session/new` params: with views, the entry, its rule and the part; without, none.
-fn claude_params(views: bool) -> Value {
+pub(crate) fn claude_params(views: bool) -> Value {
     let (servers, allowed) = if views {
         (vec![filled_views()], vec!["mcp__views__show_view"])
     } else {
@@ -164,11 +167,11 @@ fn claude_params(views: bool) -> Value {
 
 /// Settings for both agents with web search off (so Claude's `allowedTools` holds only what
 /// views add) and `tools.views` as given.
-fn tools(views: bool) -> Value {
+pub(crate) fn tools(views: bool) -> Value {
     json!({"tools": {"web_search": false, "views": views}})
 }
 
-fn wire(config: HostConfig, hook: Hook, tap: &ViewRelayTap) -> HostConfig {
+pub(crate) fn wire(config: HostConfig, hook: Hook, tap: &ViewRelayTap) -> HostConfig {
     config
         .with_profile_hook(Box::new(hook))
         .with_view_relay_tap(tap.clone())
@@ -176,14 +179,14 @@ fn wire(config: HostConfig, hook: Hook, tap: &ViewRelayTap) -> HostConfig {
 
 /// A connection to the relay at `addr` past its hello with `token`, as `clauseo-mcp connector
 /// views` makes it, and MCP's `initialize`.
-struct Client {
+pub(crate) struct Client {
     reader: BufReader<TcpStream>,
     stream: TcpStream,
     next: u64,
 }
 
 impl Client {
-    fn hello(addr: SocketAddr, token: &str) -> (Self, Value) {
+    pub(crate) fn hello(addr: SocketAddr, token: &str) -> (Self, Value) {
         let mut stream = TcpStream::connect(addr).unwrap();
         let hello = json!({"clauseo_relay": 1, "token": token, "connector": "views"});
         writeln!(stream, "{hello}").unwrap();
@@ -196,7 +199,7 @@ impl Client {
         (client, answer)
     }
 
-    fn connect(addr: SocketAddr, token: &str) -> Self {
+    pub(crate) fn connect(addr: SocketAddr, token: &str) -> Self {
         let (mut client, answer) = Self::hello(addr, token);
         assert_eq!(answer, json!({"clauseo_relay": 1, "ok": true}));
         let init = client.request("initialize", &json!({"protocolVersion": "2025-06-18"}));
@@ -221,7 +224,7 @@ impl Client {
         answer["result"].clone()
     }
 
-    fn show(&mut self, path: &str) -> Value {
+    pub(crate) fn show(&mut self, path: &str) -> Value {
         let arguments = json!({"path": path, "title": "Chronology of the lease"});
         self.request(
             "tools/call",
@@ -231,7 +234,7 @@ impl Client {
 }
 
 /// Each content block of `result`: a text's words, an image's decoded bytes as `image:<n>`.
-fn blocks(result: &Value) -> Vec<String> {
+pub(crate) fn blocks(result: &Value) -> Vec<String> {
     result["content"]
         .as_array()
         .unwrap()
@@ -251,7 +254,7 @@ fn blocks(result: &Value) -> Vec<String> {
         .collect()
 }
 
-fn shown_views(events: &crate::observe::Events) -> Vec<InteractiveViewShown> {
+pub(crate) fn shown_views(events: &crate::observe::Events) -> Vec<InteractiveViewShown> {
     events
         .events()
         .filter_map(|event| match event {
@@ -274,7 +277,7 @@ fn read_blob(host: &Running, blob: &BlobRef) -> String {
 }
 
 /// The relay of the one session the tap heard, and its token.
-fn relay_of(tap: &ViewRelayTap, run: &Path) -> (SocketAddr, String) {
+pub(crate) fn relay_of(tap: &ViewRelayTap, run: &Path) -> (SocketAddr, String) {
     let opened = tap.opened();
     assert_eq!(opened.len(), 1, "{opened:?}");
     let token = std::fs::read_to_string(run.join("views-token")).unwrap();
@@ -419,22 +422,27 @@ fn a_chronology_is_shown_then_shown_again_and_a_hung_check_commits_nothing() {
 fn refusals(client: &mut Client, work: &Path, data: &Path) {
     let outside = data.join("elsewhere.html");
     write::write(&outside, b"<p>not the agent's</p>");
+    // a link out is made where the test can make one without rights (Unix); the page rules'
+    // own tests cover Windows' final-path check
+    #[cfg(unix)]
     write::symlink(&outside, &work.join("views/linked.html"));
     write::write(&work.join("views/notes.txt"), b"plain");
     write::write(&work.join("views/big.html"), &vec![b'a'; 1_572_865]);
     write::write(&work.join("views/latin.html"), b"<p>\xe9t\xe9</p>");
     let absolute = work.join("views/chronology.html");
-    let cases = [
+    let mut cases = vec![
         (absolute.to_str().unwrap(), "relative to your work folder"),
         ("../chronology.html", "leave out `..`"),
-        ("views/linked.html", "leads outside your work folder"),
         ("views/notes.txt", "an .html or .htm file"),
         ("views/big.html", "over 1.5 MB"),
         ("views/latin.html", "not valid UTF-8"),
         ("views/gone.html", "no file at that path"),
     ];
+    if cfg!(unix) {
+        cases.push(("views/linked.html", "leads outside your work folder"));
+    }
     let mut texts = Vec::new();
-    for (path, says) in cases {
+    for &(path, says) in &cases {
         let result = client.show(path);
         assert_eq!(result["isError"], json!(true), "{path}: {result}");
         let text = blocks(&result).remove(0);
@@ -477,14 +485,26 @@ fn with_views_on_both_agents_get_the_entry_the_rule_and_the_part() {
         .iter()
         .find_map(crate::profile_rig::Seen::codex_config)
         .unwrap();
-    let work = seen
+    let codex_seen = seen
         .iter()
         .find(|seen| seen.codex_config().is_some())
-        .unwrap()
-        .work();
-    let want = instructions(true).replace("@WORK@", &work);
+        .unwrap();
+    let run = crate::profile_rig::path_text(codex_seen.run.as_ref().unwrap());
+    let want = instructions(true)
+        .replace("@WORK@", &codex_seen.work())
+        .replace("@RUN@", &run);
     assert_eq!(codex["developer_instructions"], json!(want));
     for seen in &seen {
+        // The guide the part names, written in the session's own folder.
+        let guide = seen
+            .run
+            .as_ref()
+            .unwrap()
+            .join("guides/interactive-views.md");
+        assert_eq!(
+            std::fs::read_to_string(guide).unwrap(),
+            clauseo_profile::instructions::VIEWS_GUIDE
+        );
         let token =
             std::fs::read_to_string(seen.run.as_ref().unwrap().join("views-token")).unwrap();
         assert_eq!(
@@ -494,60 +514,4 @@ fn with_views_on_both_agents_get_the_entry_the_rule_and_the_part() {
         );
     }
     host.shutdown();
-}
-
-/// With `tools.views` off, a launch is byte-identical to one whose profile has no views at all:
-/// the same `mcpServers`, `allowedTools` and instructions for Claude, the same
-/// `developer_instructions` for Codex, and no relay or token file.
-#[test]
-fn with_views_off_a_launch_is_as_before_views() {
-    let dir = Dir::new("views_off", &[]);
-    let mut codex_seen = Vec::new();
-    for (run, hook) in [
-        (0, views_hook()),
-        (1, hook("Tools.{connectors}", Vec::new())),
-    ] {
-        let name = format!("views-off-{run}");
-        let claude = template(
-            &dir,
-            &format!("{name}-claude"),
-            &agent_lines(
-                &format!("{name}-claude"),
-                "session/new",
-                &claude_params(false),
-                &[],
-            ),
-        );
-        let codex = template(
-            &dir,
-            &format!("{name}-codex"),
-            &codex_lines(&format!("{name}-codex"), &json!({"mcpServers": []})),
-        );
-        let all = agents(&[(CLAUDE, &claude, json!({})), (CODEX, &codex, json!({}))]);
-        settings(&dir, all, tools(false));
-        let tap = ViewRelayTap::default();
-        let launcher = Wired::new(&dir);
-        let host = dir.start_launching(run, Arc::<Wired>::clone(&launcher), |config| {
-            wire(config, hook, &tap)
-        });
-        let matter = host.create_matter(&format!("m{run}"), &dir.folder(&format!("m{run}"), &[]));
-        turn(&host, host.create_thread(matter, CLAUDE));
-        turn(&host, host.create_thread(matter, CODEX));
-        assert!(tap.opened().is_empty(), "no view relay");
-        for seen in launcher.seen() {
-            assert!(!seen.run.as_ref().unwrap().join("views-token").exists());
-            assert_eq!(seen.redacted, Vec::<String>::new());
-            if let Some(config) = seen.codex_config() {
-                let text = config["developer_instructions"]
-                    .as_str()
-                    .unwrap()
-                    .to_owned();
-                codex_seen.push(text.replace(&seen.work(), "@WORK@"));
-            }
-        }
-        host.shutdown();
-    }
-    assert_eq!(codex_seen.len(), 2);
-    assert_eq!(codex_seen[0], codex_seen[1]);
-    assert_eq!(codex_seen[0], instructions(false));
 }

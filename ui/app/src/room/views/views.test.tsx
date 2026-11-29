@@ -157,6 +157,78 @@ test("the frame's hello gets the page from its blob; ready shows it; its ask fil
   const field = r.host.querySelector<HTMLTextAreaElement>('[data-testid="composer"]');
   expect(field?.value).toBe("Draft the reply on these dates");
   expect(r.sent("send_prompt")).toEqual([]);
+  // the load never carried the nonce: the page hears what the room sends
+  expect(JSON.stringify(frames.get(frame)?.got)).not.toContain(nonce);
+});
+
+/** A room whose view's frame has said hello and is ready, and holds the lawyer's focus; `say` speaks as the frame, each
+ * time past the 800 ms gap between actions. */
+async function readyView() {
+  const r = await room();
+  const frame = r.one("view-frame") as HTMLIFrameElement;
+  const nonce = "0123456789abcdef0123456789abcdef";
+  const post = async (data: Record<string, unknown>) =>
+    act(async () =>
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          data: { clauseo_view: 1, nonce, ...data },
+          origin: "null",
+          source: frame.contentWindow as MessageEventSource,
+        }),
+      ),
+    );
+  await post({ type: "hello" });
+  await r.settle();
+  await post({ type: "ready" });
+  Object.defineProperty(document, "activeElement", { configurable: true, get: () => frame });
+  const say = async (data: Record<string, unknown>) => {
+    await act(async () => void (await new Promise((done) => setTimeout(done, 820))));
+    await post(data);
+    await r.settle();
+  };
+  return { r, say };
+}
+
+test("a web link from a view always asks first, whatever its words say", async () => {
+  const { r, say } = await readyView();
+  await say({ type: "link", url: "https://indiankanoon.org/doc/1/", text: "indiankanoon.org" });
+  expect(r.transport.only("open_external")).toEqual([
+    {
+      call: "open_external",
+      url: "https://indiankanoon.org/doc/1/",
+      shown: "indiankanoon.org",
+      alwaysAsk: true,
+    },
+  ]);
+});
+
+test("a copy the clipboard refuses says so under the view; one that goes through takes the line away", async () => {
+  const { r, say } = await readyView();
+  let refuse = true;
+  Object.defineProperty(navigator, "clipboard", {
+    configurable: true,
+    value: {
+      writeText: () => (refuse ? Promise.reject(new Error("denied")) : Promise.resolve()),
+    },
+  });
+  await say({ type: "copy", text: "4 March 2026" });
+  expect(r.one("view-uncopied")?.textContent).toBe("Nothing was copied from the view.");
+  expect(r.one("view-uncopied")?.getAttribute("role")).toBe("status");
+  refuse = false;
+  await say({ type: "copy", text: "4 March 2026" });
+  expect(r.one("view-uncopied")).toBeNull();
+  Reflect.deleteProperty(navigator, "clipboard");
+});
+
+test("Show, Expand and Open beside are each described by the view's title", async () => {
+  const r = await room(view(4, 2, { turn: SECOND_TURN }));
+  const described = (id: string) => {
+    const by = r.one(id)?.getAttribute("aria-describedby");
+    return by == null ? null : document.getElementById(by)?.textContent;
+  };
+  expect(described("view-expand")).toBe("Chronology");
+  expect(described("view-beside")).toBe("Chronology");
+  expect(described("view-show")).toBe("\u2068Chronology\u2069, version 1");
 });
 
 test("a page whose blob can't be read says the view didn't open, in the view's place", async () => {

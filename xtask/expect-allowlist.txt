@@ -50,6 +50,9 @@ crates/desktop/src/smart_app_control/windows.rs - unsafe_code
 crates/desktop/src/ui_language.rs KEY dead_code
 crates/desktop/src/chooser/windows.rs - unsafe_code
 crates/desktop/src/view_check/hung/macos.rs - unsafe_code
+crates/desktop/src/view_check/hung.rs end clippy::unused_async
+crates/desktop/src/no_webrtc.rs engine_off clippy::unused_async
+crates/desktop/src/no_webrtc/macos.rs - unsafe_code
 crates/desktop/src/view_check/snapshot/macos.rs - unsafe_code
 crates/desktop/src/view_check/snapshot/windows.rs - unsafe_code
 # WebView2's argument variable keeps the no-DNS rule: set_var, first thing in main.

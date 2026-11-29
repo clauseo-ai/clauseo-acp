@@ -16,8 +16,8 @@ const PROTOCOL: &str = "2025-06-18";
 
 /// What the tool says it does, for the agent.
 const DESCRIPTION: &str = "Shows the lawyer an interactive view inline in your answer: a \
-     self-contained HTML page you wrote in your work folder. Read the interactive-views skill \
-     first. Call it again with the same path after you change the page: the lawyer then sees the \
+     self-contained HTML page you wrote in your work folder. Read the interactive views guide \
+     your instructions name first. Call it again with the same path after you change the page: the lawyer then sees the \
      next version. The result says what the check found and shows how the page looks.";
 
 /// A call's `path` was missing or not a string.

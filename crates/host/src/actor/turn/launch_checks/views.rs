@@ -3,11 +3,13 @@
 //!
 //! A session gets one only when `tools.views` is on (read once, at the prep), the profile hook
 //! offers a `views` entry for the agent, and no firm `managed-mcp.json` takes MCP over. Then a
-//! loopback port binds, the relay opens for the session's work folder and the token goes to
-//! `<run>/views-token` through `write::replace_private_file`; a failed step leaves the session
-//! without views, and nothing else changes. The token reaches the agent's stderr redactor and
-//! nothing else. [`end`] revokes it with the case-law relay's, before the run folder goes; the
-//! relay stops when the last [`RunFolders`] clone drops.
+//! loopback port binds, the relay opens for the session's work folder, the token goes to
+//! `<run>/views-token` through `write::replace_private_file`, and the guide the views part names
+//! (`clauseo_profile::instructions::VIEWS_GUIDE`) to `<run>/guides/interactive-views.md`, which no
+//! skill index or plugin finds, so a session without views is never told of it; a failed step
+//! leaves the session without views, and nothing else changes. The token reaches the agent's stderr
+//! redactor and nothing else. [`end`] revokes it with the case-law relay's, before the run folder
+//! goes; the relay stops when the last [`RunFolders`] clone drops.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -109,8 +111,8 @@ impl ViewsPrep {
     /// Binds the port, opens the relay and writes the token file; each failure names its step,
     /// never the token.
     fn open_relay(self, run: &RunFolders) -> Result<ViewsRelay, &'static str> {
-        if run.views_token.to_str().is_none() {
-            return Err("the token file's path is not UTF-8");
+        if run.views_token.to_str().is_none() || run.views_guide.to_str().is_none() {
+            return Err("the token file's or the guide's path is not UTF-8");
         }
         let listener = clauseo_sandbox::ports::bind_loopback(ListenerFor::Other)
             .map_err(|_no_port| "no loopback port bound")?;
@@ -128,6 +130,13 @@ impl ViewsPrep {
         if written.is_err() {
             return Err("the token file was not written");
         }
+        let guide = clauseo_profile::instructions::VIEWS_GUIDE.as_bytes();
+        let folder = run.views_guide.parent().unwrap_or(&run.root);
+        let wrote_guide = crate::write::create_dir_all(folder)
+            .and_then(|()| crate::write::replace_private_file(&run.views_guide, guide));
+        if wrote_guide.is_err() {
+            return Err("the guide was not written");
+        }
         #[cfg(feature = "test-support")]
         if let Some(tap) = &self.tap {
             tap.push(run.key, relay.addr());
@@ -139,6 +148,13 @@ impl ViewsPrep {
 /// `<root>/views-token`.
 pub(super) fn token_file(root: &Path) -> PathBuf {
     root.join(TOKEN_FILE)
+}
+
+/// `<root>/guides/interactive-views.md`.
+pub(super) fn guide_file(root: &Path) -> PathBuf {
+    clauseo_profile::instructions::VIEWS_GUIDE_PATH
+        .iter()
+        .fold(root.to_path_buf(), |path, part| path.join(part))
 }
 
 /// The view relay's token, for `run`'s agent's stderr tail to hide.

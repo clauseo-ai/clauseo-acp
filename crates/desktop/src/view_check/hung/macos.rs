@@ -12,17 +12,15 @@ use objc2::{msg_send, sel};
 use objc2_web_kit::WKWebView;
 use tauri::{AppHandle, Manager as _, Runtime, WebviewWindow};
 
-/// The windows whose processes are never ended.
-const OTHERS: [&str; 2] = ["main", "settings"];
-
 pub(super) async fn end<R: Runtime>(app: &AppHandle<R>, window: &WebviewWindow<R>) {
     let Some(pid) = pid_of(window).await else {
         tracing::warn!("a hung view's process id is unknown: it is left running");
         return;
     };
+    // Every other window the app has, whatever its label: their processes are never ended.
     let mut others = Vec::new();
-    for label in OTHERS {
-        if let Some(other) = app.get_webview_window(label) {
+    for (label, other) in app.webview_windows() {
+        if label != window.label() {
             others.push(pid_of(&other).await);
         }
     }

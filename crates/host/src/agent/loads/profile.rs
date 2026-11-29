@@ -136,8 +136,8 @@ pub(crate) struct Folders<'a> {
     /// has no browser, which [`Folders::of`] starts with.
     pub(crate) browser: &'a str,
     /// `{views}`: the interactive views part (`clauseo_profile::instructions::views_part`) in a
-    /// session that got the `views` entry, its own `{work_folder}` filled with [`Self::work`]
-    /// when the instructions are; else nothing, which [`Folders::of`] starts with.
+    /// session that got the `views` entry, its own tokens already filled
+    /// (`profile_loads/views.rs`); else nothing, which [`Folders::of`] starts with.
     pub(crate) views: &'a str,
 }
 
@@ -522,17 +522,11 @@ pub(crate) fn fill_meta(meta: &mut Map<String, Value>, folders: Folders<'_>) -> 
 }
 
 /// The instructions with `{work_folder}`, `{matter_notes}`, `{matter_history}` (found from the
-/// notes, `agent::history`), `{connectors}`, `{browser}` and `{views}` filled, in one pass;
-/// `{views}`'s own `{work_folder}` is filled first. An unfillable token is a host bug:
-/// `agent.launch_failed`, naming it in the log.
+/// notes, `agent::history`), `{connectors}`, `{browser}` and `{views}` (whose own tokens its
+/// caller filled) filled, in one pass. An unfillable token is a host bug: `agent.launch_failed`,
+/// naming it in the log.
 pub(crate) fn fill_instructions(text: &str, folders: Folders<'_>) -> Result<String, Error> {
     let history = crate::agent::history::history_text(folders.notes);
-    let views = placeholders::fill(
-        folders.views,
-        &[WORK_FOLDER],
-        &[(WORK_FOLDER, folders.work)],
-    )
-    .unwrap_or_default();
     placeholders::fill(
         text,
         &IN_INSTRUCTIONS,
@@ -542,7 +536,7 @@ pub(crate) fn fill_instructions(text: &str, folders: Folders<'_>) -> Result<Stri
             (MATTER_HISTORY, &history),
             (CONNECTORS, folders.connectors),
             (BROWSER, folders.browser),
-            (VIEWS, &views),
+            (VIEWS, folders.views),
         ],
     )
     .map_err(|unfilled| {

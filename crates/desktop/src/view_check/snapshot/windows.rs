@@ -1,5 +1,5 @@
-//! The Windows snapshot: WebView2's `CapturePreview` as PNG into a stream on global memory, read
-//! back when WebView2 calls the handler (on the main thread).
+//! The Windows snapshot: `WebView2`'s `CapturePreview` as PNG into a stream on global memory, read
+//! back when `WebView2` calls the handler (on the main thread).
 
 #![expect(unsafe_code, reason = "WebView2's and COM's calls")]
 
@@ -18,7 +18,7 @@ use windows::Win32::System::Com::{IStream, STREAM_SEEK_SET};
 /// The most a capture is read: far past any screenshot of the check window.
 const MAX_BYTES: usize = 64 * 1024 * 1024;
 
-/// Asks `window`'s WebView2 for a capture of what it shows, answered on `done`. False when the
+/// Asks `window`'s `WebView2` for a capture of what it shows, answered on `done`. False when the
 /// call could not be made.
 pub(super) fn start<R: Runtime>(
     window: &WebviewWindow<R>,

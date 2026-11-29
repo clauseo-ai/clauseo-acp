@@ -1,8 +1,9 @@
 //! The responses `clauseo-page` sends: their status, headers and the two policies. Pure; each
 //! response is built without a fallible step, so none can fail to build.
 //!
-//! - Every response: `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, and
-//!   `Cache-Control: no-store`, but `no-cache` for the fixed assets.
+//! - Every response: `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
+//!   `X-DNS-Prefetch-Control: off`, and `Cache-Control: no-store`, but `no-cache` for the fixed
+//!   assets.
 //! - `/frame`: [`FRAME_CSP`] (one home: the frame's policy is written here alone). A development
 //!   build adds the `devUrl` origin to `frame-ancestors`, since its main window is served from
 //!   Vite's server there ([`frame_csp`]).
@@ -17,17 +18,18 @@ use std::borrow::Cow;
 use tauri::Url;
 use tauri::http::header::{
     ACCESS_CONTROL_ALLOW_ORIGIN, CACHE_CONTROL, CONTENT_SECURITY_POLICY, CONTENT_TYPE, HeaderName,
-    HeaderValue, REFERRER_POLICY, X_CONTENT_TYPE_OPTIONS,
+    HeaderValue, REFERRER_POLICY, X_CONTENT_TYPE_OPTIONS, X_DNS_PREFETCH_CONTROL,
 };
 use tauri::http::{Response, StatusCode};
 
 use super::route::{AssetKind, Refused};
 
-/// The origins this scheme is served from: macOS and Linux, then Windows' two forms (the
-/// windows use `use_https_scheme(true)`, so Windows serves the `https` one).
+/// The origins this scheme is served from: macOS and Linux, then Windows (every window sets
+/// `use_https_scheme(true)`). Never `http://clauseo-page.localhost`: nothing serves it, and a
+/// `*.localhost` name reaches 127.0.0.1, so a policy naming it would let a page load from any
+/// local port-80 listener.
 #[cfg(test)]
-pub(crate) const PAGE_ORIGINS: &str =
-    "clauseo-page: http://clauseo-page.localhost https://clauseo-page.localhost";
+pub(crate) const PAGE_ORIGINS: &str = "clauseo-page: https://clauseo-page.localhost";
 
 /// The sealed frame's policy, exactly: its own inline code and the scheme's scripts, styles and
 /// fonts; images and media from `data:` and `blob:` only; no connection, frame, worker, object,
@@ -73,6 +75,7 @@ fn base(
     let headers = response.headers_mut();
     headers.insert(X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
     headers.insert(REFERRER_POLICY, HeaderValue::from_static("no-referrer"));
+    headers.insert(X_DNS_PREFETCH_CONTROL, HeaderValue::from_static("off"));
     headers.insert(
         CACHE_CONTROL,
         HeaderValue::from_static(match cache {

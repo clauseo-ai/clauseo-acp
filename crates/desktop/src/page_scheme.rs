@@ -10,7 +10,8 @@
 //!   go only to `/frame` and a check's top page (`navigation.rs`, `route::is_navigable`).
 //! - It serves exactly these, and never a file of the matter or the disk (`route.rs`):
 //!   - `GET /frame`: the sealed frame's starter page, fixed in the binary (`frame.html`), under
-//!     the frame's policy (`respond::FRAME_CSP`);
+//!     the frame's policy (`respond::FRAME_CSP`), and only to a webview whose `WebRTC` is
+//!     confirmed off ([`webrtc_off`], `no_webrtc.rs`), else 404;
 //!   - `GET /check/<token>`: the check window's top page, fixed (`check.html`), once;
 //!   - `GET /check/<token>/page`: that pending check's HTML, once, as text;
 //!   - `POST /check/<token>/report`: one width's findings, at most [`MAX_REPORT_BYTES`], handed
@@ -33,7 +34,9 @@ mod tests;
 use std::sync::Arc;
 
 use tauri::http::{Request, StatusCode};
-use tauri::{AppHandle, Runtime, UriSchemeResponder};
+use tauri::{AppHandle, Manager as _, Runtime, UriSchemeResponder};
+
+use crate::no_webrtc::Sealed;
 
 pub(crate) use checks::{CheckEntry, PageChecks, Posted};
 pub(crate) use respond::json as json_answer;
@@ -60,7 +63,9 @@ pub(crate) type AppChecks = PageChecks<UriSchemeResponder>;
 /// (`view_check::Checks`).
 pub(crate) fn register<R: Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
     let checks = Arc::new(AppChecks::default());
-    let builder = builder.manage(crate::view_check::Checks(Arc::clone(&checks)));
+    let builder = builder
+        .manage(crate::view_check::Checks(Arc::clone(&checks)))
+        .manage(crate::no_webrtc::Sealed::default());
     builder.register_asynchronous_uri_scheme_protocol(SCHEME, move |context, request, responder| {
         answer(
             &checks,
@@ -85,6 +90,10 @@ fn answer<R: Runtime>(
     match routed {
         Err(refused) => responder.respond(respond::refused(refused)),
         Ok(Route::Frame) => {
+            if !webrtc_off(app.try_state::<Sealed>().as_deref(), webview) {
+                responder.respond(respond::status(StatusCode::NOT_FOUND));
+                return;
+            }
             let dev = crate::navigation::dev_url(app.config().build.dev_url.as_ref());
             responder.respond(respond::frame(FRAME_HTML, dev));
         }
@@ -123,6 +132,12 @@ fn answer<R: Runtime>(
             }));
         }
     }
+}
+
+/// Whether the webview `webview` has `WebRTC` confirmed off (`no_webrtc.rs`): the frame's starter
+/// page is served to no other, so no view runs where a page could open a peer connection.
+pub(crate) fn webrtc_off(sealed: Option<&Sealed>, webview: &str) -> bool {
+    sealed.is_some_and(|sealed| sealed.contains(webview))
 }
 
 /// The bundled asset at `path`, when the resolver has it with `kind`'s own type.

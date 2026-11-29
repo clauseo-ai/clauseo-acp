@@ -131,6 +131,7 @@ mod mcp;
 mod menu;
 mod native_mark;
 mod navigation;
+mod no_webrtc;
 mod open;
 mod page_scheme;
 mod permissions;
@@ -600,6 +601,12 @@ fn open_main_window(app: &App) -> tauri::Result<()> {
     #[cfg(windows)]
     window_frame::quit_item::add(&window);
     counts::watch_renderer(&window);
+    // Off the main thread: the switch is set there, and this waits for its answer. The sealed
+    // frame is served to `main` only once it is off (`no_webrtc.rs`).
+    let sealed = window.clone();
+    drop(tauri::async_runtime::spawn(async move {
+        no_webrtc::turn_off(&sealed).await;
+    }));
     // Destroyed: the bridge drops main's stream, and the settings window goes too.
     settings_window::on_destroyed(&window, built);
     Ok(())

@@ -5,7 +5,7 @@
 // versions.ts) stands open, and each earlier one folds to one line, "Chronology, version 1", with Show, so a view
 // worked on over several turns stays one view in the reading. Expand fills the window (view-full.tsx); Open beside
 // puts the view in the wall's place with its versions (view-pane.tsx).
-import { use, useEffect, useMemo, useRef, useState } from "react";
+import { use, useEffect, useId, useMemo, useRef, useState } from "react";
 import { isolate } from "@clauseo/components/lib/words-core.ts";
 import { useDisplay } from "@clauseo/components/lib/display.ts";
 import { vw } from "@clauseo/components/lib/words-views.ts";
@@ -29,6 +29,8 @@ export function ViewRow({ id, entry }: { id: EntryId; entry: InteractiveViewEntr
   // the lawyer's Show or Hide; until then the latest stands open and the rest fold
   const [open, setOpen] = useState<boolean | null>(null);
   const [full, setFull] = useState(false);
+  // the view's title, which Show, Hide, Expand and Open beside name as what they act on
+  const titleId = useId();
   const expand = useRef<HTMLButtonElement>(null);
   const beside = useRef<HTMLButtonElement>(null);
   // Show and Hide trade places: the focus goes to the one that stands where the press was
@@ -59,7 +61,7 @@ export function ViewRow({ id, entry }: { id: EntryId; entry: InteractiveViewEntr
         data-entry-id={id}
         data-standing={standing}
       >
-        <span>
+        <span id={titleId}>
           {vw(lang, "{title}, version {n}", { title: isolate(entry.title), n: entry.version })}
         </span>
         {undone}
@@ -69,6 +71,7 @@ export function ViewRow({ id, entry }: { id: EntryId; entry: InteractiveViewEntr
           kind="quiet"
           size="small"
           data-testid="view-show"
+          aria-describedby={titleId}
           onClick={() => {
             handOff.current = "hide";
             setOpen(true);
@@ -82,7 +85,9 @@ export function ViewRow({ id, entry }: { id: EntryId; entry: InteractiveViewEntr
     <figure className="vw-inline" data-testid="view" data-entry-id={id} data-standing={standing}>
       <SealedView key={entry.view} entry={entry} place="inline" />
       <figcaption className="vw-line" data-testid="view-line">
-        <bdi className="vw-title">{entry.title}</bdi>
+        <bdi className="vw-title" id={titleId}>
+          {entry.title}
+        </bdi>
         {entry.version > 1 && (
           <>
             <span aria-hidden="true">·</span>
@@ -97,6 +102,7 @@ export function ViewRow({ id, entry }: { id: EntryId; entry: InteractiveViewEntr
               kind="quiet"
               size="small"
               data-testid="view-beside"
+              aria-describedby={titleId}
               onClick={() =>
                 views.open({ store, stream, name: entry.name, entry, from: beside.current })
               }
@@ -109,6 +115,7 @@ export function ViewRow({ id, entry }: { id: EntryId; entry: InteractiveViewEntr
             kind="quiet"
             size="small"
             data-testid="view-expand"
+            aria-describedby={titleId}
             onClick={() => setFull(true)}
           >
             {vw(lang, "Expand")}
@@ -119,6 +126,7 @@ export function ViewRow({ id, entry }: { id: EntryId; entry: InteractiveViewEntr
               kind="quiet"
               size="small"
               data-testid="view-hide"
+              aria-describedby={titleId}
               onClick={() => {
                 handOff.current = "show";
                 setOpen(false);

@@ -91,7 +91,7 @@ pub(super) fn launch_keys(
         let folders = Folders::of(&prepared.run.work, &prepared.run.notes)?
             .with_connectors(part)
             .with_browser(browser_part(browser, route(kind, shell.is_none())))
-            .with_views(views);
+            .with_views(&views);
         let (web_search, _) = switches(actor, prepared.run.key.matter);
         let packs = prepared.run.packs_written.as_deref();
         let keys = actor
@@ -221,7 +221,7 @@ pub(super) fn session_loads(
         cfg!(windows),
     );
     let offered = browser::offered(actor.profile.mcp_servers(&agent_id), none_here);
-    let (offered, views_entry) = views::servers(&run, offered, control, &entry_windows_env(actor));
+    let (offered, views_entry, views_part) = views::servers(actor, &run, offered, control);
     let (hook, case_law_entry, case_law_state) = case_law_servers(actor, &run, offered, control);
     let part = connectors_part(case_law_entry.is_some());
     let downloads = matter.join(browser::DOWNLOADS_FOLDER);
@@ -243,7 +243,7 @@ pub(super) fn session_loads(
     let folders = Folders::of(&run.work, &run.notes)?
         .with_connectors(part)
         .with_browser(browser_part(session_browser, route(kind, shell.is_none())))
-        .with_views(views::part(views_entry.is_some()));
+        .with_views(&views_part);
     let settings_env = actor
         .effective
         .agent(agent_id.as_str())
