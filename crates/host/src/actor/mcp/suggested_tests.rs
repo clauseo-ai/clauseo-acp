@@ -13,6 +13,7 @@ fn remote(url: &str) -> McpServerLaunch {
         transport: McpTransport::Remote {
             url: url.to_owned(),
             headers: BTreeMap::new(),
+            sign_in: false,
         },
         enabled: true,
         scope: None,
@@ -28,8 +29,8 @@ fn list(servers: &[(&str, McpServerLaunch)]) -> BTreeMap<String, McpServerLaunch
 
 #[test]
 fn every_entry_is_a_web_tool_with_a_name_a_server_may_take() {
-    let shown = suggested(BTreeMap::new().iter());
-    assert!(!shown.is_empty());
+    let shown = suggested(&BTreeMap::new());
+    assert_ne!(shown.len(), 0);
     for tool in &shown {
         check_name(&tool.name).unwrap_or_else(|refusal| panic!("{}: {refusal}", tool.name));
         assert!(tool.url.starts_with("https://"), "{}", tool.url);
@@ -57,7 +58,7 @@ fn added_names_the_server_at_the_same_host_and_path() {
         ("my-vaquill", remote("https://MCP.vaquill.ai/mcp/")),
         ("other", remote("https://example.com/mcp")),
     ]);
-    let shown = suggested(servers.iter());
+    let shown = suggested(&servers);
     let us = shown
         .iter()
         .find(|tool| tool.id == McpSuggestionId::VaquillUs)
@@ -82,7 +83,7 @@ fn another_path_another_scheme_or_a_program_is_not_the_tool() {
             McpServerLaunch::local("npx".to_owned(), Vec::new(), BTreeMap::new(), true),
         ),
     ]);
-    for tool in suggested(servers.iter()) {
+    for tool in suggested(&servers) {
         assert_eq!(tool.added, None, "{}", tool.name);
     }
 }

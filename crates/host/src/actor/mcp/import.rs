@@ -279,7 +279,15 @@ fn prepare(candidate: ImportCandidate) -> Result<Ready, McpSkipped> {
         CandidateKind::Remote { url, headers } => {
             let (headers, steps) = values(&name, McpValueKind::Header, headers);
             let url = url.expose().to_owned();
-            (McpTransport::Remote { url, headers }, steps)
+            let sign_in = false;
+            (
+                McpTransport::Remote {
+                    url,
+                    headers,
+                    sign_in,
+                },
+                steps,
+            )
         }
     };
     // Off until the confirm's Allow turns it on (`import`).

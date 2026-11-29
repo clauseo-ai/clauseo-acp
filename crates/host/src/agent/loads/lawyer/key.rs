@@ -100,6 +100,7 @@ mod tests {
                     McpTransport::Remote {
                         url: (*at).to_owned(),
                         headers: BTreeMap::new(),
+                        sign_in: false,
                     }
                 } else {
                     McpTransport::Local {

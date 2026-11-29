@@ -461,6 +461,7 @@ fn start_host<R: Runtime>(
         let config = blocklist::with_blocklist(&app, config, secrets);
         let config = mcp::with_mcp_confirm(mcp::with_mcp_secrets(config, secrets), app.clone());
         let config = mcp::with_mcp_import(config);
+        let config = mcp::with_tool_sign_in(config, app.clone());
         let config = match counts {
             Some(opened) => {
                 counts::start(&app, opened.clone());

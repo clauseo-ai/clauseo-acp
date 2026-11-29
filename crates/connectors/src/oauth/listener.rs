@@ -1,9 +1,10 @@
-//! Step 7: the one-shot loopback listener. Each connection is read on its own thread with one
-//! total deadline of 2 seconds on the monotonic clock for its whole request head, and at most
-//! 8 KB of it; only `GET /oauth/callback` reaches the checks, anything else gets 404. A wrong or
-//! missing `state` gets 400 and the listener keeps waiting, so no other page can end the
-//! sign-in. Then `error`, then `iss`. The callback's connection is handed back open, so the page
-//! the browser shows says how the exchange went.
+//! Step 7: the one-shot loopback listener, the connector's and a tool's (`tool_sign_in`). Each
+//! connection is read on its own thread with one total deadline of 2 seconds on the monotonic
+//! clock for its whole request head, and at most 8 KB of it; only `GET` of the callback path
+//! ([`Expect::path`]) reaches the checks, anything else gets 404. A wrong or missing `state` gets
+//! 400 and the listener keeps waiting, so no other page can end the sign-in. Then `error`, then
+//! `iss` ([`Iss`]). The callback's connection is handed back open, so the page the browser shows
+//! says how the exchange went.
 //!
 //! The accept loop takes at most 16 connections per tick and looks at the cancel flag and the
 //! sign-in timeout every tick, so a connect flood cannot hold it. At most 8 connections are read
@@ -46,8 +47,8 @@ const MAX_READERS: usize = 8;
 const MAX_ACCEPTS_PER_TICK: usize = 16;
 /// Accepted connections waiting for a reader; more are closed unanswered.
 const MAX_QUEUED: usize = 64;
-/// The callback path of the redirect URI.
-const CALLBACK_PATH: &str = "/oauth/callback";
+/// The connector's callback path of the redirect URI.
+pub(crate) const CALLBACK_PATH: &str = "/oauth/callback";
 
 /// The listener's load, now and at its peak: reader threads and queued connections. Read by
 /// tests through `ConnectorHandle::listener_stats_for_test`.
@@ -59,10 +60,21 @@ pub(crate) struct ListenerStats {
     pub(crate) peak_queued: AtomicUsize,
 }
 
-/// What the callback must carry.
-pub(super) struct Expect<'a> {
-    pub(super) state: &'a Secret,
-    pub(super) issuer: &'a str,
+/// What the callback must carry, and where it comes.
+pub(crate) struct Expect<'a> {
+    pub(crate) state: &'a Secret,
+    pub(crate) issuer: Iss<'a>,
+    /// The redirect URI's path: only a `GET` of it is read as the callback.
+    pub(crate) path: &'static str,
+}
+
+/// How the callback's `iss` (RFC 9207) is checked.
+#[derive(Clone, Copy)]
+pub(crate) enum Iss<'a> {
+    /// It must be there and be this issuer (the server says it sends one).
+    Required(&'a str),
+    /// When there, it must be this issuer; it may be left out (the server never said it sends one).
+    IfSent(&'a str),
 }
 
 /// A `GET /oauth/callback` and its query.
@@ -72,25 +84,25 @@ struct Callback {
 }
 
 /// The browser's callback connection, still waiting for its answer.
-pub(super) struct Browser {
+pub(crate) struct Browser {
     stream: TcpStream,
 }
 
 impl Browser {
     /// The fixed success page.
-    pub(super) fn signed_in(mut self) {
+    pub(crate) fn signed_in(mut self) {
         write_response(&mut self.stream, 200, "OK", Some(SUCCESS_PAGE));
     }
 
     /// The fixed failure page, with 400.
-    pub(super) fn failed(mut self) {
+    pub(crate) fn failed(mut self) {
         failed(&mut self.stream);
     }
 }
 
 /// Waits for the callback, the deadline or the flag, and returns the code and the browser's
 /// connection, unanswered. The listener is closed when this returns.
-pub(super) fn wait_for_code(
+pub(crate) fn wait_for_code(
     listener: TcpListener,
     expect: &Expect<'_>,
     cancel: &CancelFlag,
@@ -119,7 +131,7 @@ pub(super) fn wait_for_code(
         while stats.readers.load(Ordering::SeqCst) < MAX_READERS
             && let Some(stream) = queue.pop_front()
         {
-            spawn_reader(stream, &sender, stats);
+            spawn_reader(stream, expect.path, &sender, stats);
         }
         stats.queued.store(queue.len(), Ordering::SeqCst);
         if let Ok(callback) = receiver.recv_timeout(TICK)
@@ -131,7 +143,12 @@ pub(super) fn wait_for_code(
     }
 }
 
-fn spawn_reader(stream: TcpStream, sender: &mpsc::Sender<Callback>, stats: &Arc<ListenerStats>) {
+fn spawn_reader(
+    stream: TcpStream,
+    path: &'static str,
+    sender: &mpsc::Sender<Callback>,
+    stats: &Arc<ListenerStats>,
+) {
     let now = stats
         .readers
         .fetch_add(1, Ordering::SeqCst)
@@ -142,7 +159,7 @@ fn spawn_reader(stream: TcpStream, sender: &mpsc::Sender<Callback>, stats: &Arc<
     let spawned = std::thread::Builder::new()
         .name("connector-sign-in".to_owned())
         .spawn(move || {
-            if let Some(callback) = read_request(stream) {
+            if let Some(callback) = read_request(stream, path) {
                 // The receiver is gone once the sign-in ended; the connection just closes.
                 let _sent = sender.send(callback);
             }
@@ -170,10 +187,10 @@ fn left(deadline: Instant) -> Option<Duration> {
         .filter(|left| !left.is_zero())
 }
 
-/// Reads one request head, within [`HEAD_DEADLINE`] in all. Answers anything but
-/// `GET /oauth/callback` itself (404, or 400 and 431 for a malformed or oversized head) and
-/// returns `None`; a head not complete by the deadline is closed unanswered.
-fn read_request(mut stream: TcpStream) -> Option<Callback> {
+/// Reads one request head, within [`HEAD_DEADLINE`] in all. Answers anything but `GET` of
+/// `callback` itself (404, or 400 and 431 for a malformed or oversized head) and returns `None`;
+/// a head not complete by the deadline is closed unanswered.
+fn read_request(mut stream: TcpStream, callback: &str) -> Option<Callback> {
     let deadline = monotonic_now().checked_add(HEAD_DEADLINE)?;
     stream.set_nonblocking(false).ok()?;
     stream.set_write_timeout(Some(WRITE_TIMEOUT)).ok()?;
@@ -207,7 +224,7 @@ fn read_request(mut stream: TcpStream) -> Option<Callback> {
         return None;
     };
     let (path, query) = target.split_once('?').unwrap_or((target, ""));
-    if method != "GET" || path != CALLBACK_PATH || !version.starts_with("HTTP/1.") {
+    if method != "GET" || path != callback || !version.starts_with("HTTP/1.") {
         respond(&mut stream, 404, "Not Found");
         return None;
     }
@@ -256,7 +273,13 @@ fn judge(
             SignInError::Exchange("the authorization server answered an error".to_owned())
         }));
     }
-    if one("iss") != Some(expect.issuer) {
+    let iss_ok = match expect.issuer {
+        Iss::Required(issuer) => one("iss") == Some(issuer),
+        Iss::IfSent(issuer) => {
+            !pairs.iter().any(|(key, _)| key == "iss") || one("iss") == Some(issuer)
+        }
+    };
+    if !iss_ok {
         failed(stream);
         return Some(Err(SignInError::IssuerMismatch));
     }
@@ -288,7 +311,7 @@ fn respond(stream: &mut TcpStream, status: u16, reason: &str) {
 /// The policy both pages go out under: nothing loads, and the one style block runs only because
 /// its SHA-256 is named here. The two pages share that block byte for byte, so one hash covers
 /// both; editing it without updating this hash fails `the_page_policy_names_the_style_hash`.
-pub(super) const PAGE_CSP: &str = "default-src 'none'; \
+pub(crate) const PAGE_CSP: &str = "default-src 'none'; \
      style-src 'sha256-hck1SVO6a5kJkd0l4GCQ3jlobwVyjXVOzff2SnA7ioc='; img-src 'none'; \
      base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 

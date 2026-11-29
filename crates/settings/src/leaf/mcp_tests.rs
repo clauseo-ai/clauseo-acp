@@ -341,6 +341,7 @@ fn remote_entries_and_keychain_refs_type() {
                 ("Authorization".to_owned(), saved),
                 ("X-Plain".to_owned(), McpValue::Plain("p".to_owned())),
             ]),
+            sign_in: false,
         })
     );
     assert_eq!(
@@ -363,6 +364,25 @@ fn remote_entries_and_keychain_refs_type() {
     .map(|name| format!("mcp.servers.{name}"))
     .collect();
     assert_eq!(warnings, expected);
+}
+
+/// A remote entry's `sign_in` loads (it asks for a browser sign-in); beside a `command` it is an
+/// unknown key, left out with a warning.
+#[test]
+fn a_remote_entry_keeps_its_sign_in_flag() {
+    let command = abs_str("bin/s");
+    let (servers, warnings) = load(json!({
+        "docs": {"url": "https://mcp.example.com/mcp", "sign_in": true, "enabled": true},
+        "plain": {"url": "https://mcp.example.com/mcp"},
+        "local": {"command": command, "sign_in": true},
+    }));
+    let flag = |name: &str| match servers.get(name).map(|server| &server.transport) {
+        Some(McpTransport::Remote { sign_in, .. }) => Some(*sign_in),
+        _ => None,
+    };
+    assert_eq!((flag("docs"), flag("plain")), (Some(true), Some(false)));
+    assert!(servers.contains_key("local"));
+    assert_eq!(warnings, ["mcp.servers.local.sign_in"]);
 }
 
 /// A server written by a build before remote servers (and before keychain refs) loads as it

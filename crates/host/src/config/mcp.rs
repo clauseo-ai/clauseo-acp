@@ -75,6 +75,23 @@ impl HostConfig {
         self
     }
 
+    /// The browser sign-in (OAuth) of the lawyer's remote MCP servers: `SignIn` runs it, its
+    /// page opened by `opener` (`ConnectorOpener::open`, the connectors' seam: desktop passes the
+    /// same opener), a saved remote server with no headers is probed with it, and each launch
+    /// gets a server's token through it from the `with_mcp_secrets` keychain. Unset, `SignIn` is
+    /// refused with `mcp.sign_in_failed` and a server that asks for a sign-in is left out of
+    /// sessions.
+    #[must_use]
+    pub fn with_tool_sign_in(
+        mut self,
+        sign_in: clauseo_connectors::ToolSignIn,
+        opener: Arc<dyn crate::connectors::ConnectorOpener>,
+    ) -> Self {
+        self.wiring.tool_sign_in = Some(sign_in);
+        self.wiring.tool_opener = Some(opener);
+        self
+    }
+
     /// The confirm a `SaveServer` that adds a server, or changes its command, arguments,
     /// variable or header names, URL, or a loader variable's value (`NODE_OPTIONS`, `PATH`,
     /// `DYLD_*`, …), must pass (`McpLaunchConfirm`): declined, the save answers

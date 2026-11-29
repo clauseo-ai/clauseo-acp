@@ -22,6 +22,8 @@ mod codex;
 mod codex_entry_tests;
 pub(crate) mod lawyer;
 #[cfg(test)]
+mod lawyer_sign_in_tests;
+#[cfg(test)]
 mod lawyer_tests;
 #[cfg(test)]
 mod layering_tests;

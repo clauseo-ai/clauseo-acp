@@ -1,6 +1,6 @@
 //! The keychain half of a change to the lawyer's MCP servers, over the in-memory store: a save,
-//! a rename that moves the items, a removal, a failed write put back, and a put-back after a
-//! settings write that failed.
+//! a rename that moves the items, a removal, a failed write put back, a put-back after a
+//! settings write that failed, and a browser sign-in's item kept, moved or dropped.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -107,7 +107,7 @@ fn a_rename_copies_kept_items_and_deletes_the_old_ones_after() {
     keychain::run(&store, plan.steps).unwrap();
     assert_eq!(text(&store, "github/env/TOKEN").as_deref(), Some(TOKEN));
     assert_eq!(text(&store, "github/env/NEW").as_deref(), Some(OTHER));
-    keychain::delete(&store, &plan.after);
+    keychain::delete(&store, None, &plan.after);
     assert_eq!(store.peek("gh/env/TOKEN"), None);
     assert_eq!(store.peek("gh/env/DROPPED"), None);
 }
@@ -223,4 +223,63 @@ impl SecretStore for FailSecond {
     fn delete(&self, account: &str) -> Result<(), StoreError> {
         self.inner.delete(account)
     }
+}
+
+/// A remote server at `url` that asks for a browser sign-in, as the settings hold it.
+fn signed(url: &str) -> McpServerLaunch {
+    McpServerLaunch {
+        transport: clauseo_settings::McpTransport::Remote {
+            url: url.to_owned(),
+            headers: BTreeMap::new(),
+            sign_in: true,
+        },
+        enabled: true,
+        scope: None,
+    }
+}
+
+fn remote_edit(name: &str, url: &str) -> McpServerEdit {
+    McpServerEdit {
+        name: name.to_owned(),
+        kind: McpServerKind::Remote,
+        command: None,
+        args: Vec::new(),
+        url: Some(url.to_owned()),
+        env: Vec::new(),
+        headers: Vec::new(),
+        enabled: true,
+        scope: None,
+    }
+}
+
+#[test]
+fn a_sign_in_is_kept_by_an_edit_moved_by_a_rename_and_dropped_with_a_new_url() {
+    let url = "https://mcp.example.com/mcp";
+    let old = signed(url);
+    let (kept, plan) = keychain::plan(Some(("docs", &old)), &remote_edit("docs", url)).unwrap();
+    assert_eq!(kept, old);
+    assert!(plan.steps.is_empty() && plan.after.is_empty());
+
+    let store = MemoryStore::new();
+    store.put("docs/oauth", b"{}");
+    let (renamed, plan) = keychain::plan(Some(("docs", &old)), &remote_edit("notes", url)).unwrap();
+    assert_eq!(renamed, old);
+    assert_eq!(plan.after, ["docs/oauth"]);
+    keychain::run(&store, plan.steps).unwrap();
+    assert_eq!(text(&store, "notes/oauth").as_deref(), Some("{}"));
+    keychain::delete(&store, None, &plan.after);
+    assert_eq!(store.peek("docs/oauth"), None);
+
+    let (moved, plan) = keychain::plan(
+        Some(("docs", &old)),
+        &remote_edit("docs", "https://other.example.com/mcp"),
+    )
+    .unwrap();
+    assert!(matches!(
+        moved.transport,
+        clauseo_settings::McpTransport::Remote { sign_in: false, .. }
+    ));
+    assert!(plan.steps.is_empty());
+    assert_eq!(plan.after, ["docs/oauth"]);
+    assert_eq!(keychain::accounts("docs", &old), ["docs/oauth"]);
 }

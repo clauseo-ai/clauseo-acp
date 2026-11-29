@@ -3,6 +3,9 @@
 //! - the finder of Settings › Tools' import ([`with_mcp_import`]);
 //! - their keychain: the connectors' keychain (`connectors::secret_store`), under its own
 //!   service, `clauseo_settings::MCP_KEYCHAIN_SERVICE` ([`with_mcp_secrets`]);
+//! - the browser sign-in (OAuth) of a remote server ([`with_tool_sign_in`]): public `https`
+//!   addresses only, through the proxy the connector's HTTPS takes (`connectors::route_now`,
+//!   the system's route for an `https` site), the page opened by the connectors' opener;
 //! - the native confirm before a save adds a server or changes what starts
 //!   ([`with_mcp_confirm`]), drawn by Rust as the pay link's is (`connectors.rs`,
 //!   `open/native.rs`), so a script in the settings window can't make the host run a program
@@ -36,6 +39,17 @@ pub(crate) fn with_mcp_secrets(config: HostConfig, store: Option<KeyringStore>) 
         )),
         None => config,
     }
+}
+
+/// `config` with the browser sign-in of the lawyer's remote servers, its page opened as the
+/// connector's is.
+pub(crate) fn with_tool_sign_in<R: Runtime>(config: HostConfig, app: AppHandle<R>) -> HostConfig {
+    let route = clauseo_connectors::ProxyResolver::new(crate::connectors::route_now);
+    let sign_in = clauseo_connectors::ToolSignIn::new(clauseo_connectors::ToolSignInConfig::new(
+        crate::connectors::user_agent(),
+        clauseo_connectors::ProxyChoice::Resolve(route),
+    ));
+    config.with_tool_sign_in(sign_in, crate::connectors::link_opener(app))
 }
 
 /// `config` with the native confirm on `app` ([`LaunchConfirm`] over [`NativeLaunchDrawer`]).

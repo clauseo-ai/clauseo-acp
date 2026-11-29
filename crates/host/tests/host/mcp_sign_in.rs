@@ -1,0 +1,321 @@
+//! A remote MCP server's browser sign-in (OAuth) through the host, against the connectors
+//! crate's fake tool server and an opener stand-in that plays the browser: `SignIn` to
+//! `SignedIn`, the session's `Authorization: Bearer`, `CancelSignIn`, `SignOut` and
+//! `RemoveServer` forgetting the token, a refused refresh leaving the server out and showing
+//! `Needed`, the save's probe, and the refusals. No token reaches a log.
+//!
+//! The test installs the log file, the process's global subscriber: nextest runs each test in
+//! a process of its own.
+
+use std::sync::mpsc;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use clauseo_connectors::fake::{FakeTool, FakeToolServer};
+use clauseo_connectors::{MemoryStore, SystemClock, ToolSignIn, oauth_account};
+use clauseo_host::connectors::ConnectorOpener;
+use clauseo_host::{HostConfig, log_file};
+use clauseo_protocol::{
+    CommandEnvelope, ErrorCode, HostCommand, HostError, McpCommand, McpServerEdit, McpServerKind,
+    McpSignIn, McpToolsView,
+};
+use clauseo_settings::Locations;
+use serde_json::{Value, json};
+use url::Url;
+
+use crate::browser_install::subscribe;
+use crate::mcp_tools::{finds_npx, npx, read_logs, remove, save, store, view_until, wired};
+use crate::profile_rig::{agent_lines, template, turn};
+use crate::support::{Dir, FAKE, Running, Scenario, command_id, wait};
+use crate::write;
+
+/// The server's name.
+const DOCS: &str = "docs";
+
+/// How the opener stand-in plays the browser.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Browser {
+    /// Goes through the fake's sign-in at once, on a thread of its own.
+    SignsIn,
+    /// Opens the page and does nothing more.
+    Waits,
+}
+
+/// The opener stand-in: each page goes to `opened`; with [`Browser::SignsIn`] it is also
+/// driven through the fake.
+struct Pages {
+    fake: Arc<FakeTool>,
+    browser: Browser,
+    opened: Mutex<mpsc::Sender<String>>,
+}
+
+impl ConnectorOpener for Pages {
+    fn open(&self, url: &str) -> Result<(), String> {
+        self.opened.lock().unwrap().send(url.to_owned()).unwrap();
+        if self.browser == Browser::SignsIn {
+            let fake = Arc::clone(&self.fake);
+            let url = Url::parse(url).unwrap();
+            std::thread::spawn(move || fake.drive_authorize(&url).unwrap());
+        }
+        Ok(())
+    }
+
+    fn open_confirmed(&self, _url: &str) -> Result<(), HostError> {
+        panic!("a tool's sign-in opens no confirmed link");
+    }
+}
+
+struct Rig {
+    fake: Arc<FakeTool>,
+    store: Arc<MemoryStore>,
+    opened: mpsc::Receiver<String>,
+}
+
+/// The fake tool server and the host's keychain double.
+fn fake() -> (Arc<FakeTool>, Arc<MemoryStore>) {
+    let fake = Arc::new(FakeToolServer::start(Arc::new(SystemClock)).unwrap());
+    (fake, store(&[]))
+}
+
+/// `config` with the keychain, the resolver and the sign-in over `fake`, played by `browser`.
+fn signing(
+    config: HostConfig,
+    dir: &Dir,
+    (fake, store): (&Arc<FakeTool>, &Arc<MemoryStore>),
+    browser: Browser,
+) -> (HostConfig, mpsc::Receiver<String>) {
+    let (sender, opened) = mpsc::channel();
+    let pages = Pages {
+        fake: Arc::clone(fake),
+        browser,
+        opened: Mutex::new(sender),
+    };
+    let config = wired(config, store, finds_npx(&npx(dir)))
+        .with_tool_sign_in(ToolSignIn::new(fake.config()), Arc::new(pages));
+    (config, opened)
+}
+
+/// The settings' `docs`, at the fake, turned on.
+fn servers(fake: &FakeTool) -> Value {
+    json!({DOCS: {"url": fake.mcp_url(), "enabled": true}})
+}
+
+/// A one-agent scenario whose `initialize` takes http servers and whose `session/new` carries
+/// exactly `servers`.
+fn scenario(dir: &Dir, name: &str, servers: &Value) -> Scenario {
+    let params = json!({"cwd": "{{any}}", "mcpServers": servers});
+    let plain = r#""agentCapabilities":{"loadSession":true}"#;
+    let lines = agent_lines(name, "session/new", &params, &[]);
+    assert!(lines.contains(plain), "the rig's initialize answer changed");
+    let lines = lines.replace(
+        plain,
+        r#""agentCapabilities":{"loadSession":true,"mcpCapabilities":{"http":true}}"#,
+    );
+    template(dir, name, &lines)
+}
+
+fn start(dir: &Dir, browser: Browser, name: &str) -> (Running, Rig) {
+    let (fake, store) = fake();
+    dir.set_settings(
+        &[(FAKE, scenario(dir, name, &json!([])))],
+        json!({"mcp": {"servers": servers(&fake)}}),
+    );
+    let mut opened = None;
+    let host = dir.start_with(0, |config| {
+        let (config, rx) = signing(config, dir, (&fake, &store), browser);
+        opened = Some(rx);
+        config
+    });
+    let rig = Rig {
+        fake,
+        store,
+        opened: opened.unwrap(),
+    };
+    (host, rig)
+}
+
+fn mcp(command: McpCommand) -> HostCommand {
+    HostCommand::Mcp(command)
+}
+
+fn sign_in() -> HostCommand {
+    mcp(McpCommand::SignIn {
+        name: DOCS.to_owned(),
+    })
+}
+
+/// `docs`'s sign-in as `view` shows it.
+fn state(view: &McpToolsView) -> Option<McpSignIn> {
+    view.servers
+        .iter()
+        .find(|server| server.name == DOCS)
+        .map(|server| server.sign_in)
+}
+
+/// The access token the keychain double holds for `docs`.
+fn saved_token(store: &MemoryStore) -> Option<String> {
+    let item: Value = serde_json::from_slice(&store.peek(&oauth_account(DOCS))?).unwrap();
+    Some(item["access_token"].as_str()?.to_owned())
+}
+
+/// `SignIn` answers `Done` once the browser went through; the view shows `SignedIn`, the
+/// settings mark the server, and the next session sends `Authorization: Bearer <token>`. The
+/// token reaches no log.
+#[test]
+fn mcp_sign_in_signs_in_and_the_session_sends_the_token() {
+    let dir = Dir::new("mcp_sign_in", &[]);
+    let logs = dir.data().join("logs-under-test");
+    write::create_dir_all(&logs);
+    let locations = Locations::under_root(&logs);
+    let guard = log_file::install(&locations);
+    let (host, rig) = start(&dir, Browser::SignsIn, "mcp-sign-in");
+    let mut sub = subscribe(&host);
+    host.ok(sign_in());
+    view_until(&mut sub, |view| state(view) == Some(McpSignIn::SignedIn));
+    let opened = rig.opened.try_recv().unwrap();
+    assert!(opened.starts_with(&format!("{}/authorize?", rig.fake.base())));
+    let settings: Value = serde_json::from_str(&dir.settings_json()).unwrap();
+    assert_eq!(settings["mcp"]["servers"][DOCS]["sign_in"], json!(true));
+    let token = saved_token(&rig.store).unwrap();
+    let sent = json!([{"type": "http", "name": DOCS, "url": rig.fake.mcp_url(),
+        "headers": [{"name": "Authorization", "value": format!("Bearer {token}")}]}]);
+    scenario(&dir, "mcp-sign-in", &sent);
+    let matter = host.create_matter("m", &dir.folder("m", &[]));
+    turn(&host, host.create_thread(matter, FAKE));
+    host.shutdown();
+    drop(guard);
+    let log = read_logs(&locations.log_dir());
+    assert!(log.contains("session attached"), "no launch:\n{log}");
+    assert!(!log.contains(&token), "the log holds the token");
+}
+
+/// A sign-in waiting in the browser shows `Waiting`; `CancelSignIn` answers `Done`, the
+/// `SignIn` then answers `Done` too, nothing is saved and the view shows `Needed`.
+#[test]
+fn mcp_cancel_sign_in_stops_a_waiting_sign_in() {
+    let dir = Dir::new("mcp_sign_in_cancel", &[]);
+    let (host, rig) = start(&dir, Browser::Waits, "mcp-sign-in-cancel");
+    let mut sub = subscribe(&host);
+    let handle = host.handle.clone();
+    let waiting = std::thread::spawn(move || {
+        let envelope = CommandEnvelope {
+            command_id: command_id(),
+            command: sign_in(),
+        };
+        wait("the sign-in", handle.dispatch(envelope))
+    });
+    view_until(&mut sub, |view| state(view) == Some(McpSignIn::Waiting));
+    rig.opened.recv_timeout(Duration::from_secs(30)).unwrap();
+    host.ok(mcp(McpCommand::CancelSignIn {
+        name: DOCS.to_owned(),
+    }));
+    waiting.join().unwrap().unwrap();
+    view_until(&mut sub, |view| state(view) == Some(McpSignIn::Needed));
+    assert!(saved_token(&rig.store).is_none());
+    assert_eq!(rig.fake.requests_to("/token"), []);
+    host.shutdown();
+}
+
+/// `SignOut` forgets the token and the view shows `Needed`; after a new sign-in,
+/// `RemoveServer` forgets it too.
+#[test]
+fn mcp_sign_out_and_remove_forget_the_token() {
+    let dir = Dir::new("mcp_sign_out", &[]);
+    let (host, rig) = start(&dir, Browser::SignsIn, "mcp-sign-out");
+    let mut sub = subscribe(&host);
+    host.ok(sign_in());
+    assert!(saved_token(&rig.store).is_some());
+    host.ok(mcp(McpCommand::SignOut {
+        name: DOCS.to_owned(),
+    }));
+    view_until(&mut sub, |view| state(view) == Some(McpSignIn::Needed));
+    assert!(saved_token(&rig.store).is_none());
+    host.ok(sign_in());
+    view_until(&mut sub, |view| state(view) == Some(McpSignIn::SignedIn));
+    assert!(saved_token(&rig.store).is_some());
+    host.ok(remove(DOCS));
+    view_until(&mut sub, |view| state(view).is_none());
+    // The keychain clean-up runs off the actor; a command after it waits its turn.
+    let _after_the_clean_up = host.dispatch(mcp(McpCommand::SetServerEnabled {
+        name: "none".to_owned(),
+        enabled: false,
+    }));
+    assert!(saved_token(&rig.store).is_none());
+    host.shutdown();
+}
+
+/// A token whose refresh the service refuses: the session leaves the server out, the sign-in is
+/// forgotten, and the view shows `Needed`.
+#[test]
+fn mcp_a_refused_refresh_leaves_the_server_out_and_shows_needed() {
+    let dir = Dir::new("mcp_sign_in_refused", &[]);
+    let (host, rig) = start(&dir, Browser::SignsIn, "mcp-sign-in-refused");
+    rig.fake.set_access_ttl(Duration::ZERO);
+    let mut sub = subscribe(&host);
+    host.ok(sign_in());
+    view_until(&mut sub, |view| state(view) == Some(McpSignIn::SignedIn));
+    rig.fake.refuse_refresh();
+    let matter = host.create_matter("m", &dir.folder("m", &[]));
+    turn(&host, host.create_thread(matter, FAKE));
+    view_until(&mut sub, |view| state(view) == Some(McpSignIn::Needed));
+    assert!(saved_token(&rig.store).is_none());
+    assert_eq!(
+        rig.fake.requests_to("/token").len(),
+        2,
+        "the code, then the refresh"
+    );
+    host.shutdown();
+}
+
+/// A remote server saved with no headers is probed: one that answers 401 naming its metadata
+/// is marked as asking, and shows `Needed`.
+#[test]
+fn mcp_a_saved_server_that_asks_shows_needed() {
+    let dir = Dir::new("mcp_sign_in_probe", &[]);
+    let (fake, store) = fake();
+    dir.set_settings(
+        &[(FAKE, scenario(&dir, "mcp-sign-in-probe", &json!([])))],
+        json!({}),
+    );
+    let host = dir.start_with(0, |config| {
+        signing(config, &dir, (&fake, &store), Browser::SignsIn).0
+    });
+    let mut sub = subscribe(&host);
+    let edit = McpServerEdit {
+        name: DOCS.to_owned(),
+        kind: McpServerKind::Remote,
+        command: None,
+        args: Vec::new(),
+        url: Some(fake.mcp_url()),
+        env: Vec::new(),
+        headers: Vec::new(),
+        enabled: true,
+        scope: None,
+    };
+    host.ok(save(None, edit));
+    view_until(&mut sub, |view| state(view) == Some(McpSignIn::Needed));
+    let settings: Value = serde_json::from_str(&dir.settings_json()).unwrap();
+    assert_eq!(settings["mcp"]["servers"][DOCS]["sign_in"], json!(true));
+    assert_eq!(fake.requests_to("/mcp").len(), 1);
+    host.shutdown();
+}
+
+/// A server that is not there, and a service that lets no new app register, are refused.
+#[test]
+fn mcp_sign_in_refuses_an_unknown_server_and_an_unsupported_service() {
+    let dir = Dir::new("mcp_sign_in_refusals", &[]);
+    let (host, rig) = start(&dir, Browser::SignsIn, "mcp-sign-in-refusals");
+    host.refused(
+        mcp(McpCommand::SignIn {
+            name: "nobody".to_owned(),
+        }),
+        ErrorCode::McpServerUnknown,
+    );
+    let mut asm = rig.fake.as_metadata();
+    asm.as_object_mut().unwrap().remove("registration_endpoint");
+    rig.fake.set_as_metadata(asm);
+    host.refused(sign_in(), ErrorCode::McpSignInUnsupported);
+    assert!(rig.opened.try_recv().is_err(), "no page opened");
+    assert!(saved_token(&rig.store).is_none());
+    host.shutdown();
+}

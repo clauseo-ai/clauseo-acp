@@ -11,6 +11,8 @@
 use clauseo_protocol::{
     McpSuggestion, McpSuggestionAccess, McpSuggestionCost, McpSuggestionId, McpSuggestionRegion,
 };
+use std::collections::BTreeMap;
+
 use clauseo_settings::{McpServerLaunch, McpTransport};
 
 /// One entry of the list.
@@ -35,9 +37,9 @@ enum Access {
 
 /// The list: first start's (the US, the UK, Canada), then Settings' own. Sources, read
 /// 2026-11-29: Free Law Project's MCP page and its sign-in metadata; Lex's
-/// `lex.lab.i.ai.gov.uk`; Vaquill's README and `vaquill.ai/mcp`; A2AJ's `a2aj.ca`; IndiaCos's
-/// server README on gitea.com; GovInfo's `api.govinfo.gov` docs; The Chancery Lane Project's
-/// MCP page.
+/// `lex.lab.i.ai.gov.uk`; Vaquill's README and `vaquill.ai/mcp`; A2AJ's `a2aj.ca`; the
+/// `indiacos.com` server README on gitea.com; the `api.govinfo.gov` docs; The Chancery Lane
+/// Project's MCP page.
 const LIST: [Entry; 7] = [
     Entry {
         id: McpSuggestionId::CourtlistenerUs,
@@ -116,9 +118,7 @@ const LIST: [Entry; 7] = [
 
 /// The list as the view shows it, each entry with the lawyer's server that uses its address.
 /// `servers` is the lawyer's list, by name.
-pub(crate) fn suggested<'a>(
-    servers: impl Iterator<Item = (&'a String, &'a McpServerLaunch)> + Clone,
-) -> Vec<McpSuggestion> {
+pub(crate) fn suggested(servers: &BTreeMap<String, McpServerLaunch>) -> Vec<McpSuggestion> {
     LIST.iter()
         .map(|entry| McpSuggestion {
             id: entry.id,
@@ -136,7 +136,7 @@ pub(crate) fn suggested<'a>(
             key_page: entry.key_page.map(str::to_owned),
             cost: entry.cost,
             first_start: entry.first_start,
-            added: servers.clone().find_map(|(name, server)| {
+            added: servers.iter().find_map(|(name, server)| {
                 let McpTransport::Remote { url, .. } = &server.transport else {
                     return None;
                 };

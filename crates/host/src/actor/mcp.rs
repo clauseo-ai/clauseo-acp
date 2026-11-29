@@ -24,6 +24,7 @@
 //! - `Import` (`import.rs`) saves the importable servers of one app as `SaveServer` adds them,
 //!   and puts its result in the view; the counts the view shows come from a scan of the apps'
 //!   config off the actor.
+//! - `SignIn`, `CancelSignIn` and `SignOut`: a remote server's browser sign-in (`sign_in.rs`).
 //! - A session reads the list at its launch (`agent::loads::lawyer`). Each change bumps the
 //!   Tools revision ([`McpOnActor::tools_rev`]); a save that writes a keychain value also bumps
 //!   that server's ([`McpOnActor::secret_revs`]). A live agent whose servers would differ is
@@ -46,6 +47,7 @@ pub(crate) mod import;
 pub(crate) mod keychain;
 pub(crate) mod read_again;
 pub(crate) mod scan;
+pub(crate) mod sign_in;
 pub(crate) mod suggested;
 pub(crate) mod view;
 
@@ -88,6 +90,8 @@ pub(crate) struct McpOnActor {
     pub(crate) tools_rev: u64,
     /// By server, bumped by each save that wrote one of its keychain values.
     pub(crate) secret_revs: BTreeMap<String, u64>,
+    /// The browser sign-ins: those waiting, and what is known of each one saved.
+    pub(crate) sign_ins: sign_in::SignIns,
 }
 
 /// A command waiting behind keychain work.
@@ -129,6 +133,8 @@ pub(crate) enum McpInput {
     Scanned(Option<scan::ScanAnswer>),
     /// `KeychainReadAgain`'s read of the refused values ended.
     ReadAgain(Vec<read_again::Read>),
+    /// A browser sign-in's thread answered (`sign_in.rs`).
+    SignIn(Box<sign_in::Posted>),
 }
 
 impl std::fmt::Debug for McpInput {
@@ -140,6 +146,7 @@ impl std::fmt::Debug for McpInput {
             Self::Imported { .. } => "Imported",
             Self::Scanned(_) => "Scanned",
             Self::ReadAgain(_) => "ReadAgain",
+            Self::SignIn(_) => "SignIn",
         })
     }
 }
@@ -149,6 +156,7 @@ impl std::fmt::Debug for McpInput {
 pub(super) fn start(actor: &mut Actor) {
     actor.mcp.sent = Some(view::view(actor));
     scan::scan(actor);
+    sign_in::start(actor);
 }
 
 /// One command: run now, or queued behind the keychain work running.
@@ -185,6 +193,7 @@ pub(super) fn remove_server(actor: &mut Actor, name: &str) -> Result<(), Error> 
     // As `RemoveServer`: a value whose last read the keychain refused is kept (#1348).
     let accounts = not_refused(actor, keychain::accounts(name, &removed));
     forget_missing(actor, |server| server == name);
+    sign_in::forget_server(actor, name);
     scan::scan(actor);
     tidy(actor, accounts, None);
     Ok(())
@@ -249,13 +258,9 @@ fn begin(actor: &mut Actor, ctx: CommandCtx, command: McpCommand) {
             server,
         } => save(actor, ctx, previous_name, &server),
         McpCommand::Import { source } => import::import(actor, ctx, source),
-        // The browser sign-in (S-OAuth) is not wired yet: refused until it is.
-        McpCommand::SignIn { .. }
-        | McpCommand::CancelSignIn { .. }
-        | McpCommand::SignOut { .. } => Err(Error::refused(
-            ErrorCode::McpSignInUnsupported,
-            "the browser sign-in for tools is not wired yet",
-        )),
+        McpCommand::SignIn { name } => sign_in::sign_in(actor, ctx, &name),
+        McpCommand::CancelSignIn { name } => sign_in::cancel(actor, ctx, &name),
+        McpCommand::SignOut { name } => sign_in::sign_out(actor, ctx, &name),
     };
     if let Err(error) = result {
         actor.finish_command(ctx.id, Err(error));
@@ -270,6 +275,7 @@ fn remove(actor: &mut Actor, ctx: CommandCtx, name: &str) -> Result<(), Error> {
     };
     let accounts = not_refused(actor, keychain::accounts(name, &removed));
     forget_missing(actor, |server| server == name);
+    sign_in::forget_server(actor, name);
     changed_moving(actor, ctx, (name, None));
     // A server the last scan found already added may import again.
     scan::scan(actor);
@@ -428,6 +434,7 @@ fn write_settings(
         // Its entry still reads `{"keychain": true}`: only this tells a live agent apart.
         *actor.mcp.secret_revs.entry(name.clone()).or_default() += 1;
     }
+    sign_in::saved(actor, previous.as_deref(), &name);
     let renamed = previous.as_deref().filter(|previous| *previous != name);
     match (place, renamed) {
         // A scope given places it as `SetAddonScope` does, the old name's switches gone.
@@ -488,11 +495,12 @@ fn changed_moving(actor: &mut Actor, ctx: CommandCtx, names: (&str, Option<&str>
 /// Deletes `accounts` off the actor; with none (or no keychain) nothing runs.
 fn tidy(actor: &mut Actor, accounts: Vec<String>, answer: Option<(CommandCtx, Error)>) {
     let store = actor.wiring.mcp_secrets.clone();
+    let sign_in = actor.wiring.tool_sign_in.clone();
     match store {
         Some(store) if !accounts.is_empty() => {
             let ctx = answer.as_ref().map(|(ctx, _)| *ctx);
             let started = off_actor(actor, ctx, move || {
-                keychain::delete(store.as_ref(), &accounts);
+                keychain::delete(store.as_ref(), sign_in.as_ref(), &accounts);
                 McpInput::Tidied { answer }
             });
             if let Err(error) = started {
@@ -544,6 +552,8 @@ pub(super) fn on_input(actor: &mut Actor, input: McpInput) {
         }
         // Its own thread, not the queue's: a read changes nothing in the keychain.
         McpInput::ReadAgain(read) => read_again::on_read(actor, read),
+        // Its own threads too: a sign-in waits on the lawyer in the browser.
+        McpInput::SignIn(posted) => sign_in::on_posted(actor, *posted),
         McpInput::Lost { ctx } => {
             actor.mcp.running = false;
             if let Some(ctx) = ctx {

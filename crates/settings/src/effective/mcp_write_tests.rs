@@ -32,6 +32,7 @@ fn remote(url: &str, header: &str) -> McpServerLaunch {
         transport: McpTransport::Remote {
             url: url.to_owned(),
             headers: BTreeMap::from([(header.to_owned(), saved())]),
+            sign_in: false,
         },
         enabled: false,
         scope: None,

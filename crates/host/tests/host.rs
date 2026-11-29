@@ -352,6 +352,9 @@ mod mcp_keychain;
 #[path = "host/mcp_remote.rs"]
 mod mcp_remote;
 #[cfg(test)]
+#[path = "host/mcp_sign_in.rs"]
+mod mcp_sign_in;
+#[cfg(test)]
 #[path = "host/mcp_tools.rs"]
 mod mcp_tools;
 #[cfg(test)]

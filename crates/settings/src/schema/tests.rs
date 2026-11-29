@@ -174,3 +174,26 @@ fn an_agent_launch_s_debug_names_each_variable_and_shows_no_value() {
     assert!(shown.contains("ANTHROPIC_API_KEY"), "{shown}");
     assert!(shown.contains("/opt/agent"), "{shown}");
 }
+
+#[test]
+fn a_remote_server_s_sign_in_flag_is_left_out_unless_set() {
+    use super::{McpServerLaunch, McpTransport};
+    let entry = |text: &str| serde_json::from_str::<McpServerLaunch>(text).unwrap();
+    let plain = entry(r#"{"url":"https://mcp.example.com/mcp","enabled":true}"#);
+    assert!(matches!(
+        plain.transport,
+        McpTransport::Remote { sign_in: false, .. }
+    ));
+    assert!(!serde_json::to_string(&plain).unwrap().contains("sign_in"));
+    let asks = entry(r#"{"url":"https://mcp.example.com/mcp","sign_in":true}"#);
+    assert!(matches!(
+        asks.transport,
+        McpTransport::Remote { sign_in: true, .. }
+    ));
+    let written = serde_json::to_value(&asks).unwrap();
+    assert_eq!(written["sign_in"], Value::Bool(true));
+    assert_eq!(entry(&written.to_string()), asks);
+    // A local server never takes it.
+    let local = entry(r#"{"command":"npx","sign_in":true}"#);
+    assert!(matches!(local.transport, McpTransport::Local { .. }));
+}

@@ -11,6 +11,9 @@
 //! `/v1/case-law/recharges/{id}` (`wait` honoured up to [`FakeHandle::set_wait_cap`]),
 //! `/pricing.json` and `/pay/{id}`. Every request is recorded ([`FakeHandle::requests`]).
 //!
+//! [`FakeToolServer`] (`tool.rs`) is another server: a lawyer's remote MCP server that asks for
+//! a browser sign-in, for the tool sign-in's tests.
+//!
 //! Its time is [`FakeOptions::clock`]: share a [`ManualClock`](crate::ManualClock) with the
 //! [`Config`] to move both.
 
@@ -19,6 +22,7 @@ mod client;
 mod fixtures;
 mod oauth;
 mod server;
+mod tool;
 
 use std::collections::{HashMap, VecDeque};
 use std::fmt;
@@ -35,6 +39,7 @@ use url::Url;
 
 pub use self::client::{RawResponse, http};
 pub use self::fixtures::fixture;
+pub use self::tool::{FakeTool, FakeToolServer};
 pub use crate::write::ScratchDir;
 
 use crate::cancel::CancelFlag;

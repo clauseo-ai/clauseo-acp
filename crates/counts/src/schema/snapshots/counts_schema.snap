@@ -1546,6 +1546,8 @@ expression: counts_schema()
         "mcp.save_declined",
         "agent.service_error",
         "agent.quiet",
+        "mcp.sign_in_failed",
+        "mcp.sign_in_unsupported",
         "mcp.import_too_large",
         "matter.folder_backslash",
         "agent.folder_inaccessible",

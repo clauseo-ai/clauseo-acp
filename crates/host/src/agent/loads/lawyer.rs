@@ -21,6 +21,13 @@
 //!   A plain value (a firm's policy, a hand-edited file) goes as it is. A header value that an
 //!   HTTP header cannot hold ([`header_value_ok`]: a control character other than tab, which
 //!   would split the request, or a non-ASCII byte) leaves its server out the same way.
+//! - A remote server whose entry says `sign_in` (a browser sign-in, OAuth) takes
+//!   `Authorization: Bearer <token>`: the launch-prep thread asks
+//!   `clauseo_connectors::ToolSignIn::bearer`, which refreshes a token near its end. With no
+//!   token, or a refresh the service refused, the server is left out (logged by name) and the
+//!   view shows it needs a sign-in ([`McpSecrets::sign_ins`]); a refresh that did not get
+//!   through leaves it out of this session only. The lawyer's own `Authorization` header, when
+//!   the entry has one, wins.
 //! - The servers are made once per run, at launch ([`Sent`]). Every value they carry, and each
 //!   remote server's URL, its host and its path and query parts, go to the agent's stderr
 //!   redactor in the forms an error line prints them in ([`redacted`], `lawyer/redact.rs`): an
@@ -43,16 +50,18 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use clauseo_acp::McpServer;
-use clauseo_connectors::SecretStore;
+use clauseo_connectors::{SecretStore, ToolSignIn};
 use clauseo_settings::{Effective, McpTransport, McpValue, McpValueKind, keychain_account};
 use zeroize::Zeroizing;
 
 use super::McpControl;
 use crate::actor::addon_rules::Placed;
 
+mod bearer;
 mod key;
 mod redact;
 
+use bearer::{bearers, has_authorization, has_authorization_sent, with_bearer};
 pub(crate) use key::ToolsKey;
 pub(crate) use redact::redacted;
 
@@ -76,6 +85,11 @@ pub(crate) struct McpSecrets {
     /// The enabled servers the run's matter leaves out (its switch, or the server's scope):
     /// [`servers`] skips them.
     pub(crate) off: BTreeSet<String>,
+    /// By server that asks for a sign-in, its `Bearer <token>` header value.
+    bearers: BTreeMap<String, Zeroizing<String>>,
+    /// Of the servers that ask, whether each could get a token (`false`: a sign-in is needed);
+    /// one whose refresh did not get through is in neither.
+    sign_ins: BTreeMap<String, bool>,
 }
 
 impl fmt::Debug for McpSecrets {
@@ -87,6 +101,8 @@ impl fmt::Debug for McpSecrets {
             .field("commands", &self.commands.len())
             .field("key", &self.key)
             .field("off", &self.off.len())
+            .field("bearers", &self.bearers.len())
+            .field("sign_ins", &self.sign_ins)
             .finish()
     }
 }
@@ -98,6 +114,8 @@ pub(crate) struct Wanted {
     pub(crate) accounts: Vec<String>,
     /// The commands, as typed.
     pub(crate) commands: Vec<String>,
+    /// The remote servers that take a sign-in's token: name and URL.
+    pub(crate) bearers: Vec<(String, String)>,
 }
 
 impl McpSecrets {
@@ -109,6 +127,28 @@ impl McpSecrets {
     /// The accounts whose read the keychain refused (not "no item").
     pub(crate) fn refused(&self) -> &BTreeSet<String> {
         &self.refused
+    }
+
+    /// Of the servers that ask for a sign-in, whether each could get a token now (`false`: no
+    /// sign-in saved, or the service refused its refresh).
+    pub(crate) fn sign_ins(&self) -> impl Iterator<Item = (&String, bool)> {
+        self.sign_ins.iter().map(|(name, usable)| (name, *usable))
+    }
+
+    /// The same, with `server`'s token (`Some`) or its sign-in needed (`None`) (tests).
+    #[cfg(test)]
+    pub(crate) fn with_bearer(mut self, server: &str, token: Option<&str>) -> Self {
+        match token {
+            Some(token) => {
+                self.bearers
+                    .insert(server.to_owned(), Zeroizing::new(format!("Bearer {token}")));
+                self.sign_ins.insert(server.to_owned(), true);
+            }
+            None => {
+                self.sign_ins.insert(server.to_owned(), false);
+            }
+        }
+        self
     }
 
     /// The same, with `accounts` read and found missing or unreadable (tests).
@@ -133,6 +173,8 @@ impl McpSecrets {
             refused: BTreeSet::new(),
             key: ToolsKey::default(),
             off: BTreeSet::new(),
+            bearers: BTreeMap::new(),
+            sign_ins: BTreeMap::new(),
             commands: commands
                 .iter()
                 .map(|(typed, path)| ((*typed).to_owned(), PathBuf::from(path)))
@@ -183,7 +225,16 @@ pub(crate) fn wanted_except(
                 wanted.commands.push(command.clone());
                 (env, McpValueKind::Env)
             }
-            McpTransport::Remote { headers, .. } => (headers, McpValueKind::Header),
+            McpTransport::Remote {
+                headers,
+                url,
+                sign_in,
+            } => {
+                if *sign_in && !has_authorization(headers) {
+                    wanted.bearers.push((name.to_owned(), url.clone()));
+                }
+                (headers, McpValueKind::Header)
+            }
         };
         wanted.accounts.extend(
             values
@@ -199,6 +250,7 @@ pub(crate) fn wanted_except(
 /// the actor ([`Reads::of`]) and read off it ([`Reads::read`]).
 pub(crate) struct Reads {
     store: Option<Arc<dyn SecretStore>>,
+    sign_in: Option<ToolSignIn>,
     resolve: Resolve,
     wanted: Wanted,
     key: ToolsKey,
@@ -214,6 +266,7 @@ impl Reads {
         let off = placed.servers_off();
         Self {
             store: actor.wiring.mcp_secrets.clone(),
+            sign_in: actor.wiring.tool_sign_in.clone(),
             resolve: Arc::clone(&actor.wiring.mcp_resolve),
             wanted: wanted_except(&actor.effective, safe, &off),
             key: ToolsKey::of(&placed, safe, &actor.mcp.secret_revs, actor.mcp.tools_rev),
@@ -221,9 +274,17 @@ impl Reads {
         }
     }
 
-    /// The reads and the resolves ([`read`]): blocking, on the launch-prep thread.
-    pub(crate) fn read(self) -> McpSecrets {
+    /// The reads and the resolves ([`read`]), then each sign-in's token ([`bearers`]):
+    /// blocking, on the launch-prep thread.
+    pub(crate) fn read(mut self) -> McpSecrets {
+        let wanted_bearers = std::mem::take(&mut self.wanted.bearers);
         let mut secrets = read(self.store.as_deref(), &self.resolve, self.wanted);
+        bearers(
+            &mut secrets,
+            self.sign_in.as_ref(),
+            self.store.as_deref(),
+            wanted_bearers,
+        );
         secrets.key = self.key;
         secrets.off = self.off;
         secrets
@@ -319,9 +380,21 @@ pub(crate) fn servers(
     {
         let (typed, args, env) = match &server.transport {
             McpTransport::Local { command, args, env } => (command, args, env),
-            McpTransport::Remote { url, headers } => {
-                match filled(name, McpValueKind::Header, headers, secrets) {
-                    Ok(headers) => sent.push(McpServer::Http {
+            McpTransport::Remote {
+                url,
+                headers,
+                sign_in,
+            } => {
+                let filled = filled(name, McpValueKind::Header, headers, secrets);
+                let filled = match filled {
+                    Ok(headers) if *sign_in && !has_authorization_sent(&headers) => {
+                        with_bearer(name, headers, secrets)
+                    }
+                    other => other.map(Some),
+                };
+                match filled {
+                    Ok(None) => {}
+                    Ok(Some(headers)) => sent.push(McpServer::Http {
                         name: name.to_owned(),
                         url: url.clone(),
                         headers,
@@ -383,7 +456,7 @@ pub(crate) fn servers(
 }
 
 /// Why a server's value is not there to fill.
-enum Unfilled {
+pub(super) enum Unfilled {
     /// The prep read its item and found it missing or unreadable, or (a header) its value is not
     /// one an HTTP header can hold.
     Missing(String),
