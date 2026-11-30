@@ -1,14 +1,17 @@
 //! Run 3: a shell command that reads a Word document by converting it (`textutil -convert txt`,
 //! `pandoc` to text) is refused while stetdoc is on `PATH`, under both agents' hooks, with the
 //! reason that sends the agent to stetdoc (`names/convert.rs`). Converting to another document,
-//! making a new one from Markdown, `textutil -info` and any of it with no stetdoc go on.
+//! making a new one from Markdown (to a file or through a redirection), `textutil -info` and
+//! any of it with no stetdoc go on. And the lookup of stetdoc on `PATH` itself.
 
 use std::ffi::OsString;
+use std::path::PathBuf;
 
 use serde_json::json;
 
 use super::{DENY, Fixture, IGNORED};
-use crate::pre_write_guard::run_with;
+use crate::pre_write_guard::{run_with, stetdoc_in};
+use crate::write;
 
 const CONVERTED: &str = "Clauseo doesn't let the agent read a Word document by converting it: \
                          read it with stetdoc (stetdoc skills get core first, then stetdoc view, \
@@ -25,7 +28,7 @@ fn check(fx: &Fixture, command: &str, stetdoc: bool) -> String {
             let args: Vec<OsString> = args.iter().map(OsString::from).collect();
             let mut errors = Vec::new();
             let out = (Vec::new(), &mut errors);
-            let code = run_with(&args, hook.as_bytes(), out, (false, stetdoc));
+            let code = run_with(&args, hook.as_bytes(), out, (false, &|| stetdoc));
             let errors = String::from_utf8(errors).unwrap();
             let refused = !errors.is_empty() && !errors.starts_with(IGNORED);
             assert_eq!(code, if refused { DENY } else { 0 }, "{errors}");
@@ -53,12 +56,23 @@ fn reading_a_word_document_by_converting_it_is_refused_while_stetdoc_is_on_path(
         "pandoc --output=free.txt Free.docx",
         "pandoc -ofree.html Free.docx",
         "pandoc Free.docx -o -",
+        "pandoc Free.docx > free.md",
+        "pandoc -f docx < Free.docx",
+        "pandoc Free.docx 2> err.docx",
+        "textutil -convert txt -stdout Free.docx > free.txt",
     ];
-    for command in read {
-        assert_eq!(check(&fx, command, true), CONVERTED, "{command}");
-        assert_eq!(check(&fx, command, false), "", "{command}: no stetdoc");
-    }
-    for command in [
+    // Every command that goes the wrong way, so one failing case never hides another.
+    let let_through: Vec<&str> = read
+        .into_iter()
+        .filter(|command| check(&fx, command, true) != CONVERTED)
+        .collect();
+    assert_eq!(let_through, Vec::<&str>::new());
+    let without: Vec<&str> = read
+        .into_iter()
+        .filter(|command| !check(&fx, command, false).is_empty())
+        .collect();
+    assert_eq!(without, Vec::<&str>::new(), "refused with no stetdoc");
+    let go_on = [
         "textutil -info Free.docx",
         "textutil -convert docx notes.txt",
         "textutil -convert odt Free.docx",
@@ -66,9 +80,82 @@ fn reading_a_word_document_by_converting_it_is_refused_while_stetdoc_is_on_path(
         "pandoc memo.md --reference-doc Free.docx -o Advice.docx",
         "pandoc Free.docx -o Free.pdf",
         "pandoc notes.txt -o notes.md",
+        "pandoc memo.md -t docx > \"Advice.docx\"",
+        "pandoc memo.md -t docx -o - > Advice.docx",
+        "pandoc Free.docx -t docx > Copy.docx",
+        "textutil -convert docx -stdout notes.txt > Out.docx",
+        "textutil -convert docx -stdout Free.docx > Copy.docx",
         "stetdoc view --find \"clause 5\" Free.docx",
         "cat Free.docx",
-    ] {
-        assert_eq!(check(&fx, command, true), "", "{command}");
+    ];
+    let refused: Vec<&str> = go_on
+        .into_iter()
+        .filter(|command| !check(&fx, command, true).is_empty())
+        .collect();
+    assert_eq!(refused, Vec::<&str>::new());
+}
+
+/// A folder of the fixture holding the files `names`, each a program (executable on Unix).
+fn folder_with(fx: &Fixture, folder: &str, names: &[&str]) -> PathBuf {
+    let path = PathBuf::from(fx.path(folder));
+    write::create_dir_all(&path).unwrap();
+    for name in names {
+        let file = path.join(name);
+        write::write_file(&file, b"#!/bin/sh\n").unwrap();
+        #[cfg(unix)]
+        write::set_mode(&file, 0o755).unwrap();
     }
+    path
+}
+
+/// stetdoc is found by its name with the OS's suffix, in an absolute folder, as a program: on
+/// Windows `stetdoc.exe` alone (a `stetdoc.cmd` does not count), elsewhere `stetdoc`, never a
+/// folder of that name, a relative folder, or (on Unix) a file without an execute bit.
+#[test]
+fn stetdoc_is_found_on_path_by_its_programs_name() {
+    let fx = Fixture::new("convert-path");
+    let exe = folder_with(&fx, "bin-exe", &["stetdoc.exe"]);
+    let cmd = folder_with(&fx, "bin-cmd", &["stetdoc.cmd"]);
+    let bare = folder_with(&fx, "bin-bare", &["stetdoc"]);
+    let none = folder_with(&fx, "bin-none", &["pandoc"]);
+    // As on Windows: `stetdoc.exe`, after a folder without it, found; `stetdoc.cmd` not.
+    assert!(stetdoc_in([none.clone(), exe.clone()], ".exe"));
+    assert!(!stetdoc_in([cmd.clone(), bare.clone()], ".exe"));
+    // As on macOS and Linux: `stetdoc` itself.
+    assert!(stetdoc_in([bare.clone()], ""));
+    assert!(!stetdoc_in([exe, cmd, none.clone()], ""));
+    // A folder named `stetdoc`, and a relative folder holding it, are not the program.
+    let named = folder_with(&fx, "bin-dir", &[]);
+    write::create_dir_all(&named.join("stetdoc")).unwrap();
+    assert!(!stetdoc_in([named], ""));
+    assert!(!stetdoc_in([PathBuf::from("bin-bare")], ""));
+    assert!(!stetdoc_in(Vec::<PathBuf>::new(), ""));
+    #[cfg(unix)]
+    {
+        let plain = folder_with(&fx, "bin-plain", &["stetdoc"]);
+        write::set_mode(&plain.join("stetdoc"), 0o644).unwrap();
+        assert!(!stetdoc_in([plain], ""));
+    }
+    assert!(stetdoc_in([none, bare], ""));
+}
+
+/// A Windows `PATH` as Windows splits it: `;` between folders, a quoted folder with a `;` in it,
+/// backslashes, and the `\\?\` prefix `canonicalize` gives.
+#[cfg(windows)]
+#[test]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the test splits a Windows PATH as the guard's lookup does"
+)]
+fn stetdoc_is_found_on_a_windows_path() {
+    let fx = Fixture::new("convert-path-windows");
+    let exe = folder_with(&fx, "bin;exe", &["stetdoc.exe"]);
+    let path = format!("C:\\Nowhere;\"{}\";C:\\Other", exe.display());
+    assert!(stetdoc_in(std::env::split_paths(&path), ".exe"));
+    let verbatim = format!("\\\\?\\{}", exe.display());
+    assert!(stetdoc_in([PathBuf::from(verbatim)], ".exe"));
+    assert!(!stetdoc_in(
+        std::env::split_paths("C:\\Nowhere;C:\\Other"),
+        ".exe"
+    ));
 }

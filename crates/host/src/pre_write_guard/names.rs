@@ -497,14 +497,19 @@ fn raw_text(command: &str, escape: Escape) -> String {
 }
 
 /// Whether the shell command `text` reads a Word document by converting it, in any of its simple
-/// commands ([`convert::reads_word`]).
+/// commands ([`convert::reads_word`]). A command whose text names no converter is not read
+/// again: the guard runs before every tool.
 pub(super) fn converts_word(text: &str, escape: Escape) -> bool {
+    let lower = text.to_ascii_lowercase();
+    if !convert::CONVERTERS.iter().any(|name| lower.contains(name)) {
+        return false;
+    }
     let mut segments = Segments::new(MAX_WORDS);
     shell_segments(text, escape, &mut segments);
     segments
         .iter()
         .filter(|segment| segment.command)
-        .any(|segment| convert::reads_word(&segment.words))
+        .any(convert::reads_word)
 }
 
 /// Why the shell command `text` (as one line, `line`) is refused, if it is, with `found` the

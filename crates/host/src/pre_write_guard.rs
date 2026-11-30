@@ -262,40 +262,59 @@ const MAX_INPUT: u64 = 16 * 1024 * 1024;
 /// `PATH` ([`stetdoc_on_path`], `names/convert.rs`).
 pub fn run(args: &[OsString], input: impl Read, output: impl Write, errors: impl Write) -> i32 {
     let on = timings::wanted(std::env::var_os(timings::ENV).as_deref());
-    run_with(args, input, (output, errors), (on, stetdoc_on_path()))
+    run_with(args, input, (output, errors), (on, &stetdoc_on_path))
 }
 
 /// Whether a `stetdoc` program is on the hook's `PATH`: the host puts stetdoc's folder first on
 /// the session's `PATH` (`agent/shell_path.rs`), and the agent runs its hooks with its own
-/// environment.
+/// environment. Asked only of a command that converts a Word document.
 #[expect(
     clippy::disallowed_methods,
     reason = "the guard runs as the agent's hook, apart from xtask and the desktop, and asks only \
               whether stetdoc is on the PATH it was given"
 )]
 fn stetdoc_on_path() -> bool {
-    let name = if cfg!(windows) {
-        "stetdoc.exe"
-    } else {
-        "stetdoc"
-    };
     std::env::var_os("PATH")
-        .is_some_and(|path| std::env::split_paths(&path).any(|folder| folder.join(name).is_file()))
+        .is_some_and(|path| stetdoc_in(std::env::split_paths(&path), std::env::consts::EXE_SUFFIX))
+}
+
+/// Whether one of `folders` holds the program stetdoc (its name with `suffix`, the OS's
+/// executable suffix: `stetdoc.exe` on Windows, where the app ships that file alone, so a
+/// `stetdoc.cmd` does not count): a file, executable on Unix, in an absolute folder (a relative
+/// one names a place that moves with the shell's folder).
+fn stetdoc_in(folders: impl IntoIterator<Item = PathBuf>, suffix: &str) -> bool {
+    let name = format!("{}{suffix}", clauseo_profile::skills::stetdoc::STETDOC);
+    folders
+        .into_iter()
+        .filter(|folder| folder.is_absolute())
+        .any(|folder| is_program(&folder.join(&name)))
+}
+
+/// Whether `path` is a file a shell could run: on Unix with an execute bit.
+fn is_program(path: &Path) -> bool {
+    let Ok(meta) = std::fs::metadata(path) else {
+        return false;
+    };
+    #[cfg(unix)]
+    let runs = std::os::unix::fs::PermissionsExt::mode(&meta.permissions()) & 0o111 != 0;
+    #[cfg(not(unix))]
+    let runs = true;
+    meta.is_file() && runs
 }
 
 /// [`run_with`] with no stetdoc on `PATH`, for the tests.
 #[cfg(test)]
 fn run_timed(args: &[OsString], input: impl Read, out: (impl Write, impl Write), on: bool) -> i32 {
-    run_with(args, input, out, (on, false))
+    run_with(args, input, out, (on, &|| false))
 }
 
 /// [`run`], with the phase timings ([`timings`]) on or off (when on, their line follows any
-/// other line on `errors`), and whether stetdoc is on `PATH`.
+/// other line on `errors`), and how to ask whether stetdoc is on `PATH`.
 fn run_with(
     args: &[OsString],
     input: impl Read,
     (mut output, mut errors): (impl Write, impl Write),
-    (on, stetdoc): (bool, bool),
+    (on, stetdoc): (bool, &dyn Fn() -> bool),
 ) -> i32 {
     timings::start(on);
     let mut bytes = Vec::new();
@@ -376,14 +395,14 @@ fn matter_arg(args: &[OsString]) -> Option<PathBuf> {
 /// argument or without), a patch target in
 /// the matter's `.codex` folder, or under Codex's hook (no `matter`) a `Bash` word with a
 /// `.codex` part, else the first target that lies in the matter folder and is held open.
-/// With `stetdoc` on `PATH`, a shell command that reads a Word document by converting it, when
-/// nothing else refuses it ([`names::converts_word`]).
+/// A shell command that reads a Word document by converting it, when nothing else refuses it
+/// ([`names::converts_word`]) and `stetdoc` says stetdoc is on `PATH` (asked only then).
 /// [`Ignored`] when the input cannot be read or has a shape the guard does not know.
 fn refusal(
     bytes: &[u8],
     matter: Option<&Path>,
     codex_home: Option<&Path>,
-    stetdoc: bool,
+    stetdoc: &dyn Fn() -> bool,
 ) -> Result<Option<Refusal>, Ignored> {
     if bytes.iter().all(u8::is_ascii_whitespace) {
         return Err(Ignored::Empty);
@@ -433,8 +452,8 @@ fn refusal(
             return Ok(Some(refusal));
         }
         if let Targets::Shell { text, escape, .. } = &targets
-            && stetdoc
             && names::converts_word(text, *escape)
+            && stetdoc()
         {
             return Ok(Some(Refusal::WordConverted));
         }
