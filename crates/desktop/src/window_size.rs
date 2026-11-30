@@ -7,8 +7,9 @@
 //!   fits it to the primary monitor's work area ([`fitted`]) and centres it. It never goes
 //!   under [`MIN_WINDOW_SIZE`], 760 by 520, the least the room lays out for without a sideways
 //!   scroll (D-061).
-//! - The `settings` window opens at [`SETTINGS_SIZE`], 960 by 700, fitted and centred the same
-//!   way (`settings_window.rs`, 0028).
+//! - The `settings` window opens at [`SETTINGS_SIZE`], 960 by 700, fitted the same way, but to
+//!   the work area of the monitor `main` is on, and centred there ([`main_work_area`],
+//!   [`centred`]; `settings_window.rs`, 0028).
 //! - window-state restores the lawyer's own size of `main` on later launches, in the release
 //!   build. The e2e and marks builds deny `main` in window-state ([`state_denylist`]), so they
 //!   neither restore nor save the real app's state. Every build denies `settings`: it opens at
@@ -96,6 +97,43 @@ pub(crate) fn primary_work_area<R: Runtime>(app: &AppHandle<R>) -> Option<(f64, 
         f64::from(area.width) / scale,
         f64::from(area.height) / scale,
     ))
+}
+
+/// A monitor's work area in logical px: its top left, then its size.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct WorkArea {
+    pub(crate) origin: (f64, f64),
+    pub(crate) size: (f64, f64),
+}
+
+/// The work area of the monitor `main` is on, else the primary monitor's; `None` when neither
+/// can be read. Tauri's own `center` takes the primary monitor whichever window asked, so the
+/// settings window opened from `main` on a second monitor came up on the first.
+pub(crate) fn main_work_area<R: Runtime>(app: &AppHandle<R>) -> Option<WorkArea> {
+    let monitor = app
+        .get_webview_window(crate::MAIN_WINDOW)
+        .and_then(|main| main.current_monitor().ok().flatten())
+        .or_else(|| app.primary_monitor().ok().flatten())?;
+    let scale = monitor.scale_factor();
+    let area = monitor.work_area();
+    Some(WorkArea {
+        origin: (
+            f64::from(area.position.x) / scale,
+            f64::from(area.position.y) / scale,
+        ),
+        size: (
+            f64::from(area.size.width) / scale,
+            f64::from(area.size.height) / scale,
+        ),
+    })
+}
+
+/// The top left, in logical px, that stands a window of `size` in the middle of `area`.
+pub(crate) fn centred(size: (f64, f64), area: WorkArea) -> (f64, f64) {
+    (
+        area.origin.0 + (area.size.0 - size.0) / 2.0,
+        area.origin.1 + (area.size.1 - size.1) / 2.0,
+    )
 }
 
 /// The labels window-state leaves alone: `settings` in every build, which opens at

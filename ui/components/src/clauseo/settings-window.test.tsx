@@ -92,6 +92,51 @@ test("on the Mac the side's head is the window's one h1, the pane's head the sec
   expect(el.querySelector(".room-caption")).toBeNull();
 });
 
+/** Whether a press on `target` drags the window, by Tauri's drag script (tauri 2's window/scripts/drag.js): up from the
+ * element pressed, a control without the attribute stops it, "deep" drags from its whole subtree, and a bare attribute
+ * only from the element itself. */
+function drags(target: Element): boolean {
+  for (let el: Element | null = target; el !== null; el = el.parentElement) {
+    const attr = el.getAttribute("data-tauri-drag-region");
+    const control = ["A", "BUTTON", "INPUT", "SELECT", "TEXTAREA", "LABEL", "SUMMARY"].includes(
+      el.tagName,
+    );
+    if (control && attr === null) return false;
+    if (attr === null) continue;
+    if (attr === "false") return false;
+    if (attr === "deep") return true;
+    return el === target;
+  }
+  return false;
+}
+
+test("on the Mac the window drags from the lights' band, the side's title and the ground, and never from a control", async () => {
+  const el = await mount(frame());
+  const at = (selector: string) => {
+    const found = el.querySelector(selector);
+    if (found === null) throw new Error(`no ${selector}`);
+    return found;
+  };
+  // the band across the side's top, the lights in it; the side's title; the ground about the pane
+  expect(drags(at(".set-win-lights"))).toBe(true);
+  expect(drags(at(".set-win-lights .room-lights i"))).toBe(true);
+  expect(drags(at(".set-side-title"))).toBe(true);
+  expect(drags(at(".set-win"))).toBe(true);
+  // the sections, the pane and what it holds stay presses
+  expect(drags(at("button.set-nav-row"))).toBe(false);
+  expect(drags(at(".set-nav-name"))).toBe(false);
+  expect(drags(at(".set-pane"))).toBe(false);
+  expect(drags(at(".set-pane-title"))).toBe(false);
+  expect(drags(at(".set-pane-inner > p:last-child"))).toBe(false);
+});
+
+test("off the Mac only the title bar drags the window", async () => {
+  const el = await mount(frame({ platform: "windows" }));
+  expect(drags(el.querySelector(".set-win-bar")!)).toBe(true);
+  expect(drags(el.querySelector(".set-win")!)).toBe(false);
+  expect(drags(el.querySelector(".set-pane")!)).toBe(false);
+});
+
 test("a section with no lead has none", async () => {
   const el = await mount(frame({ current: "about", lead: undefined }));
   expect(el.querySelector(".set-pane-title")?.textContent).toBe("About");

@@ -27,10 +27,14 @@
   .set-win-title {
     @apply text-small text-primary;
   }
+  /* the Mac's title bar: the side's top band, the lights in it where the native ones stand (it drags the window) */
   .set-win-lights {
     position: absolute;
-    top: var(--s5);
-    left: var(--s5);
+    top: 0;
+    left: 0;
+    width: var(--set-side-w);
+    height: var(--s12);
+    padding: var(--s5) 0 0 var(--s5);
   }
   .set-side {
     min-height: 0;
@@ -290,6 +294,10 @@
     }
     .set-side {
       padding-top: var(--s10);
+    }
+    .set-win-lights {
+      width: 100%;
+      height: var(--s10);
     }
     .set-nav {
       flex-direction: row;

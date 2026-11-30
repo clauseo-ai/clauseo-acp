@@ -3,8 +3,9 @@
 //!
 //! Contract:
 //! - Made on open, destroyed on close; never hidden. [`open_or_focus`] brings an open one
-//!   forward (unminimised, shown, focused), else builds it: 960 by 700 fitted to the monitor
-//!   and centred (`window_size.rs`; window-state never restores it), the https scheme like
+//!   forward (unminimised, shown, focused), else builds it: 960 by 700 fitted to the work area
+//!   of the monitor `main` is on and centred there (`window_size.rs`; window-state never
+//!   restores it), the https scheme like
 //!   `main` (one origin, so one local storage), the room's frame (`window_frame.rs`: on the
 //!   Mac the overlay title bar with the lights where the page draws its corner lights; on
 //!   Windows no decorations, the page's three caption buttons and Snap Layouts on maximise),
@@ -125,16 +126,15 @@ fn build<R: Runtime, M: Manager<R>>(
     manager: &M,
     section: Option<SettingsSection>,
 ) -> tauri::Result<()> {
-    // The e2e and marks builds open at the size whatever the work area, like `main`; so do the
-    // unit tests, whose mock runtime has no monitor to ask.
-    let (width, height) = if cfg!(any(feature = "e2e", test)) {
-        window_size::SETTINGS_SIZE
+    // The release build opens on the monitor `main` is on, fitted to its work area and centred
+    // there. The e2e and marks builds open at the size whatever the work area, like `main`, and
+    // Tauri centres them; so do the unit tests, whose mock runtime has no monitor to ask.
+    let area = if cfg!(any(feature = "e2e", test)) {
+        None
     } else {
-        window_size::fit(
-            window_size::SETTINGS_SIZE,
-            window_size::primary_work_area(manager.app_handle()),
-        )
+        window_size::main_work_area(manager.app_handle())
     };
+    let (width, height) = window_size::fit(window_size::SETTINGS_SIZE, area.map(|a| a.size));
     let page = match section {
         Some(section) => format!("{PAGE}#{}", section.fragment()),
         None => PAGE.to_owned(),
@@ -142,8 +142,14 @@ fn build<R: Runtime, M: Manager<R>>(
     let builder = WebviewWindowBuilder::new(manager, SETTINGS_WINDOW, WebviewUrl::App(page.into()))
         .title(TITLE)
         .use_https_scheme(true)
-        .inner_size(width, height)
-        .center();
+        .inner_size(width, height);
+    let builder = match area {
+        Some(area) => {
+            let (x, y) = window_size::centred((width, height), area);
+            builder.position(x, y)
+        }
+        None => builder.center(),
+    };
     let builder = window_size::with_ground(window_frame::with_frame(builder));
     let builder = csp::on_scripts(builder, manager);
     let builder = crate::navigation::guard(builder, manager);

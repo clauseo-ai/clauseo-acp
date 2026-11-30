@@ -86,9 +86,13 @@ export function SettingsWindow({
     };
   }, []);
   const open = sections.find((s) => s.id === current);
+  const mac = platform === "mac";
   return (
-    <div className="set-win" data-platform={platform}>
-      {platform === "mac" ? (
+    // On the Mac the overlay title bar leaves the page all of the window: the band of the side the lights stand in, the
+    // side's title and the ground about the pane drag it (Tauri's drag script: a bare attribute drags from that element
+    // only, so the sections and the pane's controls stay presses). Off the Mac the title bar drags it.
+    <div className="set-win" data-platform={platform} data-tauri-drag-region={mac ? "" : undefined}>
+      {mac ? (
         <div className="set-win-lights" data-tauri-drag-region>
           <CornerLights native={nativeLights} />
         </div>
@@ -101,8 +105,8 @@ export function SettingsWindow({
         </header>
       )}
       <nav className="set-side" aria-label={w.s("Sections")}>
-        {platform === "mac" && (
-          <Heading level={1} className="set-side-title">
+        {mac && (
+          <Heading level={1} className="set-side-title" data-tauri-drag-region>
             {say(title)}
           </Heading>
         )}

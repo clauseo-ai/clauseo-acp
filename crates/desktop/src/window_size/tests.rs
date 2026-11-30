@@ -1,7 +1,7 @@
 use super::{
     BUILT_VISIBLE, DAY_GROUND, MIN_WINDOW_SIZE, NIGHT_GROUND, SETTINGS_SIZE,
-    WEBVIEW2_BACKGROUND_ENV, WINDOW_SIZE, fit, fitted, ground, state_denylist, state_flags,
-    webview2_background,
+    WEBVIEW2_BACKGROUND_ENV, WINDOW_SIZE, WorkArea, centred, fit, fitted, ground, state_denylist,
+    state_flags, webview2_background,
 };
 use std::path::Path;
 use tauri_plugin_window_state::StateFlags;
@@ -53,6 +53,25 @@ fn the_settings_window_fits_its_own_size_the_same_way() {
 
 /// `settings` and the check window are never restored (`settings` opens at its size, centred; the
 /// check window is sized per check); `main` only in the e2e build.
+#[test]
+fn the_settings_window_stands_in_the_middle_of_the_monitor_main_is_on() {
+    // main on a second monitor to the right of the primary: settings opens there, not on the
+    // primary as Tauri's own `center` put it
+    let right = WorkArea {
+        origin: (1920.0, 0.0),
+        size: (2560.0, 1415.0),
+    };
+    assert!(close(centred(SETTINGS_SIZE, right), (2720.0, 357.5)));
+    // a monitor to the left of the primary sits at negative x
+    let left = WorkArea {
+        origin: (-1440.0, 25.0),
+        size: (1440.0, 875.0),
+    };
+    let size = fit(SETTINGS_SIZE, Some(left.size));
+    assert!(close(size, SETTINGS_SIZE));
+    assert!(close(centred(size, left), (-1200.0, 112.5)));
+}
+
 #[test]
 fn the_state_denylist_holds_settings_and_the_check_always_and_main_in_the_e2e_build() {
     if cfg!(feature = "e2e") {
