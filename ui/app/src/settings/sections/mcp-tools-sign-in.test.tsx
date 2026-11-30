@@ -115,6 +115,26 @@ test("a sign-in that has waited 30 s offers to open it again, which starts it ov
   expect(inRow(r, "sign-in-again")).toBeNull();
 });
 
+test("Open sign-in again before the host's view has the new start does not offer it again at once", async () => {
+  const fake = fakeNeeding();
+  fake.holdSignIn = true;
+  fake.staleSince = true;
+  rig = await mount(fake);
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+  await rig.click(inRow(rig, "tools-sign-in"));
+  const r = rig;
+  const wait = async (ms: number) => act(async () => vi.advanceTimersByTime(ms));
+  await wait(SIGN_IN_AGAIN_AFTER_MS);
+  await r.click(inRow(r, "sign-in-again"));
+  // the view still carries the first sign-in's start, 30 s old: the wait counts from the press
+  await wait(0);
+  expect(inRow(r, "sign-in-again-line")).toBeNull();
+  await wait(SIGN_IN_AGAIN_AFTER_MS - 1);
+  expect(inRow(r, "sign-in-again")).toBeNull();
+  await wait(1);
+  expect(inRow(r, "sign-in-again")).not.toBeNull();
+});
+
 /** A row whose sign-in has waited `waited` ms when the window opens, as the host's view says (`sign_in_since`). */
 const fakeWaited = (waited: number) => {
   const fake = new FakeTools({

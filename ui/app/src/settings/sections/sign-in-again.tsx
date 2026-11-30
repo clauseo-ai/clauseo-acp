@@ -3,7 +3,9 @@
 // sign-in or who closed the page, and Open sign-in again, which starts the sign-in over (the host cancels the waiting
 // one and opens a new page, its own state and PKCE pair) without Cancel first. Mounted while the sign-in waits. The
 // wait counts from when the sign-in started, as the host says it (`sign_in_since`), so a remount, Settings opened
-// again, or the card on Home after Settings waits only what is left; a new start waits anew (sign-in-wait.ts).
+// again, or the card on Home after Settings waits only what is left; a new start waits anew (sign-in-wait.ts). Mounted
+// again by this window's own press (`pressed`), a start older than the mount is the sign-in just started over, until
+// the host's view catches up, so the wait counts from the mount.
 import type { Lang } from "@clauseo/components/lib/display.ts";
 import { sg } from "@clauseo/components/lib/words-suggested-tools.ts";
 import { say } from "@clauseo/components/lib/words-ui.ts";
@@ -14,8 +16,9 @@ import { SignInAgainAfter, waitLeft } from "./sign-in-wait.ts";
 export function SignInAgain({
   lang,
   name,
-  since,
+  since: known,
   noteClass,
+  pressed = false,
   onAgain,
 }: {
   lang: Lang;
@@ -26,9 +29,14 @@ export function SignInAgain({
   name: string;
   /** The line's class: the row's or the card's note. */
   noteClass: string;
+  /** Mounted by this window's own press (Sign in, Open sign-in again): a `since` from before the mount is the old
+   * sign-in's. */
+  pressed?: boolean;
   onAgain: () => void;
 }) {
   const after = use(SignInAgainAfter);
+  const [mounted] = useState(() => Date.now());
+  const since = pressed && known !== undefined && known < mounted ? undefined : known;
   // the start the wait ran out for: a new start (a new `since`) waits anew
   const start = `${since ?? "mount"}:${after}`;
   const [waited, setWaited] = useState<string | null>(null);

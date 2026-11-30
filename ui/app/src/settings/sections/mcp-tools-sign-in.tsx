@@ -62,6 +62,7 @@ export function SignIn({
           </Button>
           <SignInAgain
             key={start}
+            pressed={start > 0}
             lang={lang}
             name={name}
             since={server.sign_in_since}

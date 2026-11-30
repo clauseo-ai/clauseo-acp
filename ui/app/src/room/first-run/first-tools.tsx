@@ -304,6 +304,7 @@ function ToolCard({
           </p>
           <SignInAgain
             key={start}
+            pressed={start > 0}
             lang={lang}
             name={facts.name}
             since={server?.sign_in_since}

@@ -78,6 +78,8 @@ export class FakeTools implements ToolsCommands {
   private readonly installs = new Map<McpSuggestionId, McpInstall>();
   /** Keeps the next sign-in waiting in the browser until releaseSignIn or cancelSignIn. */
   holdSignIn = false;
+  /** A sign-in started over keeps the waiting one's `sign_in_since`: the host's view not caught up yet. */
+  staleSince = false;
   private letSignInGo: ((answer: ToolsAnswer | "cancelled" | "started_over") => void) | null = null;
   /** The next command's refusal, whatever it carries; cleared once used. */
   refuseNext: McpErrorCode | null = null;
@@ -290,6 +292,7 @@ export class FakeTools implements ToolsCommands {
     const since = sign_in === "waiting" ? { sign_in_since: Date.now() } : {};
     this.view.servers = this.view.servers.map((s) => {
       if (s.name !== name) return s;
+      if (this.staleSince && s.sign_in === "waiting" && sign_in === "waiting") return s;
       const { sign_in_since: _gone, ...rest } = s;
       return { ...rest, sign_in, ...since };
     });
