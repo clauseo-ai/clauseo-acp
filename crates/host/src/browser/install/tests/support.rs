@@ -135,6 +135,8 @@ pub(super) struct Fake {
     pub(super) cancel_in_download: bool,
     /// Each tool called, in order.
     pub(super) calls: Mutex<Vec<&'static str>>,
+    /// The proxy each download was given, in order.
+    pub(super) proxies: Mutex<Vec<Option<String>>>,
 }
 
 impl Fake {
@@ -148,6 +150,7 @@ impl Fake {
             signed: Ok(()),
             cancel_in_download: false,
             calls: Mutex::new(Vec::new()),
+            proxies: Mutex::new(Vec::new()),
         }
     }
 
@@ -168,11 +171,13 @@ impl InstallTools for Fake {
     fn download(
         &self,
         _url: &str,
+        proxy: Option<&str>,
         zip: &Path,
         cancel: &Cancel,
         progress: &mut dyn FnMut(u64, u64),
     ) -> Result<Option<u64>, Failure> {
         self.call("download");
+        self.proxies.lock().unwrap().push(proxy.map(str::to_owned));
         let total = u64::try_from(self.zip.len()).unwrap();
         let half = self.zip.len() / 2;
         write::write_file(zip, &self.zip[..half]).unwrap();

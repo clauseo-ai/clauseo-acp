@@ -12,6 +12,7 @@ use super::{Cancel, Failure, Job, archive, check_signature, run};
 use crate::browser::chrome::{self, ChromeRoots, Platform};
 use crate::pipeline::tests::support::TempDir;
 use crate::write;
+use clauseo_sandbox::Upstream;
 use support::{Fake, Length, MAC_BINARY, Made, VERSION, ZipEntry, file, pin_of, zip};
 
 /// A job for `platform` with the app data folder under `dir`; [`run_with`] pins the fake's zip.
@@ -21,6 +22,7 @@ fn job(dir: &Path, platform: Platform) -> Job {
         app_data: dir.join("app"),
         random: "r".to_owned(),
         pin: None,
+        upstream: Some(Upstream::Direct),
     }
 }
 
@@ -476,6 +478,7 @@ fn real_download() {
         pin: Platform::current()
             .cft_name()
             .and_then(crate::browser::pin::for_platform),
+        upstream: Some(Upstream::System),
     };
     let mut states = Vec::new();
     let result = run(&job, &super::SystemTools, &Cancel::new(), &mut |state| {
@@ -485,4 +488,38 @@ fn real_download() {
     let folder = result.unwrap();
     println!("installed in {}", folder.display());
     assert!(states.contains(&BrowserInstallState::Unpacking));
+}
+
+/// The zip's request takes the firm's route: a fixed proxy goes to curl as `--proxy`, straight
+/// as none; a setting that does not read downloads nothing (`network`), never around the proxy.
+#[test]
+fn the_download_goes_through_the_firms_proxy() {
+    let dir = TempDir::new("cft-proxy");
+    let tools = Fake::working();
+    let mut proxied = job(dir.path(), Platform::MacArm64);
+    proxied.upstream = Some(Upstream::Fixed(
+        url::Url::parse("http://proxy.firm.example:3128").unwrap(),
+    ));
+    run_with(&proxied, &tools, &Cancel::new()).0.unwrap();
+    assert_eq!(
+        *tools.proxies.lock().unwrap(),
+        [Some("http://proxy.firm.example:3128".to_owned())]
+    );
+    let straight = Fake::working();
+    let dir = TempDir::new("cft-direct");
+    run_with(
+        &job(dir.path(), Platform::MacArm64),
+        &straight,
+        &Cancel::new(),
+    )
+    .0
+    .unwrap();
+    assert_eq!(*straight.proxies.lock().unwrap(), [None]);
+    let unread = Fake::working();
+    let dir = TempDir::new("cft-proxy-refused");
+    let mut refused = job(dir.path(), Platform::MacArm64);
+    refused.upstream = None;
+    let failure = run_with(&refused, &unread, &Cancel::new()).0.unwrap_err();
+    assert_eq!(failure.code, BrowserInstallFailure::Network);
+    assert_eq!(unread.calls(), Vec::<&str>::new());
 }

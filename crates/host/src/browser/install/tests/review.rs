@@ -138,11 +138,13 @@ fn a_link_back_in_by_the_unpack_folders_name_is_refused() {
 }
 
 /// Redirects are pinned: `--max-redirs 0` (tightening the agreed 3), so a redirect fails as
-/// `network`. The zip download's whole argument list, in order.
+/// `network`. The zip download's whole argument list, in order, straight (`--noproxy '*'`, so
+/// no `https_proxy` goes around the host's route) or through the firm's proxy.
 #[test]
 fn the_download_pins_redirects_and_names_its_files() {
     let args = download_args(
         "https://storage.googleapis.com/z.zip",
+        None,
         Path::new("/w/headers.txt"),
         Path::new("/w/chrome.zip"),
     );
@@ -151,11 +153,25 @@ fn the_download_pins_redirects_and_names_its_files() {
         .chain(CURL_FLAGS)
         .map(OsString::from)
         .collect();
+    let base = expected.clone();
+    expected.push("--noproxy".into());
+    expected.push("*".into());
     for arg in ["-D", "/w/headers.txt", "-o", "/w/chrome.zip"] {
         expected.push(arg.into());
     }
     expected.push("https://storage.googleapis.com/z.zip".into());
     assert_eq!(args, expected);
+    let proxied = download_args(
+        "https://storage.googleapis.com/z.zip",
+        Some("http://proxy.firm.example:3128"),
+        Path::new("/w/headers.txt"),
+        Path::new("/w/chrome.zip"),
+    );
+    assert_eq!(proxied.get(..base.len()), Some(base.as_slice()));
+    assert_eq!(
+        proxied.get(base.len()..base.len() + 2),
+        Some(["--proxy".into(), "http://proxy.firm.example:3128".into()].as_slice())
+    );
     let redirs = CURL_FLAGS
         .iter()
         .position(|flag| *flag == "--max-redirs")

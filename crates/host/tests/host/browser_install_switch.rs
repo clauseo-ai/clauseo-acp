@@ -1,6 +1,6 @@
 //! The browser's switch, the firm's policy and the Mac's own download (run 2): turning the
 //! switch off stops a download that runs, and leaves no working folder behind; a policy that
-//! keeps the browser off means no download, and on a block no copy.
+//! keeps the browser off means no download, and on a block no copy; the firm's proxy routes it.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -142,5 +142,35 @@ fn an_unreadable_policy_downloads_nothing_and_keeps_the_copy() {
             "chrome-{}",
             clauseo_host::browser::pin::CFT_VERSION
         )]
+    );
+}
+
+/// The firm's `network.upstream_proxy` routes the host's own download, as it does the block
+/// list's: the download is handed that proxy.
+#[test]
+fn the_firms_proxy_routes_the_download() {
+    let dir = Dir::new("browser_install_proxy", &[]);
+    dir.set_settings(
+        &[],
+        serde_json::json!({"network": {"upstream_proxy": "http://proxy.firm.example:3128"}}),
+    );
+    let (tools, handles) = Fake::new(false);
+    let fake = Arc::clone(&tools);
+    let found = roots(&dir);
+    let host = dir.start_with(0, move |config: HostConfig| {
+        config
+            .with_browser_install_tools(tools)
+            .with_browser_pin(pinned())
+            .with_chrome_roots(found)
+            .with_browser_auto_install(true)
+    });
+    handles
+        .starts
+        .recv_timeout(Duration::from_secs(30))
+        .unwrap();
+    host.shutdown();
+    assert_eq!(
+        *fake.proxies.lock().unwrap(),
+        [Some("http://proxy.firm.example:3128".to_owned())]
     );
 }

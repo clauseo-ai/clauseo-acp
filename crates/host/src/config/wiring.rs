@@ -58,6 +58,10 @@ pub(crate) struct LaunchWiring {
     /// The download's pin in place of this release's (`browser::pin`), for tests whose fake
     /// tools write their own zip; `None` is the release's pin for the machine.
     pub(crate) browser_pin: Option<crate::browser::pin::Pinned>,
+    /// The download's route when `network.upstream_proxy` is unset: the system's proxy in
+    /// production; straight in this crate's tests and its dependents' (`test-support`), so no
+    /// test asks this machine's proxy settings or PAC.
+    pub(crate) browser_upstream: clauseo_sandbox::Upstream,
     /// Whether the host keeps its own Chrome for Testing current by itself on a Mac: at its start
     /// and when the browser's switch turns on (`actor/browser_install.rs`). Off unless the
     /// desktop turns it on, so no test reaches the network.
@@ -141,6 +145,10 @@ impl Default for LaunchWiring {
             inherited_env: None,
             install_tools: None,
             browser_pin: None,
+            #[cfg(any(test, feature = "test-support"))]
+            browser_upstream: clauseo_sandbox::Upstream::Direct,
+            #[cfg(not(any(test, feature = "test-support")))]
+            browser_upstream: clauseo_sandbox::Upstream::System,
             browser_auto_install: false,
             sign_in: SignIn::default(),
             pack_read_hook: None,

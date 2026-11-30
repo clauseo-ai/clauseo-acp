@@ -64,6 +64,8 @@ pub(super) struct Fake {
     release: Mutex<mpsc::Receiver<()>>,
     /// How many downloads began.
     downloads: AtomicUsize,
+    /// The proxy each download was given, in order.
+    pub(super) proxies: Mutex<Vec<Option<String>>>,
 }
 
 /// A fake's handles: its starts, and the sender that releases a blocked download.
@@ -81,6 +83,7 @@ impl Fake {
             started: Mutex::new(started),
             release: Mutex::new(released),
             downloads: AtomicUsize::new(0),
+            proxies: Mutex::new(Vec::new()),
         };
         (Arc::new(fake), Handles { starts, release })
     }
@@ -94,11 +97,13 @@ impl InstallTools for Fake {
     fn download(
         &self,
         _url: &str,
+        proxy: Option<&str>,
         zip: &Path,
         cancel: &Cancel,
         progress: &mut dyn FnMut(u64, u64),
     ) -> Result<Option<u64>, Failure> {
         self.downloads.fetch_add(1, Ordering::SeqCst);
+        self.proxies.lock().unwrap().push(proxy.map(str::to_owned));
         write::write(zip, &EMPTY_ZIP);
         progress(22, 22);
         self.started.lock().unwrap().send(()).unwrap();
@@ -284,12 +289,13 @@ impl InstallTools for SlowCancel {
     fn download(
         &self,
         url: &str,
+        proxy: Option<&str>,
         zip: &Path,
         cancel: &Cancel,
         progress: &mut dyn FnMut(u64, u64),
     ) -> Result<Option<u64>, Failure> {
         if self.inner.downloads.load(Ordering::SeqCst) > 0 {
-            return self.inner.download(url, zip, cancel, progress);
+            return self.inner.download(url, proxy, zip, cancel, progress);
         }
         self.inner.downloads.fetch_add(1, Ordering::SeqCst);
         write::write(zip, &EMPTY_ZIP);

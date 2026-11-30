@@ -30,9 +30,9 @@ use crate::browser::chrome::Platform;
 
 /// The flags every curl gets: HTTPS only, redirects included, TLS 1.2 or later, an HTTP error
 /// fails, no redirect followed (one fails as curl's exit 47, `host_refused`: HTTPS to Google's
-/// host with the pinned hash is the integrity check, so a redirect elsewhere must not replace it;
-/// the zip's address does not redirect today), at most 400 MiB, 30 s to connect, and a transfer slower than 1 byte a
-/// second for 60 s is ended.
+/// host with the pinned hash is the integrity check, so a redirect elsewhere must not replace
+/// it; the zip's address does not redirect today), at most 400 MiB, 30 s to connect, and a
+/// transfer slower than 1 byte a second for 60 s is ended.
 pub const CURL_FLAGS: [&str; 17] = [
     "--proto",
     "=https",
@@ -80,6 +80,7 @@ impl InstallTools for SystemTools {
     fn download(
         &self,
         url: &str,
+        proxy: Option<&str>,
         zip: &Path,
         cancel: &Cancel,
         progress: &mut dyn FnMut(u64, u64),
@@ -87,7 +88,7 @@ impl InstallTools for SystemTools {
         let curl = tool("curl")?;
         let work = zip.parent().unwrap_or(zip);
         let headers = work.join("headers.txt");
-        let args = download_args(url, &headers, zip);
+        let args = download_args(url, proxy, &headers, zip);
         let mut last = None;
         let mut tick = || {
             let total = std::fs::read_to_string(&headers)
@@ -190,9 +191,20 @@ fn codesign(app: &Path, cancel: &Cancel) -> Result<(), String> {
     }
 }
 
-/// The zip download's curl arguments: the response headers to `headers`, the body to `zip`.
-pub(super) fn download_args(url: &str, headers: &Path, zip: &Path) -> Vec<OsString> {
+/// The zip download's curl arguments: through `proxy` (`--proxy`), or straight there with
+/// `--noproxy '*'` so no `https_proxy` in the environment goes around the route the host chose;
+/// the response headers to `headers`, the body to `zip`.
+pub(super) fn download_args(
+    url: &str,
+    proxy: Option<&str>,
+    headers: &Path,
+    zip: &Path,
+) -> Vec<OsString> {
     let mut args = curl_args::<&str>([]);
+    match proxy {
+        Some(proxy) => args.extend(["--proxy".into(), proxy.into()]),
+        None => args.extend(["--noproxy".into(), "*".into()]),
+    }
     args.extend([
         "-D".into(),
         headers.into(),

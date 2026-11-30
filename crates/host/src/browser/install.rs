@@ -36,6 +36,7 @@ use sha2::{Digest as _, Sha256};
 use super::chrome::{BROWSERS_DIR, CFT_PREFIX, Platform, version};
 use super::pin::Pinned;
 use crate::write;
+use clauseo_sandbox::{Route, Upstream, upstream_for};
 
 pub mod archive;
 pub mod system;
@@ -146,12 +147,14 @@ pub trait InstallTools: Send + Sync {
     /// The bytes free to this user on the volume that holds `folder`.
     fn free_bytes(&self, folder: &Path) -> std::io::Result<u64>;
 
-    /// Downloads `url` into the new file `zip`, calling `progress(bytes, total)` as it goes, at
-    /// most about four times a second. Returns the response's `Content-Length`, `None` without
-    /// one; the caller compares it with the file.
+    /// Downloads `url` into the new file `zip`, through `proxy` (`http://host:port`) or, with
+    /// `None`, straight there whatever the environment says, calling `progress(bytes, total)` as
+    /// it goes, at most about four times a second. Returns the response's `Content-Length`,
+    /// `None` without one; the caller compares it with the file.
     fn download(
         &self,
         url: &str,
+        proxy: Option<&str>,
         zip: &Path,
         cancel: &Cancel,
         progress: &mut dyn FnMut(u64, u64),
@@ -182,6 +185,11 @@ pub struct Job {
     /// What to fetch and match: the pin for this machine (`super::pin::for_platform`), `None`
     /// where there is none.
     pub pin: Option<Pinned>,
+    /// Where the zip's request goes, as the block list's do: the firm's
+    /// `network.upstream_proxy` ([`Upstream::Fixed`]) when set, else the system's proxy
+    /// ([`Upstream::System`]: `HTTPS_PROXY` with `NO_PROXY`, then the OS's settings or PAC).
+    /// `None`: the setting does not read, so nothing goes, rather than around the firm's proxy.
+    pub upstream: Option<Upstream>,
 }
 
 /// Runs the download, reporting `Downloading` and `Unpacking` to `report`, and returns the folder
@@ -294,7 +302,9 @@ fn in_partial(
             total: Count::clamped(total),
         });
     };
-    let length = tools.download(&pin.url, &zip, cancel, &mut progress)?;
+    let proxy = proxy_for(job.upstream.as_ref(), &pin.url)?;
+    cancel.check()?;
+    let length = tools.download(&pin.url, proxy.as_deref(), &zip, cancel, &mut progress)?;
     check_size(&zip, length)?;
     check_pin(&zip, pin)?;
     cancel.check()?;
@@ -357,6 +367,33 @@ fn check_size(zip: &Path, length: Option<u64>) -> Result<(), Failure> {
             "the response had no Content-Length",
         )),
     }
+}
+
+/// The proxy the zip's request goes through, as curl's `--proxy` takes it, or `None` for
+/// straight to Google: [`Job::upstream`]'s route for `url`, asked now (blocking: the OS may run
+/// PAC). A setting that does not read, or a route that is refused, fails as `network` without
+/// saying the setting (it can hold a password).
+fn proxy_for(upstream: Option<&Upstream>, url: &str) -> Result<Option<String>, Failure> {
+    let refused = || {
+        Failure::new(
+            BrowserInstallFailure::Network,
+            "the proxy setting is refused",
+        )
+    };
+    let upstream = upstream.ok_or_else(refused)?;
+    let url = url::Url::parse(url).map_err(|_bad| {
+        Failure::new(BrowserInstallFailure::Network, "the zip's URL is unusable")
+    })?;
+    Ok(
+        match upstream_for(upstream, &url).map_err(|_unsaid| refused())? {
+            Route::Direct => None,
+            // An IPv6 literal comes without brackets.
+            Route::Http { host, port } if host.contains(':') => {
+                Some(format!("http://[{host}]:{port}"))
+            }
+            Route::Http { host, port } => Some(format!("http://{host}:{port}")),
+        },
+    )
 }
 
 /// The zip against the pin: its size, then its SHA-256, read in 1 MiB pieces.

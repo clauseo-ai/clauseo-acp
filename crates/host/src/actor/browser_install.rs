@@ -28,6 +28,8 @@
 //!   unreadable place, which may pass later) every copy in `browsers/` goes.
 
 use std::path::PathBuf;
+
+use clauseo_sandbox::Upstream;
 use std::sync::Arc;
 use std::thread::JoinHandle;
 
@@ -164,11 +166,17 @@ fn begin(actor: &mut Actor) -> Result<(), Error> {
             .cft_name()
             .and_then(crate::browser::pin::for_platform)
     });
+    // The block list's route: the firm's proxy when set, else the system's (tests: straight)
+    let upstream = match &actor.effective.settings().network.upstream_proxy {
+        Some(proxy) => url::Url::parse(proxy).ok().map(Upstream::Fixed),
+        None => Some(actor.wiring.browser_upstream.clone()),
+    };
     let job = Job {
         platform,
         app_data,
         random: uuid::Uuid::now_v7().simple().to_string(),
         pin,
+        upstream,
     };
     let cancel = Cancel::new();
     let tools = Arc::clone(&actor.browser_install.tools);

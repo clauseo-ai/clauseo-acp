@@ -1431,6 +1431,14 @@ download waits for it.
 Windows. A missing tool is `unsupported`. Each runs through `clauseo_process::spawn_in_tree`. curl
 gets `-q` first (no `.curlrc`), then `--proto =https --proto-redir =https --tlsv1.2 --fail
 --location --max-redirs 0 --max-filesize 419430400 --connect-timeout 30 -y 60 -Y 1` (`CURL_FLAGS`).
+Since run 2 the zip's request takes the block list's route: `--proxy` with the firm's
+`network.upstream_proxy` when set, else the system's proxy for the URL (`HTTPS_PROXY` with
+`NO_PROXY`, then the OS's settings or PAC, `clauseo_sandbox::upstream_for`), else `--noproxy '*'`,
+so no environment variable goes around the route; a setting that does not read downloads
+nothing (`network`). Trust: the host's `/usr/bin/curl` runs outside any sandbox and reads the
+macOS trust store, where a firm's TLS-inspection root is installed (`agent/loads/tls_roots.rs`
+records that only Claude's sandboxed curl falls back to `/etc/ssl/cert.pem`); no host-wide CA
+setting exists (`network.ca_certs` is per agent), and the pinned hash still gates what lands.
 `--max-redirs 0` tightens the agreed `3` (security review): any redirect fails as curl's exit
 47, `host_refused` (a retry would meet the same redirect). HTTPS to Google's host is the whole
 integrity check while the signature does not enforce, so a redirect to another https host
