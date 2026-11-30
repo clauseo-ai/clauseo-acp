@@ -93,22 +93,15 @@ pub(crate) const DROPPED_VARS: [&str; 5] = [
 /// dropped, so no settings value can undo a switch the host sets.
 pub(crate) const MODEL_KEYS: [&str; 2] = ["model", "model_reasoning_effort"];
 
-/// Codex's small model: `gpt-6-luna`, "Fast and affordable model for easier tasks" in the
-/// model catalogue Codex 0.171.0 fetched for a `ChatGPT` plan, read on 24 Nov 2026. The one place
-/// Clauseo names it.
-pub(crate) const SMALL_MODEL: &str = "gpt-6-luna";
+// No default model or effort for Codex's helpers: a helper that names neither runs on the
+// lawyer's model at the lawyer's effort, as research helpers must (Rohan, 30 Nov; clauseo-v2 ran
+// each research line on the lead's model). Before, every launch set
+// `agents.default_subagent_model = "gpt-6-luna"` and `agents.default_subagent_reasoning_effort =
+// "low"`, which put research helpers on the small model too. A batch of papers asks for the small
+// model in `AGENTS.md` instead, by the words `spawn_agent` lists it with
+// (`clauseo_profile::instructions::codex_agents_md`).
 
-/// What every Codex launch sets for the helpers (sub-agents) Codex starts, as dotted keys over
-/// everything else in [`config`]: Codex's [`SMALL_MODEL`] at reasoning effort `low`. Recorded
-/// with codex 0.171.0 on 24 Nov 2026: each helper's first update named `gpt-6-luna` and its
-/// rollout ran at `low`. The model can still pick another per helper (`spawn_agent`'s `model`
-/// argument).
-pub(crate) const LAUNCH_HELPERS: [(&str, &str); 2] = [
-    ("agents.default_subagent_model", SMALL_MODEL),
-    ("agents.default_subagent_reasoning_effort", "low"),
-];
-
-/// How deep Codex's helpers may go, set with [`LAUNCH_HELPERS`]: `agents.max_depth = 1`, so a
+/// How deep Codex's helpers may go: `agents.max_depth = 1`, so a
 /// helper starts no helper of its own. It binds only the models of Codex's first multi-agent
 /// version (`gpt-5.6-luna`, for one): codex 0.171.0's own config dump says of the key "(V1 only;
 /// ignored by V2)", and the catalogue runs every `gpt-6` model on the second, where no key caps
@@ -117,7 +110,7 @@ pub(crate) const LAUNCH_HELPERS: [(&str, &str); 2] = [
 /// `AGENTS.md` says it instead (`clauseo_profile::instructions::codex_agents_md`).
 pub(crate) const LAUNCH_HELPER_DEPTH: (&str, i64) = ("agents.max_depth", 1);
 
-/// How many of Codex's helpers may run at once, set with [`LAUNCH_HELPERS`]: at most six, the
+/// How many of Codex's helpers may run at once: at most six, the
 /// same number as Claude's helpers (`agent::loads::CLAUDE_HELPERS_AT_ONCE_VAR`,
 /// `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` = 6). The key is the second multi-agent version's,
 /// which the catalogue runs every `gpt-6` model on; codex 0.171.0 reads it (0 is refused as "must
@@ -210,8 +203,8 @@ pub(crate) const LAUNCH_FEATURES: [&str; 2] =
 /// [`LAUNCH_KEYS`], merged add-only ([`merge_add_only`]); then every one of
 /// `clauseo_limits::CODEX_OVERRIDES` (apps, plugins, skill MCP installs, cloud skills and
 /// bundled skills off, and no skills instructions) and [`LAUNCH_FEATURES`] as nested keys over
-/// them all, so R15's pins win, and [`LAUNCH_HELPERS`], [`LAUNCH_HELPER_DEPTH`] and
-/// [`LAUNCH_HELPERS_AT_ONCE`] (not keys the profile may set); then
+/// them all, so R15's pins win, and [`LAUNCH_HELPER_DEPTH`] and [`LAUNCH_HELPERS_AT_ONCE`] (not
+/// keys the profile may set); then
 /// `hooks`, the object the [hooks seam](crate::actor::turn) gives, when there is one, over
 /// everything. On Windows, `windows.sandbox` is
 /// [`WINDOWS_SANDBOX`], set with R15's pins.
@@ -264,9 +257,6 @@ pub(crate) fn config_on(
         if let Some((key, value)) = set.split_once('=') {
             insert_dotted(&mut config, key, toml_value(value));
         }
-    }
-    for (key, value) in LAUNCH_HELPERS {
-        insert_dotted(&mut config, key, Value::from(value));
     }
     for (key, limit) in [LAUNCH_HELPER_DEPTH, LAUNCH_HELPERS_AT_ONCE] {
         insert_dotted(&mut config, key, Value::from(limit));

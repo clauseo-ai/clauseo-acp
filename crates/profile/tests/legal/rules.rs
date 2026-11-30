@@ -318,6 +318,10 @@ fn codex_agents_md_asks_for_helpers_on_research_and_long_matters_only() {
         "In this workspace the user explicitly asks for sub-agents in two cases. First, legal \
          research:",
         "Second, when a task needs more than eight documents or about 300 pages read.",
+        // The launch sets no helper model (the host's `agent/codex.rs`), so research helpers
+        // run on the lawyer's model and a batch of papers asks for the small one.
+        "each on the fast, affordable model that spawn_agent lists for easier tasks, with \
+         reasoning_effort low.",
         "In both cases, start each sub-agent fresh, without your conversation history \
          (fork_turns=\"none\").",
         "Start at most six sub-agents for one answer. Sub-agents never start sub-agents of their \
