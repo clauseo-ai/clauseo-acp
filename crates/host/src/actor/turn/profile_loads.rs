@@ -187,6 +187,17 @@ fn refuse_without_guard(
     ))
 }
 
+/// What this launch tells the rest of the host: its read of the firm's browser policy, and the
+/// sign-ins and program tools its servers carry.
+fn launch_heard(actor: &mut Actor, run: &RunFolders) {
+    if run.browser_policy_read {
+        // What the app heard from a "Try again" follows this newer read.
+        super::super::browser_policy::on_launch_read(actor, run.browser_blocked);
+    }
+    super::super::mcp::sign_in::launched(actor, &run.mcp_secrets);
+    super::super::mcp::program::launched(actor, &run.mcp_secrets);
+}
+
 /// The `_meta`, MCP servers and extra roots for `thread`'s `session/new`, `session/load` or
 /// `session/resume`, whose matter folder is `matter`: the profile hook's `_meta` with the
 /// host's switches and keys over it and its tokens filled (the hook gets this launch's own skill
@@ -302,14 +313,9 @@ pub(super) fn session_loads(
     crate::agent::codex::mcp_wait_meta(&mut meta, kind);
     profile::fill_meta(&mut meta, folders)?;
     super::offline::probe::session_meta(actor, thread, &meta);
-    if run.browser_policy_read {
-        // What the app heard from a "Try again" follows this newer read.
-        super::super::browser_policy::on_launch_read(actor, run.browser_blocked);
-    }
     let mut servers = lawyer_sent;
     super::super::mcp::left_out(actor, left_out, run.mcp_secrets.refused());
-    super::super::mcp::sign_in::launched(actor, &run.mcp_secrets);
-    super::super::mcp::program::launched(actor, &run.mcp_secrets);
+    launch_heard(actor, &run);
     let own = (case_law_entry.is_some(), views_entry.is_some());
     note_mcp_sent(actor, thread, &trusted, own);
     servers.extend(hook_servers);
