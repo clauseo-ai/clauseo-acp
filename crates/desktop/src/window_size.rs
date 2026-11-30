@@ -99,11 +99,22 @@ pub(crate) fn primary_work_area<R: Runtime>(app: &AppHandle<R>) -> Option<(f64, 
     ))
 }
 
-/// A monitor's work area in logical px: its top left, then its size.
+/// A monitor's work area: its top left and its size in physical px, and the monitor's scale.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct WorkArea {
-    pub(crate) origin: (f64, f64),
-    pub(crate) size: (f64, f64),
+    pub(crate) origin_px: (i32, i32),
+    pub(crate) size_px: (u32, u32),
+    pub(crate) scale: f64,
+}
+
+impl WorkArea {
+    /// Its size in logical px, for [`fit`].
+    pub(crate) fn size(self) -> (f64, f64) {
+        (
+            f64::from(self.size_px.0) / self.scale,
+            f64::from(self.size_px.1) / self.scale,
+        )
+    }
 }
 
 /// The work area of the monitor `main` is on, else the primary monitor's; `None` when neither
@@ -114,26 +125,37 @@ pub(crate) fn main_work_area<R: Runtime>(app: &AppHandle<R>) -> Option<WorkArea>
         .get_webview_window(crate::MAIN_WINDOW)
         .and_then(|main| main.current_monitor().ok().flatten())
         .or_else(|| app.primary_monitor().ok().flatten())?;
-    let scale = monitor.scale_factor();
     let area = monitor.work_area();
     Some(WorkArea {
-        origin: (
-            f64::from(area.position.x) / scale,
-            f64::from(area.position.y) / scale,
-        ),
-        size: (
-            f64::from(area.size.width) / scale,
-            f64::from(area.size.height) / scale,
-        ),
+        origin_px: (area.position.x, area.position.y),
+        size_px: (area.size.width, area.size.height),
+        scale: monitor.scale_factor(),
     })
 }
 
-/// The top left, in logical px, that stands a window of `size` in the middle of `area`.
-pub(crate) fn centred(size: (f64, f64), area: WorkArea) -> (f64, f64) {
+/// The top left, in physical px, that stands a window of `size` (logical px) in the middle of
+/// `area`. Windows takes it as it is (`settings_window.rs`): tao turns a logical position into
+/// pixels at the scale of the first monitor it then falls in, so with mixed scaling a logical
+/// one could land on another monitor than the one it was worked out for.
+pub(crate) fn centred_px(size: (f64, f64), area: WorkArea) -> (i32, i32) {
+    let side: tauri::PhysicalSize<u32> =
+        tauri::LogicalSize::new(size.0, size.1).to_physical(area.scale);
+    // half of what is left, in whole pixels: a work area's pixels fit an i32
+    let along = |origin: i32, room: u32, side: u32| {
+        let free = (i64::from(room) - i64::from(side)) / 2;
+        origin.saturating_add(i32::try_from(free).unwrap_or(0))
+    };
     (
-        area.origin.0 + (area.size.0 - size.0) / 2.0,
-        area.origin.1 + (area.size.1 - size.1) / 2.0,
+        along(area.origin_px.0, area.size_px.0, side.width),
+        along(area.origin_px.1, area.size_px.1, side.height),
     )
+}
+
+/// [`centred_px`] in logical px at the monitor's own scale: the builder's position, which macOS
+/// takes in points and so places exactly.
+pub(crate) fn centred(size: (f64, f64), area: WorkArea) -> (f64, f64) {
+    let (x, y) = centred_px(size, area);
+    (f64::from(x) / area.scale, f64::from(y) / area.scale)
 }
 
 /// The labels window-state leaves alone: `settings` in every build, which opens at

@@ -1,7 +1,7 @@
 use super::{
     BUILT_VISIBLE, DAY_GROUND, MIN_WINDOW_SIZE, NIGHT_GROUND, SETTINGS_SIZE,
-    WEBVIEW2_BACKGROUND_ENV, WINDOW_SIZE, WorkArea, centred, fit, fitted, ground, state_denylist,
-    state_flags, webview2_background,
+    WEBVIEW2_BACKGROUND_ENV, WINDOW_SIZE, WorkArea, centred, centred_px, fit, fitted, ground,
+    state_denylist, state_flags, webview2_background,
 };
 use std::path::Path;
 use tauri_plugin_window_state::StateFlags;
@@ -58,18 +58,41 @@ fn the_settings_window_stands_in_the_middle_of_the_monitor_main_is_on() {
     // main on a second monitor to the right of the primary: settings opens there, not on the
     // primary as Tauri's own `center` put it
     let right = WorkArea {
-        origin: (1920.0, 0.0),
-        size: (2560.0, 1415.0),
+        origin_px: (1920, 0),
+        size_px: (2560, 1415),
+        scale: 1.0,
     };
-    assert!(close(centred(SETTINGS_SIZE, right), (2720.0, 357.5)));
+    assert_eq!(centred_px(SETTINGS_SIZE, right), (2720, 357));
+    assert!(close(centred(SETTINGS_SIZE, right), (2720.0, 357.0)));
     // a monitor to the left of the primary sits at negative x
     let left = WorkArea {
-        origin: (-1440.0, 25.0),
-        size: (1440.0, 875.0),
+        origin_px: (-1440, 25),
+        size_px: (1440, 875),
+        scale: 1.0,
     };
-    let size = fit(SETTINGS_SIZE, Some(left.size));
+    let size = fit(SETTINGS_SIZE, Some(left.size()));
     assert!(close(size, SETTINGS_SIZE));
-    assert!(close(centred(size, left), (-1200.0, 112.5)));
+    assert_eq!(centred_px(size, left), (-1200, 112));
+}
+
+#[test]
+fn with_mixed_scaling_the_centre_is_worked_out_in_pixels_on_the_monitor_it_is_for() {
+    // a 2560 px primary at 100%, and main on a 200% monitor to its right
+    let hidpi = WorkArea {
+        origin_px: (2560, 0),
+        size_px: (3840, 2110),
+        scale: 2.0,
+    };
+    assert!(close(hidpi.size(), (1920.0, 1055.0)));
+    let (x, y) = centred_px(SETTINGS_SIZE, hidpi);
+    assert_eq!((x, y), (3520, 355));
+    // inside the 200% monitor, in its own pixels
+    assert!((2560..2560 + 3840).contains(&x));
+    // the same centre in logical px is 1760, which a lookup at the primary's 100% finds inside the
+    // primary: why Windows takes the pixels (tao's window creation, the first monitor it falls in)
+    let (logical_x, _) = centred(SETTINGS_SIZE, hidpi);
+    assert!(close((logical_x, 0.0), (1760.0, 0.0)));
+    assert!(logical_x < 2560.0);
 }
 
 #[test]

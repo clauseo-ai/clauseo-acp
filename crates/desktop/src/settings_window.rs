@@ -24,6 +24,7 @@ use tauri::{Manager, Runtime, WebviewUrl, WebviewWindow, WebviewWindowBuilder, W
 
 use crate::bridge::Bridge;
 use crate::view_check::VIEW_CHECK_WINDOW;
+use crate::window_size::WorkArea;
 use crate::{MAIN_WINDOW, csp, window_frame, window_size};
 
 /// The settings window's label. `capabilities/settings.json` grants by it
@@ -134,7 +135,7 @@ fn build<R: Runtime, M: Manager<R>>(
     } else {
         window_size::main_work_area(manager.app_handle())
     };
-    let (width, height) = window_size::fit(window_size::SETTINGS_SIZE, area.map(|a| a.size));
+    let (width, height) = window_size::fit(window_size::SETTINGS_SIZE, area.map(WorkArea::size));
     let page = match section {
         Some(section) => format!("{PAGE}#{}", section.fragment()),
         None => PAGE.to_owned(),
@@ -157,6 +158,13 @@ fn build<R: Runtime, M: Manager<R>>(
     let builder = builder.initialization_script(crate::e2e::init_script());
     let built = number_build(manager);
     let window = builder.build()?;
+    // Windows takes the centre in pixels: a logical one could open on another monitor with mixed
+    // scaling (window_size::centred_px)
+    #[cfg(windows)]
+    if let Some(area) = area {
+        let (x, y) = window_size::centred_px((width, height), area);
+        window.set_position(tauri::PhysicalPosition::new(x, y))?;
+    }
     window_size::paint_first_frame(&window);
     // The Windows maximise cover makes a Win32 child window and subclasses this one, which must
     // happen on the window's own thread; `open_settings` builds from an async command's thread.
