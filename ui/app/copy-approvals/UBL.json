@@ -165,14 +165,14 @@
     "note": "The unsafe-site list's notice, its Allow confirm, and Settings' allowed sites (ADR 0053)"
   },
   "UBL-17": {
-    "en": "You can take this back in Settings, under Privacy.",
-    "hi": "आप इसे सेटिंग्स में, निजता के अंतर्गत, वापस ले सकते हैं।",
+    "en": "You can take this back in Settings, under Web and views.",
+    "hi": "आप इसे सेटिंग्स में, वेब और व्यू के अंतर्गत, वापस ले सकते हैं।",
     "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "approved",
-    "at": "2026-11-16",
-    "by": "Rohan (review page, 2026-11-16)",
+    "hi_at": "2026-11-30",
+    "hi_by": "run 3 design thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "run 3 design thread (for Rohan’s review)",
     "note": "The unsafe-site list's notice, its Allow confirm, and Settings' allowed sites (ADR 0053)"
   },
   "UBL-18": {
@@ -187,37 +187,37 @@
     "note": "The unsafe-site list's notice, its Allow confirm, and Settings' allowed sites (ADR 0053)"
   },
   "UBL-19": {
-    "en": "Allowed sites",
-    "hi": "अनुमति-प्राप्त वेबसाइटें",
+    "en": "Unsafe sites you let through",
+    "hi": "असुरक्षित वेबसाइटें जिन्हें आपने आने दिया",
     "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "approved",
-    "at": "2026-11-16",
-    "by": "Rohan (review page, 2026-11-16)",
-    "note": "The unsafe-site list's notice, its Allow confirm, and Settings' allowed sites (ADR 0053)"
+    "hi_at": "2026-11-30",
+    "hi_by": "run 3 design thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "run 3 design thread (for Rohan’s review)",
+    "note": "Settings › Web and views (Privacy until run 3): the group's head, renamed from Allowed sites so it says what the list holds"
   },
   "UBL-20": {
-    "en": "Sites you allowed although they're on the unsafe-site list.",
-    "hi": "वे वेबसाइटें जिन्हें आपने असुरक्षित वेबसाइटों की सूची में होने के बावजूद अनुमति दी।",
+    "en": "Clauseo blocks sites known for phishing or malware. A blocked site you let through from a conversation is listed here, and Remove blocks it again.",
+    "hi": "Clauseo फ़िशिंग या मैलवेयर के लिए जानी जाने वाली वेबसाइटें रोकता है। किसी बातचीत में आपने जिस रोकी गई वेबसाइट को आने दिया, वह यहाँ दिखती है, और हटाएँ उसे फिर से रोक देता है।",
     "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "approved",
-    "at": "2026-11-16",
-    "by": "Rohan (review page, 2026-11-16)",
-    "note": "The unsafe-site list's notice, its Allow confirm, and Settings' allowed sites (ADR 0053)"
+    "hi_at": "2026-11-30",
+    "hi_by": "run 3 design thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "run 3 design thread (for Rohan’s review)",
+    "note": "Settings › Web and views: the group's note, saying in plain words what the unsafe-site list is (run 3: Rohan didn't understand the old one)"
   },
   "UBL-21": {
-    "en": "No sites are allowed past the unsafe-site list.",
-    "hi": "असुरक्षित वेबसाइटों की सूची की किसी वेबसाइट को अनुमति नहीं दी गई है।",
+    "en": "You haven't let any blocked site through.",
+    "hi": "आपने किसी रोकी गई वेबसाइट को आने नहीं दिया है।",
     "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "approved",
-    "at": "2026-11-16",
-    "by": "Rohan (review page, 2026-11-16)",
-    "note": "The unsafe-site list's notice, its Allow confirm, and Settings' allowed sites (ADR 0053)"
+    "hi_at": "2026-11-30",
+    "hi_by": "run 3 design thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "run 3 design thread (for Rohan’s review)",
+    "note": "Settings › Web and views: the group with no site in it"
   },
   "UBL-22": {
     "en": "This matter: {matter}",

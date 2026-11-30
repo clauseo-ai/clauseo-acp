@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-// Settings, Privacy over FakeTransport: the section on the side; one row per plan the window knows (both while it
+// Settings, Privacy and Web and views (run 3: the tools' switches moved there, atWeb) over FakeTransport: the section on
+// the side; one row per plan the window knows (both while it
 // knows none, Claude's alone with Claude's limits only), no button on either; Brave Search behind Web search's info icon,
 // opening below it, in plain words (D-068); the
 // websites' row with its visit sentence behind an info icon, unless both tools are off; the "On the web" group only
@@ -52,6 +53,9 @@ beforeEach(() => {
   localStorage.clear();
   history.replaceState(null, "", "/settings.html#privacy");
 });
+
+/** The tools' switches stand in Web and views since run 3 (web.tsx): their tests open the window there. */
+const atWeb = () => history.replaceState(null, "", "/settings.html#web");
 
 afterEach(async () => {
   await act(async () => root?.unmount());
@@ -162,6 +166,7 @@ test("knowing no plan, both plans' rows show their to-line alone, with no info i
 });
 
 test("Brave Search waits behind Web search's info icon, opens below it in plain words, and a press on it never flips the switch", async () => {
+  atWeb();
   const { el, transport } = await mount({ tools: ON });
   const row = switchNamed(el, "Web search")?.closest<HTMLElement>(".set-row");
   const info = tipButton(row!, "More about Brave Search");
@@ -210,13 +215,43 @@ test("with Claude's limits alone, only Claude's row shows", async () => {
   expect(el.querySelector('[data-testid="dest-codex"]')).toBeNull();
 });
 
+test("run 3: Privacy keeps what's about data; the tools' switches stand in Web and views, named on the side", async () => {
+  const { el } = await mount({
+    tools: ON,
+    privacy: { counts: true, crash_reports: false, counts_started: true },
+  });
+  // Privacy: the plans' rows and the counts' switch, and none of the web's
+  expect(pane(el).querySelector("h2")?.textContent).toBe("Privacy");
+  for (const name of ["Web search", "Browser", "Interactive views in answers"])
+    expect(switchNamed(el, name)).toBeNull();
+  expect(pane(el).textContent).not.toContain("On the web");
+  expect(switchNamed(el, "Send anonymous counts")).not.toBeNull();
+  // Web and views, after Privacy's move, with its lead
+  const nav = [...el.querySelectorAll(".set-nav-name")].map((n) => n.textContent);
+  expect(nav).toContain("Web and views");
+  await act(async () => {
+    history.replaceState(null, "", "/settings.html#web");
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  });
+  await act(async () => settled());
+  expect(pane(el).querySelector("h2")?.textContent).toBe("Web and views");
+  expect(el.querySelector(".set-pane-lead")?.textContent).toBe(
+    "What Claude and ChatGPT can use beyond your papers.",
+  );
+  for (const name of ["Web search", "Browser", "Interactive views in answers"])
+    expect(switchNamed(el, name)).not.toBeNull();
+  expect(switchNamed(el, "Send anonymous counts")).toBeNull();
+});
+
 test("without the tools from the host, no On the web group and no switch", async () => {
+  atWeb();
   const { el } = await mount();
   expect(pane(el).textContent).not.toContain("On the web");
   expect(pane(el).querySelector('[role="switch"]')).toBeNull();
 });
 
 test("with the tools, each switch shows its value, and a flip sends set_tool_settings with its key", async () => {
+  atWeb();
   const { el, transport } = await mount({
     tools: { web_search: false, browser: true, views: true },
   });
@@ -254,6 +289,7 @@ const glyphOf = (row: Element | null | undefined) => {
 };
 
 test("a locked key's switch is disabled, shows the host's value, gives the lock's reason for its note, and a press sends nothing", async () => {
+  atWeb();
   const { el, transport } = await mount({
     tools: { web_search: false, browser: true, views: true },
     locked: ["tools.web_search"],
@@ -274,6 +310,7 @@ test("a locked key's switch is disabled, shows the host's value, gives the lock'
 });
 
 test("unlocked, a switch keeps its note and gives no lock's reason", async () => {
+  atWeb();
   const { el } = await mount({ tools: ON });
   const searchRow = switchNamed(el, "Web search")?.closest(".set-row");
   expect(searchRow?.textContent).toContain(SEARCH_NOTE);
@@ -303,6 +340,7 @@ test("the websites' row follows the plans' rows, and shows without the tools or 
 });
 
 test("each tool row leads with its glyph, hidden from assistive tech, the state drawn on it", async () => {
+  atWeb();
   const { el } = await mount({ tools: { web_search: true, browser: false, views: true } });
   const searchRow = switchNamed(el, "Web search")?.closest(".set-row");
   const browserRow = switchNamed(el, "Browser")?.closest(".set-row");
@@ -323,12 +361,14 @@ test("each tool row leads with its glyph, hidden from assistive tech, the state 
 });
 
 test("a locked tool's glyph carries the lock", async () => {
+  atWeb();
   const { el } = await mount({ tools: ON, locked: ["tools.web_search"] });
   expect(glyphOf(switchNamed(el, "Web search")?.closest(".set-row"))).toBe("locked");
   expect(glyphOf(switchNamed(el, "Browser")?.closest(".set-row"))).toBe("on");
 });
 
 test("each tool row says one helper line at most, in every state", async () => {
+  atWeb();
   for (const state of [
     { tools: ON },
     { tools: { web_search: false, browser: false, views: true } },
@@ -368,6 +408,7 @@ test("with both tools off, no websites' row", async () => {
 test.each([true, false])(
   "the Browser switch gives its helper whether on or off (%s), and never Not available yet",
   async (on) => {
+    atWeb();
     const { el } = await mount({ tools: { web_search: true, browser: on, views: true } });
     expect(pane(el).textContent).not.toContain(NO_CHECK);
     expect(switchNamed(el, "Browser")?.closest(".set-row")?.textContent).toBe(
@@ -379,6 +420,7 @@ test.each([true, false])(
 test.each(["mac", "linux", "windows"] as const)(
   "on %s, the Browser switch says Claude and ChatGPT use it, and that the browser runs on this computer",
   async (platform) => {
+    atWeb();
     const { el } = await mount({ tools: ON, platform });
     const row = switchNamed(el, "Browser")?.closest(".set-row");
     expect(row?.textContent).toBe("BrowserClaude and ChatGPT use it. Runs on this computer.");
@@ -387,6 +429,7 @@ test.each(["mac", "linux", "windows"] as const)(
 );
 
 test("on Windows, the Browser row shows beside Web search's, both on", async () => {
+  atWeb();
   const { el } = await mount({ tools: ON, platform: "windows" });
   expect(pane(el).textContent).toContain("On the web");
   expect(switchNamed(el, "Browser")?.getAttribute("aria-checked")).toBe("true");
@@ -446,6 +489,7 @@ test("axe finds nothing on Privacy with the switches, one locked, and an info ti
 });
 
 test("a write the host refuses (settings.locked) leaves the switch where it was, and says nothing new", async () => {
+  atWeb();
   const { el, transport } = await mount({ tools: ON, refuse: true });
   const before = pane(el).textContent;
   await act(async () => switchNamed(el, "Web search")?.click());
@@ -537,6 +581,7 @@ const WITH_VIEWS = (views: boolean): ToolsSettingsView => ({ ...ON, views });
 const VIEWS = "Interactive views in answers";
 
 test("the interactive views' switch stands under the browser's, on by the host's word, and a flip sends set_tool_settings { views }", async () => {
+  atWeb();
   const { el, transport } = await mount({ tools: WITH_VIEWS(true) });
   const views = switchNamed(el, VIEWS);
   expect(views?.getAttribute("aria-checked")).toBe("true");
@@ -557,6 +602,7 @@ test("the interactive views' switch stands under the browser's, on by the host's
 });
 
 test("a firm's lock on tools.views shows the switch disabled with the lock's reason, and a press sends nothing", async () => {
+  atWeb();
   const { el, transport } = await mount({ tools: WITH_VIEWS(false), locked: ["tools.views"] });
   const views = switchNamed(el, VIEWS);
   expect(views?.hasAttribute("data-disabled")).toBe(true);

@@ -2,7 +2,7 @@
 // (`browser_install`, decision 0029's Mac amendment), the firm's policy re-read (`browser_policy`), and why the browser
 // isn't ready for the next conversation as the host last found it (`browser_availability`). The host sends each as it
 // changes and again in every catch-up, so a window that opens late hears where things stand at once. One store per
-// transport, made before the feed's first frames arrive (settings-app.tsx); Settings › Privacy's Browser row reads it,
+// transport, made before the feed's first frames arrive (settings-app.tsx); Settings › Web and views' Browser row reads it,
 // the one place the app says any of this. `recheck` is the row's Try again: `recheck_browser_policy`, which the host
 // answers at once and reports through `browser_policy`; a refused send puts the row back.
 import { useSyncExternalStore } from "react";

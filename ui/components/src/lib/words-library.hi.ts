@@ -165,10 +165,10 @@ export const HI = {
   // UC-1328: where it is on, for scope matter with no matter switched on
   "Not used in any matter": "किसी मामले में इस्तेमाल नहीं होता",
   // UC-1329, UC-1330: a built-in connector while the switches are every matter's (its switch
-  // greyed): the browser (its switch in Settings › Privacy), Clauseo Case Law (the connectors'
+  // greyed): the browser (its switch in Settings › Web and views), Clauseo Case Law (the connectors'
   // switch in Settings › Connectors)
-  "Comes with Clauseo. Switch it off for a matter from that matter, or turn it off everywhere in Settings › Privacy.":
-    "Clauseo के साथ आता है। किसी मामले के लिए उसे उसी मामले से बंद करें, या सेटिंग्स › निजता में हर जगह बंद करें।",
+  "Comes with Clauseo. Switch it off for a matter from that matter, or turn it off everywhere in Settings › Web and views.":
+    "Clauseo के साथ आता है। किसी मामले के लिए उसे उसी मामले से बंद करें, या सेटिंग्स › वेब और व्यू में हर जगह बंद करें।",
   "Comes with Clauseo. Switch it off for a matter from that matter, or turn connectors off everywhere in Settings › Connectors.":
     "Clauseo के साथ आता है। किसी मामले के लिए उसे उसी मामले से बंद करें, या सेटिंग्स › कनेक्टर में कनेक्टर हर जगह बंद करें।",
   // UC-1331 to UC-1334: an added item turned off itself (on in no matter, switch or not): its
@@ -183,10 +183,10 @@ export const HI = {
     "सेटिंग्स › स्किल में बंद है, इसलिए कोई मामला इसका इस्तेमाल नहीं करता। फिर से चालू करने के लिए चुनें कि इसे कहाँ इस्तेमाल करना है।",
   // UC-1335: under the choice not chosen, while some matter has its own choice
   "This replaces the choices made in each matter.": "इससे हर मामले में किए गए चुनाव बदल जाते हैं।",
-  // UC-1337, UC-1338: a built-in tool turned off itself: the browser (Settings › Privacy), Case
+  // UC-1337, UC-1338: a built-in tool turned off itself: the browser (Settings › Web and views), Case
   // Law (the connectors' switch)
-  "Turned off in Settings › Privacy, so no matter uses it. Turn it on there first.":
-    "सेटिंग्स › निजता में बंद है, इसलिए कोई मामला इसका इस्तेमाल नहीं करता। पहले इसे वहाँ चालू करें।",
+  "Turned off in Settings › Web and views, so no matter uses it. Turn it on there first.":
+    "सेटिंग्स › वेब और व्यू में बंद है, इसलिए कोई मामला इसका इस्तेमाल नहीं करता। पहले इसे वहाँ चालू करें।",
   "Connectors are turned off in Settings › Connectors, so no matter uses it. Turn them on there first.":
     "सेटिंग्स › कनेक्टर में कनेक्टर बंद हैं, इसलिए कोई मामला इसका इस्तेमाल नहीं करता। पहले उन्हें वहाँ चालू करें।",
   // UC-1339: the matter's own read failed with no good answer before it

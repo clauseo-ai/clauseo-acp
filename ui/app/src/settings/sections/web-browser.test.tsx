@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// Settings, Privacy's Browser row as the one place that says why the agent can't browse (run 2), in the real window
+// Settings, Web and views' Browser row (Privacy's until run 3) as the one place that says why the agent can't browse (run 2), in the real window
 // over FakeTransport: a window opened mid-download of Clauseo's own browser hears its share from the feed's first
 // frames; each later step shows as it comes, the check, then the row's own helper once done; a failure says out of
 // space, or any other way plainly, and when it tries again; a cancel says nothing; why the host last found the browser
@@ -62,7 +62,7 @@ async function mount(
     recheck?: AppEvent[];
   } = {},
 ) {
-  history.replaceState(null, "", "/settings.html#privacy");
+  history.replaceState(null, "", "/settings.html#web");
   const settings: Settings = {
     ui: { theme: "system", font_size: 16, language: "en", lite: "automatic", motion: "system" },
     locked,

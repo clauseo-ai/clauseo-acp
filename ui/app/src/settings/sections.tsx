@@ -15,6 +15,7 @@ import {
   IconSend,
   IconToolEdit,
   IconTryAgain,
+  IconWebsite,
 } from "@clauseo/components/icons/icons.tsx";
 import type { Display, Lang } from "@clauseo/components/lib/display.ts";
 import { frame } from "@clauseo/components/lib/words-frame.ts";
@@ -40,6 +41,7 @@ import { About } from "./sections/about.tsx";
 import { Appearance } from "./sections/appearance.tsx";
 import { Language } from "./sections/language.tsx";
 import { Privacy } from "./sections/privacy.tsx";
+import { WebAndViews } from "./sections/web.tsx";
 import { Usage } from "./sections/usage.tsx";
 import { Updates } from "./sections/updates.tsx";
 import { carriesUpdate } from "../store/update.ts";
@@ -59,6 +61,7 @@ export const SECTION_ORDER = [
   "usage",
   "tools",
   "skills",
+  "web",
   "matters",
   "workspace",
   "language",
@@ -178,6 +181,17 @@ export const SECTIONS: readonly SectionEntry[] = [
       ),
     shown: (ctx) => skillsShown(ctx.transport),
     Body: SkillsSection,
+  },
+  {
+    // run 3: what Claude and ChatGPT may reach beyond the papers (web.tsx), out of Privacy, which keeps what's about
+    // data. Only where the host sends the tools' switches. No side note, so the browser's state stays out of the first
+    // load
+    id: "web",
+    name: "Web and views",
+    icon: IconWebsite,
+    lead: "What Claude and ChatGPT can use beyond your papers.",
+    shown: (ctx) => ctx.settings.tools !== undefined,
+    Body: WebAndViews,
   },
   {
     // UC: this computer's protection, where the transport carries its wire; built now, live once R17 PR-B admits

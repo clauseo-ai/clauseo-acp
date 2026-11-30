@@ -1,4 +1,5 @@
-// Settings, Privacy, "Allowed sites" (0053, PR 2): each site the lawyer allowed past the
+// Settings, Web and views (Privacy until run 3), "Unsafe sites you let through" (0053, PR 2), its note
+// saying what the unsafe-site list is: each site the lawyer allowed past the
 // unsafe-site list, as `allowed_sites` lists it (always ones first): the host, how far the allow
 // reaches (one matter by its name, or always) and when it was allowed, with a Remove that sends
 // `revoke_allowed_site` and reads the list again. A site Clauseo couldn't save (`saved: false`)
@@ -36,13 +37,16 @@ export function AllowedSites({ transport }: { transport: HostTransport }) {
   return (
     <div data-testid="allowed-sites" className="contents">
       <Group
-        title={bl(lang, "Allowed sites")}
-        note={bl(lang, "Sites you allowed although they're on the unsafe-site list.")}
+        title={bl(lang, "Unsafe sites you let through")}
+        note={bl(
+          lang,
+          "Clauseo blocks sites known for phishing or malware. A blocked site you let through from a conversation is listed here, and Remove blocks it again.",
+        )}
       >
         {sites !== null && sites.length === 0 && (
           <PlateRow>
             <p className={settingNote} data-testid="allowed-sites-empty">
-              {say(bl(lang, "No sites are allowed past the unsafe-site list."))}
+              {say(bl(lang, "You haven't let any blocked site through."))}
             </p>
           </PlateRow>
         )}

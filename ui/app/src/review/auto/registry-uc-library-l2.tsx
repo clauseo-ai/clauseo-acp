@@ -114,7 +114,7 @@ const UC_LIBRARY_L2: Entry[] = [
   e("UC-1328", "Not used in any matter", at({}, CONN)),
   e(
     "UC-1329",
-    "Comes with Clauseo. Switch it off for a matter from that matter, or turn it off everywhere in Settings › Privacy.",
+    "Comes with Clauseo. Switch it off for a matter from that matter, or turn it off everywhere in Settings › Web and views.",
     at({}, CONN, EVERY),
   ),
   e(
@@ -145,7 +145,7 @@ const UC_LIBRARY_L2: Entry[] = [
   e("UC-1335", "This replaces the choices made in each matter.", PDF),
   e(
     "UC-1337",
-    "Turned off in Settings › Privacy, so no matter uses it. Turn it on there first.",
+    "Turned off in Settings › Web and views, so no matter uses it. Turn it on there first.",
     at({ disabled: ["browser"] }, CONN),
   ),
   e(

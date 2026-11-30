@@ -77,15 +77,15 @@ const entry = (id: string, key: ViewsKey, render: Entry["render"]): Entry => ({
   render,
 });
 
-/** Settings › Privacy, the tools on, views among them. */
+/** Settings › Web and views (Privacy until run 3), the tools on, views among them. */
 const TOOLS: ToolsSettingsView = { web_search: true, browser: true, views: true };
 const settings = (id: string, key: ViewsKey): Entry => ({
   id,
   words: viewWords(key),
-  screen: "settings/privacy",
+  screen: "settings/web",
   width: 960,
   height: 700,
-  render: (lang) => <SettingsOver section="privacy" lang={lang} tools={TOOLS} />,
+  render: (lang) => <SettingsOver section="web" lang={lang} tools={TOOLS} />,
 });
 
 /** The kit's filter as it stands in a view's page: its label over the field, and the line under the table. */

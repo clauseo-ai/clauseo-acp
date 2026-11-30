@@ -78,7 +78,7 @@ export type SwitchActs = {
   /** Whether a change to the item is with the host: its controls wait. */
   busy: (a: AddonView) => boolean;
   /** Opens Settings at a section; null without a settings window. */
-  openSettings: ((section: "privacy" | "connectors") => void) | null;
+  openSettings: ((section: "web" | "connectors") => void) | null;
 };
 
 /** A refusal's one line above the list, until the next change. */

@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-// Settings, Privacy, "Allowed sites" (0053) over the real settings window and FakeTransport: each
+// Settings, Web and views, "Unsafe sites you let through" (0053; Privacy until run 3) over the real settings window
+// and FakeTransport: what the unsafe-site list is, then each
 // allowed site with its reach (a matter by its name from the app feed, or always) and its date;
 // Remove sending revoke_allowed_site with the site's host, scope and matter, then reading the list
 // again; the empty list's line; a refusal's words; an unsaved site's mark and a Remove answered
@@ -41,7 +42,7 @@ let store: DisplayStore | null = null;
 
 beforeEach(() => {
   localStorage.clear();
-  history.replaceState(null, "", "/settings.html#privacy");
+  history.replaceState(null, "", "/settings.html#web");
 });
 
 afterEach(async () => {
@@ -55,6 +56,8 @@ afterEach(async () => {
 const SETTINGS: Settings = {
   ui: { theme: "system", font_size: 16, language: "en", lite: "automatic", motion: "system" },
   locked: [],
+  // Web and views shows where the host sends the tools' switches, as it always does
+  tools: { web_search: true, browser: true, views: true },
 };
 const AT = Date.UTC(2026, 10, 5, 6);
 const ALWAYS: AllowedSite = { host: "cdn.example", scope: "always", allowed_at: AT, saved: true };
@@ -123,10 +126,14 @@ const click = async (target: HTMLElement | null) => {
   await act(async () => settled());
 };
 
-test("Privacy lists each allowed site: the host, its reach and when it was allowed", async () => {
+test("Web and views lists each allowed site: the host, its reach and when it was allowed", async () => {
   const { el } = await mount({ sites: [ALWAYS, IN_MATTER, GONE] });
   const group = el.querySelector('[data-testid="allowed-sites"]');
-  expect(group?.querySelector("h3")?.textContent).toBe("Allowed sites");
+  expect(group?.querySelector("h3")?.textContent).toBe("Unsafe sites you let through");
+  // what the unsafe-site list is, in plain words, where the list is shown (run 3)
+  expect(group?.textContent).toContain(
+    "Clauseo blocks sites known for phishing or malware. A blocked site you let through from a conversation is listed here, and Remove blocks it again.",
+  );
   expect(rows(el)).toEqual([
     "cdn.exampleAlways · Allowed 5 November 2026",
     "invoice-paypa1.exampleThis matter: \u2068Sharma v. State of Delhi\u2069 · Allowed 5 November 2026",
@@ -155,14 +162,14 @@ test("Remove of an always allow names no matter; the last one gone leaves the em
   ]);
   expect(rows(el)).toEqual([]);
   expect(el.querySelector('[data-testid="allowed-sites-empty"]')?.textContent).toBe(
-    "No sites are allowed past the unsafe-site list.",
+    "You haven't let any blocked site through.",
   );
 });
 
 test("an empty list says so", async () => {
   const { el } = await mount({ sites: [] });
   expect(el.querySelector('[data-testid="allowed-sites-empty"]')?.textContent).toBe(
-    "No sites are allowed past the unsafe-site list.",
+    "You haven't let any blocked site through.",
   );
 });
 

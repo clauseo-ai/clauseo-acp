@@ -10,6 +10,11 @@ export const HI = {
   About: "परिचय",
   "Plan and usage": "प्लान और उपयोग",
   Privacy: "निजता",
+  // run 3: the section the web tools, interactive views and the unsafe sites let through moved to from Privacy, and
+  // the line under its head (provisional)
+  "Web and views": "वेब और व्यू",
+  "What Claude and ChatGPT can use beyond your papers.":
+    "आपके दस्तावेज़ों के अलावा Claude और ChatGPT क्या इस्तेमाल कर सकते हैं।",
   // what each section says beside its name, at a glance
   "{theme}, text size {n}": "{theme}, अक्षरों का आकार {n}",
   "Version {version}": "संस्करण {version}",

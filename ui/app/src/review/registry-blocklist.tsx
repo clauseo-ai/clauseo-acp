@@ -134,8 +134,9 @@ type Shelf = "listed" | "empty" | "revoke-unsaved";
 const settingsOf = (lang: Lang, shelf: Shelf): ReactNode => {
   const over = (
     <SettingsOver
-      section="privacy"
+      section="web"
       lang={lang}
+      tools={{ web_search: true, browser: true, views: true }}
       blocklist={fakeBlocklist({
         sites: shelf === "empty" ? [] : SITES,
         ...(shelf === "revoke-unsaved"
@@ -156,7 +157,7 @@ const settingsOf = (lang: Lang, shelf: Shelf): ReactNode => {
 const settings = (id: string, ref: BlocklistKey | WordsRef, shelf: Shelf = "listed"): Entry => ({
   id,
   words: typeof ref === "string" ? words(ref) : ref,
-  screen: "settings/privacy",
+  screen: "settings/web",
   width: 960,
   height: 900,
   render: (lang) => settingsOf(lang, shelf),
@@ -195,11 +196,18 @@ export const UBL: Entry[] = [
     words("From now on, Clauseo can open this site in every matter."),
     "confirm-always",
   ),
-  room("UBL-17", words("You can take this back in Settings, under Privacy."), "confirm-matter"),
+  room(
+    "UBL-17",
+    words("You can take this back in Settings, under Web and views."),
+    "confirm-matter",
+  ),
   room("UBL-18", words("Allow"), "confirm-matter"),
-  settings("UBL-19", "Allowed sites"),
-  settings("UBL-20", "Sites you allowed although they're on the unsafe-site list."),
-  settings("UBL-21", "No sites are allowed past the unsafe-site list.", "empty"),
+  settings("UBL-19", "Unsafe sites you let through"),
+  settings(
+    "UBL-20",
+    "Clauseo blocks sites known for phishing or malware. A blocked site you let through from a conversation is listed here, and Remove blocks it again.",
+  ),
+  settings("UBL-21", "You haven't let any blocked site through.", "empty"),
   settings("UBL-22", "This matter: {matter}"),
   settings("UBL-23", "One matter"),
   settings("UBL-24", "Always"),

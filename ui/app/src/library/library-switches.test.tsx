@@ -339,7 +339,7 @@ test("built-in connectors under Every matter: the greyed switch says where to sw
   await lensTo("Every matter");
   expect(disabled(switchOf("browser"))).toBe(true);
   expect(rowOf("browser")?.querySelector('[data-testid="library-row-note"]')?.textContent).toBe(
-    "Comes with Clauseo. Switch it off for a matter from that matter, or turn it off everywhere in Settings › Privacy.",
+    "Comes with Clauseo. Switch it off for a matter from that matter, or turn it off everywhere in Settings › Web and views.",
   );
   const card = h!.one("case-law-card")!;
   expect(card.querySelector('[data-testid="library-row-note"]')?.textContent).toBe(
@@ -347,10 +347,10 @@ test("built-in connectors under Every matter: the greyed switch says where to sw
   );
   await pick("browser");
   expect(text("library-stays")).toBe(
-    "Comes with Clauseo. Switch it off for a matter from that matter, or turn it off everywhere in Settings › Privacy.",
+    "Comes with Clauseo. Switch it off for a matter from that matter, or turn it off everywhere in Settings › Web and views.",
   );
   await h!.click(h!.one("library-open-settings"));
-  expect(opened().at(-1)).toBe("privacy");
+  expect(opened().at(-1)).toBe("web");
   await h!.click(card.querySelector(".lib-feature-hit"));
   await h!.click(h!.one("library-open-settings"));
   expect(opened().at(-1)).toBe("connectors");
@@ -434,13 +434,13 @@ test("enabled false: the item's own off line and no tick boxes, in every lens", 
     expect(checked(switchOf("browser"))).toBe(false);
     expect(disabled(switchOf("browser"))).toBe(true);
     expect(note("browser")).toBe(
-      "Turned off in Settings › Privacy, so no matter uses it. Turn it on there first.",
+      "Turned off in Settings › Web and views, so no matter uses it. Turn it on there first.",
     );
   }
   await pick("browser");
   expect(h!.all("library-tick")).toEqual([]);
   await h!.click(h!.one("library-open-settings"));
-  expect(opened().at(-1)).toBe("privacy");
+  expect(opened().at(-1)).toBe("web");
 });
 
 test("a failed read of what the matter gets keeps its last answer; with none yet, says so", async () => {

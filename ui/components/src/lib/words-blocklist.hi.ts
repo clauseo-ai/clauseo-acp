@@ -28,15 +28,14 @@ export const HI = {
     "अब से Clauseo इस मामले में यह वेबसाइट खोल सकेगा।",
   "From now on, Clauseo can open this site in every matter.":
     "अब से Clauseo हर मामले में यह वेबसाइट खोल सकेगा।",
-  "You can take this back in Settings, under Privacy.":
-    "आप इसे सेटिंग्स में, निजता के अंतर्गत, वापस ले सकते हैं।",
+  "You can take this back in Settings, under Web and views.":
+    "आप इसे सेटिंग्स में, वेब और व्यू के अंतर्गत, वापस ले सकते हैं।",
   Allow: "अनुमति दें",
-  // Settings, Privacy: the allowed sites' group
-  "Allowed sites": "अनुमति-प्राप्त वेबसाइटें",
-  "Sites you allowed although they're on the unsafe-site list.":
-    "वे वेबसाइटें जिन्हें आपने असुरक्षित वेबसाइटों की सूची में होने के बावजूद अनुमति दी।",
-  "No sites are allowed past the unsafe-site list.":
-    "असुरक्षित वेबसाइटों की सूची की किसी वेबसाइट को अनुमति नहीं दी गई है।",
+  // Settings, Web and views (Privacy until run 3): the unsafe sites let through, and what the list is
+  "Unsafe sites you let through": "असुरक्षित वेबसाइटें जिन्हें आपने आने दिया",
+  "Clauseo blocks sites known for phishing or malware. A blocked site you let through from a conversation is listed here, and Remove blocks it again.":
+    "Clauseo फ़िशिंग या मैलवेयर के लिए जानी जाने वाली वेबसाइटें रोकता है। किसी बातचीत में आपने जिस रोकी गई वेबसाइट को आने दिया, वह यहाँ दिखती है, और हटाएँ उसे फिर से रोक देता है।",
+  "You haven't let any blocked site through.": "आपने किसी रोकी गई वेबसाइट को आने नहीं दिया है।",
   // a row's reach: one matter by its name, or every matter
   "This matter: {matter}": "यह मामला: {matter}",
   // a matter allow whose matter this window doesn't know (a forgotten matter's allows are kept)

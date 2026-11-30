@@ -297,14 +297,14 @@
     "note": "a row's tag: scope matter, on in no matter; never \"Only <matter>\" (library/scope-model.ts). Skills and connectors, library L2. New; replaces nothing. Words are provisional"
   },
   "UC-1329": {
-    "en": "Comes with Clauseo. Switch it off for a matter from that matter, or turn it off everywhere in Settings › Privacy.",
-    "hi": "Clauseo के साथ आता है। किसी मामले के लिए उसे उसी मामले से बंद करें, या सेटिंग्स › निजता में हर जगह बंद करें।",
+    "en": "Comes with Clauseo. Switch it off for a matter from that matter, or turn it off everywhere in Settings › Web and views.",
+    "hi": "Clauseo के साथ आता है। किसी मामले के लिए उसे उसी मामले से बंद करें, या सेटिंग्स › वेब और व्यू में हर जगह बंद करें।",
     "hi_status": "provisional",
-    "hi_at": "2026-11-25",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
+    "hi_at": "2026-11-30",
+    "hi_by": "run 3 design thread (provisional; Hindi-speaking lawyer to review)",
     "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round; orchestrator r7603)",
+    "at": "2026-11-30",
+    "by": "run 3 design thread (for Rohan’s review)",
     "note": "the Web browser's row and detail while the lens is Every matter, its switch greyed; Open Settings beside it in the detail opens Settings › Privacy (library/scope-model.ts). Skills and connectors, library L2. New; replaces nothing. Words are provisional"
   },
   "UC-1330": {
@@ -374,14 +374,14 @@
     "note": "Under the choice not chosen in Where Claude uses it, while some matter has its own choice for the item: choosing it (set_addon_scope) clears every matter's switch (library/switches.tsx WhereBlock). Orchestrator r7662 item 6. Skills and connectors, library L2. New; replaces nothing. Words are provisional"
   },
   "UC-1337": {
-    "en": "Turned off in Settings › Privacy, so no matter uses it. Turn it on there first.",
-    "hi": "सेटिंग्स › निजता में बंद है, इसलिए कोई मामला इसका इस्तेमाल नहीं करता। पहले इसे वहाँ चालू करें।",
+    "en": "Turned off in Settings › Web and views, so no matter uses it. Turn it on there first.",
+    "hi": "सेटिंग्स › वेब और व्यू में बंद है, इसलिए कोई मामला इसका इस्तेमाल नहीं करता। पहले इसे वहाँ चालू करें।",
     "hi_status": "provisional",
-    "hi_at": "2026-11-25",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
+    "hi_at": "2026-11-30",
+    "hi_by": "run 3 design thread (provisional; Hindi-speaking lawyer to review)",
     "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round; orchestrator r7666)",
+    "at": "2026-11-30",
+    "by": "run 3 design thread (for Rohan’s review)",
     "note": "The Web browser's row and detail when it is turned off itself (tools.browser off in Settings › Privacy, its enabled false): off in every matter, its switch greyed; Open Settings in the detail opens Privacy (library/scope-model.ts ownOffLine). Orchestrator r7666 item 1, stage D's D5 (#1360) enabled. Skills and connectors, library L2. New; replaces nothing. Words are provisional"
   },
   "UC-1338": {

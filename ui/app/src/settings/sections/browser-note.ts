@@ -1,4 +1,4 @@
-// What Settings › Privacy's Browser row says under its switch (run 2), the one place the app says why the agent can't
+// What Settings › Web and views' Browser row says under its switch (run 2), the one place the app says why the agent can't
 // browse: from the window's browser state (store/browser-state.ts) and the platform. In order: the download of
 // Clauseo's own browser on a Mac (its share or its check; the first use waits for it), then the firm's policy as the
 // host last found it (`browser_availability`: blocked, a policy Clauseo couldn't read, Windows' per-user Chrome), then

@@ -72,11 +72,11 @@ type Seen = {
 const browserEntry = (id: string, key: SettingsKey, seen: Seen): Entry => ({
   id,
   words: settingsWords(key),
-  screen: "settings/privacy",
+  screen: "settings/web",
   ...SETTINGS,
   render: (lang) => (
     <SettingsOver
-      section="privacy"
+      section="web"
       lang={lang}
       tools={{ web_search: true, browser: true, views: true }}
       {...(seen.install === undefined ? {} : { browserInstall: seen.install })}
@@ -174,12 +174,12 @@ const ENTRIES: Entry[] = [
   {
     id: "UC-1718",
     words: settingsWords("The browser comes with your next conversation."),
-    screen: "settings/privacy",
+    screen: "settings/web",
     ...SETTINGS,
     render: (lang) => (
       <PressOnce selector='[data-testid="browser-try-again"]'>
         <SettingsOver
-          section="privacy"
+          section="web"
           lang={lang}
           tools={{ web_search: true, browser: true, views: true }}
           browserReason="browser_policy_unreadable"

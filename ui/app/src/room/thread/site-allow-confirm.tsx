@@ -53,7 +53,7 @@ export function AllowConfirm({
                   ? bl(lang, "From now on, Clauseo can open this site in every matter.")
                   : bl(lang, "From now on, Clauseo can open this site in this matter."),
               )}{" "}
-              {say(bl(lang, "You can take this back in Settings, under Privacy."))}
+              {say(bl(lang, "You can take this back in Settings, under Web and views."))}
             </span>
           </span>
         }

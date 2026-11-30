@@ -16,8 +16,10 @@ import { firstLaunchWords, settingsWords, type WordsRef } from "./words.ts";
 /** The settings window, 960 by 700 (DESIGN.md). */
 const WINDOW = { width: 960, height: 700 } as const;
 
-/** The state each entry shows Privacy in; `tip` names an info tip's button to press open once it shows. */
+/** The state each entry shows its section in; `tip` names an info tip's button to press open once it shows. `web`:
+ * the entry's words stand in Web and views (the tools' switches, moved out of Privacy in run 3), not Privacy. */
 type State = {
+  web?: boolean;
   tools?: ToolsSettingsView;
   privacy?: PrivacySettings;
   locked?: string[];
@@ -49,12 +51,12 @@ const toolWords = (key: ToolsKey): WordsRef => ({
 const entry = (id: string, words: WordsRef, state: State = {}): Entry => ({
   id,
   words,
-  screen: "settings/privacy",
+  screen: state.web === true ? "settings/web" : "settings/privacy",
   ...WINDOW,
   render: (lang) => {
     const over = (
       <SettingsOver
-        section="privacy"
+        section={state.web === true ? "web" : "privacy"}
         lang={lang}
         {...(state.locked === undefined ? {} : { locked: state.locked })}
         {...(state.limits === undefined ? {} : { limits: state.limits })}
@@ -85,34 +87,39 @@ export const WEB_SETTINGS: Entry[] = [
       "Claude's web searches go through Brave Search, a service Anthropic uses to run web searches.",
     ),
     {
+      web: true,
       tools: ON,
       tip: "More about Brave Search",
     },
   ),
   entry("UEP-21", settingsWords("More about Brave Search"), {
+    web: true,
     tools: ON,
     tip: "More about Brave Search",
   }),
   // the group as a firm locks it: both switches off, each glyph locked, each with the room's lock reason in its
   // helper's place
   entry("UEP-07", settingsWords("On the web"), {
+    web: true,
     tools: OFF,
     locked: ["tools.web_search", "tools.browser"],
   }),
   entry("UEP-24", lineWords("Managed by firm"), {
+    web: true,
     tools: OFF,
     locked: ["tools.web_search", "tools.browser"],
   }),
   // web search off: its globe slashed
-  entry("UEP-08", settingsWords("Web search"), { tools: { ...ON, web_search: false } }),
-  entry("UEP-18", settingsWords("Search the web and read pages."), { tools: ON }),
+  entry("UEP-08", settingsWords("Web search"), { web: true, tools: { ...ON, web_search: false } }),
+  entry("UEP-18", settingsWords("Search the web and read pages."), { web: true, tools: ON }),
   // the browser off: its window slashed, its helper shown (the no-check reason stands only while it is on)
-  entry("UEP-10", settingsWords("Browser"), { tools: { ...ON, browser: false } }),
+  entry("UEP-10", settingsWords("Browser"), { web: true, tools: { ...ON, browser: false } }),
   entry("UC-213", settingsWords("Claude and ChatGPT use it. Runs on this computer."), {
+    web: true,
     tools: { ...ON, browser: false },
   }),
   // the group's note, the room's words (UET's popover tooltip says them too)
-  entry("UEP-20", toolWords("Changes apply to new conversations."), { tools: ON }),
+  entry("UEP-20", toolWords("Changes apply to new conversations."), { web: true, tools: ON }),
   entry("UEP-14", settingsWords("To the websites Clauseo visits")),
   entry("UEP-15", settingsWords("Websites see Clauseo's visits, as they see any browser's."), {
     tip: "About websites",

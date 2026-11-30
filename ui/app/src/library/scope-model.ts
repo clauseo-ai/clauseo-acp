@@ -13,19 +13,19 @@ import type { AddonChange, AddonView } from "./addons.ts";
 export type Lens = { matter: MatterId } | "all";
 
 /** The Settings section that turns a built-in tool off everywhere: the browser's switch is in
- * Privacy, under On the web; Case Law goes with the connectors' switch, in Connectors. */
-export function everywhereSection(a: AddonView): "privacy" | "connectors" | null {
+ * Web and views, under On the web; Case Law goes with the connectors' switch, in Connectors. */
+export function everywhereSection(a: AddonView): "web" | "connectors" | null {
   if (a.kind !== "tool" || a.source !== "built_in") return null;
-  return a.id === "browser" ? "privacy" : a.id === "case-law" ? "connectors" : null;
+  return a.id === "browser" ? "web" : a.id === "case-law" ? "connectors" : null;
 }
 
 /** A built-in tool's line while the switches are every matter's, where its switch is greyed. */
 export function everywhereLine(lang: Lang, a: AddonView): string {
   const section = everywhereSection(a);
-  if (section === "privacy")
+  if (section === "web")
     return lb(
       lang,
-      "Comes with Clauseo. Switch it off for a matter from that matter, or turn it off everywhere in Settings › Privacy.",
+      "Comes with Clauseo. Switch it off for a matter from that matter, or turn it off everywhere in Settings › Web and views.",
     );
   if (section === "connectors")
     return lb(
@@ -73,10 +73,10 @@ export function onIn(a: AddonView, matter: MatterId): boolean {
  * it). A built-in tool is turned on in Settings only. */
 export function ownOffLine(lang: Lang, a: AddonView, where: "row" | "detail"): string {
   const section = everywhereSection(a);
-  if (section === "privacy")
+  if (section === "web")
     return lb(
       lang,
-      "Turned off in Settings › Privacy, so no matter uses it. Turn it on there first.",
+      "Turned off in Settings › Web and views, so no matter uses it. Turn it on there first.",
     );
   if (section === "connectors")
     return lb(

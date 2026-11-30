@@ -42,5 +42,27 @@
     "at": "2026-11-30",
     "by": "run 3 design thread (for Rohan’s review)",
     "note": "Home, under the recent conversations, while the lawyer has no tool: the line before the Suggested tools button, which opens Settings › Tools"
+  },
+  "UC-1734": {
+    "en": "Web and views",
+    "hi": "वेब और व्यू",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "run 3 design thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "run 3 design thread (for Rohan’s review)",
+    "note": "Settings: the section the web tools, interactive views and the unsafe sites let through moved to from Privacy (run 3); its name on the side and as the pane's head"
+  },
+  "UC-1735": {
+    "en": "What Claude and ChatGPT can use beyond your papers.",
+    "hi": "आपके दस्तावेज़ों के अलावा Claude और ChatGPT क्या इस्तेमाल कर सकते हैं।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "run 3 design thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "run 3 design thread (for Rohan’s review)",
+    "note": "Settings › Web and views: the line under the pane's head"
   }
 }
