@@ -339,6 +339,7 @@ pub(super) fn end_unstarted(
 
 /// Step 4: the before-turn checkpoint on the matter's thread.
 pub(super) fn before_turn(actor: &mut Actor, thread: ThreadId, turn: TurnId) {
+    super::code_mode::mark_for_turn(actor, thread, turn);
     if agents::restart_if_moved(actor, thread, turn)
         || agents::restart_if_marked(actor, thread, turn)
     {

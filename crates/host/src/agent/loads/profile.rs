@@ -216,6 +216,10 @@ pub(crate) struct ClaudeKeys<'a> {
     /// `allowedTools` gains `mcp__<name>` for each, before case law's. None go in forced ask,
     /// where there is no `allowedTools` at all.
     pub(crate) trusted_servers: &'a [String],
+    /// Whether the session asks for Code Mode: [`super::CLAUDE_CODE_MODE_VAR`] in the flag
+    /// settings' `env` and `REPL` in `tools`, or neither (a Haiku session,
+    /// [`super::tools::code_mode_for`]).
+    pub(crate) code_mode: super::tools::CodeMode,
 }
 
 /// Adds [`ClaudeKeys`] to `claudeCode.options` (see the module doc).
@@ -265,7 +269,7 @@ pub(crate) fn claude_options(options: &mut Map<String, Value>, keys: &ClaudeKeys
         allowed.extend(clauseo_profile::claude::agent_browser_allowed().map(Value::String));
         disallowed.extend(clauseo_profile::claude::agent_browser_denied().map(Value::String));
     }
-    super::tools::offer(options, &mut disallowed, keys.web_search.on);
+    super::tools::offer(options, &mut disallowed, keys.web_search.on, keys.code_mode);
     options.insert("disallowedTools".to_owned(), Value::Array(disallowed));
     if !keys.forced_ask {
         options.insert("allowedTools".to_owned(), Value::Array(allowed));

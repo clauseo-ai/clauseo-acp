@@ -16,6 +16,7 @@ mod came_back;
 mod cancel;
 pub(super) mod case_law;
 mod close;
+mod code_mode;
 mod codex_cap;
 mod codex_reviewer;
 mod end;

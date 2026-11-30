@@ -211,6 +211,22 @@ pub(super) fn claim(
     logged
 }
 
+/// The value of option `id` among the current turn's own picks (else those of the `SendPrompt`
+/// being routed), for `code_mode.rs`.
+pub(super) fn turn_model(actor: &mut Actor, thread: ThreadId, id: &str) -> Option<String> {
+    let state = state(actor, thread)?;
+    let turn = state.current.as_ref().map(|current| current.turn);
+    let picks = &state.prompt_picks;
+    let own = turn.and_then(|turn| picks.by_turn.get(&turn));
+    let value = own
+        .or(picks.next.as_ref())?
+        .as_map()
+        .iter()
+        .find(|(option, _)| option.as_str() == id)?
+        .1;
+    Some(value.as_str().to_owned())
+}
+
 /// A session start begins (`picks::wanted`): what the last one left goes, its start options and
 /// a step 4 waiting for its list among them, so a start that attaches without a wait (everything
 /// held) leaves no older options for the next `TurnStarted` to name. A turn whose step 4 still

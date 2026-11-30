@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 
 use super::profile::{ClaudeBrowser, ClaudeKeys, Folders, Login};
 use super::profile_tests::{OFF, ON};
-use super::tools::{NOT_OFFERED, claude_tools};
+use super::tools::{CodeMode, NOT_OFFERED, claude_tools, code_mode_for};
 use super::{
     CLAUDE_ADVISOR_OFF_VAR, CLAUDE_CODE_MODE_VAR, CLAUDE_CRON_OFF_VAR, CLAUDE_GIT_STATUS_OFF_VAR,
     CLAUDE_RAW_FRAMES, CLAUDE_RAW_FRAMES_KEY, GIT_STATUS_SETTING, McpControl, claude_launch_vars,
@@ -70,6 +70,7 @@ fn keys(web_search: super::browser::Switch) -> ClaudeKeys<'static> {
         sandbox: None,
         matter: None,
         trusted_servers: &[],
+        code_mode: crate::agent::loads::tools::CodeMode::On,
     }
 }
 
@@ -469,29 +470,48 @@ fn helpers_default_to_haiku_on_anthropics_login_and_their_definitions_count() {
     }
 }
 
-/// Every Claude launch asks for Code Mode in the flag settings' `env`, the one place an SDK
-/// session reads it, over a hook's `0`, and offers `REPL`, which it must not leave out.
+/// A Claude launch with `code_mode` asks for Code Mode in the flag settings' `env`, the one
+/// place an SDK session reads it, over a hook's `0`, and offers `REPL`, which it must not leave
+/// out. One without it (a Haiku session) asks for neither, over a hook's `1` in either `env`.
 #[test]
-fn every_claude_launch_asks_for_code_mode_in_its_settings() {
+fn a_claude_launch_asks_for_code_mode_in_its_settings_unless_on_haiku() {
+    let on = r#"{"CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "1"}"#;
     for hook in [
         json!({}),
         json!({"claudeCode": {"options": {"settings": {"env": {"CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "0"}}}}}),
+        serde_json::from_str(&format!(
+            r#"{{"claudeCode": {{"options": {{"env": {on}, "settings": {{"env": {on}}}}}}}}}"#
+        ))
+        .unwrap_or_default(),
     ] {
         for control in [McpControl::Clauseo, McpControl::Managed] {
-            let meta = Value::Object(session_meta(
-                hook.as_object().cloned(),
-                control,
-                None,
-                Some(&keys(OFF)),
-            ));
-            let options = &meta["claudeCode"]["options"];
-            assert_eq!(
-                options["settings"]["env"][CLAUDE_CODE_MODE_VAR], "1",
-                "{hook}"
-            );
-            assert_eq!(options["env"].get(CLAUDE_CODE_MODE_VAR), None, "{hook}");
-            assert!(strings(&options["tools"]).contains(&"REPL"), "{hook}");
-            assert!(!strings(&options["disallowedTools"]).contains(&"REPL"));
+            for code_mode in [CodeMode::On, CodeMode::Off] {
+                let keys = ClaudeKeys {
+                    code_mode,
+                    ..keys(OFF)
+                };
+                let meta = Value::Object(session_meta(
+                    hook.as_object().cloned(),
+                    control,
+                    None,
+                    Some(&keys),
+                ));
+                let options = &meta["claudeCode"]["options"];
+                let settings_var = options["settings"]["env"].get(CLAUDE_CODE_MODE_VAR);
+                let repl = strings(&options["tools"]).contains(&"REPL");
+                if code_mode == CodeMode::On {
+                    assert_eq!(settings_var, Some(&json!("1")), "{hook}");
+                    assert!(repl, "{hook}");
+                } else {
+                    assert_eq!(settings_var, None, "{hook}");
+                    assert_eq!(options["env"].get(CLAUDE_CODE_MODE_VAR), None, "{hook}");
+                    assert!(!repl, "{hook}");
+                }
+                if hook.get("claudeCode").is_none() {
+                    assert_eq!(options["env"].get(CLAUDE_CODE_MODE_VAR), None, "{hook}");
+                }
+                assert!(!strings(&options["disallowedTools"]).contains(&"REPL"));
+            }
         }
     }
     // Not a Claude agent: no settings of Claude's at all.
@@ -577,5 +597,48 @@ fn a_session_that_is_not_claudes_gets_no_raw_frames_list() {
             let meta = session_meta(hook.as_object().cloned(), control, None, None);
             assert_eq!(meta["claudeCode"][CLAUDE_RAW_FRAMES_KEY], own);
         }
+    }
+}
+
+/// Code Mode on every model but Haiku, as claude-agent-acp lists them: by value, by name, and
+/// `default` by the model its description starts with; another model's description that
+/// merely names Haiku keeps it.
+#[test]
+fn code_mode_is_for_every_model_but_haiku() {
+    for (value, name, description) in [
+        ("haiku", "Haiku 5.5", None),
+        ("claude-haiku-5-5", "Haiku 5.5", None),
+        ("us.anthropic.claude-haiku-5-5", "", None),
+        (
+            "default",
+            "Default (recommended)",
+            Some("Haiku 5.5 · Fastest for quick answers"),
+        ),
+    ] {
+        assert_eq!(
+            code_mode_for(value, name, description),
+            CodeMode::Off,
+            "{value}"
+        );
+    }
+    for (value, name, description) in [
+        (
+            "default",
+            "Default (recommended)",
+            Some("Opus 5.5 · Most capable"),
+        ),
+        (
+            "sonnet",
+            "Sonnet 5.5",
+            Some("Faster than Opus, smarter than Haiku"),
+        ),
+        ("claude-opus-5-5", "Opus 5.5", None),
+        ("gpt-6", "GPT-6", None),
+    ] {
+        assert_eq!(
+            code_mode_for(value, name, description),
+            CodeMode::On,
+            "{value}"
+        );
     }
 }

@@ -116,6 +116,7 @@ fn claude_gets_allow_rules_unless_forced_ask() {
             sandbox: None,
             matter: None,
             trusted_servers: trusted,
+            code_mode: crate::agent::loads::tools::CodeMode::On,
         };
         claude_options(&mut options, &keys);
         options

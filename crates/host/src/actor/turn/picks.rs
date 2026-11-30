@@ -108,7 +108,7 @@ pub(super) fn thread_options(actor: &Actor, thread: ThreadId) -> Vec<ConfigOptio
 /// from the start's options, so none is set; the held update is released at the attach and
 /// logged; from then on it is what this returns, and the picks are not tried again. Neither
 /// claude-agent-acp nor codex-acp answers that way (test `an_answer_without_options_...`).
-fn logged(actor: &Actor, thread: ThreadId) -> Option<&[ConfigOption]> {
+pub(super) fn logged(actor: &Actor, thread: ThreadId) -> Option<&[ConfigOption]> {
     // Set by the attach commit alone (`session.rs`), and kept: a reopened thread has it.
     let entry = actor.threads.get(&thread)?;
     entry.row.acp_session_id.as_ref()?;
@@ -223,7 +223,11 @@ pub(super) fn wanted(actor: &mut Actor, thread: ThreadId, options: &[ConfigOptio
 }
 
 /// [`wanted`]'s picks before it leaves out those `options` hold already.
-fn candidates(actor: &mut Actor, thread: ThreadId, options: &[ConfigOption]) -> Vec<Pick> {
+pub(super) fn candidates(
+    actor: &mut Actor,
+    thread: ThreadId,
+    options: &[ConfigOption],
+) -> Vec<Pick> {
     let mut picks: Vec<Pick> = match logged(actor, thread) {
         Some(own) => own.iter().filter_map(current_pick).collect(),
         None => remembered(actor, thread)
@@ -546,6 +550,10 @@ fn answer_waiting(actor: &mut Actor, thread: ThreadId, set: &[Pick], options: &[
         };
         let done = Out::new(actor, thread, Some(ctx.id)).and_then(|mut out| {
             // The pick is kept, with a model the effort it runs with (`own.rs`).
+            if let ConfigValue::Select(choice) = &value {
+                let picked = (option.as_str(), choice.as_str());
+                super::code_mode::picked(actor, thread, picked, options);
+            }
             if let ConfigValue::Select(choice) = &value
                 && let Some(row) =
                     own::keep_answer(actor, thread, &(option.clone(), choice.clone()), options)

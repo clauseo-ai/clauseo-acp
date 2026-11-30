@@ -47,7 +47,8 @@ use serde_json::{Map, Value};
 /// - `REPL`: Claude Code's Code Mode (experimental), turned on by
 ///   [`super::CLAUDE_CODE_MODE_VAR`]; its script calls the other tools. Claude Code offers it
 ///   only when it grants Code Mode to the session, and refuses Code Mode when the tool list
-///   leaves it out. The calls a script makes reach the host with `toolu_cc_` ids.
+///   leaves it out. The calls a script makes reach the host with `toolu_cc_` ids. A session
+///   without Code Mode (a Haiku one, [`code_mode_for`]) is not offered it ([`offer`]).
 pub(crate) const CLAUDE_TOOLS: [&str; 23] = [
     "Read",
     "Glob",
@@ -141,10 +142,50 @@ pub(crate) fn claude_tools(windows: bool, web_search: bool) -> Vec<&'static str>
     tools
 }
 
-/// Sets `options.tools` to [`claude_tools`] for this system, over any value the hook sent, and
-/// appends each of [`NOT_OFFERED`] that `disallowed` lacks.
-pub(crate) fn offer(options: &mut Map<String, Value>, disallowed: &mut Vec<Value>, web: bool) {
-    let tools = claude_tools(cfg!(windows), web);
+/// Code Mode's tool in [`CLAUDE_TOOLS`].
+pub(crate) const CODE_MODE_TOOL: &str = "REPL";
+
+/// Whether a Claude session asks Claude Code for Code Mode (`ClaudeKeys::code_mode`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum CodeMode {
+    /// [`super::CLAUDE_CODE_MODE_VAR`] in the flag settings' `env`, and [`CODE_MODE_TOOL`] in
+    /// `tools`.
+    On,
+    /// Neither: a session on Haiku ([`code_mode_for`]), or not a Claude one.
+    Off,
+}
+
+/// Whether a session on the model `choice` (its value, name and description, as the agent
+/// lists it) gets Code Mode: every model but Haiku (Rohan, run 3). Haiku 5.5 called `Glob` and
+/// `Read` straight, outside `REPL`, and got "No such tool available" each time before it went
+/// through `REPL`. claude-agent-acp names a Haiku value `haiku` or `claude-haiku-…`, its name
+/// `Haiku …`, and `default`'s description starts with the model it stands for (`Haiku 5.5 · …`).
+/// Only the start of a description counts, so another model's "smarter than Haiku" never does.
+pub(crate) fn code_mode_for(value: &str, name: &str, description: Option<&str>) -> CodeMode {
+    let haiku = |text: &str| text.to_ascii_lowercase().contains("haiku");
+    let starts_haiku = |text: &str| {
+        text.trim_start()
+            .get(..5)
+            .is_some_and(|head| head.eq_ignore_ascii_case("haiku"))
+    };
+    if haiku(value) || haiku(name) || description.is_some_and(starts_haiku) {
+        CodeMode::Off
+    } else {
+        CodeMode::On
+    }
+}
+
+/// Sets `options.tools` to [`claude_tools`] for this system, over any value the hook sent,
+/// without [`CODE_MODE_TOOL`] when `code_mode` is off, and appends each of [`NOT_OFFERED`] that
+/// `disallowed` lacks.
+pub(crate) fn offer(
+    options: &mut Map<String, Value>,
+    disallowed: &mut Vec<Value>,
+    web: bool,
+    code_mode: CodeMode,
+) {
+    let mut tools = claude_tools(cfg!(windows), web);
+    tools.retain(|name| code_mode == CodeMode::On || *name != CODE_MODE_TOOL);
     options.insert("tools".to_owned(), Value::from(tools));
     for name in NOT_OFFERED {
         if !disallowed.iter().any(|item| item.as_str() == Some(name)) {

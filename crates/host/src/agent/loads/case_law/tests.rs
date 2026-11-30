@@ -375,6 +375,7 @@ fn claude_pre_allows_case_law_only_with_our_entry() {
             sandbox: None,
             matter: None,
             trusted_servers: &[],
+            code_mode: crate::agent::loads::tools::CodeMode::On,
         };
         claude_options(&mut options, &keys);
         options.get("allowedTools").cloned()

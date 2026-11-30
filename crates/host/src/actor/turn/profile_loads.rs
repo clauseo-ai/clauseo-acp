@@ -279,6 +279,7 @@ pub(super) fn session_loads(
     // program missing, the Safe workspace).
     let (lawyer_sent, left_out) = sent_lawyer_servers(&run, control);
     let trusted = trusted_sent(actor, thread, control, &lawyer_sent);
+    let code_mode = super::code_mode::launch(actor, thread, kind);
     let claude = (kind == Some(AgentKind::Claude)).then_some(ClaudeKeys {
         web_search,
         login,
@@ -292,6 +293,7 @@ pub(super) fn session_loads(
         sandbox: sandbox.as_ref(),
         matter: Some(matter),
         trusted_servers: &trusted,
+        code_mode,
     });
     let guard = actor
         .pre_write_guard

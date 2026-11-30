@@ -347,6 +347,8 @@ pub(super) fn on_config(
         let kept = match &pick {
             (option, ConfigValue::Select(value)) => {
                 let pick = (option.clone(), value.clone());
+                let picked = (option.as_str(), value.as_str());
+                super::code_mode::picked(actor, thread, picked, &options);
                 super::picks::own::keep_answer(actor, thread, &pick, &options)
             }
             (_, ConfigValue::Boolean(_)) => None,

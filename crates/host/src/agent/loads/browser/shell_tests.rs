@@ -211,6 +211,7 @@ fn claude_gets_agent_browser_rules_only_with_the_browser() {
             sandbox: None,
             matter: None,
             trusted_servers: &[],
+            code_mode: crate::agent::loads::tools::CodeMode::On,
         };
         claude_options(&mut options, &keys);
         let allowed = names(&options, "allowedTools");

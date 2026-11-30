@@ -42,6 +42,7 @@ fn claude_meta(deny: &LaunchDeny, run: &Path, notes: &Path, matter: &Path) -> Ma
         sandbox: None,
         matter: Some(matter),
         trusted_servers: &[],
+        code_mode: crate::agent::loads::tools::CodeMode::On,
     };
     let guard = Some(GuardHook {
         program: matter,

@@ -168,6 +168,7 @@ fn meta(forced_ask: bool) -> Value {
         sandbox: None,
         matter: Some(Path::new(MATTER)),
         trusted_servers: &[],
+        code_mode: crate::agent::loads::tools::CodeMode::On,
     };
     let guard = GuardHook {
         program: Path::new(r"C:\Program Files\Clauseo\clauseo.exe"),

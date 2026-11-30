@@ -367,6 +367,7 @@ fn launch_deny_rules(
         sandbox,
         matter: None,
         trusted_servers: &[],
+        code_mode: crate::agent::loads::tools::CodeMode::On,
     };
     let mut options = serde_json::Map::new();
     claude_options(&mut options, &keys);

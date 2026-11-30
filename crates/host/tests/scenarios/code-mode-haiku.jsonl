@@ -1,0 +1,11 @@
+{"scenario":"code-mode-haiku","description":"A Claude conversation created on haiku: session/new at the default (opus), its params saved to session-new.json for the test to read Code Mode in, then the model set to haiku before the one prompt","on_stdin_close":"exit"}
+{"expect":{"method":"initialize","as":"init","params":{"protocolVersion":1}}}
+{"respond":{"to":"init","result":{"protocolVersion":1,"agentCapabilities":{"loadSession":true},"authMethods":[],"agentInfo":{"name":"fake_agent","version":"0.0.0"}}}}
+{"expect":{"method":"session/new","as":"new","params":{"cwd":"{{any}}"}}}
+{"save_params":{"of":"new","path":"session-new.json"}}
+{"respond":{"to":"new","result":{"sessionId":"sess-1","modes":{"currentModeId":"auto","availableModes":[{"id":"default","name":"Manual"},{"id":"acceptEdits","name":"Accept edits"},{"id":"plan","name":"Plan"},{"id":"auto","name":"Auto"}]},"configOptions":[{"id":"model","name":"Model","category":"model","type":"select","currentValue":"opus","options":[{"value":"opus","name":"Opus 5.5"},{"value":"sonnet","name":"Sonnet 5.5"},{"value":"haiku","name":"Haiku 5.5"}]}]}}}
+{"expect":{"method":"session/set_config_option","as":"m","params":{"sessionId":"sess-1","configId":"model","value":"haiku"}}}
+{"respond":{"to":"m","result":{"configOptions":[{"id":"model","name":"Model","category":"model","type":"select","currentValue":"haiku","options":[{"value":"opus","name":"Opus 5.5"},{"value":"sonnet","name":"Sonnet 5.5"},{"value":"haiku","name":"Haiku 5.5"}]}]}}}
+{"expect":{"method":"session/prompt","as":"p1","params":{"sessionId":"sess-1"}}}
+{"update":{"update":{"sessionUpdate":"agent_message_chunk","messageId":"m-p1","content":{"type":"text","text":"Done."}}}}
+{"respond":{"to":"p1","result":{"stopReason":"end_turn"}}}

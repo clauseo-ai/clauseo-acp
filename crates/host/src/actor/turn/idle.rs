@@ -126,6 +126,8 @@ pub(super) enum Relaunch {
     ProfileChanged,
     /// A cancel left a Codex helper running in the agent's process ([`stop_for_helpers`]).
     HelpersRunning,
+    /// Its session runs with Code Mode and the next turn is to run on Haiku (`code_mode.rs`).
+    HaikuModel,
 }
 
 impl Relaunch {
@@ -135,6 +137,7 @@ impl Relaunch {
             Self::ToolsChanged => "tools_changed",
             Self::ProfileChanged => "profile_changed",
             Self::HelpersRunning => "helpers_running",
+            Self::HaikuModel => "haiku_model",
         }
     }
 
@@ -145,16 +148,19 @@ impl Relaunch {
     fn grace(self, config: &IdleStop) -> Option<Duration> {
         match self {
             Self::ToolsChanged => Some(config.cap_min_idle),
-            Self::ProfileChanged | Self::HelpersRunning => None,
+            Self::ProfileChanged | Self::HelpersRunning | Self::HaikuModel => None,
         }
     }
 }
 
 /// Whether `agent`'s mark waits rather than relaunch it for a prompt at `now`: a config, mode
-/// or relay call is in flight, or, for a profile change, background work of its last turn may
-/// still run ([`background_may_run`]).
+/// or relay call is in flight, or, for a profile change or a turn on Haiku, background work of
+/// its last turn may still run ([`background_may_run`]).
 pub(super) fn holds_relaunch(agent: &agents::Agent, now: Duration, window: Duration) -> bool {
-    let profile = agent.idle.relaunch == Some(Relaunch::ProfileChanged);
+    let profile = matches!(
+        agent.idle.relaunch,
+        Some(Relaunch::ProfileChanged | Relaunch::HaikuModel)
+    );
     calls(agent) > 0 || (profile && background_may_run(agent, now, window))
 }
 

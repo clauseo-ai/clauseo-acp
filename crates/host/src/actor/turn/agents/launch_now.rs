@@ -100,6 +100,7 @@ pub(in super::super) fn launch_now(
         matter_spellings,
         idle: super::super::idle::Mark::on_profile(profile),
         guard_blocks: super::super::updates::guard_blocks::Reads::default(),
+        code_mode: crate::agent::loads::tools::CodeMode::Off,
     };
     if let Some(state) = state(actor, thread) {
         state.agent = Some(Box::new(agent));

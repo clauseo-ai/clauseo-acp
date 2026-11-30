@@ -46,6 +46,7 @@ fn keys(web_search: Switch, login: Login) -> ClaudeKeys<'static> {
         sandbox: None,
         matter: None,
         trusted_servers: &[],
+        code_mode: crate::agent::loads::tools::CodeMode::On,
     }
 }
 

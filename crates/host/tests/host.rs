@@ -111,6 +111,9 @@ mod web_sources;
 #[path = "host/code_mode.rs"]
 mod code_mode;
 #[cfg(test)]
+#[path = "host/code_mode_model.rs"]
+mod code_mode_model;
+#[cfg(test)]
 #[path = "host/codex.rs"]
 mod codex;
 #[cfg(test)]

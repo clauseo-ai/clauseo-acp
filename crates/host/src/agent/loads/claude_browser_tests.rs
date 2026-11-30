@@ -33,6 +33,7 @@ fn options(hook: &Value, browser_mcp: bool, shell: bool, forced_ask: bool) -> Va
         sandbox: None,
         matter: None,
         trusted_servers: &[],
+        code_mode: crate::agent::loads::tools::CodeMode::On,
     };
     let mut options = hook.as_object().cloned().unwrap_or_default();
     claude_options(&mut options, &keys);

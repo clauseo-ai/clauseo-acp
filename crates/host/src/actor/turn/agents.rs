@@ -158,6 +158,9 @@ pub(super) struct Agent {
     pub(super) idle: super::idle::Mark,
     /// What of its guard's record file is read and told (`updates/guard_blocks.rs`).
     pub(super) guard_blocks: super::updates::guard_blocks::Reads,
+    /// Whether its session's launch asked Claude Code for Code Mode (`code_mode.rs`), set by
+    /// `profile_loads::session_loads`; off for any other agent.
+    pub(super) code_mode: crate::agent::loads::tools::CodeMode,
 }
 
 impl Agent {
