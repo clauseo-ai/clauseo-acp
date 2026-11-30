@@ -61,7 +61,7 @@ import { useHostFullScreen } from "./host-full-screen.ts";
 import { handWaits } from "./triage.ts";
 import { LivePlan } from "./limits/live-plan.tsx";
 import { Matters, type MattersView } from "./matters.ts";
-import { quietly } from "./open.ts";
+import { settingsOpener } from "./open.ts";
 import { useAnswerHost, useTransportStandIns } from "./room-hosts.ts";
 import { useRoomLayout } from "./room-layout.ts";
 import { usePaperLinks } from "./paper-links.ts";
@@ -332,14 +332,10 @@ function RoomFrame({
     setNewMounted(true);
     setNewOpen(true);
   };
-  // Settings, in a window of its own, from the rail's foot and on its key: only where the host has that window. A
-  // refusal goes to the console, as an open or show does (open.ts)
-  const [openSettings] = useState(() => {
-    const open = transport.openSettings;
-    return open === undefined
-      ? undefined
-      : () => void quietly("open_settings", open.call(transport));
-  });
+  // Settings, from the rail's foot and on its key (open.ts); the tool line's at Privacy, whose "On the web" holds the
+  // web search and browser switches
+  const [openSettings] = useState(() => settingsOpener(transport));
+  const [openToolSettings] = useState(() => settingsOpener(transport, "privacy"));
   useSettingsKey(openSettings, mac);
   useQuitKey(transport, platform);
   // the connectors' store listens from the room's start (U15): a case-law hint is in no catch-up, so one sent while no
@@ -401,8 +397,8 @@ function RoomFrame({
   // the tool line's room: the plan's name its words use, Settings, and the transport whose browser policy re-read it
   // offers (browser-policy.ts, made by the line's chunk once it is in)
   const toolRoom = useMemo(
-    () => ({ plan: planOfOpen ?? "", openSettings, transport }),
-    [planOfOpen, openSettings, transport],
+    () => ({ plan: planOfOpen ?? "", openSettings: openToolSettings, transport }),
+    [planOfOpen, openToolSettings, transport],
   );
   // a matter's name as filed is English in both languages, the scratch matter's is the room's own; with no matter, the
   // frame's words stand in its place

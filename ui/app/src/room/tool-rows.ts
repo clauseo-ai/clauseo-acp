@@ -31,7 +31,8 @@ export type ToolRowWords = {
    * firm's policy blocks the browser, Clauseo couldn't check it, or its safe connection or unsafe-site list didn't
    * start; else null. */
   note: string | null;
-  /** Off in Settings, with the settings window to turn it on: the popover's foot offers Open Settings. */
+  /** On, or off in Settings: the lawyer's own switch, with the settings window to turn it off or on there. The
+   * popover's foot then offers Open Settings, at the switches (Privacy's "On the web"). */
   settings: boolean;
   /** Under the browser whose policy Clauseo couldn't check, Try again; else null. */
   recheck: RecheckPart | null;
@@ -125,7 +126,7 @@ export function toolRow(lang: Lang, tool: KnownTool, room: ToolRowRoom): ToolRow
     beside: tool.state === "off",
     reasonTip: ready ? tw(lang, "The browser comes with your next conversation.") : null,
     note: tool.tool === "browser" && !ready ? browserNote(lang, room.platform, tool.state) : null,
-    settings: tool.state === "off" && room.settings,
+    settings: (tool.state === "off" || tool.state === "available") && room.settings,
     recheck: unread ? recheckPart(lang, room.policy) : null,
     download:
       tool.tool === "browser" &&

@@ -5,8 +5,9 @@
 // couldn't check, the reason in full; for the policy not checked, Try again, which asks the host to read it now and
 // waits (disabled, busy) until the read ends, then the row follows what it found: Ready for new conversations.
 // A tool
-// the lawyer turned off is turned on in Settings: one Open Settings at the popover's foot, however many rows are off
-// there, its tooltip saying what a change reaches. Its own chunk, loaded as the status line first shows the tool line
+// the lawyer's own switch holds, on or off, is turned off or on in Settings: one Open Settings at the popover's foot,
+// at Privacy's "On the web" where the switches are, however many rows it speaks for, its tooltip saying what a change
+// reaches. The rows' On and Off are words, not switches: the main window sets no tool (least privilege, admit.rs). Its own chunk, loaded as the status line first shows the tool line
 // (tool-line.tsx).
 import { useId, useSyncExternalStore, type ReactElement, type ReactNode } from "react";
 import { LineTip, ToolLinePopover } from "@clauseo/components/clauseo/tool-line-popover.tsx";

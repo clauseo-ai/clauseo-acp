@@ -5,7 +5,7 @@
 // composer's line says; a link's other refusals only go to the console.
 import type { MarkdownHost } from "@clauseo/components/markdown/host.ts";
 import { toHostError, type HostTransport } from "../transport/host-transport.ts";
-import type { MatterId } from "../transport/protocol.ts";
+import type { MatterId, SettingsSection } from "../transport/protocol.ts";
 import type { ActRefusals } from "./act-refusals.ts";
 import type { Papers, PapersHost } from "./host-next.ts";
 
@@ -29,6 +29,18 @@ export async function quietly(name: string, call: Promise<unknown>): Promise<voi
 }
 
 /** The papers the wall last listed, and whose they are. */
+/** Settings, in a window of its own, at `section` when one is named: only where the host has that window. A refusal
+ * goes to the console, as an open or show does. */
+export function settingsOpener(
+  transport: HostTransport,
+  section: SettingsSection | null = null,
+): (() => void) | undefined {
+  const open = transport.openSettings;
+  return open === undefined
+    ? undefined
+    : () => void quietly("open_settings", open.call(transport, section));
+}
+
 export type ListedPapers = { matter: MatterId; papers: Papers } | null;
 
 /** The app's own code for an open of a paper the matter's folder no longer holds (words-errors.ts's APP_ERROR_WORDS). */

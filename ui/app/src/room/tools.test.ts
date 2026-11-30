@@ -225,7 +225,8 @@ test("each row: its glyph, name, an On or Off chip, and the reason in a few word
       reasonTip: null,
       // what to install, the firm's policy, or a policy not read, says it in full
       note: notes[tool.state] ?? null,
-      settings: tool.state === "off",
+      // the lawyer's own switch, on or off, is in Settings
+      settings: tool.state === "off" || on,
       // without the app feed, no Try again
       recheck: null,
       // with no browser on a Mac, Download Chrome
@@ -234,8 +235,10 @@ test("each row: its glyph, name, an On or Off chip, and the reason in a few word
   }
 });
 
-test("Open Settings is offered only for Off in Settings, with the settings window", () => {
+test("Open Settings is offered for the lawyer's own switch, On or Off in Settings, with the settings window", () => {
   expect(words({ tool: "web_search", state: "off" }).settings).toBe(true);
+  expect(words({ tool: "web_search", state: "available" }).settings).toBe(true);
+  expect(words({ tool: "browser", state: "available" }, { settings: false }).settings).toBe(false);
   expect(words({ tool: "web_search", state: "off" }, { settings: false }).settings).toBe(false);
   expect(words({ tool: "browser", state: "locked_off" }).settings).toBe(false);
   expect(words({ tool: "browser", state: "browser_not_installed" }).settings).toBe(false);

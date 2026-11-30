@@ -282,7 +282,22 @@ test("both tools off in Settings: one Open Settings at the popover's foot, its t
   expect(described(settingsButtons()[0]!)).toBe("Changes apply to new conversations.");
   expect(settingsButtons()[0]?.textContent).toBe("Open Settings");
   await h.click(settingsButtons()[0]);
-  expect(h.transport.only("open_settings")).toHaveLength(1);
+  expect(h.transport.only("open_settings")).toEqual([
+    { call: "open_settings", section: "privacy" },
+  ]);
+});
+
+test("both tools on: the same foot, so the lawyer can turn them off, and it opens Settings at Privacy's switches", async () => {
+  h = await open([web("available"), browser("available")]);
+  await openPopover();
+  // On and Off are words, not switches: the main window sets no tool, Settings does
+  expect(row("web_search")?.querySelector("button")).toBeNull();
+  expect(settingsButtons()).toHaveLength(1);
+  expect(described(settingsButtons()[0]!)).toBe("Changes apply to new conversations.");
+  await h.click(settingsButtons()[0]);
+  expect(h.transport.only("open_settings")).toEqual([
+    { call: "open_settings", section: "privacy" },
+  ]);
 });
 
 test("one tool off in Settings: the same foot, once", async () => {
