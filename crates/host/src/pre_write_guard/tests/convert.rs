@@ -43,6 +43,7 @@ fn reading_a_word_document_by_converting_it_is_refused_while_stetdoc_is_on_path(
         "textutil -convert txt -stdout \"Supply Agreement.docx\"",
         "textutil -convert txt Free.docx",
         "textutil -convert html -output /tmp/x.html Free.docx",
+        // unix-paths-ok: a command line the guard reads as words, never a path it opens
         "/usr/bin/textutil -cat txt a.docx b.docx",
         "textutil -stdout -convert TXT Free.DOCX | head -50",
         "cd sub && textutil -convert txt ../Free.docx && cat ../Free.txt",
