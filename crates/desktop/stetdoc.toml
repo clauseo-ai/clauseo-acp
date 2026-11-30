@@ -19,30 +19,30 @@
 #
 # Each asset is an archive (.tar.gz, or .zip on Windows) holding one folder with the program
 # (`stetdoc`, `stetdoc.exe` on Windows) and its licence files; only the program is bundled. The
-# hashes match the digests GitHub lists for the release assets (`gh release view v0.9.4 -R
+# hashes match the digests GitHub lists for the release assets (`gh release view v0.9.6 -R
 # clauseo-ai/stetdoc --json assets`) and were checked against a download of each.
 #
-# v0.9.4 is built with `-C target-feature=+crt-static`, so the Windows program imports no
+# v0.9.6 is built with `-C target-feature=+crt-static`, so the Windows program imports no
 # VCRUNTIME, and it has a Windows arm64 (aarch64-pc-windows-msvc) asset.
 
-version = "0.9.4"
+version = "0.9.6"
 
 [aarch64-apple-darwin]
-url = "https://github.com/clauseo-ai/stetdoc/releases/download/v0.9.4/stetdoc-aarch64-apple-darwin.tar.gz"
-sha256 = "4ef120543aeadc4b806b1b6b308e0b618bb49f66d7a960099f209d5764ee4428"
+url = "https://github.com/clauseo-ai/stetdoc/releases/download/v0.9.6/stetdoc-aarch64-apple-darwin.tar.gz"
+sha256 = "85e4ca82baacc78f7b0b3cc0e4e441304868e0b1b1713474411cb31eb53b815e"
 
 [x86_64-apple-darwin]
-url = "https://github.com/clauseo-ai/stetdoc/releases/download/v0.9.4/stetdoc-x86_64-apple-darwin.tar.gz"
-sha256 = "78e0646986ef2359d698248bb64c7134be0502c4a67cd2b3f8c417d5abb2ca6d"
+url = "https://github.com/clauseo-ai/stetdoc/releases/download/v0.9.6/stetdoc-x86_64-apple-darwin.tar.gz"
+sha256 = "db2311ab7b673c76c3ff361a819dfdff07ce64291978cb474b1a7bd739687912"
 
 [x86_64-unknown-linux-gnu]
-url = "https://github.com/clauseo-ai/stetdoc/releases/download/v0.9.4/stetdoc-x86_64-unknown-linux-gnu.tar.gz"
-sha256 = "b708f65893172f464a8689dba3a9bdf256d9cd47914d85eb063b48d9aa732fb5"
+url = "https://github.com/clauseo-ai/stetdoc/releases/download/v0.9.6/stetdoc-x86_64-unknown-linux-gnu.tar.gz"
+sha256 = "eab5a666b20cdb94487d46424b878decf30b855da2404699274e7b5e64e58fb1"
 
 [x86_64-pc-windows-msvc]
-url = "https://github.com/clauseo-ai/stetdoc/releases/download/v0.9.4/stetdoc-x86_64-pc-windows-msvc.zip"
-sha256 = "85aede60e532c8d965ec7503d71351e60235f27044c8858ec628a793013e7f7e"
+url = "https://github.com/clauseo-ai/stetdoc/releases/download/v0.9.6/stetdoc-x86_64-pc-windows-msvc.zip"
+sha256 = "5ec769fd7a9fce65bb8c5d6d1907bf1b8e7eed8936295995ea4404811a64d01a"
 
 [aarch64-pc-windows-msvc]
-url = "https://github.com/clauseo-ai/stetdoc/releases/download/v0.9.4/stetdoc-aarch64-pc-windows-msvc.zip"
-sha256 = "7676a1a63007ec9cb6ee4023df72c9c37cff433829e0a528c58f4b751b58b365"
+url = "https://github.com/clauseo-ai/stetdoc/releases/download/v0.9.6/stetdoc-aarch64-pc-windows-msvc.zip"
+sha256 = "3c17cdbb73518b1261893e33b50c1224d42054a793281a90687a7a49b46931fa"

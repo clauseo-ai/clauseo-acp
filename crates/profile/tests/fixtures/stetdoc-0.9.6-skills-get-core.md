@@ -1,6 +1,6 @@
 # stetdoc: editing Word documents with tracked changes
 
-stetdoc 0.9.4 turns a .docx into a **working copy** of plain text files, and turns your edits back into the same
+stetdoc 0.9.6 turns a .docx into a **working copy** of plain text files, and turns your edits back into the same
 .docx with **real Word tracked changes**. Everything you do not touch stays byte-identical. Every change is a revision
 with an author and a date, so a reviewer sees exactly what you did.
 
@@ -143,6 +143,11 @@ file is a manual markup, not Track Changes, so it cannot be accepted or rejected
 Use a batch (Way 2) to insert or delete paragraphs, accept or reject revisions, reply to or resolve comments, change
 formatting, or for text that is long or holds many quotes.
 
+To cite another clause, use the `xref` operation instead of typing its number: `ref` is the citing paragraph, `to` the
+clause, and `find` the typed number it replaces (or `at` an offset). When the clauses are renumbered, Word recomputes the
+reference the next time it updates fields, and a typed number goes stale. stetdoc does not refresh a reference itself,
+so after a renumbering `view` shows its old number until Word updates fields.
+
 ## Receipts and problems already in the document
 
 A receipt lists the problems your change added, if any. Problems that were already in the input are summed up in one line
@@ -236,6 +241,7 @@ EOF
 | `list` | yes | Changes the level of a list item, restarts its numbering at a number, or takes it out of the list. |
 | `set` | yes | Sets any schema property of a paragraph, run, paragraph mark, section, table, row or cell. |
 | `row` | yes | Inserts a table row, or deletes one. |
+| `xref` | yes | Inserts a cross-reference to a paragraph: a REF field, which Word recomputes when it updates fields, in place of some text or at an offset. |
 | `comment` | no | Adds a comment anchored to a range, or to the whole paragraph. |
 | `reply` | no | Replies to a comment thread. |
 | `resolve` | no | Resolves a comment thread, or reopens it. |
