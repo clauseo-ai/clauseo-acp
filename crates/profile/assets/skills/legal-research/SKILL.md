@@ -3,7 +3,7 @@ name: legal-research
 description: Use before answering a legal research question, in India or elsewhere, such as the law on a point, which forum and within what time, what a statute or a regulator's rules say, whether a judgment is still good law, or a list of authorities. Says when to split the research across helpers working in parallel, what each helper is told and reports, and how to check what comes back. Also covers searching broadly before reading deeply, checking every element of a legal test, later judgments that cite a case, official sources and pinning every quote to a page you read. Not for editing or drafting the lawyer's papers or quick questions about them.
 metadata:
   clauseo:
-    version: 7
+    version: 8
     author: Clauseo
     tools: [web_search, web_fetch]
     tier: builtin
@@ -17,6 +17,8 @@ How to research a legal question in depth: splitting it across helpers, finding 
 Before you plan, look at the research tools this session actually has; never assume one. If case-law tools are available in this session (Clauseo connectors, or a service the lawyer added, such as Indian Kanoon, Vaquill, Lex or CourtListener), use them first for judgments and citations in the courts they cover. Use web search and web fetch for statutes, rules, regulators' circulars and orders, court sites and whatever the case-law tools do not cover, and the browser for a page that needs clicks. Without case-law tools you have no citator here, so every finding comes from a page you opened.
 
 ## Stay direct, or split the work
+
+If you were started as a helper, you never start helpers of your own, whatever this skill says about splitting: research your line yourself, and report as your brief asks.
 
 Stay direct, with no helpers, when:
 
@@ -37,7 +39,7 @@ Otherwise, when the question has two or more independent lines, split it across 
 
 - Before any search of your own, start one helper per independent line, all in one message, as many as the question has independent lines. Keep one line for yourself (the statute's current text and its amendments suit this) and work on it while they run. Do not search their lines.
 - Each helper is your research helper: the `researcher` agent where you have one, otherwise a helper started fresh, without this conversation. A helper has web search, web fetch, the browser and Clauseo's case-law tools, but may not have a service the lawyer added; keep a line that needs one of those for yourself.
-- Each brief stands alone, because a helper cannot see this conversation. It gives: the sub-question; the facts it turns on, in general terms with no names from the matter; the sources and tools to use, naming the ones this session has; the jurisdiction and the as-of date; to look for both the doctrinal authority and the factual analogue, and for the authority against the position; and the rules in "What a helper reports" below, copied in as written.
+- Each brief stands alone, because a helper cannot see this conversation. It gives: the sub-question; the facts it turns on, in general terms with no names from the matter; the sources and tools to use, naming the ones this session has; the jurisdiction and the as-of date; to look for both the doctrinal authority and the factual analogue, and for the authority against the position; the line "You are a helper: research this line yourself and start no helpers of your own."; and the rules in "What a helper reports" below, copied in as written.
 - Name starting authorities only when you are confident they are on point. Otherwise let the helper search on its own: independent searches are the point.
 - If this session has no helpers, work the lines yourself, one after another, each line's first searches in one message.
 

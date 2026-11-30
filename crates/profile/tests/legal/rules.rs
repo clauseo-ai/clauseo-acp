@@ -371,3 +371,30 @@ fn both_agents_say_what_is_left_and_offer_to_continue() {
         );
     }
 }
+
+/// A helper never starts helpers of its own (review finding 3): Codex's helpers get the lead's
+/// instructions, which send research to the `legal-research` skill, and no Codex key caps depth
+/// on its second multi-agent version (`agents.max_depth` is "V1 only; ignored by V2"). So the
+/// skill says it to whoever was started as a helper, the brief it makes the lead send carries
+/// it, and Codex's `AGENTS.md` says it too. Claude's researcher has no `Agent` tool at all.
+#[test]
+fn a_helper_never_starts_helpers_of_its_own() {
+    use clauseo_profile::instructions::codex_agents_md;
+    let research = super::skill_mds()
+        .into_iter()
+        .find(|(name, _)| *name == "legal-research")
+        .unwrap()
+        .1;
+    let split = research.find("## Stay direct, or split the work").unwrap();
+    let rule = research
+        .find("If you were started as a helper, you never start helpers of your own")
+        .unwrap();
+    assert!(rule > split && rule < research.find("Stay direct, with no helpers").unwrap());
+    assert!(research.contains(
+        "the line \"You are a helper: research this line yourself and start no helpers of your \
+         own.\";"
+    ));
+    assert!(codex_agents_md().contains("Sub-agents never start sub-agents of their own."));
+    let tools = clauseo_profile::subagents::researcher_tools();
+    assert!(!tools.iter().any(|tool| tool == "Agent" || tool == "Task"));
+}
