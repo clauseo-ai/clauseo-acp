@@ -78,6 +78,17 @@ export function papersRead(calls: readonly ToolCallEntry[]): number {
   return papers.size + unnamed;
 }
 
+/** The sorts counted as papers changed, deleted or moved. */
+const ON_PAPERS: ReadonlySet<Sort> = new Set<Sort>(["edit", "delete", "move"]);
+
+/** Whether a step of those sorts touched one of the matter's papers: a place inside the matter, or none named (counted
+ * as each was before). One only in places outside it, such as the agent's own scratch file in its work folder under
+ * agent-state, touched no paper. */
+function onPaper(call: ToolCallEntry): boolean {
+  const places = call.locations.filter((l) => typeof l === "object");
+  return places.length === 0 || places.some((l) => l.inside !== undefined);
+}
+
 /** What a summary says of a group's steps of one sort, from what it gathered: how many, and the names. */
 type Gathered = { n: number; names: string[]; unnamed: number };
 
@@ -205,12 +216,24 @@ function phraseOf(lang: Lang, sort: Sort, { n, names, unnamed }: Gathered): stri
 
 /** The folded line's summary: each sort of what finished, the most first, ties in the order each came, in one
  * sentence. Reads count papers (papersRead), not steps; with no paper among them (only guides or listings) the read
- * words are left out, unless they are all the line has, when they count the steps as before. */
+ * words are left out, unless they are all the line has, when they count the steps as before. A change, deletion or
+ * move only outside the matter (onPaper) is no paper's: left out, or told as a tool used when it is all the line has. */
 export function summaryOf(lang: Lang, calls: readonly ToolCallEntry[]): string {
+  const told = calls.filter((x) => !codeModeOf(x));
+  const line = summaryOfSteps(lang, told, true);
+  return line === "" ? summaryOfSteps(lang, told, false) : line;
+}
+
+/** The summary of `calls`. The paper sorts' steps outside the matter are left out with `papersOnly`, and else told as
+ * a tool used: never as a paper. */
+function summaryOfSteps(lang: Lang, calls: readonly ToolCallEntry[], papersOnly: boolean): string {
   const by = new Map<Sort, Gathered>();
-  // a code mode tool is never told nor counted (tool-names.ts)
-  for (const c of calls.filter((x) => !codeModeOf(x))) {
-    const { sort, name } = sortOf(c);
+  // a code mode tool is never told nor counted (tool-names.ts): the caller has left it out
+  for (const c of calls) {
+    const own = sortOf(c);
+    const off = ON_PAPERS.has(own.sort) && !onPaper(c);
+    if (off && papersOnly) continue;
+    const { sort, name } = off ? { sort: "used" as const, name: null } : own;
     const g = by.get(sort) ?? { n: 0, names: [], unnamed: 0 };
     g.n += 1;
     if (name === null) g.unnamed += 1;

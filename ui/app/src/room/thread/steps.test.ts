@@ -165,6 +165,29 @@ describe("the folded line", () => {
     expect(summaryOf("en", [lease(), call("read"), call("read")])).toBe("Read 3 papers.");
   });
 
+  test("a change only outside the matter (the agent's own scratch file) is no paper changed", () => {
+    const outside = (display: string) => ({ locations: [{ outside: { display } }] });
+    const inside = (path: string) => ({ locations: [{ inside: { path } }] });
+    const scratch = call(
+      "edit",
+      "completed",
+      outside("/Users/x/Library/Application Support/Clauseo/agent-state/t1/work/conv.py"),
+    );
+    const notice = call("edit", "completed", inside("papers/Draft notice.docx"));
+    const commands = Array.from({ length: 6 }, () => call("execute"));
+    const reads = [call("read", "completed", raw({ path: "papers/a.pdf" }))];
+    reads.push(call("read", "completed", raw({ path: "papers/b.pdf" })));
+    // the health matter's stopped answer: six commands, two papers read, and conv.py written in the work folder
+    expect(summaryOf("en", [...commands, ...reads, scratch])).toBe(
+      "Ran 6 commands, read 2 papers.",
+    );
+    // a paper changed still counts, beside the scratch file that doesn't
+    expect(summaryOf("en", [scratch, notice])).toBe("Changed 1 paper.");
+    // a change naming no place counts as before; the scratch file alone is a tool used, never a paper
+    expect(summaryOf("en", [call("edit")])).toBe("Changed 1 paper.");
+    expect(summaryOf("en", [scratch])).toBe("Used a tool.");
+  });
+
   test("every kind has its words", () => {
     const kinds: ToolKind[] = ["edit", "delete", "move", "fetch", "think", "other"];
     expect(kinds.map((k) => summaryOf("en", [call(k), call(k)]))).toEqual([
