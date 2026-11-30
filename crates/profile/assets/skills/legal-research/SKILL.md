@@ -3,7 +3,7 @@ name: legal-research
 description: Use before answering a legal research question, in India or elsewhere, such as the law on a point, which forum and within what time, what a statute or a regulator's rules say, whether a judgment is still good law, or a list of authorities. Says when to split the research across helpers working in parallel, what each helper is told and reports, and how to check what comes back. Also covers searching broadly before reading deeply, checking every element of a legal test, later judgments that cite a case, official sources and pinning every quote to a page you read. Not for editing or drafting the lawyer's papers or quick questions about them.
 metadata:
   clauseo:
-    version: 9
+    version: 10
     author: Clauseo
     tools: [web_search, web_fetch]
     tier: builtin
@@ -38,10 +38,10 @@ Otherwise, when the question has two or more independent lines, split it across 
 ## Send the helpers out
 
 - Before any search of your own, start one helper per independent line, all in one message, as many as the question has independent lines. Keep one line for yourself (the statute's current text and its amendments suit this) and work on it while they run. Do not search their lines.
-- Each helper is your research helper: the `researcher` agent where you have one, otherwise a helper started fresh, without this conversation. A helper has web search, web fetch, the browser and Clauseo's case-law tools, but may not have a service the lawyer added; keep a line that needs one of those for yourself.
+- A research helper is, in Claude, the `researcher` agent; in Codex, a sub-agent started fresh, without this conversation. Never send research to the `paper-reader`: it reads the matter's papers and has no web or case-law tools. A helper has web search, web fetch, the browser and Clauseo's case-law tools, but may not have a service the lawyer added; keep a line that needs one of those for yourself.
 - Each brief stands alone, because a helper cannot see this conversation. It gives: the sub-question; the facts it turns on, in general terms with no names from the matter; the sources and tools to use, naming the ones this session has; the jurisdiction and the as-of date; to look for both the doctrinal authority and the factual analogue, and for the authority against the position; the line "You are a helper: research this line yourself and start no helpers of your own."; and the rules in "What a helper reports" below, copied in as written.
 - Name starting authorities only when you are confident they are on point. Otherwise let the helper search on its own: independent searches are the point.
-- If this session has no helpers, work the lines yourself, one after another, each line's first searches in one message.
+- If this session has no research helper (Claude without the `researcher`, as when web search is off), work the lines yourself, one after another, each line's first searches in one message.
 
 ## Which model each helper runs on
 
@@ -55,7 +55,7 @@ Choose by whether a helper's output can be checked and what a miss costs, never 
 
 How you set it:
 
-- Claude: the `researcher` runs on the lawyer's model unless the call names another. For judgment, leave `model` out. For checkable work, set `model` to `sonnet` when the lawyer's model is larger than Sonnet, and leave it out otherwise; never a smaller tier. Never set `effort`.
+- Claude: the `researcher` runs on the lawyer's model unless the call names another. For judgment, leave `model` out. For checkable work, set `model` to `sonnet` when the lawyer's model is larger than Sonnet, and leave it out otherwise; never a smaller tier. Never set `effort`, and never set `model` on the `paper-reader`.
 - Codex: `spawn_agent` lists the model overrides this account has, each with a short description. For judgment, leave `model` out, so the helper inherits the lawyer's model. For checkable work, set `model` to the fast go-to model in that list, the one below the most capable, when the lawyer's model is larger than it, and leave it out otherwise; never the model described as for easier tasks. Never set `reasoning_effort`.
 
 ## What a helper reports

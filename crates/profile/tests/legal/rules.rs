@@ -421,3 +421,31 @@ fn research_splits_at_two_independent_lines_and_one_provision_is_one_line() {
     }
     assert!(!research.contains("three or more"));
 }
+
+/// Without the researcher (Claude with web search off keeps only the paper reader), research is
+/// the lead's own work (review finding 5): the skill never lets it go to the paper reader, whose
+/// tools cannot research, and the lead never sets the paper reader's model.
+#[test]
+fn research_never_goes_to_the_paper_reader() {
+    use clauseo_profile::subagents::{PAPER_READER, PAPER_READER_TOOLS};
+    let research = super::skill_mds()
+        .into_iter()
+        .find(|(name, _)| *name == "legal-research")
+        .unwrap()
+        .1;
+    assert_eq!(PAPER_READER, "paper-reader");
+    assert!(
+        !PAPER_READER_TOOLS
+            .iter()
+            .any(|tool| tool.starts_with("Web"))
+    );
+    for line in [
+        "Never send research to the `paper-reader`: it reads the matter's papers and has no web \
+         or case-law tools.",
+        "If this session has no research helper (Claude without the `researcher`, as when web \
+         search is off), work the lines yourself",
+        "never set `model` on the `paper-reader`.",
+    ] {
+        assert_eq!(research.matches(line).count(), 1, "{line}");
+    }
+}

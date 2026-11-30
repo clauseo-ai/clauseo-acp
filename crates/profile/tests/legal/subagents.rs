@@ -377,7 +377,7 @@ fn the_skill_picks_helper_models_by_tier_as_the_researcher_allows() {
         "the `researcher` runs on the lawyer's model unless the call names another.",
         "For judgment, leave `model` out.",
         "set `model` to `sonnet` when the lawyer's model is larger than Sonnet",
-        "Never set `effort`.",
+        "Never set `effort`, and never set `model` on the `paper-reader`.",
         "Never run a helper on a model larger than the lawyer's",
         "Never set `reasoning_effort`.",
         "For judgment, leave `model` out, so the helper inherits the lawyer's model.",

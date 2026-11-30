@@ -375,11 +375,12 @@ fn the_rendered_frontmatter_is_name_and_description_alone() {
         // then which model each helper runs on (version 6, 30 Nov), then no number of helpers
         // (version 7).
         // then one provision is one line (version 9).
+        // then research never goes to the paper reader (version 10).
         // The matter brief's check before its read (D-044) is its version 2. The drafting skill's
         // clean edit when the lawyer asks for no tracked changes (23 Nov) is its version 2.
         // then a helper never starts helpers (version 8).
         let version = match skill.name() {
-            "legal-research" => "9",
+            "legal-research" => "10",
             "matter-brief" | "legal-drafting" => "2",
             _ => "1",
         };
