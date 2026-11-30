@@ -173,15 +173,9 @@ pub(crate) const CLAUDE_BUILTIN_AGENTS_OFF_VAR: &str = "CLAUDE_AGENT_SDK_DISABLE
 /// gives wins over the flag; `0`, `false`, `no` and `off` give off, anything else gives no value.
 pub(crate) const CLAUDE_WEB_FETCH_AGENT_VAR: &str = "CLAUDE_CODE_WEB_FETCH_AGENT";
 
-/// A launch variable Clauseo sets on every Claude launch, every login ([`CLAUDE_LAUNCH_VARS`]):
-/// at most [`CLAUDE_HELPERS_AT_ONCE`] helpers at once, as the instructions ask ("4 to 6 at
-/// once"). Claude Code 2.1.x binary, search text `Concurrent subagent limit reached`: a launch
-/// past the cap is refused with that message; unset, the cap is 20. Read as a whole number of
-/// at least 1, digits only.
-pub(crate) const CLAUDE_HELPERS_AT_ONCE_VAR: &str = "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS";
-
-/// The most helpers a Claude session runs at once ([`CLAUDE_HELPERS_AT_ONCE_VAR`]).
-pub(crate) const CLAUDE_HELPERS_AT_ONCE: &str = "6";
+// No cap on how many helpers run at once (Rohan, 30 Nov: the model decides how many to start,
+// as clauseo-v2's did): `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` is left to Claude Code's own
+// default (20 in 2.1.x, search text `Concurrent subagent limit reached`), where it was 6.
 
 /// A launch variable Clauseo sets to `0` on every Claude launch, every login
 /// ([`CLAUDE_LAUNCH_VARS`]): no fork, the `Agent` tool's `subagent_type: "fork"` that copies the
@@ -216,14 +210,13 @@ pub(crate) const CLAUDE_ADVISOR_OFF_VAR: &str = "CLAUDE_CODE_DISABLE_ADVISOR_TOO
 /// The variables every Claude launch sets, each in the adapter's own environment
 /// ([`claude_launch_vars`]), in `claudeCode.options.env` and in the flag settings' `env`
 /// ([`session_meta`]); the limits reader sets the same (`clauseo_limits`' `CLAUDE_FORCED_VARS`).
-pub(crate) const CLAUDE_LAUNCH_VARS: [(&str, &str); 9] = [
+pub(crate) const CLAUDE_LAUNCH_VARS: [(&str, &str); 8] = [
     (CLAUDE_CRON_OFF_VAR, "1"),
     (CLAUDE_GIT_STATUS_OFF_VAR, "1"),
     (CLAUDE_MESSAGING_OFF_VAR, "0"),
     (CLAUDE_MARKETPLACE_OFF_VAR, "1"),
     (CLAUDE_BUILTIN_AGENTS_OFF_VAR, "1"),
     (CLAUDE_WEB_FETCH_AGENT_VAR, "0"),
-    (CLAUDE_HELPERS_AT_ONCE_VAR, CLAUDE_HELPERS_AT_ONCE),
     (CLAUDE_FORK_OFF_VAR, "0"),
     (CLAUDE_ADVISOR_OFF_VAR, "1"),
 ];

@@ -99,7 +99,7 @@ impl ResearcherArm {
 
 /// [`PAPER_READER`]'s description: when the lead launches it.
 const PAPER_READER_DESCRIPTION: &str = "Reads a batch of long matter documents from their text \
-    copies and returns one short digest. Use 4 to 6 at once, launched in one message, when a task \
+    copies and returns one short digest. Use several at once, launched in one message, when a task \
     needs more than eight documents read.";
 
 /// [`PAPER_READER`]'s system prompt. Subagents never get `systemPrompt.append`, so it carries its

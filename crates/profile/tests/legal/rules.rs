@@ -250,24 +250,24 @@ fn claude_lists_and_reads_files_with_its_own_tools() {
 
 /// Helpers on both agents, in the same cases (a research question the `legal-research` skill
 /// splits into lines, and more than eight documents or about 300 pages, long papers only) or when
-/// the lawyer asks for them, at most six for one answer: Claude's "Working at scale" and the
-/// skill say so, and so does Codex's `AGENTS.md`, which is verbatim in `registry-uc-agents.tsx`
-/// and in its approvals file and in neither agent's instructions.
+/// the lawyer asks for them, with no number on how many (Rohan, 30 Nov: the model decides, as
+/// clauseo-v2's did): Claude's "Working at scale" and the skill say so, and so does Codex's
+/// `AGENTS.md`, which is verbatim in `registry-uc-agents.tsx` and in its approvals file and in
+/// neither agent's instructions.
 #[test]
 fn both_agents_start_helpers_in_the_same_cases() {
     use clauseo_profile::instructions::{SCALE_CLAUDE, codex_agents_md};
     for part in [
         "more than eight documents or about 300 pages read, or the lawyer asks for helpers:",
-        "Launch at most six helpers for one answer.",
+        "into batches of similar size",
     ] {
         assert_eq!(SCALE_CLAUDE.matches(part).count(), 1, "{part}");
     }
     let codex = codex_agents_md();
     for part in [
         "more than eight documents or about 300 pages read",
-        "longer than about 15,000 characters into 4 to 6 batches",
+        "longer than about 15,000 characters into batches of similar size",
         "start each sub-agent fresh, without your conversation history (fork_turns=\"none\").",
-        "Start at most six sub-agents for one answer.",
         "unless the lawyer asks for helpers in their message.",
         "when the `legal-research` skill says to split a research question into lines",
     ] {
@@ -278,7 +278,17 @@ fn both_agents_start_helpers_in_the_same_cases() {
         .find(|(name, _)| *name == "legal-research")
         .unwrap()
         .1;
-    assert!(research.contains("never more than six for one answer"));
+    assert!(research.contains("as many as the question has independent lines."));
+    // No helper-count number in any home.
+    for (name, text) in [
+        ("scale-claude.txt", SCALE_CLAUDE),
+        ("codex-agents.md", codex),
+        ("legal-research", research),
+    ] {
+        for cap in ["at most six", "more than six", "4 to 6", "three to six"] {
+            assert!(!text.contains(cap), "{name}: {cap}");
+        }
+    }
     let root = std::env::temp_dir().join("rules-codex-agents");
     let profile = launch_profile(&root);
     for macos in [false, true] {
@@ -324,8 +334,7 @@ fn codex_agents_md_asks_for_helpers_on_research_and_long_matters_only() {
          reasoning_effort low.",
         "In both cases, start each sub-agent fresh, without your conversation history \
          (fork_turns=\"none\").",
-        "Start at most six sub-agents for one answer. Sub-agents never start sub-agents of their \
-         own.",
+        "Sub-agents never start sub-agents of their own.",
         "tell it that it can read every file on this computer, so it opens each one before it \
          answers.",
         "In every other case, editing papers included, do the work yourself, unless the lawyer \

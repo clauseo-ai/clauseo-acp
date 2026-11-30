@@ -110,18 +110,9 @@ pub(crate) const MODEL_KEYS: [&str; 2] = ["model", "model_reasoning_effort"];
 /// `AGENTS.md` says it instead (`clauseo_profile::instructions::codex_agents_md`).
 pub(crate) const LAUNCH_HELPER_DEPTH: (&str, i64) = ("agents.max_depth", 1);
 
-/// How many of Codex's helpers may run at once: at most six, the
-/// same number as Claude's helpers (`agent::loads::CLAUDE_HELPERS_AT_ONCE_VAR`,
-/// `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` = 6). The key is the second multi-agent version's,
-/// which the catalogue runs every `gpt-6` model on; codex 0.171.0 reads it (0 is refused as "must
-/// be at least 1", and 6 leaves a first-version model on its own tools, both rendered offline
-/// with `codex debug prompt-input`). Whether Codex counts the lead in it is not known: its TUI's
-/// warning reads "… concurrent threads with up to … subagents", which hints that it does. If it
-/// does, the cap is five helpers, which is fine.
-pub(crate) const LAUNCH_HELPERS_AT_ONCE: (&str, i64) = (
-    "features.multi_agent_v2.max_concurrent_threads_per_session",
-    6,
-);
+// No cap on how many of Codex's helpers run at once (Rohan, 30 Nov: the model decides how many to
+// start, as clauseo-v2's did): `features.multi_agent_v2.max_concurrent_threads_per_session` is
+// left to Codex's default, where it was 6.
 
 /// The variables a Codex agent is launched with, over any settings or profile value of the same
 /// name: [`MODE`], `home` as `CODEX_HOME`, [`config`] as `CODEX_CONFIG`, no MCP
@@ -203,8 +194,8 @@ pub(crate) const LAUNCH_FEATURES: [&str; 2] =
 /// [`LAUNCH_KEYS`], merged add-only ([`merge_add_only`]); then every one of
 /// `clauseo_limits::CODEX_OVERRIDES` (apps, plugins, skill MCP installs, cloud skills and
 /// bundled skills off, and no skills instructions) and [`LAUNCH_FEATURES`] as nested keys over
-/// them all, so R15's pins win, and [`LAUNCH_HELPER_DEPTH`] and [`LAUNCH_HELPERS_AT_ONCE`] (not
-/// keys the profile may set); then
+/// them all, so R15's pins win, and [`LAUNCH_HELPER_DEPTH`] (not a key the
+/// profile may set); then
 /// `hooks`, the object the [hooks seam](crate::actor::turn) gives, when there is one, over
 /// everything. On Windows, `windows.sandbox` is
 /// [`WINDOWS_SANDBOX`], set with R15's pins.
@@ -258,9 +249,8 @@ pub(crate) fn config_on(
             insert_dotted(&mut config, key, toml_value(value));
         }
     }
-    for (key, limit) in [LAUNCH_HELPER_DEPTH, LAUNCH_HELPERS_AT_ONCE] {
-        insert_dotted(&mut config, key, Value::from(limit));
-    }
+    let (key, depth) = LAUNCH_HELPER_DEPTH;
+    insert_dotted(&mut config, key, Value::from(depth));
     if windows {
         insert_dotted(&mut config, "windows.sandbox", Value::from(WINDOWS_SANDBOX));
     }

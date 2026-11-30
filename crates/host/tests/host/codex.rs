@@ -210,14 +210,13 @@ fn codex_launch_variables_beat_the_settings_env() {
     );
     let config: Value = serde_json::from_str(&var(codex, "CODEX_CONFIG").unwrap()).unwrap();
     // R21's keys go beside R15's (decision record 0030): the search key and the writable roots,
-    // exactly, with the helpers' depth and how many run at once (no helper model or effort); on
+    // exactly, with the helpers' depth (no helper model, effort or cap on how many at once); on
     // Windows, also
     // the unelevated sandbox (record 0025).
     let mut expected = json!({
         "model": "m",
         "features": {"apps": false, "plugins": false, "skill_mcp_dependency_install": false,
-            "goals": false, "unified_exec_tty": false,
-            "multi_agent_v2": {"max_concurrent_threads_per_session": 6}},
+            "goals": false, "unified_exec_tty": false},
         "cloud": {"skills": {"enabled": false}},
         "skills": {"bundled": {"enabled": false}, "include_instructions": false},
         "cli_auth_credentials_store": "file",

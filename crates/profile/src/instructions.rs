@@ -200,8 +200,8 @@ pub fn claude_files() -> &'static str {
 /// "the user or applicable AGENTS.md" asks, so the request is put there (stage C2's live runs,
 /// 24 Nov). It names two cases: a legal research question the `legal-research` skill splits into
 /// lines, and Claude's threshold for papers (more than eight documents or about 300 pages, long
-/// papers only); otherwise only when the lawyer asks, and at most six for one answer, as Claude's
-/// "Working at scale" says. It is not part of `developer_instructions`, so its own cap applies.
+/// papers only); otherwise only when the lawyer asks. It names no number of helpers: the model
+/// decides. It is not part of `developer_instructions`, so its own word cap applies.
 pub const CODEX_AGENTS_MD: &str = include_str!("../assets/instructions/codex-agents.md");
 
 /// [`CODEX_AGENTS_MD`], trimmed: the file's text as the host writes it.

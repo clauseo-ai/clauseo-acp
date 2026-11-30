@@ -1,6 +1,5 @@
-//! What a Codex launch sets for the helpers Codex starts: their depth and how many run at once in
-//! `CODEX_CONFIG` (`LAUNCH_HELPER_DEPTH`, `LAUNCH_HELPERS_AT_ONCE`), no model or effort of their
-//! own, and Clauseo's `AGENTS.md` in Codex's home (`write_home_agents`), which asks Codex for
+//! What a Codex launch sets for the helpers Codex starts: their depth in `CODEX_CONFIG`
+//! (`LAUNCH_HELPER_DEPTH`), no model, effort or cap on how many run at once, and Clauseo's `AGENTS.md` in Codex's home (`write_home_agents`), which asks Codex for
 //! helpers on research and on a long matter.
 
 use std::collections::BTreeMap;
@@ -12,22 +11,22 @@ use super::{config_on, home_clear, launch_env, make_home, prepare_launch};
 use crate::write;
 
 /// Every launch's `CODEX_CONFIG` sets no model or effort for helpers, so one that names neither
-/// runs on the lawyer's model and effort; and keeps them at depth 1 (a helper starts none of its
-/// own, on the models where Codex reads the key), at most six at once. Neither a settings
-/// `CODEX_CONFIG` nor the launch profile can set any of these.
+/// runs on the lawyer's model and effort, and no cap on how many run at once (Codex's default
+/// stands); and keeps them at depth 1 (a helper starts none of its own, on the models where Codex
+/// reads the key). Neither a settings `CODEX_CONFIG` nor the launch profile can set any of these.
 #[test]
 fn every_codex_launch_leaves_helpers_on_the_lawyers_model_at_depth_one() {
     let other = json!({"agents": {"default_subagent_model": "gpt-6.2-sol",
         "default_subagent_reasoning_effort": "high", "max_depth": 3},
         "features": {"multi_agent_v2": {"max_concurrent_threads_per_session": 20}}});
-    let at_once = json!({"max_concurrent_threads_per_session": 6});
     let settings = BTreeMap::from([("CODEX_CONFIG".to_owned(), other.to_string())]);
     let helpers = json!({"max_depth": 1});
     for windows in [false, true] {
         let built = config_on(&settings, object(other.clone()), None, windows);
         assert_eq!(built["agents"], helpers, "windows: {windows}");
         assert_eq!(
-            built["features"]["multi_agent_v2"], at_once,
+            built["features"].get("multi_agent_v2"),
+            None,
             "windows: {windows}"
         );
     }
@@ -42,7 +41,7 @@ fn every_codex_launch_leaves_helpers_on_the_lawyers_model_at_depth_one() {
         .unwrap();
     let parsed: Value = serde_json::from_str(text).unwrap();
     assert_eq!(parsed["agents"], helpers, "{text}");
-    assert_eq!(parsed["features"]["multi_agent_v2"], at_once, "{text}");
+    assert_eq!(parsed["features"].get("multi_agent_v2"), None, "{text}");
 }
 
 /// The launch writes Clauseo's `AGENTS.md` over one someone put in the home (0600 on Unix), and

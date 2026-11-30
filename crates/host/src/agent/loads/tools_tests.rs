@@ -345,7 +345,7 @@ fn every_claude_launch_keeps_messaging_between_sessions_and_remote_control_off()
             Some(&OsString::from(value))
         );
     }
-    assert_eq!(launch.len(), 9);
+    assert_eq!(launch.len(), 8);
 }
 
 /// Every Claude launch keeps Claude Code's experimental `advisor` tool off: its variable is `1`
@@ -386,8 +386,8 @@ fn every_claude_launch_keeps_the_advisor_tool_off() {
     );
 }
 
-/// The helper variables: Claude Code's own agent types, its web-fetch agent and its fork off and
-/// at most six helpers at once on every login, and on Anthropic's own login only, Haiku as the
+/// The helper variables: Claude Code's own agent types, its web-fetch agent and its fork off on
+/// every login, with no cap on how many helpers run at once, and on Anthropic's own login only, Haiku as the
 /// default helper model with the force off, so each definition's model counts (the researcher's
 /// `inherit`). Each wins over a hook's own value; a cloud login gets neither helper-model
 /// variable, and the adapter's own environment never has them.
@@ -396,7 +396,6 @@ fn helpers_default_to_haiku_on_anthropics_login_and_their_definitions_count() {
     let every_login = [
         ("CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS", "1"),
         ("CLAUDE_CODE_WEB_FETCH_AGENT", "0"),
-        ("CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS", "6"),
         ("CLAUDE_CODE_FORK_SUBAGENT", "0"),
     ];
     let first_party = [
@@ -429,6 +428,12 @@ fn helpers_default_to_haiku_on_anthropics_login_and_their_definitions_count() {
                 Some(&keys),
             ));
             let options = &meta["claudeCode"]["options"];
+            if hook == json!({}) {
+                // No cap on helpers at once: Claude Code's own default stands.
+                let cap = "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS";
+                assert_eq!(options["env"].get(cap), None);
+                assert_eq!(options["settings"]["env"].get(cap), None);
+            }
             for (name, value) in every_login.iter().chain(&first_party) {
                 assert_eq!(options["env"][name], *value, "{hook} {name}");
                 assert_eq!(options["settings"]["env"][name], *value, "{hook} {name}");
