@@ -24,7 +24,8 @@ export function WallSaid({
   opened,
   onRefused,
 }: {
-  opener: WordOpener;
+  /** The paper's opener; null for a paper no program opens, whose Show in Finder can still be refused. */
+  opener: WordOpener | null;
   opened: WordOpened;
   onRefused: (code: string) => void;
 }) {
@@ -37,7 +38,7 @@ export function WallSaid({
         <p role="alert" data-code={code} data-testid="wall-error">
           <Say>{errorWords(lang, code)}</Say>
         </p>
-        {code === PATH_TOO_LONG && (
+        {code === PATH_TOO_LONG && opener !== null && (
           <Button
             kind="quiet"
             size="small"
@@ -50,7 +51,7 @@ export function WallSaid({
         {locatable(code) && locate !== null && <LocateButton onLocate={locate} />}
       </div>
     );
-  if (!opened.protectedView) return null;
+  if (!opened.protectedView || opener === null) return null;
   return (
     <p className={QUIET} role="status" data-testid="open-protected-view">
       <Say>{opener.protectedLine}</Say>

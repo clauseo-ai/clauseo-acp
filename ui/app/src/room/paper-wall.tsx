@@ -143,7 +143,18 @@ export function PaperWall({
                 id={file}
                 name={name}
                 tip={name}
-                {...(revealPaper === null ? {} : { onReveal: () => void revealPaper(file) })}
+                {...(revealPaper === null
+                  ? {}
+                  : {
+                      // refused (moved, gone): said under the tiles, as a refused open is
+                      onReveal: () => {
+                        setSaid(null);
+                        void revealPaper(file).then((refused) => {
+                          if (refused !== null)
+                            setSaid({ path, opened: { refused, protectedView: false } });
+                        });
+                      },
+                    })}
                 icon={fileTypeIcon(path)}
                 tone={fileToneOf(path)}
                 {...(opener === null
@@ -178,7 +189,7 @@ export function PaperWall({
           }}
         />
       </div>
-      {said && saidBy && (
+      {said && (saidBy !== null || said.opened.refused !== null) && (
         <Suspense fallback={null}>
           <WallSaid
             opener={saidBy}

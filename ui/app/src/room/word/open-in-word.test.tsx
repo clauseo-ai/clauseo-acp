@@ -224,6 +224,28 @@ test("Enter and Space on a focused Word tile open it: the face is a native butto
   expect(opened()).toEqual([uuid(1, 8)]);
 });
 
+test("a Show in Finder the desktop refuses (a paper moved or gone) says why under the tiles, as an open does", async () => {
+  h = await withPapers();
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  h.transport.host.reveal = () => {
+    throw { code: "command.invalid", message: "the file is not there", retryable: false };
+  };
+  // a .zip, which no program opens, says it too
+  for (const name of ["bundle.zip", "Exhibit.pdf"]) {
+    const line = faceOf(name)?.closest("li") ?? null;
+    await act(async () => {
+      line?.dispatchEvent(
+        new MouseEvent("contextmenu", { bubbles: true, clientX: 40, clientY: 80 }),
+      );
+    });
+    await h.settle();
+    await h.click(document.querySelector<HTMLElement>('[role="menuitem"]'));
+    await h.settle();
+    expect(wallLine("wall-error")?.dataset["code"]).toBe("command.invalid");
+    expect(wallLine("wall-error")?.getAttribute("role")).toBe("alert");
+  }
+});
+
 test("a declined open says nothing; a failed one says why under the tiles", async () => {
   h = await withPapers();
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
