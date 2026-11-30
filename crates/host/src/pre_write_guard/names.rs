@@ -500,6 +500,11 @@ fn raw_text(command: &str, escape: Escape) -> String {
 /// commands ([`convert::reads_word`]). A command whose text names no converter and holds no
 /// quote, escape or `$` (which could spell one: `pan''doc`, `p\andoc`, PowerShell's ``pan`doc``)
 /// is not read again: the guard runs before every tool.
+///
+/// A steer toward stetdoc, not a security boundary: it catches the forms an agent writes when it
+/// reaches for a converter, and lets through what it does not read, among them a pipe into
+/// pandoc (`cat Free.docx | pandoc -f docx`), a wrapper (`env`, `exec`, `xargs`, `find -exec`,
+/// `bash -c`), a wildcard in the program's name (`pan*oc`) and a variable (`$P Free.docx`).
 pub(super) fn converts_word(text: &str, escape: Escape) -> bool {
     let lower = text.to_ascii_lowercase();
     // PowerShell's typographic quotes count as quotes too (`words/powershell.rs`)
@@ -512,7 +517,7 @@ pub(super) fn converts_word(text: &str, escape: Escape) -> bool {
     segments
         .iter()
         .filter(|segment| segment.command)
-        .any(convert::reads_word)
+        .any(|segment| convert::reads_word(segment, escape == Escape::Backtick))
 }
 
 /// Why the shell command `text` (as one line, `line`) is refused, if it is, with `found` the

@@ -74,6 +74,13 @@ fn reading_a_word_document_by_converting_it_is_refused_while_stetdoc_is_on_path(
         "pandoc Free.docx > out.rst",
         "pandoc Free.docx > out.org",
         "pandoc Free.docx -o out.tex",
+        // a named format decides over the file's name, and rtf is text
+        "pandoc Free.docx -t plain -o notes.docx && cat notes.docx",
+        "pandoc Free.docx --to=markdown -o x.docx",
+        "pandoc Free.docx -o out.rtf",
+        // in Bash the last `>` for standard output wins, after a `2>` too
+        // unix-paths-ok: a command line the guard reads as words, never a path it opens
+        "pandoc Free.docx -t plain > x.docx 2>/dev/null > notes.txt",
         // a name spelled with quotes or escapes is the program all the same
         "pan''doc Free.docx",
         "p\\andoc Free.docx",
@@ -101,6 +108,8 @@ fn reading_a_word_document_by_converting_it_is_refused_while_stetdoc_is_on_path(
         "pandoc memo.md -t docx > \"Advice.docx\"",
         "pandoc memo.md -t docx -o - > Advice.docx",
         "pandoc Free.docx -t docx > Copy.docx",
+        "pandoc Free.docx --to=docx+styles -o Copy.docx",
+        "pandoc Free.docx -t odt -o Copy",
         "textutil -convert docx -stdout notes.txt > Out.docx",
         "textutil -convert docx -stdout Free.docx > Copy.docx",
         "stetdoc view --find \"clause 5\" Free.docx",
