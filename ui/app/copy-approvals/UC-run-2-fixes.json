@@ -55,15 +55,15 @@
     "note": "The rail's foot: the start screen's row, above Skills and connectors, and the title bar's words while Home stands in the centre. Not the folder chooser's Home (FC-03), the computer's home folder"
   },
   "UC-1705": {
-    "en": "Getting Clauseo's own browser: {n}%. New conversations have it once it's ready.",
-    "hi": "Clauseo का अपना ब्राउज़र आ रहा है: {n}%। तैयार होने के बाद नई बातचीत में यह मिलेगा।",
+    "en": "Getting the browser: {n}%. It'll be ready for your next conversation.",
+    "hi": "ब्राउज़र आ रहा है: {n}%। यह आपकी अगली बातचीत के लिए तैयार होगा।",
     "hi_status": "provisional",
     "hi_at": "2026-11-30",
     "hi_by": "run 2 fixes thread (provisional; Hindi-speaking lawyer to review)",
     "status": "provisional",
     "at": "2026-11-30",
     "by": "run 2 fixes thread (for Rohan’s review)",
-    "note": "Settings › Privacy, the Browser row's helper on a Mac while Clauseo downloads its own browser (Chrome for Testing, decision 0029): {n} is the share downloaded, never 100 before the check. A conversation started before it is ready has no browser"
+    "note": "Settings › Privacy, the Browser row's helper on a Mac while Clauseo downloads its own browser (the pinned Chrome for Testing, decision 0029): {n} is the share downloaded, never 100 before the check. A conversation started before it is ready has no browser; the next one has it"
   },
   "UC-1706": {
     "en": "Checking Clauseo's own browser.",
@@ -97,5 +97,115 @@
     "at": "2026-11-30",
     "by": "run 2 fixes thread (for Rohan’s review)",
     "note": "The same helper when the download failed any other way (the network, a bad signature, an unpack); the host tries again at its next start, or when the switch is turned on"
+  },
+  "UC-1709": {
+    "en": "Clauseo's own browser isn't ready. Clauseo tries again when it next starts.",
+    "hi": "Clauseo का अपना ब्राउज़र तैयार नहीं है। अगली बार शुरू होने पर Clauseo फिर कोशिश करेगा।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "run 2 fixes thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "run 2 fixes thread (for Rohan’s review)",
+    "note": "The Browser row's helper on a Mac when the last conversation started had no browser (browser_not_installed) and no download is under way or failed"
+  },
+  "UC-1710": {
+    "en": "Install Google Chrome or Microsoft Edge, then start a new conversation.",
+    "hi": "Google Chrome या Microsoft Edge इंस्टॉल करें, फिर एक नई बातचीत शुरू करें।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "run 2 fixes thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "run 2 fixes thread (for Rohan’s review)",
+    "note": "The same on Windows, where Clauseo uses an installed Chrome or Edge. English approved before as UET-50 (the room's tool line, retired in run 2)"
+  },
+  "UC-1711": {
+    "en": "A Chrome or Edge policy on this computer doesn't let apps control the browser, so Clauseo can't use one for you.",
+    "hi": "इस कंप्यूटर पर Chrome या Edge की एक नीति ऐप्स को ब्राउज़र नियंत्रित नहीं करने देती, इसलिए Clauseo आपके लिए ब्राउज़र का उपयोग नहीं कर सकता।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "run 2 fixes thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "run 2 fixes thread (for Rohan’s review)",
+    "note": "The Browser row's helper on a Mac when the firm's policy blocks the browser (browser_blocked_by_policy), with Try again. English approved before as UET-45"
+  },
+  "UC-1712": {
+    "en": "Your firm's settings don't let apps control Microsoft Edge or Google Chrome. Ask your firm's IT to allow this for Clauseo, then start a new conversation.",
+    "hi": "आपकी फ़र्म की सेटिंग्स ऐप्स को Microsoft Edge या Google Chrome नियंत्रित नहीं करने देतीं। अपनी फ़र्म की IT टीम से Clauseo के लिए इसकी अनुमति देने को कहें, फिर एक नई बातचीत शुरू करें।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "run 2 fixes thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "run 2 fixes thread (for Rohan’s review)",
+    "note": "The same on Windows, both browsers blocked, with Try again. English approved before as UC-550"
+  },
+  "UC-1713": {
+    "en": "Your firm's settings don't let apps control Microsoft Edge. Ask your firm's IT to allow this for Clauseo, then start a new conversation.",
+    "hi": "आपकी फ़र्म की सेटिंग्स ऐप्स को Microsoft Edge नियंत्रित नहीं करने देतीं। अपनी फ़र्म की IT टीम से Clauseo के लिए इसकी अनुमति देने को कहें, फिर एक नई बातचीत शुरू करें।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "run 2 fixes thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "run 2 fixes thread (for Rohan’s review)",
+    "note": "Windows, Edge the one usable browser and blocked, with Try again. English approved before as UC-552"
+  },
+  "UC-1714": {
+    "en": "Your firm's settings don't let apps control Google Chrome. Ask your firm's IT to allow this for Clauseo, then start a new conversation.",
+    "hi": "आपकी फ़र्म की सेटिंग्स ऐप्स को Google Chrome नियंत्रित नहीं करने देतीं। अपनी फ़र्म की IT टीम से Clauseo के लिए इसकी अनुमति देने को कहें, फिर एक नई बातचीत शुरू करें।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "run 2 fixes thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "run 2 fixes thread (for Rohan’s review)",
+    "note": "Windows, Chrome the one usable browser and blocked, with Try again. English approved before as UC-553"
+  },
+  "UC-1715": {
+    "en": "Clauseo can't use a copy of Google Chrome installed just for you. Install Microsoft Edge, or ask your firm's IT to install Google Chrome for everyone on this computer. Then start a new conversation.",
+    "hi": "Clauseo सिर्फ़ आपके लिए इंस्टॉल की गई Google Chrome की कॉपी का उपयोग नहीं कर सकता। Microsoft Edge इंस्टॉल करें, या अपनी फ़र्म की IT टीम से इस कंप्यूटर पर सभी के लिए Google Chrome इंस्टॉल करने को कहें। फिर एक नई बातचीत शुरू करें।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "run 2 fixes thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "run 2 fixes thread (for Rohan’s review)",
+    "note": "Windows, the only Chrome a per-user copy, which Clauseo's browser can't start (browser_per_user_chrome_only)"
+  },
+  "UC-1716": {
+    "en": "Clauseo couldn't check this computer's browser settings, so it won't use a browser for now. It checks again the next time it needs one.",
+    "hi": "Clauseo इस कंप्यूटर की ब्राउज़र सेटिंग्स की जाँच नहीं कर सका, इसलिए वह अभी ब्राउज़र का उपयोग नहीं करेगा। अगली बार ब्राउज़र की ज़रूरत होने पर वह फिर से जाँच करेगा।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "run 2 fixes thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "run 2 fixes thread (for Rohan’s review)",
+    "note": "The Browser row's helper when the firm's browser policy couldn't be read (browser_policy_unreadable), with Try again. English approved before as UET-47"
+  },
+  "UC-1717": {
+    "en": "Try again",
+    "hi": "फिर से प्रयास करें",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "run 2 fixes thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "run 2 fixes thread (for Rohan’s review)",
+    "note": "The button under the Browser row's helper when the firm's policy blocks the browser or couldn't be read: reads the policy again (recheck_browser_policy). English approved before as UET-31"
+  },
+  "UC-1718": {
+    "en": "The browser comes with your next conversation.",
+    "hi": "ब्राउज़र आपकी अगली बातचीत के साथ आएगा।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "run 2 fixes thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "run 2 fixes thread (for Rohan’s review)",
+    "note": "The Browser row's helper after this window's Try again found nothing blocking. English approved before as UET-43"
   }
 }

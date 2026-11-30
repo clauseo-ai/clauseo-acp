@@ -295,3 +295,57 @@ fn a_later_clean_launch_read_overrides_unreadable() {
     assert_eq!(states(&mut sub), [BrowserPolicyState::Clear]);
     rig.shutdown();
 }
+
+/// The next browser availability on `sub`, skipping other events.
+fn availability(sub: &mut AppSubscription) -> Option<clauseo_protocol::ToolsUnavailableReason> {
+    wait("the browser's availability", async {
+        loop {
+            let item = sub.next().await.expect("the app stream ended");
+            if let HostEvent::BrowserAvailability { reason } = crate::settings::decode(&item) {
+                return reason;
+            }
+        }
+    })
+}
+
+/// The browser's availability (Settings › Privacy's row, run 2): a launch whose policy could not
+/// be read says so, to a subscriber then and to a fresh one in its catch-up; a clean re-read
+/// lifts it; the next launch, which gets the browser, keeps it clear.
+#[test]
+fn the_browsers_availability_follows_each_launch_and_the_reread() {
+    let turns = Turns::new(vec![unreadable(), Found::Absent]);
+    let rig = Rig::start("availability", turns, None, Chrome::Forced);
+    let mut sub = subscribe(&rig.host);
+    assert_eq!(rig.launch().1, Some(BrowserPolicyUnreadable));
+    assert_eq!(availability(&mut sub), Some(BrowserPolicyUnreadable));
+    assert_eq!(
+        availability(&mut subscribe(&rig.host)),
+        Some(BrowserPolicyUnreadable)
+    );
+    assert_eq!(rig.host.ok(RECHECK), CommandOutcome::Done);
+    assert_eq!(availability(&mut sub), None);
+    assert_eq!(rig.launch().1, None);
+    assert_eq!(availability(&mut subscribe(&rig.host)), None);
+    rig.shutdown();
+}
+
+/// A launch blocked by the firm's policy says so, and a re-read that still finds it blocked
+/// keeps saying it.
+#[test]
+fn a_blocking_policy_shows_in_the_browsers_availability() {
+    let turns = Turns::new(vec![Found::Disallowed]);
+    let rig = Rig::start("availability_blocked", turns, None, Chrome::Forced);
+    let mut sub = subscribe(&rig.host);
+    assert_eq!(rig.launch().1, Some(BrowserBlockedByPolicy));
+    assert_eq!(availability(&mut sub), Some(BrowserBlockedByPolicy));
+    assert_eq!(rig.host.ok(RECHECK), CommandOutcome::Done);
+    assert_eq!(
+        states(&mut sub),
+        [BrowserPolicyState::Checking, BrowserPolicyState::Blocked]
+    );
+    assert_eq!(
+        availability(&mut subscribe(&rig.host)),
+        Some(BrowserBlockedByPolicy)
+    );
+    rig.shutdown();
+}

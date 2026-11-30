@@ -149,7 +149,7 @@ const RESERVED: [&str; 5] = [
 ];
 
 /// The number of `HostEvent` variants [`variant`] names.
-const VARIANTS: usize = 20;
+const VARIANTS: usize = 21;
 
 /// Each `HostEvent` variant's place. A new variant fails to compile here, so it gets a place, a
 /// sample in the test below, and its key checked against [`RESERVED`].
@@ -175,6 +175,21 @@ fn variant(event: &HostEvent) -> usize {
         HostEvent::PapersChanged { .. } => 17,
         HostEvent::McpToolsChanged(_) => 18,
         HostEvent::AddonsChanged {} => 19,
+        HostEvent::BrowserAvailability { .. } => 20,
+    }
+}
+
+/// A `BrowserPolicy` sample (decision record 0029).
+fn browser_policy() -> HostEvent {
+    HostEvent::BrowserPolicy {
+        state: clauseo_protocol::BrowserPolicyState::Checking,
+    }
+}
+
+/// A `BrowserAvailability` sample (run 2).
+fn browser_availability() -> HostEvent {
+    HostEvent::BrowserAvailability {
+        reason: Some(clauseo_protocol::ToolsUnavailableReason::BrowserNotInstalled),
     }
 }
 
@@ -297,14 +312,13 @@ fn no_host_event_kind_takes_a_reserved_key() {
             ),
         },
         site_blocked(),
-        HostEvent::BrowserPolicy {
-            state: clauseo_protocol::BrowserPolicyState::Checking,
-        },
+        browser_policy(),
         HostEvent::PapersChanged {
             matter: clauseo_protocol::MatterId::new(v7()).unwrap(),
         },
         HostEvent::McpToolsChanged(clauseo_protocol::McpToolsView::EMPTY),
         HostEvent::AddonsChanged {},
+        browser_availability(),
     ];
     let mut places: Vec<usize> = samples.iter().map(variant).collect();
     places.sort_unstable();

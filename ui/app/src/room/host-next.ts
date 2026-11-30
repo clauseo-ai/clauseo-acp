@@ -35,6 +35,7 @@ import type {
   TurnId,
   ToolsPatch,
   ToolsSettingsView,
+  ToolsUnavailableReason,
   PrivacyPatch,
   PrivacySettings,
   UpdateView,
@@ -234,6 +235,7 @@ export type AppEvent =
   | { threads_changed: ThreadsChanged }
   | { browser_install: { state: BrowserInstallState } }
   | { browser_policy: { state: BrowserPolicyState } }
+  | { browser_availability: { reason?: ToolsUnavailableReason } }
   | { connectors_changed: ConnectorsState }
   | { case_law_hint: CaseLawHint }
   | { folder_scanned: FolderScanned }

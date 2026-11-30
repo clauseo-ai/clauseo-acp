@@ -29,6 +29,7 @@ pub mod limits;
 mod privacy;
 
 use clauseo_protocol::{
+    // The display settings.,
     AgentKind,
     AgentPrefs,
     AgentRetry,
@@ -63,7 +64,6 @@ use clauseo_protocol::{
     HostError,
     HostEvent,
     InstallWhen,
-    // The display settings.
     LastStop,
     Lite,
     MatterKind,
@@ -97,6 +97,7 @@ use clauseo_protocol::{
     ToolCallContent,
     ToolLocation,
     ToolsPatch,
+    ToolsUnavailableReason,
     UiPatch,
     UpdateMode,
     ViewEntry,
@@ -516,6 +517,9 @@ mod host_event {
         };
         BrowserPolicy => browser_policy: HostEvent::BrowserPolicy {
             state: BrowserPolicyState::Unreadable,
+        };
+        BrowserAvailability => browser_availability: HostEvent::BrowserAvailability {
+            reason: Some(ToolsUnavailableReason::BrowserBlockedEdge),
         };
         UpdateChanged => update_changed: HostEvent::UpdateChanged(super::update::update_view());
         ConnectorsChanged => connectors_changed: HostEvent::ConnectorsChanged(

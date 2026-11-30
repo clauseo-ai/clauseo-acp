@@ -75,6 +75,7 @@ export const APP_EVENTS = [
   "threads_changed",
   "browser_install",
   "browser_policy",
+  "browser_availability",
   "connectors_changed",
   "case_law_hint",
   "folder_scanned",

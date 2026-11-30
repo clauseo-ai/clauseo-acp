@@ -223,6 +223,7 @@ fn next_scan_of(app: &mut AppSubscription) -> FolderScanned {
             | HostEvent::ThreadsChanged(_)
             | HostEvent::BrowserInstall { .. }
             | HostEvent::BrowserPolicy { .. }
+            | HostEvent::BrowserAvailability { .. }
             | HostEvent::UpdateChanged(_)
             | HostEvent::ConnectorsChanged(_)
             | HostEvent::McpToolsChanged(_)
@@ -477,6 +478,7 @@ fn import_summary(
             | HostEvent::FolderScanned(_)
             | HostEvent::BrowserInstall { .. }
             | HostEvent::BrowserPolicy { .. }
+            | HostEvent::BrowserAvailability { .. }
             | HostEvent::UpdateChanged(_)
             | HostEvent::ConnectorsChanged(_)
             | HostEvent::McpToolsChanged(_)

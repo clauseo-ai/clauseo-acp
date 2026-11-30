@@ -11,8 +11,11 @@ import type { FakeBlocklistHost } from "../transport/fake-blocklist.ts";
 import type { FakeUpdateHost } from "../transport/fake-update.ts";
 import { FakeTransport, type FakeProtectionHost } from "../transport/fake-transport.ts";
 import { providePermissions, type PermissionsHost } from "../room/first-run/permissions-host.ts";
+import type { Platform } from "@clauseo/components/lib/display.ts";
 import type {
   BrowserInstallState,
+  BrowserPolicyState,
+  ToolsUnavailableReason,
   ConnectorsState,
   LimitsView,
   SettingsView,
@@ -52,6 +55,10 @@ export function SettingsOver({
   skills,
   permissions,
   browserInstall,
+  browserReason,
+  browserPolicy,
+  platform,
+  recheckFinds,
 }: {
   section: SettingsPlace;
   lang: Lang;
@@ -84,10 +91,27 @@ export function SettingsOver({
   permissions?: PermissionsHost;
   /** The download of Clauseo's own browser the feed's first frames carry (Privacy's Browser row); none when left out. */
   browserInstall?: BrowserInstallState;
+  /** Why the browser isn't ready, as the feed's first frames carry it (Privacy's Browser row); none when left out. */
+  browserReason?: ToolsUnavailableReason;
+  /** The firm's policy re-read's state the first frames carry; none when left out. */
+  browserPolicy?: BrowserPolicyState;
+  /** The OS the window lays out for; the Mac when left out. */
+  platform?: Platform;
+  /** What the browser policy's re-read finds, played after a `recheck_browser_policy`: its state, the availability
+   * cleared on `clear`. Left out, the command is only answered. */
+  recheckFinds?: BrowserPolicyState;
 }) {
   const [made] = useState(() => {
     const transport = new FakeTransport({
       releaseDate,
+      dispatch: (sent) => {
+        if (recheckFinds !== undefined && "recheck_browser_policy" in (sent.command as object))
+          queueMicrotask(() => {
+            transport.appEvent({ browser_policy: { state: recheckFinds } });
+            if (recheckFinds === "clear") transport.appEvent({ browser_availability: {} });
+          });
+        return "done";
+      },
       next: {
         query: (query) => {
           if (query === "get_settings")
@@ -105,6 +129,10 @@ export function SettingsOver({
         first: () => [
           ...(connectors === undefined ? [] : [{ connectors_changed: connectors }]),
           ...(browserInstall === undefined ? [] : [{ browser_install: { state: browserInstall } }]),
+          ...(browserPolicy === undefined ? [] : [{ browser_policy: { state: browserPolicy } }]),
+          ...(browserReason === undefined
+            ? []
+            : [{ browser_availability: { reason: browserReason } }]),
           ...(matters.length === 0
             ? []
             : [{ matters_changed: { matters, removed: [], all: true } }]),
@@ -138,6 +166,7 @@ export function SettingsOver({
       start: () => {},
       show: () => {},
       override: { language: lang },
+      ...(platform === undefined ? {} : { platform }),
     });
     // what connectDisplay does with display_info's report, as the real window gets it
     store.setReleaseDate(releaseDate);

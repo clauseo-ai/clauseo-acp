@@ -15,8 +15,10 @@
 //! `RemoveSandboxSetup`, come from both: the settings window's protection section and the
 //! main window's protection notice. Neither carries a field, and the host holds each answer
 //! until the set-up (with its administrator prompt) ends.
-//! The browser's `InstallBrowser`, `CancelBrowserInstall` and `RecheckBrowserPolicy` (0029)
-//! are `main`'s alone: its tool line offers them.
+//! The browser's `InstallBrowser` and `CancelBrowserInstall` (0029) are `main`'s alone; since
+//! run 2 nothing in the app sends them (the Mac's host downloads by itself). Its
+//! `RecheckBrowserPolicy` is the settings window's alone: the "Try again" of Privacy's Browser
+//! row, the one place the browser's state shows (run 2).
 //! Of the unsafe-site override's two (0053, PR 2), `main` sends
 //! `AllowBlockedSite` from a block's notice and `RevokeAllowedSite`, and the settings window
 //! only `RevokeAllowedSite` (its list of allowed sites): no other window, and so nothing an
@@ -66,6 +68,9 @@ pub(super) fn admit(bridge: &Bridge, label: &str, command: &HostCommand) -> Resu
             | HostCommand::RemoveSandboxSetup {}
             // The allowed sites' list (0053, PR 2) takes one back; allowing is main's.
             | HostCommand::RevokeAllowedSite { .. }
+            // Privacy's Browser row: "Try again" re-reads the firm's browser policy (0029), a
+            // read on the host, one at a time, that changes nothing but what it reports.
+            | HostCommand::RecheckBrowserPolicy {}
             // Adding what a preview staged: the host reads only its own staging folder.
             | HostCommand::AddSkills { .. }
             // Tools: the lawyer's own MCP servers, each a program that runs as the lawyer.
@@ -86,6 +91,7 @@ pub(super) fn admit(bridge: &Bridge, label: &str, command: &HostCommand) -> Resu
                  set_privacy_settings, set_skill_pack, add_skill, add_skills, remove_skill, \
                  refresh_limits, set_update_mode, \
                  check_for_update, retry_protection, remove_sandbox_setup, revoke_allowed_site, \
+                 recheck_browser_policy, \
                  set_addon_scope, set_addon_on, remove_addon, the MCP server commands, the \
                  suggested tool commands and the connector commands",
             )),
@@ -143,9 +149,6 @@ fn admit_main(bridge: &Bridge, command: &HostCommand) -> Result<(), HostError> {
         // it after the lawyer agrees, and its Cancel button the cancel. No field to check.
         | HostCommand::InstallBrowser {}
         | HostCommand::CancelBrowserInstall {}
-        // The browser row's "Try again" when the firm's browser policy was not read (0029):
-        // a read on the host, which runs one at a time. No field to check.
-        | HostCommand::RecheckBrowserPolicy {}
         // R23: the rail card's update actions, "Restart to update" (now or after the answer),
         // taking a scheduled install back, and "Check again"; settings may not install (0037).
         | HostCommand::InstallUpdate { .. }
@@ -205,6 +208,11 @@ fn admit_main(bridge: &Bridge, command: &HostCommand) -> Result<(), HostError> {
         // tools and offers to open Settings, so it has no caller (least privilege).
         HostCommand::SetToolSettings { .. } => Err(invalid(
             "the tool switches are set from the settings window only",
+        )),
+        // The browser's "Try again" sits on Privacy's Browser row since run 2, beside the
+        // switch; the main window has no caller (least privilege).
+        HostCommand::RecheckBrowserPolicy {} => Err(invalid(
+            "the browser policy is read again from the settings window only",
         )),
         // The privacy switches live in the settings window only (UF's privacy page), as the
         // tool switches do (least privilege, 0036).

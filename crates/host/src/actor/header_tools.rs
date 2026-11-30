@@ -46,6 +46,13 @@ impl HeaderTools {
 
 /// Holds `tools` for `thread`'s session call: shown by [`show_held`] when it answers.
 pub(crate) fn hold(actor: &mut Actor, thread: ThreadId, tools: Vec<ToolState>) {
+    // What the launch found for the browser is the app's latest word on it (Settings' row)
+    if let Some(browser) = tools
+        .iter()
+        .find(|state| state.tool == ClauseoTool::Browser)
+    {
+        super::browser_policy::launched(actor, &browser.availability);
+    }
     actor.header_tools.held.insert(thread, tools);
 }
 

@@ -23,6 +23,11 @@
   .set-dest-alone .set-dest-to {
     grid-column: 1 / -1;
   }
+  /* a button under a switch row's words (the browser's Try again), lined up with them past the row's glyph */
+  .set-row-act {
+    margin-block-start: var(--s2);
+    padding-inline-start: calc(var(--s4) + var(--s3));
+  }
   .set-dest-what {
     @apply text-ui text-muted;
   }

@@ -1249,8 +1249,8 @@ chrome-headless-shell none, so a false anywhere starts no browser at all, and th
 `BrowserBlockedByPolicy`. Nothing set, or a value Chrome would not take, does not block; a place
 that cannot be read (not missing: denied, failed or past a cap) means nothing is known, so with no
 false elsewhere the entry drops with its own `BrowserPolicyUnreadable`, read again at the next
-launch, or at once when the lawyer presses Try again (`HostCommand::RecheckBrowserPolicy`, main
-window only, off the actor, one read at a time, `Unreadable` after 10 s on the host clock;
+launch, or at once when the lawyer presses Try again (`HostCommand::RecheckBrowserPolicy`, from
+the settings window only since run 2 (main before), off the actor, one read at a time, `Unreadable` after 10 s on the host clock;
 `HostEvent::BrowserPolicy` says what it found, a running session keeps its header, `Blocked`
 re-words the headers that said unreadable, and each later launch's read keeps that state). The
 firm's Clauseo policy `browser.allow_when_remote_debugging_disabled` (policy only, a
@@ -1496,10 +1496,20 @@ in "cleanup finished, not Chrome dead"). Whether removing such a bundle can itse
 MB. The first use waits for it: a session started before `Done` has no browser
 (`BrowserNotInstalled`), and the next one has it.
 
-**Where it shows.** Settings › Privacy's Browser row, while the switch is on and not locked: the
-share downloaded, the check, or the failure (out of space, or any other way), and that Clauseo
-tries again at its next start (`store/browser-install.ts`; 0028 lets the settings window's feed
-carry `browser_install`). Nothing under the message box (run 2).
+**Where it shows.** Settings › Privacy's Browser row, while the switch is on and not locked, the
+one place the app says why the agent can't browse (nothing under the message box since run 2):
+the share downloaded, the check, or the failure (out of space, or any other way), and that Clauseo
+tries again at its next start; else why the host last found the browser not ready. That is
+`HostEvent::BrowserAvailability`, app-wide and in every catch-up: each launch's browser entry sets
+it (got the browser: none; `BrowserNotInstalled`, `BrowserBlockedByPolicy`,
+`BrowserPolicyUnreadable`, `BrowserBlockedEdge`, `BrowserBlockedChrome` or
+`BrowserPerUserChromeOnly`: that reason; left out for another reason: unchanged), and a policy
+re-read's end does too (a clean read lifts a policy reason). Where a re-read can help (a policy
+that blocks or could not be read) the row offers Try again, `RecheckBrowserPolicy`, which the
+bridge now admits from the settings window only; after a clean read the row says the browser
+comes with the next conversation (`settings/sections/browser-note.ts`,
+`store/browser-state.ts`; 0028 lets the settings window's feed carry `browser_install`,
+`browser_policy` and `browser_availability`).
 
 **Signature, checked by hand.** The zip of 158.0.8127.88 for `mac-arm64`, unpacked with `ditto
 -x -k`, is signed ad hoc only: `codesign -dvvvv` shows `Signature=adhoc`, `TeamIdentifier=not

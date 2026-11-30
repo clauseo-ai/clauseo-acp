@@ -500,6 +500,7 @@ fn whole(event: &HostEvent) -> bool {
         | HostEvent::LimitsViewChanged(_)
         | HostEvent::BrowserInstall { .. }
         | HostEvent::BrowserPolicy { .. }
+        | HostEvent::BrowserAvailability { .. }
         | HostEvent::CaseLawHint { .. }
         | HostEvent::ProtectionChanged { .. }
         | HostEvent::ProtectionViewChanged { .. }

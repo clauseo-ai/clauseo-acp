@@ -17,8 +17,8 @@ use crate::{
     AccountLimits, BlockedSiteId, BrowserInstallState, BrowserPolicyState, ConnectorsState, Cursor,
     EntryId, Envelope, FolderScanned, HeaderEntry, LimitsView, MatterHeaderEntry, MatterId,
     MattersChanged, McpToolsView, MessageId, Protection, ProtectionView, Seq, SettingsView,
-    SiteTag, StreamId, ThreadId, ThreadsChanged, Timestamp, TurnId, UpdateView, ViewEntry,
-    ViewEpoch,
+    SiteTag, StreamId, ThreadId, ThreadsChanged, Timestamp, ToolsUnavailableReason, TurnId,
+    UpdateView, ViewEntry, ViewEpoch,
 };
 
 /// One change to a stream's view, at its cursor.
@@ -160,6 +160,21 @@ pub enum HostEvent {
     BrowserPolicy {
         /// What the read found.
         state: BrowserPolicyState,
+    },
+    /// Why the browser is not ready for the next conversation, as the host last found it, for
+    /// the one place the app says so (Settings › Privacy's Browser row, run 2): a session
+    /// launch's browser entry, the firm's policy re-read (`RecheckBrowserPolicy`), or on a Mac
+    /// the check before the browser's download. Only the machine's reasons count:
+    /// `BrowserNotInstalled`, `BrowserBlockedByPolicy`, `BrowserPolicyUnreadable`,
+    /// `BrowserBlockedEdge`, `BrowserBlockedChrome`, `BrowserPerUserChromeOnly`; a launch that
+    /// got the browser clears it (`None`), and a launch left out for another reason (the switch,
+    /// a full machine) changes nothing. App-wide, never logged and in no stream: it reaches app
+    /// subscribers only, as it changes, and every app catch-up carries the latest once there is
+    /// one.
+    BrowserAvailability {
+        /// Why not; left out when nothing the host knows of keeps the browser off.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        reason: Option<ToolsUnavailableReason>,
     },
     /// Rows of the matter list changed, came or went; or, with `all`, the whole list. App-wide:
     /// it reaches app subscribers only.

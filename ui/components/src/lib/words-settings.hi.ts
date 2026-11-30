@@ -65,13 +65,33 @@ export const HI = {
   "Web search": "वेब खोज",
   "Search the web and read pages.": "वेब पर खोजें और पेज पढ़ें।",
   // UC-1705 to UC-1708 (run 2): the Browser row's helper while Clauseo's own browser downloads, is checked, or failed
-  "Getting Clauseo's own browser: {n}%. New conversations have it once it's ready.":
-    "Clauseo का अपना ब्राउज़र आ रहा है: {n}%। तैयार होने के बाद नई बातचीत में यह मिलेगा।",
+  "Getting the browser: {n}%. It'll be ready for your next conversation.":
+    "ब्राउज़र आ रहा है: {n}%। यह आपकी अगली बातचीत के लिए तैयार होगा।",
   "Checking Clauseo's own browser.": "Clauseo के अपने ब्राउज़र की जाँच हो रही है।",
   "Not enough space on this computer for Clauseo's own browser. Clauseo tries again when it next starts.":
     "इस कंप्यूटर पर Clauseo के अपने ब्राउज़र के लिए जगह नहीं है। अगली बार शुरू होने पर Clauseo फिर कोशिश करेगा।",
   "Clauseo's own browser didn't download. Clauseo tries again when it next starts.":
     "Clauseo का अपना ब्राउज़र डाउनलोड नहीं हुआ। अगली बार शुरू होने पर Clauseo फिर कोशिश करेगा।",
+  // UC-1709 to UC-1718 (run 2): why the browser isn't ready, under the Browser row's switch, the one place it shows;
+  // the reasons' English as the room's tool line said it before run 2 (UET-45, UET-47, UET-50, UC-550, UC-552, UC-553)
+  "Clauseo's own browser isn't ready. Clauseo tries again when it next starts.":
+    "Clauseo का अपना ब्राउज़र तैयार नहीं है। अगली बार शुरू होने पर Clauseo फिर कोशिश करेगा।",
+  "Install Google Chrome or Microsoft Edge, then start a new conversation.":
+    "Google Chrome या Microsoft Edge इंस्टॉल करें, फिर एक नई बातचीत शुरू करें।",
+  "A Chrome or Edge policy on this computer doesn't let apps control the browser, so Clauseo can't use one for you.":
+    "इस कंप्यूटर पर Chrome या Edge की एक नीति ऐप्स को ब्राउज़र नियंत्रित नहीं करने देती, इसलिए Clauseo आपके लिए ब्राउज़र का उपयोग नहीं कर सकता।",
+  "Your firm's settings don't let apps control Microsoft Edge or Google Chrome. Ask your firm's IT to allow this for Clauseo, then start a new conversation.":
+    "आपकी फ़र्म की सेटिंग्स ऐप्स को Microsoft Edge या Google Chrome नियंत्रित नहीं करने देतीं। अपनी फ़र्म की IT टीम से Clauseo के लिए इसकी अनुमति देने को कहें, फिर एक नई बातचीत शुरू करें।",
+  "Your firm's settings don't let apps control Microsoft Edge. Ask your firm's IT to allow this for Clauseo, then start a new conversation.":
+    "आपकी फ़र्म की सेटिंग्स ऐप्स को Microsoft Edge नियंत्रित नहीं करने देतीं। अपनी फ़र्म की IT टीम से Clauseo के लिए इसकी अनुमति देने को कहें, फिर एक नई बातचीत शुरू करें।",
+  "Your firm's settings don't let apps control Google Chrome. Ask your firm's IT to allow this for Clauseo, then start a new conversation.":
+    "आपकी फ़र्म की सेटिंग्स ऐप्स को Google Chrome नियंत्रित नहीं करने देतीं। अपनी फ़र्म की IT टीम से Clauseo के लिए इसकी अनुमति देने को कहें, फिर एक नई बातचीत शुरू करें।",
+  "Clauseo can't use a copy of Google Chrome installed just for you. Install Microsoft Edge, or ask your firm's IT to install Google Chrome for everyone on this computer. Then start a new conversation.":
+    "Clauseo सिर्फ़ आपके लिए इंस्टॉल की गई Google Chrome की कॉपी का उपयोग नहीं कर सकता। Microsoft Edge इंस्टॉल करें, या अपनी फ़र्म की IT टीम से इस कंप्यूटर पर सभी के लिए Google Chrome इंस्टॉल करने को कहें। फिर एक नई बातचीत शुरू करें।",
+  "Clauseo couldn't check this computer's browser settings, so it won't use a browser for now. It checks again the next time it needs one.":
+    "Clauseo इस कंप्यूटर की ब्राउज़र सेटिंग्स की जाँच नहीं कर सका, इसलिए वह अभी ब्राउज़र का उपयोग नहीं करेगा। अगली बार ब्राउज़र की ज़रूरत होने पर वह फिर से जाँच करेगा।",
+  "Try again": "फिर से प्रयास करें",
+  "The browser comes with your next conversation.": "ब्राउज़र आपकी अगली बातचीत के साथ आएगा।",
   Browser: "ब्राउज़र",
   "Claude and ChatGPT use it. Runs on this computer.":
     "Claude और ChatGPT इसका उपयोग करते हैं। यह इसी कंप्यूटर पर चलता है।",

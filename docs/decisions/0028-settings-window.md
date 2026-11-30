@@ -104,7 +104,10 @@ get no menu: it would be a bar on the undecorated window.
 - Amended 2026-11-30 (run 2, decision 0029's Mac amendment): the settings window also gets
   `browser_install`, the download of Clauseo's own Chrome for Testing (its step, its byte counts
   or its failure's code and English message), which Privacy's Browser row says. It holds no
-  matter, paper or setting of the lawyer's.
+  matter, paper or setting of the lawyer's. Since the same run it also gets `browser_policy` (the
+  firm's browser policy re-read: a state word) and `browser_availability` (why the browser isn't
+  ready: a reason word), and sends `RecheckBrowserPolicy` (its Browser row's Try again; the main
+  window no longer may). A re-read only reads the firm's policy and reports what it found.
 - Main-only behaviour stays keyed on `MAIN_WINDOW`: the scoreboard's capabilities, the limits
   subscription `open_stream` starts (`Bridge::open_stream` follows the limits for `main` alone)
   and the focus refresh (`on_window_event` in `lib.rs` dispatches `Shown` for `main` alone).

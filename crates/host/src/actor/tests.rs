@@ -133,6 +133,7 @@ fn replay(events: &mut EventSubscription) -> (Vec<&'static str>, Vec<u64>, Seq) 
             | HostEvent::FolderScanned(_)
             | HostEvent::BrowserInstall { .. }
             | HostEvent::BrowserPolicy { .. }
+            | HostEvent::BrowserAvailability { .. }
             | HostEvent::UpdateChanged(_)
             | HostEvent::ConnectorsChanged(_)
             | HostEvent::McpToolsChanged(_)

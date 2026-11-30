@@ -6,10 +6,11 @@
 // by its glyph with the state on it, one helper line each, each flip one patch. Web search's row carries, behind an
 // info icon opening below it, the service Claude's web searches go through (Brave Search; D-068). A locked switch shows the host's value,
 // its glyph locked, and the room's lock reason, "Managed by firm", in its helper's place. Nothing under the message box
-// says whether a conversation has them (run 2): both are on unless the lawyer or the firm turns them off here. On a
-// Mac the Browser row is also the one place that says the download of Clauseo's own browser (decision 0029's Mac
-// amendment): while the switch is on and unlocked, its helper gives the download's share, its check, or why it failed
-// (out of space, or any other way), from the app feed's `browser_install` (store/browser-install.ts).
+// says whether a conversation has them (run 2): both are on unless the lawyer or the firm turns them off here. The
+// Browser row is also the one place that says why the agent can't browse (run 2): while the switch is on and unlocked,
+// its helper gives the download of Clauseo's own browser on a Mac (its share, its check, or why it failed), or why the
+// host last found the browser not ready (not installed, the firm's policy, a policy it couldn't read, Windows'
+// per-user Chrome), with Try again where a re-read of the policy can help (browser-note.ts, store/browser-state.ts).
 // Then the anonymous counts' switch (D-052), in the first run's words (UD1's "Send anonymous counts" and what they
 // hold), the same `privacy.counts` the first run writes: SettingsView.privacy, a flip one SetPrivacySettings patch,
 // settings_changed to both windows. A firm's lock shows it off and disabled, with "Managed by firm" under its line.
@@ -36,12 +37,10 @@ import { vw } from "@clauseo/components/lib/words-views.ts";
 import { InfoTip } from "@clauseo/components/ui/info-tip.tsx";
 import { SettingRow } from "@clauseo/components/ui/settings-row.tsx";
 import { PLAN_NAME } from "../../room/limits/plan-model.ts";
-import { useBrowserInstall } from "../../store/browser-install.ts";
-import type {
-  AgentKind,
-  BrowserInstallState,
-  ToolsSettingsView,
-} from "../../transport/protocol.ts";
+import { browserStateOf, useBrowserState } from "../../store/browser-state.ts";
+import type { AgentKind, ToolsSettingsView } from "../../transport/protocol.ts";
+import { Button } from "@clauseo/components/ui/button.tsx";
+import { browserNote } from "./browser-note.ts";
 import type { SectionContext } from "../sections.tsx";
 import { AllowedSites } from "./allowed-sites.tsx";
 import { PermissionsGroup } from "./permissions.tsx";
@@ -87,30 +86,6 @@ const GLYPH = { web_search: "web", browser: "browser", views: "views" } as const
   string
 >;
 
-/** What the Browser row's helper says of the download of Clauseo's own browser, or null when there is nothing to say:
- * none yet, done, or cancelled (the app quit, or the switch went off). */
-function installNote(
-  w: ReturnType<typeof useSettingsWords>,
-  state: BrowserInstallState | null,
-): string | null {
-  if (state === null || state === "done") return null;
-  if (state === "unpacking") return w.s("Checking Clauseo's own browser.");
-  if ("downloading" in state) {
-    const { bytes, total } = state.downloading;
-    const n = total > 0 ? Math.min(99, Math.floor((bytes * 100) / total)) : 0;
-    return w.s("Getting Clauseo's own browser: {n}%. New conversations have it once it's ready.", {
-      n,
-    });
-  }
-  const { code } = state.failed;
-  if (code === "cancelled") return null;
-  return code === "disk_space"
-    ? w.s(
-        "Not enough space on this computer for Clauseo's own browser. Clauseo tries again when it next starts.",
-      )
-    : w.s("Clauseo's own browser didn't download. Clauseo tries again when it next starts.");
-}
-
 function ToolRow({
   ctx,
   tools,
@@ -118,6 +93,7 @@ function ToolRow({
   label,
   note,
   info,
+  action,
 }: {
   ctx: SectionContext;
   tools: ToolsSettingsView;
@@ -125,6 +101,8 @@ function ToolRow({
   label: string;
   note: string;
   info?: ReactNode;
+  /** Optional: a button under the row's words, such as the browser's Try again; never while locked. */
+  action?: ReactNode;
 }) {
   const w = useSettingsWords();
   const locked = ctx.toolLocked(tool);
@@ -144,6 +122,7 @@ function ToolRow({
         disabled={locked}
         onCheckedChange={(next) => ctx.chooseTool(tool, next)}
       />
+      {!locked && action !== undefined && <div className="set-row-act">{action}</div>}
     </PlateRow>
   );
 }
@@ -178,7 +157,8 @@ export function Privacy({ ctx }: { ctx: SectionContext }) {
   const w = useSettingsWords();
   const { tools } = ctx.settings;
   const browserOn = tools?.browser === true;
-  const install = useBrowserInstall(ctx.transport);
+  const browser = useBrowserState(ctx.transport);
+  const said = browserOn ? browserNote(browser, ctx.display.platform) : null;
   const webOff = tools !== undefined && !tools.web_search && !browserOn;
   return (
     <>
@@ -221,9 +201,26 @@ export function Privacy({ ctx }: { ctx: SectionContext }) {
             tool="browser"
             label={w.s("Browser")}
             note={
-              (browserOn && installNote(w, install)) ||
-              w.s("Claude and ChatGPT use it. Runs on this computer.")
+              said === null
+                ? w.s("Claude and ChatGPT use it. Runs on this computer.")
+                : w.s(said.key, said.n === undefined ? undefined : { n: said.n })
             }
+            {...(said?.retry === true
+              ? {
+                  action: (
+                    <Button
+                      kind="quiet"
+                      size="small"
+                      data-testid="browser-try-again"
+                      disabled={said.checking}
+                      aria-busy={said.checking}
+                      onClick={() => browserStateOf(ctx.transport).recheck()}
+                    >
+                      {w.s("Try again")}
+                    </Button>
+                  ),
+                }
+              : {})}
           />
         </Group>
       )}
