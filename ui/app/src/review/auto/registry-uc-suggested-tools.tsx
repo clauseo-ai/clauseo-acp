@@ -31,6 +31,9 @@ const entry = (id: string, key: SuggestedToolsKey, page: ToolsPage): Entry => ({
 /** The entries, each id written as it is: an id never moves when an entry is added or taken out. */
 const ENTRIES: Entry[] = [
   entry("UC-1600", "Suggested tools", "suggested"),
+  // UC-1634: a card once its tool is added, on Settings › Tools (first start's tools step, where it stood first,
+  // retired in run 3)
+  entry("UC-1634", "Added", "program-done"),
   entry("UC-1601", "Tools for legal work, run online by their makers.", "suggested"),
   entry("UC-1602", "India", "suggested"),
   entry("UC-1603", "United Kingdom", "suggested"),

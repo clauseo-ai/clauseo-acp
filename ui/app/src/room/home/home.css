@@ -87,6 +87,31 @@
     white-space: nowrap;
     @apply text-small text-muted;
   }
+  /* the first tasks: three cards in a row under the composer, one column when narrow */
+  .home-tasks {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s3);
+  }
+  .home-task {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    align-content: start;
+    gap: var(--s1-5);
+    text-align: left;
+    padding: var(--s3) var(--s4);
+    border-radius: var(--r-card);
+    border: var(--hairline) solid var(--inset);
+    background: var(--surface);
+    @apply is-hover:bg-hover is-active:bg-press;
+  }
+  .home-task-kind {
+    @apply text-small font-chip text-quiet;
+  }
+  .home-task-words {
+    @apply text-ui text-primary;
+  }
   .home-tools {
     display: flex;
     flex-wrap: wrap;
@@ -116,6 +141,9 @@
     box-shadow: none;
     border-radius: var(--r-surface);
     margin-bottom: 0;
+  }
+  .home-tasks {
+    grid-template-columns: minmax(0, 1fr);
   }
   .home-foot {
     order: 4;

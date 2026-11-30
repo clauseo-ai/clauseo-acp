@@ -41,7 +41,7 @@ const installs = (commands: SetupCommand[]) =>
 
 test("a fresh computer: the lead, then Claude's row and ChatGPT's, equal, each with its size and its own Sign in", async () => {
   const t = await mountFirstRun({ matters: [], first: FRESH });
-  expect(text()).toContain("Sign in with the plan you pay for: Claude, ChatGPT or both.");
+  expect(text()).toContain("Connect the plan Clauseo runs on");
   expect(rows().map((r) => r.dataset["agent"])).toEqual([CLAUDE, CODEX]);
   expect(row(CLAUDE)?.textContent).toContain("Claude · needs a download of about 110 MB");
   expect(row(CODEX)?.textContent).toContain("ChatGPT · needs a download of about 140 MB");
@@ -276,7 +276,7 @@ test("a returning lawyer with ChatGPT alone signed in: the chosen plan is ChatGP
   expect(storeOf(t).state().chosen).toBe(CODEX);
   // ChatGPT has nothing to offer; Claude's row still offers its own
   expect(rows().map((r) => r.dataset["agent"])).toEqual([CLAUDE, CODEX]);
-  expect(row(CODEX)?.textContent).toContain("ChatGPT is ready");
+  expect(row(CODEX)?.textContent).toContain("Connected");
   // the only plan signed in is the one in play: the fine print names it alone (UD1-23)
   expect(text()).toContain(
     "Your papers stay on this computer. ChatGPT sees the parts it reads to answer you.",

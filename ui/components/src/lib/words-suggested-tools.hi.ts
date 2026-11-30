@@ -62,18 +62,9 @@ export const HI = {
     "Clauseo का भारतीय केस लॉ Indian Kanoon द्वारा संचालित है।",
   // UC-1630: the lawyer's own list, under Suggested
   "Your tools": "आपके टूल",
-  // UC-1633: first start's step's lead, under its heading ("Suggested tools", UC-1600); Clauseo, never the plan
-  // (UC-1632, which named the plan in play, retired in run 3)
-  "Clauseo can search these for you. Add any now, or later in Settings › Tools.":
-    "Clauseo आपके लिए इनमें खोज सकता है। कोई भी अभी जोड़ें, या बाद में सेटिंग्स › टूल में।",
-  // UC-1634, UC-1635: a card once its tool is added; the step's button once one is
+  // a suggested card once its tool is added (Settings › Tools; first start's tools step, which also said "Done" and
+  // folded to a line, retired in run 3)
   Added: "जोड़ा गया",
-  Done: "पूरे हुए",
-  // UC-1636 to UC-1638: the step folded to one line
-  "1 tool added": "1 टूल जोड़ा गया",
-  "{count} tools added": "{count} टूल जोड़े गए",
-  "No tools added. Add them any time in Settings › Tools.":
-    "कोई टूल नहीं जोड़ा गया। इन्हें कभी भी सेटिंग्स › टूल में जोड़ें।",
   // UC-1639 to UC-1642: the groups of the tools that run on this computer
   Singapore: "सिंगापुर",
   Malaysia: "मलेशिया",

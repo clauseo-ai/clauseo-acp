@@ -1,5 +1,0 @@
-/* First start's suggested tools' own sheet, loaded with the step's chunk (first-tools-sheet.ts) so the room's first load
-   carries none of it: the cards' sheet (suggested-tools.css), compiled against the design system's (referenced, not
-   repeated). The step's own rules and its held place stay in first-launch.css, which the first screen has already. */
-@reference "../../styles/system.css";
-@import "@clauseo/components/clauseo/suggested-tools.css";

@@ -92,10 +92,13 @@ test("zero timers and animation frames at rest in the room: signed in and instal
 
 test("zero timers and animation frames at rest on the first screen, waiting for the host, watched from before the mount", async () => {
   const timers = watchTimers();
+  // Welcome, with its demo of Clauseo at work: CSS alone moves it, so nothing runs in the page at rest
   await mountFirstRun({
+    step: "welcome",
     matters: [],
     first: [install(CLAUDE, READY), signIn(CLAUDE, { signed_out: {} })],
   });
   expect(byId("counts-switch")).not.toBeNull();
+  expect(byId("welcome-demo")).not.toBeNull();
   await expectRest(timers);
 });

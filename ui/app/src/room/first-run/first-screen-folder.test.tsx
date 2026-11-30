@@ -16,12 +16,16 @@ import { A, MADE_MATTER, byId, mountFirstRun, press, sent, settle, text } from "
 const OPENING = "Opening the folder…";
 const CANT = "Clauseo can't make a matter of this folder. Choose another folder.";
 const PICKED = { folder: "folder-ref-1", display: "Documents/Matters/Rathi Steels" };
-const title = () => document.querySelector('[data-testid="matter"]')?.textContent;
+/** The matter first start ended in: Home's picker names it (run 3: the first task, on Home), else the title bar. */
+const title = () =>
+  document.querySelector(".home-where-pick")?.textContent ??
+  document.querySelector('[data-testid="matter"]')?.textContent;
 
 test("while the folder is made a matter: its line shows, the button waits, a second press does nothing, and the made matter opens", async () => {
   let answer: (outcome: CommandOutcome) => void = () => {};
   let picks = 0;
   const transport = await mountFirstRun({
+    step: "matter",
     matters: [],
     create: () =>
       new Promise<CommandOutcome>((resolve) => {
@@ -53,6 +57,7 @@ test("while the folder is made a matter: its line shows, the button waits, a sec
 
 test("a matter the host already has for the folder (MatterCreated with it) opens, as a made one does", async () => {
   const transport = await mountFirstRun({
+    step: "matter",
     matters: [],
     create: () => ({ matter_created: { matter: A.matter } }),
     listAfter: [A],
@@ -79,7 +84,12 @@ const LINES = {
 for (const lang of ["en", "hi"] as const) {
   for (const [code, en] of Object.entries(LINES) as [keyof typeof LINES, string][]) {
     test(`${code} says its reason under the button, and the button is free again (${lang})`, async () => {
-      await mountFirstRun({ matters: [], language: lang, create: refusing({ code }) });
+      await mountFirstRun({
+        step: "matter",
+        matters: [],
+        language: lang,
+        create: refusing({ code }),
+      });
       await press(byId("open-folder"));
       expect(document.querySelector(".fl-refusal-head")?.textContent).toBe(
         lang === "en" ? en : HI[en as keyof typeof HI],
@@ -93,7 +103,11 @@ for (const lang of ["en", "hi"] as const) {
 }
 
 test("the matters root keeps its lines, with the folder's path", async () => {
-  await mountFirstRun({ matters: [], create: refusing({ code: "matter.folder_in_matters_root" }) });
+  await mountFirstRun({
+    step: "matter",
+    matters: [],
+    create: refusing({ code: "matter.folder_in_matters_root" }),
+  });
   await press(byId("open-folder"));
   expect(document.querySelector(".fl-refusal-head")?.textContent).toBe(
     createErrorLine("en", "matter.folder_in_matters_root", PICKED.display),
@@ -106,7 +120,7 @@ for (const refusal of [
   { code: "matter.folder_is_matter", matter: A.matter },
 ] as const) {
   test(`${refusal.code} with no matter on the list says the refused line with no Open`, async () => {
-    await mountFirstRun({ matters: [], create: refusing(refusal) });
+    await mountFirstRun({ step: "matter", matters: [], create: refusing(refusal) });
     await press(byId("open-folder"));
     expect(document.querySelector(".fl-refusal-head")?.textContent).toBe(CANT);
     expect(text()).not.toMatch(/already a matter/);

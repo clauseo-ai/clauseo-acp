@@ -548,6 +548,7 @@ function RoomFrame({
                       talks={talks}
                       zone={view.zone}
                       welcome={welcome}
+                      onFirstMatter={library.showHome}
                     />
                   )}
                   {library.centre !== null ? (

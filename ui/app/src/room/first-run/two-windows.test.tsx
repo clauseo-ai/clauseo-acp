@@ -70,7 +70,7 @@ test("first screen: ChatGPT signed in from Settings shows in the main window, fr
   for (const e of SETTINGS_SIGN_IN) settings.transport.setupEvent(e);
   expect(picture(setupStoreOf(main as unknown as Wired))).toEqual(picture(settings.store));
   // the main window says ChatGPT is ready, and Claude's cancelled sign-in as Settings does
-  expect(row(CODEX)?.textContent).toContain("ChatGPT is ready");
+  expect(row(CODEX)?.textContent).toContain("Connected");
   expect(row(CLAUDE)?.textContent).toContain("Sign-in was cancelled.");
   expect(text()).not.toContain("Claude is ready");
   expect(text()).toContain(

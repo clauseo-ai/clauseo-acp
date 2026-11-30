@@ -1,22 +1,39 @@
-// The first screen (UD1), apart from first-run.tsx to keep it under the size limit: the question, and both plans side
-// by side at its foot (under the lede, first, until a plan can answer: welcome.tsx's set-up first), Claude's working line
-// then ChatGPT's, each with its own "Sign in with {name}". A press makes that
+// The first screen (UD1; run 3's steps, first-steps.tsx), apart from first-run.tsx to keep it under the size limit:
+// Welcome, then Plan, then Matter, one at a time (first-start-step.ts keeps how far the lawyer got). Plan holds both
+// plans' cards, Claude's then ChatGPT's, each with its own working line and "Sign in with {name}": a press makes that
 // plan the chosen one and starts its install and sign-in at once, beside the other plan's download; only its sign-in
 // waits, for the other plan's sign-in under way (the setup store's queue: one sign-in at a time, and nothing dropped).
-// Open the folder asks first about a folder whose path has a backslash, on macOS and Linux (FR30, folder-backslash.ts),
-// as New matter and Locate do: Choose another folder, or Open anyway. And about a folder New matter would warn about, on
-// a network drive or a drive without file permissions (first-folder-check.ts, first-folder-step.tsx): the same two
-// buttons. A folder a matter on the list already uses opens that matter. After the permissions step and before the folder,
-// the suggested tools (first-tools.tsx, its own chunk and sheet): never in the way of the folder's buttons, and their
-// place held (first-tools-hold.tsx) while the chunk, the sheet and the host's list come, so the buttons don't move down
-// as the step lands. Held, not drawn with the screen: the step's chunk stays out of every start's first load.
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
+// Continue stands once a plan can answer. Matter holds what macOS or Windows needs answered (permissions.tsx), then
+// three ways to a first matter: the lawyer's own folder, the sample matter (MatterSource::Sample, a new folder of
+// their own with the sample's papers), or the scratch matter for a quick question. Open a matter folder asks first
+// about a folder whose path has a backslash, on macOS and Linux (FR30, folder-backslash.ts), as New matter and Locate
+// do: Choose another folder, or Open anyway. And about a folder New matter would warn about, on a network drive or a
+// drive without file permissions (first-folder-check.ts, first-folder-step.tsx): the same two buttons. A folder a
+// matter on the list already uses opens that matter. A matter made or the scratch matter opened ends first start:
+// the room opens Home on the first task (room.tsx).
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { late } from "@clauseo/components/lib/late.ts";
-import { Welcome, type FootPlan } from "@clauseo/components/clauseo/first-launch/welcome.tsx";
+import { Counts } from "@clauseo/components/clauseo/first-launch/welcome.tsx";
+import {
+  FirstMatterStep,
+  FirstPlans,
+  FirstWelcome,
+  type PlanCard,
+} from "@clauseo/components/clauseo/first-launch/first-steps.tsx";
+import { DocumentsLine } from "@clauseo/components/clauseo/first-launch/parts.tsx";
 import { ToolsLine } from "@clauseo/components/clauseo/first-launch/tools.tsx";
 import { useDisplay, type Platform } from "@clauseo/components/lib/display.ts";
+import { fl } from "@clauseo/components/lib/words-first-launch.ts";
 import { isKeyNotRead } from "@clauseo/components/lib/key-not-read.ts";
-import type { WorkingState } from "@clauseo/components/clauseo/working-line.tsx";
+import { WorkingSaid, type WorkingState } from "@clauseo/components/clauseo/working-line.tsx";
 import { checkingLine } from "@clauseo/components/clauseo/first-launch/install.tsx";
 import { toHostError, type HostTransport } from "../../transport/host-transport.ts";
 import type { FolderRefId } from "../../transport/protocol.ts";
@@ -44,10 +61,9 @@ import { readyPlan, toolsView } from "./views.ts";
 import { browserNote, footActs, welcomeFoot } from "./welcome-foot.tsx";
 import { Permissions } from "./permissions.tsx";
 import { permissionsHostOf } from "./permissions-host.ts";
-import { ToolsHold } from "./first-tools-hold.tsx";
-import { loadToolsSheet } from "./first-tools-sheet.ts";
-import { putAwayOf } from "./first-tools-put-away.ts";
 import { useKeychain } from "./keychain-state.ts";
+import { keepMarks, readMarks, stepOf, subscribeMarks } from "./first-start-step.ts";
+import { makeSample } from "./sample.ts";
 
 /** U2's new matter form in place, and a refused folder's words: New matter's chunk (new-matter.tsx), loaded as the
  * first screen needs them. */
@@ -59,17 +75,13 @@ const RefusedOpen = lazy(() => loadNewMatter().then((m) => ({ default: m.Refused
 const BackslashStep = lazy(() =>
   late(import("../locate-warning.tsx")).then((m) => ({ default: m.LocateWarning })),
 );
-/** First start's suggested tools (first-tools.tsx), loaded as the screen draws it, with its sheet beside it: drawn once
- * both are in. */
-const FirstTools = lazy(() =>
-  Promise.all([late(import("./first-tools.tsx")), loadToolsSheet()]).then(([m]) => ({
-    default: m.FirstTools,
-  })),
-);
 /** The step for a folder New matter would warn about (first-folder-step.tsx), loaded when a pick needs it. */
 const FolderStep = lazy(() =>
   late(import("../first-folder-step.tsx")).then((m) => ({ default: m.FirstFolderStep })),
 );
+
+/** Which plans of each work, under its name on its card. */
+const WHAT = { claude: "Claude Pro or Max", chatgpt: "A paid ChatGPT plan" } as const;
 
 /** The folder's own name, the last part of how it reads: on macOS and Linux a backslash is part of a name, never a
  * separator. */
@@ -89,16 +101,15 @@ const keyUnreadable = (setup: AgentSetup | undefined): boolean => {
 const answers = (setup: AgentSetup | undefined): boolean =>
   (isReady(setup?.install) || setup?.install === "managed") && isSignedIn(setup?.signIn);
 
-/** A row without its note: the first screen says the note under the row instead. */
+/** A row without its note: the card says the note under the row instead. */
 function unnoted(row: WorkingState | null): WorkingState | null {
   if (row?.kind !== "wait" || row.note === undefined) return row;
   const { note: _note, ...rest } = row;
   return rest;
 }
 
-/** The first screen: the question, both plans (first under the lede until one can answer, then at its foot), the
- * counts switch. Its acts make the first matter: a folder chosen opens it at once (the room opens the moment it is
- * made); a new matter takes U2's form, in place. */
+/** The first screen: the step the lawyer is at, its acts, and the counts' switch on Welcome. A folder chosen opens
+ * it at once (the room opens the moment it is made); a new matter takes U2's form, in place. */
 export function FirstScreen({
   store,
   matters,
@@ -113,6 +124,8 @@ export function FirstScreen({
   const { lang, platform } = useDisplay();
   const online = useOnline();
   const keychain = useKeychain(transport);
+  const marks = useSyncExternalStore(subscribeMarks, readMarks, readMarks);
+  const step = stepOf(marks);
   // desktop says nothing of either plan until the saved keys' first load is over, up to 10 s while a keychain prompt
   // waits (setup/start.rs: the pump that publishes the installs and sign-ins starts after wait_for_keys, for both plans
   // at once), and the screen stood empty: until then, once setup_info has come, each plan shows the sign-in check's
@@ -122,12 +135,11 @@ export function FirstScreen({
     PLANS.every(
       (id) => state.agents[id]?.install === undefined && state.agents[id]?.signIn === undefined,
     );
-  const plans: FootPlan[] = PLANS.map((agent) => {
+  const plans: PlanCard[] = PLANS.map((agent) => {
     const name = NAME[planOf(agent)];
     const setup = state.agents[agent];
     const pending = unheard && !planLocked(state.locked, agent);
-    // a row's note (an unreadable key's) goes under the row, in Welcome's
-    // own slot, not in it
+    // a row's note (an unreadable key's) goes under the row, in the card's own slot, not in it
     const row = pending
       ? checkingLine(lang, name, IDS.install)
       : welcomeFoot(
@@ -143,33 +155,35 @@ export function FirstScreen({
         );
     const install = unnoted(row);
     const own = row?.kind === "wait" ? (row.note ?? null) : null;
+    const unreadable = keyUnreadable(setup);
     return {
       key: agent,
       name,
+      what: fl(lang, WHAT[planOf(agent)]),
       install,
       note: browserNote(lang, agent, install, setup) ?? own,
-      // an unreadable key's row offers Try again, which reads the key, never a sign-in; a pending row offers none yet
-      // nor a row whose sign-in check runs (sign-in-check.ts): nothing to sign in to until it answers
-      signs: !pending && !keyUnreadable(setup) && !signInChecking(setup),
       // an unreadable key's row is a group named by its visible words, the key's line (and a refusal's after it)
-      label: keyUnreadable(setup) && row?.kind === "wait" ? (row.said ?? row.words) : null,
-      // ready here, or installed and signed in wherever that happened (D-012: Settings' sign-in left this window
-      // with no row for the plan, since its install was never seen turning ready here); never while
-      // its saved key is unreadable (a plan the firm locks has no row then, and no tick either)
-      ready: !keyUnreadable(setup) && (setup?.readyHere === true || answers(setup)),
-      answers: !keyUnreadable(setup) && answers(setup),
+      label: unreadable && row?.kind === "wait" ? (row.said ?? row.words) : null,
+      // ready here, or installed and signed in wherever that happened (D-012); never while its saved key is
+      // unreadable, nor while its sign-in check runs (sign-in-check.ts)
+      ready: !unreadable && (setup?.readyHere === true || answers(setup)),
+      connected: !unreadable && !signInChecking(setup) && answers(setup),
     };
   });
   // the papers line names the one plan in play, else both
   const inPlay = planInPlay(state);
-  // the document tools, under the two rows: their size before, their download after a plan is ready
+  // the document tools, under the cards: their size before, their download after a plan is ready
   const tools = toolsView(state, online);
   const retryThrough = readyPlan(state);
   const [form, setForm] = useState(false);
   const [refused, setRefused] = useState<Refused | null>(null);
-  // the folder picked is being made a matter: "Opening the folder…", and Open the folder waits (a second press does
-  // nothing) until the host answers
+  // the folder picked is being made a matter: "Opening the folder…", and the ways wait (a second press does nothing)
+  // until the host answers
   const [making, setMaking] = useState(false);
+  // the sample is being made: "Making the sample matter…", the ways waiting the same
+  const [sampling, setSampling] = useState(false);
+  // the host refused the sample: its own line, with no folder to choose again
+  const [sampleFailed, setSampleFailed] = useState(false);
   // a folder picked whose path has a backslash, held for its step (FR30): Choose another folder, or Open anyway
   const [held, setHeld] = useState<HeldPick | null>(null);
   // a folder picked on a network drive or a drive without file permissions, held for its step
@@ -178,14 +192,15 @@ export function FirstScreen({
   const wait = usePickWait();
   // what macOS or Windows needs answered before the first matter (issue 5), read once as the screen opens
   const [permissions] = useState(() => permissionsHostOf(transport));
-  // the suggested tools put away on an earlier start: no place held for them
-  const [toolsAway] = useState(() => putAwayOf(transport).away());
   useEffect(() => store.count({ onboarding_step: { step: "welcome_shown" } }), [store]);
-  // the start-up's marks (start-marks.ts): the welcome's first commit, then its button, which sends them all once
+  // the start-up's marks (start-marks.ts): the screen's first commit, then its primary button, which sends them all
   useLayoutEffect(markWelcome, []);
+  const startMark = (button: HTMLButtonElement | null) =>
+    markButton(button, transport.pageMarks?.bind(transport));
   const openFolder = async () => {
     if (makingNow.current) return;
     setRefused(null);
+    setSampleFailed(false);
     const picked = await wait.track(() => matters.pickFolder());
     if (picked === null || makingNow.current) return;
     if (hasBackslash(picked.display, platform)) {
@@ -196,7 +211,7 @@ export function FirstScreen({
     await checkThenMake(picked);
   };
   /** The drive check, then the folder: a network drive or a drive without permissions holds the pick for its step,
-   * else the folder made. Open the folder waits meanwhile, "Opening the folder…" under it, and a second press does
+   * else the folder made. The ways wait meanwhile, "Opening the folder…" under them, and a second press does
    * nothing. */
   const checkThenMake = async (picked: { folder: FolderRefId; display: string }) => {
     if (makingNow.current) return;
@@ -235,9 +250,94 @@ export function FirstScreen({
       setMaking(false);
     }
   };
-  const openSettings = transport.openSettings;
+  /** The sample matter, made a new matter of the lawyer's own in the default location (sample.ts). */
+  const trySample = async () => {
+    if (makingNow.current) return;
+    setRefused(null);
+    setSampleFailed(false);
+    store.firstAct("sample_opened");
+    makingNow.current = true;
+    setSampling(true);
+    try {
+      await makeSample(matters);
+    } catch (thrown) {
+      console.warn(`the sample matter wasn't made: ${JSON.stringify(toHostError(thrown))}`);
+      setSampleFailed(true);
+    } finally {
+      makingNow.current = false;
+      setSampling(false);
+    }
+  };
+  const scratch = matters.view().matters.find((m) => m.kind === "scratch");
+  // each plan's live region, mounted on every step as the downloads run on through them, so each state change is said
+  // once, in place; the bytes on the line are seen, not read at every tick (the composer's region does the same)
+  const said = plans.map((plan) => (
+    <span
+      key={plan.key}
+      className="sr-only"
+      role="status"
+      data-testid="install-said"
+      data-agent={plan.key}
+    >
+      {plan.install !== null && <WorkingSaid state={plan.install} />}
+    </span>
+  ));
+  if (step === "welcome")
+    return (
+      <div className="fl-screen fs-shell" data-testid="first-screen">
+        {said}
+        <FirstWelcome
+          onStart={() => keepMarks({ ...marks, welcomed: true })}
+          startRef={startMark}
+          counts={
+            <Counts
+              {...state.counts}
+              onChange={store.setCounts}
+              onWhatsSent={
+                transport.openSettings === undefined
+                  ? undefined
+                  : // what the anonymous counts include: Settings opens at Privacy (D-003)
+                    () => void transport.openSettings?.call(transport, "privacy").catch(() => {})
+              }
+              testId={IDS.counts}
+            />
+          }
+        />
+      </div>
+    );
+  if (step === "plan")
+    return (
+      <div className="fl-screen fs-shell" data-testid="first-screen">
+        {said}
+        <FirstPlans
+          plans={plans}
+          tools={
+            tools === null ? null : (
+              <ToolsLine
+                view={tools}
+                onRetry={
+                  retryThrough === null
+                    ? undefined
+                    : () => store.command({ retry_agent_install: { agent: retryThrough } })
+                }
+              />
+            )
+          }
+          papers={
+            <p className="room-line">
+              <DocumentsLine name={inPlay === null ? null : NAME[planOf(inPlay)]} />
+            </p>
+          }
+          onContinue={() => {
+            if (plans.some((plan) => plan.connected)) keepMarks({ ...marks, connected: true });
+          }}
+          continueRef={startMark}
+        />
+      </div>
+    );
   return (
-    <>
+    <div className="fl-screen fs-shell" data-testid="first-screen">
+      {said}
       {held !== null && (
         <Suspense fallback={null}>
           <BackslashStep
@@ -253,42 +353,15 @@ export function FirstScreen({
           <FolderStep held={warned} onClose={() => setWarned(null)} />
         </Suspense>
       )}
-      <Welcome
-        plans={plans}
-        papersPlan={inPlay === null ? null : NAME[planOf(inPlay)]}
-        tools={
-          tools === null ? null : (
-            <ToolsLine
-              view={tools}
-              onRetry={
-                retryThrough === null
-                  ? undefined
-                  : () => store.command({ retry_agent_install: { agent: retryThrough } })
-              }
-            />
-          )
-        }
+      <FirstMatterStep
         ahead={
-          <>
-            <Permissions
-              host={permissions}
-              platform={platform}
-              onOtherFolder={() => void openFolder()}
-              onSettings={() => void transport.openPrivacySettings().catch(() => {})}
-            />
-            <Suspense fallback={toolsAway ? null : <ToolsHold />}>
-              <FirstTools transport={transport} />
-            </Suspense>
-          </>
+          <Permissions
+            host={permissions}
+            platform={platform}
+            onOtherFolder={() => void openFolder()}
+            onSettings={() => void transport.openPrivacySettings().catch(() => {})}
+          />
         }
-        counts={{ ...state.counts, onChange: store.setCounts }}
-        onOpenFolder={() => void openFolder()}
-        opening={wait.opening}
-        making={making}
-        onNewMatter={() => {
-          setRefused(null);
-          setForm(true);
-        }}
         {...(form
           ? {
               form: (
@@ -302,8 +375,22 @@ export function FirstScreen({
               ),
             }
           : {})}
+        onFolder={() => void openFolder()}
+        onSample={() => void trySample()}
+        onQuick={scratch === undefined ? null : () => matters.open(scratch.matter)}
+        onNewMatter={() => {
+          setRefused(null);
+          setForm(true);
+        }}
+        opening={wait.opening}
+        making={making}
+        sampling={sampling}
         error={
-          refused === null ? null : (
+          sampleFailed ? (
+            <span data-testid="sample-failed">
+              {fl(lang, "Clauseo couldn't make the sample matter. Try again.")}
+            </span>
+          ) : refused === null ? null : (
             <Suspense fallback={null}>
               <RefusedLine matters={matters} refused={refused} />
             </Suspense>
@@ -316,15 +403,8 @@ export function FirstScreen({
             </Suspense>
           )
         }
-        onWhatsSent={
-          openSettings === undefined
-            ? undefined
-            : // what the anonymous counts include: Settings opens at Privacy (D-003)
-              () => void openSettings.call(transport, "privacy").catch(() => {})
-        }
-        testIds={{ counts: IDS.counts, open: "open-folder", newMatter: "start-new-matter" }}
-        openRef={(button) => markButton(button, transport.pageMarks?.bind(transport))}
+        folderRef={startMark}
       />
-    </>
+    </div>
   );
 }

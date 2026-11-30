@@ -2,7 +2,7 @@
 // conversation" and where it goes, the open matter or the scratch matter, picked from every matter whose folder is
 // found (the scratch matter first, for quick questions, then the matters opened last); under it, the conversations
 // active last, each with its matter, and, until the lawyer has a tool of their own, one line pointing to Settings ›
-// Tools' Suggested tools (first-tools.tsx's ToolsLine, beside the tools' model it reads). A row opened leaves Home. Both parts stand in the reading column's measure, at the composer's
+// Tools' Suggested tools (tools-line.tsx). A row opened leaves Home. Both parts stand in the reading column's measure, at the composer's
 // gutters, so their edges line up with the field's.
 import "./home.css";
 import { useSyncExternalStore } from "react";
@@ -13,7 +13,11 @@ import { rt } from "@clauseo/components/lib/words-room.ts";
 import { t } from "@clauseo/components/lib/words.ts";
 import { Select } from "@clauseo/components/ui/select.tsx";
 import type { MatterId } from "../../transport/protocol.ts";
-import { ToolsLine } from "../first-run/first-tools.tsx";
+import type { ConversationsView } from "../conversations.ts";
+import type { MattersView } from "../matters.ts";
+import { taskFillOf } from "../thread/task-fill.ts";
+import { firstTasks } from "./tasks.ts";
+import { ToolsLine } from "./tools-line.tsx";
 import { openConversation } from "../open-conversation.ts";
 import type { HomeProps } from "./home-place.ts";
 
@@ -27,8 +31,16 @@ type PartProps = HomeProps & {
   onLeave: () => void;
 };
 
+/** The matter Home starts in, while it has no conversation yet: Home offers it first tasks. Null once it has one,
+ * or while its list loads. */
+const fresh = (view: MattersView, talks: ConversationsView) => {
+  const open = view.open;
+  if (open === null || talks.matter !== open.matter || talks.phase !== "ready") return null;
+  return talks.rows.every((row) => row.thread === null) ? open : null;
+};
+
 /** Over the composer: the page's question and where the conversation goes. */
-export function HomeHead({ view, onPick }: PartProps) {
+export function HomeHead({ view, talks, onPick }: PartProps) {
   const { lang } = useDisplay();
   const scratch = view.matters.find((m) => m.kind === "scratch");
   const folders = view.matters
@@ -45,7 +57,12 @@ export function HomeHead({ view, onPick }: PartProps) {
     <div className="home-head" data-testid="home">
       <div className="home-measure">
         <h2 className="home-title">
-          <Say>{rt(lang, "Start a conversation")}</Say>
+          <Say>
+            {rt(
+              lang,
+              fresh(view, talks) === null ? "Start a conversation" : "Give it a first task",
+            )}
+          </Say>
         </h2>
         {value !== undefined && options.length > 0 && (
           <div className="home-where">
@@ -73,6 +90,7 @@ export function HomeRecent({
   conversations,
   threads,
   view,
+  talks: open,
   onLeave,
 }: PartProps) {
   const { lang } = useDisplay();
@@ -88,6 +106,7 @@ export function HomeRecent({
   return (
     <div className="home-foot">
       <div className="home-measure">
+        <FirstTasks transport={transport} view={view} talks={open} />
         {talks.length > 0 && (
           <section className="home-list" aria-labelledby="home-talks">
             <h2 id="home-talks" className="home-list-head">
@@ -118,5 +137,41 @@ export function HomeRecent({
         <ToolsLine transport={transport} />
       </div>
     </div>
+  );
+}
+
+/** The first tasks, while the matter has no conversation yet (tasks.ts): a press puts its words in the composer. */
+function FirstTasks({
+  transport,
+  view,
+  talks,
+}: {
+  transport: PartProps["transport"];
+  view: MattersView;
+  talks: ConversationsView;
+}) {
+  const { lang } = useDisplay();
+  const matter = fresh(view, talks);
+  if (matter === null) return null;
+  return (
+    <ul className="home-tasks" data-testid="home-tasks">
+      {firstTasks(matter).map(({ kind, task }) => (
+        <li key={task}>
+          <button
+            type="button"
+            className="home-task"
+            data-testid="home-task"
+            onClick={() => taskFillOf(transport).fill(rt(lang, task))}
+          >
+            <span className="home-task-kind">
+              <Say>{rt(lang, kind)}</Say>
+            </span>
+            <span className="home-task-words">
+              <Say>{rt(lang, task)}</Say>
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }

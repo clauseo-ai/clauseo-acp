@@ -7,7 +7,6 @@ import {
   CLAUDE,
   READY,
   SIGNED_IN,
-  button,
   byId,
   counts,
   install,
@@ -18,6 +17,7 @@ import {
   settingsView,
   signIn,
   text,
+  toStep,
   typeInto,
 } from "./rig.tsx";
 
@@ -25,12 +25,11 @@ const toggle = () => byId("counts-switch")?.querySelector("button") ?? null;
 const onOf = () => byId("counts-switch")?.dataset["state"];
 
 test("welcome: the one question, the lede, and the counts switch on by default; no Safe workspace line", async () => {
-  await mountFirstRun({ matters: [] });
-  expect(text()).toContain(
-    "Clauseo works on your matters with the Claude or ChatGPT plan you already pay for.",
-  );
-  expect(button("Open the folder for a matter")).not.toBeNull();
-  expect(button("Start a new matter")).not.toBeNull();
+  await mountFirstRun({ step: "welcome", matters: [] });
+  expect(text()).toContain("Hand it a matter. It does the work.");
+  expect(byId("get-started")?.textContent).toBe("Get started");
+  // the matter's ways wait for their own step
+  expect(byId("open-folder")).toBeNull();
   expect(onOf()).toBe("on");
   expect(toggle()?.getAttribute("aria-checked")).toBe("true");
   expect(text()).not.toMatch(/Safe workspace/i);
@@ -41,14 +40,14 @@ test("welcome: the one question, the lede, and the counts switch on by default; 
 });
 
 test("welcome: the counts line says a crash report goes with the counts (0060, UC-750)", async () => {
-  await mountFirstRun({ matters: [] });
+  await mountFirstRun({ step: "welcome", matters: [] });
   expect(text()).toContain(
     "How many questions, which features, how long answers take, and a short report if Clauseo crashes. Never your papers, your questions or the answers.",
   );
 });
 
 test("counts: before the first act the switch is the window's alone: no command, no settings write", async () => {
-  const t = await mountFirstRun({ matters: [] });
+  const t = await mountFirstRun({ step: "welcome", matters: [] });
   await press(toggle());
   expect(onOf()).toBe("off");
   await press(toggle());
@@ -59,25 +58,29 @@ test("counts: before the first act the switch is the window's alone: no command,
 });
 
 test("counts: the first act (a folder chosen) sends one first_act with the switch's value, and none after", async () => {
-  const t = await mountFirstRun({ matters: [] });
+  const t = await mountFirstRun({ step: "welcome", matters: [] });
   await press(toggle());
-  await press("Open the folder for a matter");
+  await toStep("matter");
+  await press(byId("open-folder"));
   expect(sent(t, "first_act")).toEqual([{ counts: false }]);
   expect(sent(t, "create_matter")).toEqual([
     { name: "Rathi Steels", source: { existing_folder: { folder: "folder-ref-1" } } },
   ]);
-  // the room opens on the matter the moment it is made
-  expect(byId("matter")?.textContent).toBe("Rathi Steels");
+  // the room opens on the matter the moment it is made, on Home's first task
+  expect(byId("home")).not.toBeNull();
+  expect(text()).toContain("Rathi Steels");
   expect(byId("counts-switch")).toBeNull();
   expect(sent(t, "first_act")).toHaveLength(1);
 });
 
 test("counts: a new matter is the first act too, with the switch left on", async () => {
   const t = await mountFirstRun({
+    step: "welcome",
     matters: [],
     picked: { folder: "folder-ref", display: "Documents/Mehta" },
   });
-  await press("Start a new matter");
+  await toStep("matter");
+  await press(byId("start-new-matter"));
   await press(byId("matter-existing"));
   await typeInto(byId<HTMLInputElement>("matter-name") as HTMLInputElement, "Mehta family trust");
   // choosing the folder is no act yet: Create matter is
@@ -94,14 +97,16 @@ test("counts: a new matter is the first act too, with the switch left on", async
 });
 
 test("counts: a cancelled folder picker is no first act", async () => {
-  const t = await mountFirstRun({ matters: [], picked: null });
-  await press("Open the folder for a matter");
+  const t = await mountFirstRun({ step: "welcome", matters: [], picked: null });
+  await toStep("matter");
+  await press(byId("open-folder"));
   expect(sent(t, "first_act")).toEqual([]);
   expect(counts(t).map((c) => c.onboarding_step?.step)).toEqual(["welcome_shown"]);
 });
 
 test("counts: a locked privacy.counts shows the switch off, with no control: not operable or focusable, its state still spoken", async () => {
   const t = await mountFirstRun({
+    step: "welcome",
     matters: [],
     settings: settingsView({ locked: ["privacy.counts"] }),
   });
@@ -119,24 +124,28 @@ test("counts: a locked privacy.counts shows the switch off, with no control: not
   expect(sent(t, "set_privacy_settings")).toEqual([]);
   expect(text()).toContain("Send anonymous counts.");
   expect(text()).toContain("Managed by firm");
-  await press("Open the folder for a matter");
+  await toStep("matter");
+  await press(byId("open-folder"));
   expect(sent(t, "first_act")).toEqual([{ counts: false }]);
 });
 
 test("counts: after the first act (counts_started), the switch reads privacy.counts and writes SetPrivacySettings, and sends no first_act", async () => {
   const t = await mountFirstRun({
+    step: "welcome",
     matters: [],
     settings: settingsView({ counts: false, started: true }),
   });
   expect(onOf()).toBe("off");
   await press(toggle());
   expect(sent(t, "set_privacy_settings")).toEqual([{ patch: { counts: true } }]);
-  await press("Open the folder for a matter");
+  await toStep("matter");
+  await press(byId("open-folder"));
   expect(sent(t, "first_act")).toEqual([]);
 });
 
 test("count_ui: welcome_shown, folder_chosen, agent_ready and signed_in, once each, and no first_act before the first act", async () => {
   const t = await mountFirstRun({
+    step: "welcome",
     matters: [],
     first: [install(CLAUDE, "installing"), signIn(CLAUDE, { signed_out: {} })],
   });
@@ -144,7 +153,8 @@ test("count_ui: welcome_shown, folder_chosen, agent_ready and signed_in, once ea
   await play(t, install(CLAUDE, READY));
   // counts before the first act: the host holds them in memory (S21); still no first_act
   expect(sent(t, "first_act")).toEqual([]);
-  await press("Open the folder for a matter");
+  await toStep("matter");
+  await press(byId("open-folder"));
   await play(t, signIn(CLAUDE, SIGNED_IN), install(CLAUDE, READY), signIn(CLAUDE, SIGNED_IN));
   expect(counts(t)).toEqual([
     { onboarding_step: { step: "welcome_shown" } },
@@ -156,17 +166,19 @@ test("count_ui: welcome_shown, folder_chosen, agent_ready and signed_in, once ea
 });
 
 test("D-003: What's sent opens Settings at Privacy, where the counts are said, not at Plans", async () => {
-  const t = await mountFirstRun({ matters: [], openSettings: true });
+  const t = await mountFirstRun({ step: "welcome", matters: [], openSettings: true });
   await press("What's sent");
   expect(t.only("open_settings")).toEqual([{ call: "open_settings", section: "privacy" }]);
 });
 
 test("the first screen's New matter asks New folder or Existing folder first, as the rail's does", async () => {
   const t = await mountFirstRun({
+    step: "welcome",
     matters: [],
     picked: { folder: "folder-ref", display: "Documents/Mehta" },
   });
-  await press("Start a new matter");
+  await toStep("matter");
+  await press(byId("start-new-matter"));
   // the question alone: no name field yet, and no offer of a new folder beside a picked one
   expect(byId("matter-name")).toBeNull();
   expect(byId("matter-made")).not.toBeNull();

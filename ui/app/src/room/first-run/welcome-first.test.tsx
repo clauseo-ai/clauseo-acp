@@ -64,7 +64,7 @@ async function mount(matters = [] as (typeof A)[]) {
   const sent: PageMarks[] = [];
   const order: string[] = [];
   transport.pageMarks = async (read) => {
-    order.push(document.querySelector('[data-testid="open-folder"]') === null ? "before" : "after");
+    order.push(document.querySelector('[data-testid="get-started"]') === null ? "before" : "after");
     sent.push(read());
   };
   connectRoom(transport, { language: "en" });
@@ -86,13 +86,13 @@ async function mount(matters = [] as (typeof A)[]) {
   return { transport, fallbacks, sent, order };
 }
 
-const openFolder = () => document.querySelector('[data-testid="open-folder"]');
+const getStarted = () => document.querySelector('[data-testid="get-started"]');
 
 test("with list_matters answered, the welcome's button is in the same act as the first render: no fallback, no chunk", async () => {
   const { fallbacks, transport } = await mount();
   expect(transport.calls.some((c) => c.call === "query" && c.query === "list_matters")).toBe(true);
-  expect(openFolder()).not.toBeNull();
-  expect(openFolder()?.hasAttribute("disabled")).toBe(false);
+  expect(getStarted()).not.toBeNull();
+  expect(getStarted()?.hasAttribute("disabled")).toBe(false);
   expect(fallbacks.shown).toBe(0);
   await settle();
   expect(fallbacks.shown).toBe(0);
@@ -101,14 +101,14 @@ test("with list_matters answered, the welcome's button is in the same act as the
 test("under the welcome neither the thread's chunk nor Snooze's loads", async () => {
   await mount();
   await settle();
-  expect(openFolder()).not.toBeNull();
+  expect(getStarted()).not.toBeNull();
   expect(loaded).toEqual({ list: 0, snooze: 0 });
 });
 
 test("a matter open loads the thread's chunk, as before", async () => {
   await mount([A]);
   await settle();
-  expect(openFolder()).toBeNull();
+  expect(getStarted()).toBeNull();
   expect(loaded.list).toBeGreaterThan(0);
 });
 

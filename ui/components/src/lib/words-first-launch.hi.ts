@@ -4,13 +4,6 @@ import type { Hindi } from "./words-core.ts";
 
 export const HI = {
   // the first screen (design)
-  "Clauseo works on your matters with the Claude or ChatGPT plan you already pay for.":
-    "Clauseo आपके मामलों पर उसी Claude या ChatGPT प्लान से काम करता है, जिसका भुगतान आप पहले से करते हैं।",
-  "Open the first matter": "पहला मामला खोलें",
-  "Open the folder for a matter": "किसी मामले का फ़ोल्डर खोलें",
-  "Clauseo reads its papers on this computer first. Apart from anonymous counts, nothing leaves it until you ask.":
-    "Clauseo पहले इसी कंप्यूटर पर उसके दस्तावेज़ पढ़ता है। गुमनाम गिनती के सिवा, आपके पूछने तक कुछ भी बाहर नहीं जाता।",
-  "Start a new matter": "नया मामला शुरू करें",
   "Send anonymous counts": "गुमनाम गिनती भेजें",
   "Send anonymous counts.": "गुमनाम गिनती भेजें।",
   "How many questions, which features, how long answers take. Never your papers, your questions or the answers.":
@@ -196,8 +189,6 @@ export const HI = {
   Settings: "सेटिंग्स",
 
   // both plans side by side on the first screen and in the matter's sign-in box (new; provisional)
-  "Sign in with the plan you pay for: Claude, ChatGPT or both.":
-    "जिस प्लान का भुगतान आप करते हैं, उससे साइन इन करें: Claude, ChatGPT या दोनों।",
   "Your papers stay on this computer. Claude or ChatGPT sees the parts it reads to answer you.":
     "आपके दस्तावेज़ इसी कंप्यूटर पर रहते हैं। Claude या ChatGPT उतना ही देखता है, जितना वह आपको जवाब देने के लिए पढ़ता है।",
   "Sign in with {name}": "{name} से साइन इन करें",
@@ -283,6 +274,47 @@ export const HI = {
   "{name} needs its new version, about {mb} MB.": "{name} को अपना नया संस्करण चाहिए, लगभग {mb} MB।",
   "{name} needs its new version.": "{name} को अपना नया संस्करण चाहिए।",
   Download: "डाउनलोड करें",
+  // run 3: first start in steps (first-steps.tsx; provisional, hi provisional): the marks, Welcome and its work shown,
+  // Plan, Matter
+  "{n} of 4": "4 में से {n}",
+  "Hand it a matter. It does the work.": "इसे एक मामला सौंपें। काम यह करेगा।",
+  "Whole tasks, start to finish, in your matter's own folder. Every change is saved and can be undone.":
+    "पूरे काम, शुरू से आख़िर तक, आपके मामले के अपने फ़ोल्डर में। हर बदलाव सहेजा जाता है और वापस लिया जा सकता है।",
+  "Get started": "शुरू करें",
+  "Runs on your Claude or ChatGPT plan. Your papers stay on this computer.":
+    "आपके Claude या ChatGPT प्लान पर चलता है। आपके दस्तावेज़ इसी कंप्यूटर पर रहते हैं।",
+  "Play again": "फिर से दिखाएँ",
+  "Prepare the consumer complaint against the insurer, with a chronology and case law":
+    "बीमा कंपनी के ख़िलाफ़ उपभोक्ता शिकायत तैयार करें, घटनाक्रम और केस लॉ के साथ",
+  "Read 14 papers, the scan too": "14 दस्तावेज़ पढ़े, स्कैन भी",
+  "Built a chronology": "घटनाक्रम बनाया",
+  "2 papers disagree": "2 दस्तावेज़ों में अंतर",
+  "Found 6 judgments on pre-existing disease": "पहले से मौजूद बीमारी पर 6 फ़ैसले मिले",
+  "Two helpers at once: the annexures and the claim amount":
+    "एक साथ दो सहायक: अनुलग्नक और दावे की राशि",
+  "Version saved": "संस्करण सहेजा गया",
+  "Undo any change": "कोई भी बदलाव वापस लें",
+  "Claude Pro or Max": "Claude Pro या Max",
+  "A paid ChatGPT plan": "ChatGPT का कोई भुगतान वाला प्लान",
+  Connected: "जुड़ गया",
+  Continue: "जारी रखें",
+  "Connect the plan Clauseo runs on": "वह प्लान जोड़ें जिस पर Clauseo चलता है",
+  "One or both. Nothing extra to pay: your own plan does the work.":
+    "एक या दोनों। कुछ अतिरिक्त भुगतान नहीं: काम आपका अपना प्लान करता है।",
+  "Connect one plan to go on.": "आगे बढ़ने के लिए एक प्लान जोड़ें।",
+  "Pick your first matter": "अपना पहला मामला चुनें",
+  "A matter is the folder for one piece of work, such as a client's dispute or a deal.":
+    "मामला एक काम का फ़ोल्डर है, जैसे किसी मुवक्किल का विवाद या कोई सौदा।",
+  "Open a matter folder": "किसी मामले का फ़ोल्डर खोलें",
+  "A folder of your own papers.": "आपके अपने दस्तावेज़ों का फ़ोल्डर।",
+  "Try the sample matter": "नमूना मामला आज़माएँ",
+  "A made-up insurance claim dispute, 14 papers.": "बीमा दावे का एक काल्पनिक विवाद, 14 दस्तावेज़।",
+  "Just a quick question": "बस एक छोटा सवाल",
+  "No papers needed.": "किसी दस्तावेज़ की ज़रूरत नहीं।",
+  "Making the sample matter…": "नमूना मामला बन रहा है…",
+  "Clauseo couldn't make the sample matter. Try again.":
+    "Clauseo नमूना मामला नहीं बना सका। फिर से कोशिश करें।",
+  "Or start a new, empty matter": "या एक नया, ख़ाली मामला शुरू करें",
 } satisfies Hindi<string>;
 
 /** Every string, English and Hindi (null: hi: later), for the tests that hold the voice and the copy review. */

@@ -13,7 +13,7 @@ const PLAIN = { folder: "folder-ref-2", display: "Documents/Matters/Rathi Steels
 
 /** The first screen over a host on `platform` whose picker gives `picks` in turn. */
 async function mount(platform: "mac" | "linux" | "windows", picks: (typeof SLASHED)[]) {
-  const transport = await mountFirstRun({ matters: [], platform });
+  const transport = await mountFirstRun({ step: "matter", matters: [], platform });
   let n = 0;
   transport.pickFolder = async () => picks[n++] ?? null;
   return transport;

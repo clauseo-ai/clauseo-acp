@@ -340,72 +340,6 @@
     "by": "suggested tools thread (for Rohan’s review)",
     "note": "Settings › Tools: the head of the lawyer's own list, under Suggested"
   },
-  "UC-1633": {
-    "en": "Clauseo can search these for you. Add any now, or later in Settings › Tools.",
-    "hi": "Clauseo आपके लिए इनमें खोज सकता है। कोई भी अभी जोड़ें, या बाद में सेटिंग्स › टूल में।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-30",
-    "hi_by": "run 3 design thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "approved",
-    "at": "2026-11-30",
-    "by": "Rohan (review page, 2026-11-30)",
-    "note": "First start: the suggested tools step's lead while both plans are offered"
-  },
-  "UC-1634": {
-    "en": "Added",
-    "hi": "जोड़ा गया",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-30",
-    "hi_by": "suggested tools thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-30",
-    "by": "suggested tools thread (for Rohan’s review)",
-    "note": "First start: a suggested tool's card once its tool is added"
-  },
-  "UC-1635": {
-    "en": "Done",
-    "hi": "पूरे हुए",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-30",
-    "hi_by": "suggested tools thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-30",
-    "by": "suggested tools thread (for Rohan’s review)",
-    "note": "First start: the step's button once a tool is added; folds the step"
-  },
-  "UC-1636": {
-    "en": "1 tool added",
-    "hi": "1 टूल जोड़ा गया",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-30",
-    "hi_by": "suggested tools thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-30",
-    "by": "suggested tools thread (for Rohan’s review)",
-    "note": "First start: the step folded, one tool added"
-  },
-  "UC-1637": {
-    "en": "{count} tools added",
-    "hi": "{count} टूल जोड़े गए",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-30",
-    "hi_by": "suggested tools thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-30",
-    "by": "suggested tools thread (for Rohan’s review)",
-    "note": "First start: the step folded, {count} tools added"
-  },
-  "UC-1638": {
-    "en": "No tools added. Add them any time in Settings › Tools.",
-    "hi": "कोई टूल नहीं जोड़ा गया। इन्हें कभी भी सेटिंग्स › टूल में जोड़ें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-30",
-    "hi_by": "suggested tools thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-30",
-    "by": "suggested tools thread (for Rohan’s review)",
-    "note": "First start: the step folded with none added (Not now)"
-  },
   "U3-err-mcp.sign_in_failed": {
     "en": "The sign-in didn't finish. Try again.",
     "hi": "साइन इन पूरा नहीं हुआ। फिर से कोशिश करें।",
@@ -647,5 +581,16 @@
     "at": "2026-11-30",
     "by": "suggested tools thread (for Rohan’s review)",
     "note": "mcp.runtime_missing: a suggested program tool needs Clauseo's own Node or Python, not set up yet (Settings › Tools, its card)"
+  },
+  "UC-1634": {
+    "en": "Added",
+    "hi": "जोड़ा गया",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "run 3 first-start thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "run 3 first-start thread (for Rohan’s review)",
+    "note": "Settings › Tools, Suggested: a card once its tool is added (first start's tools step, where it stood, retired in run 3)"
   }
 }

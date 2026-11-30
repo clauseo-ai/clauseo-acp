@@ -33,7 +33,7 @@ export type HomeParts = { head: ReactNode; recent: ReactNode };
 export function useRoomPlaces(
   library: Parameters<typeof useLibraryPlace>[0],
   home: HomeProps,
-): LibraryPlace & { home: HomeParts | null } {
+): LibraryPlace & { home: HomeParts | null; showHome: () => void } {
   const { lang } = useDisplay();
   const [homeShown, setHomeShown] = useState(false);
   const shelf = useLibraryPlace({
@@ -48,14 +48,12 @@ export function useRoomPlaces(
     setHomeShown(false);
   };
   const picked = useHomeDraft({ ...home, shown: homeShown, onLeave: () => setHomeShown(false) });
-  const row = createElement(HomeRow, {
-    current: homeShown,
-    onOpen: () => {
-      shelf.close();
-      setHomeShown(true);
-      library.onShow();
-    },
-  });
+  const showHome = () => {
+    shelf.close();
+    setHomeShown(true);
+    library.onShow();
+  };
+  const row = createElement(HomeRow, { current: homeShown, onOpen: showHome });
   const props = { ...home, onPick: picked, onLeave: close };
   return {
     shown: homeShown || shelf.shown,
@@ -63,6 +61,7 @@ export function useRoomPlaces(
     show: shelf.show,
     close,
     row: createElement(Fragment, null, row, shelf.row),
+    showHome,
     centre: homeShown ? null : shelf.centre,
     home: homeShown
       ? {

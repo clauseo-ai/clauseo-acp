@@ -1,39 +1,4 @@
 {
-  "UD1-01": {
-    "en": "Clauseo works on your matters with the Claude or ChatGPT plan you already pay for.",
-    "hi": "Clauseo आपके मामलों पर उसी Claude या ChatGPT प्लान से काम करता है, जिसका भुगतान आप पहले से करते हैं।",
-    "status": "approved",
-    "at": "2026-11-02",
-    "by": "design"
-  },
-  "UD1-02": {
-    "en": "Open the first matter",
-    "hi": "पहला मामला खोलें",
-    "status": "approved",
-    "at": "2026-11-02",
-    "by": "design"
-  },
-  "UD1-03": {
-    "en": "Open the folder for a matter",
-    "hi": "किसी मामले का फ़ोल्डर खोलें",
-    "status": "approved",
-    "at": "2026-11-02",
-    "by": "design"
-  },
-  "UD1-04": {
-    "en": "Clauseo reads its papers on this computer first. Apart from anonymous counts, nothing leaves it until you ask.",
-    "hi": "Clauseo पहले इसी कंप्यूटर पर उसके दस्तावेज़ पढ़ता है। गुमनाम गिनती के सिवा, आपके पूछने तक कुछ भी बाहर नहीं जाता।",
-    "status": "approved",
-    "at": "2026-11-02",
-    "by": "design"
-  },
-  "UD1-05": {
-    "en": "Start a new matter",
-    "hi": "नया मामला शुरू करें",
-    "status": "approved",
-    "at": "2026-11-02",
-    "by": "design"
-  },
   "UD1-06": {
     "en": "Send anonymous counts",
     "hi": "गुमनाम गिनती भेजें",
@@ -776,16 +741,6 @@
     "status": "approved",
     "at": "2026-11-09",
     "by": "orchestrator (settled en)"
-  },
-  "UD1-92": {
-    "en": "Sign in with the plan you pay for: Claude, ChatGPT or both.",
-    "hi": "जिस प्लान का भुगतान आप करते हैं, उससे साइन इन करें: Claude, ChatGPT या दोनों।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-10",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "approved",
-    "at": "2026-11-16",
-    "by": "Rohan (review page, 2026-11-16)"
   },
   "UD1-93": {
     "en": "Your papers stay on this computer. Claude or ChatGPT sees the parts it reads to answer you.",

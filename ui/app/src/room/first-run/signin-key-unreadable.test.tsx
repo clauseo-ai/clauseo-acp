@@ -143,7 +143,7 @@ test("key-unreadable on the start window, a plan the firm locks: no ready tick a
   expect(allById("plan-row").filter((r) => r.getAttribute("data-agent") === CLAUDE)).toEqual([]);
   // control: the key read, the plan signed in by it, the tick shows
   await play(t, signIn(CLAUDE, { signed_in: { method: "api_key", source: "own", at: AT } }));
-  expect(text()).toContain("Claude is ready");
+  expect(text()).toContain("Connected");
 });
 
 test("key-unreadable on the start window: Try again refused in another code says that code's words", async () => {
@@ -248,7 +248,7 @@ test("key-unreadable's Try again picks no plan: the lead and the papers line sti
     },
   });
   const both = "Claude or ChatGPT sees the parts it reads to answer you.";
-  const lead = "Sign in with the plan you pay for: Claude, ChatGPT or both.";
+  const lead = "Connect the plan Clauseo runs on";
   expect(text()).toContain(both);
   expect(text()).toContain(lead);
   const claude = document.querySelector(`[data-testid="plan-row"][data-agent="${CLAUDE}"]`);

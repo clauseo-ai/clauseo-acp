@@ -51,6 +51,7 @@ import {
 import { setupStoreOf } from "../../store/setup.ts";
 import { forgetMarksForTests, MARKS_KEY } from "./marks.ts";
 import { FIRST_READ_PROMPT } from "./prompt.ts";
+import { atStep, leaveHome } from "../first-run/rig.tsx";
 
 stubFonts();
 
@@ -145,6 +146,7 @@ async function mount(o: Options = {}) {
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
+  atStep("matter");
   await act(async () => root?.render(<Room transport={transport} />));
   await settle();
   return transport;
@@ -153,6 +155,7 @@ async function mount(o: Options = {}) {
 /** The first screen's Open the folder: the matter made from it is added during the first run. */
 async function openFolder(transport: FakeTransport) {
   await press(byId("open-folder"));
+  await leaveHome();
   await settle();
   return transport;
 }

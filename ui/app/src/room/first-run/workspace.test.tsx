@@ -51,6 +51,7 @@ import {
   signIn,
   SIGNED_IN,
 } from "./rig.tsx";
+import { atStep, leaveHome } from "./rig.tsx";
 
 stubFonts();
 
@@ -124,9 +125,11 @@ async function mount(protection: FakeProtectionHost | undefined) {
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
+  atStep("matter");
   await act(async () => root?.render(<Room transport={transport} />));
   await settle();
   await press(byId("open-folder"));
+  await leaveHome();
   await settle();
   return transport;
 }

@@ -50,6 +50,8 @@ export const WELCOME: Scene = {
   first: true,
   events: [DOWNLOADING, SIGNED_OUT, install(CODEX, { missing: { download_bytes: 139_000_000 } })],
 };
+/** The same, at first start's Welcome, where the counts' line stands (run 3). */
+const COUNTS: Scene = { ...WELCOME, step: "welcome" };
 const GATE: Scene = { events: [READY, SIGNED_OUT] };
 const KEY: Scene = { events: [READY, SIGNED_OUT], clicks: [".fl-way-quiet"] };
 const chatgpt = (state: SignIn, clicks: string[] = []): Scene => ({
@@ -118,25 +120,18 @@ const offline = install(CLAUDE, {
 /** Each string, the scene that shows it, in the order the brief lists the screens. Its place is its id (UD1-<n>), so a
  * retired string leaves a null where it stood and no id moves. */
 const SCENES: ([FirstLaunchKey, Scene, string] | null)[] = [
-  // the first screen (design)
-  [
-    "Clauseo works on your matters with the Claude or ChatGPT plan you already pay for.",
-    WELCOME,
-    "welcome",
-  ],
-  ["Open the first matter", WELCOME, "welcome"],
-  ["Open the folder for a matter", WELCOME, "welcome"],
-  [
-    "Clauseo reads its papers on this computer first. Apart from anonymous counts, nothing leaves it until you ask.",
-    WELCOME,
-    "welcome",
-  ],
-  ["Start a new matter", WELCOME, "welcome"],
-  ["Send anonymous counts", WELCOME, "welcome"],
-  ["Send anonymous counts.", WELCOME, "welcome"],
+  // the first screen (design); UD1-01 to UD1-05 retired in run 3, when first start became steps (first-steps.tsx,
+  // UC-run-3-first-start.json): its lede, its heading, its two folder buttons and its line under them
+  null,
+  null,
+  null,
+  null,
+  null,
+  ["Send anonymous counts", COUNTS, "welcome"],
+  ["Send anonymous counts.", COUNTS, "welcome"],
   // UD1-08, retired: the welcome's counts line names crash reports too (UC-750, registry-ud1-crash.tsx)
   null,
-  ["What's sent", WELCOME, "welcome"],
+  ["What's sent", COUNTS, "welcome"],
   // UD1-10, retired: a locked counts switch stands off with Settings' own words, no sentence of its own
   null,
   // the install, at the foot (design, then the new indeterminate wait)
@@ -415,7 +410,8 @@ const SCENES: ([FirstLaunchKey, Scene, string] | null)[] = [
   ["{plan} isn't installed on this computer any more.", REINSTALL, "reinstall"],
   ["Install {plan}", REINSTALL, "reinstall"],
   // UD1-92 to UD1-95: both plans side by side, on the first screen and in the matter's sign-in box
-  ["Sign in with the plan you pay for: Claude, ChatGPT or both.", T.BOTH, "welcome-both"],
+  // UD1-92, retired in run 3: Plan's heading says it ("Connect the plan Clauseo runs on")
+  null,
   [
     "Your papers stay on this computer. Claude or ChatGPT sees the parts it reads to answer you.",
     T.BOTH,

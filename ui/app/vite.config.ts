@@ -189,8 +189,7 @@ function probeEntry(): Plugin {
  * the title rules nothing; U7's queue strip only the first load; U16a's Find results only the first load and the small
  * jump-entry chunk they share with the list (isLazyShared); UD2's first read's start only the first load and the small
  * chunks it shares with the list (isLazyShared), and its offer (D-015) the same; U17's tool result block only those
- * and the list; first start's suggested tools (room/first-run/first-tools.tsx) only the first load and the small chunks
- * it shares with the list (isLazyShared); an interactive view's chunk (room/views/views-chunk.ts, from an answer's row
+ * and the list; an interactive view's chunk (room/views/views-chunk.ts, from an answer's row
  * or its tab in the pane) only the first load. The Hindi words (ui/components' words-hi.ts, every words
  * file's .hi.ts) import only the first load's words registry: display.ts loads them before a Hindi display shows.
  * The dialogs that share the dialog primitives are
@@ -209,7 +208,6 @@ export const BARE_CHUNKS = [
   "result",
   "first-read-start",
   "first-read-offer",
-  "first-tools",
   "words-hi",
   "views-chunk",
 ];

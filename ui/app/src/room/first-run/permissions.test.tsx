@@ -42,6 +42,7 @@ const allowIn = (id: PermissionId) =>
 
 test("the step is absent when nothing is needed: everything allowed, Windows with nothing blocking, or no host", async () => {
   await mountFirstRun({
+    step: "matter",
     matters: [],
     permissions: fakeHost([
       { ...DOCS, state: "granted" },
@@ -53,14 +54,19 @@ test("the step is absent when nothing is needed: everything allowed, Windows wit
 });
 
 test("no rows on Windows: no step", async () => {
-  await mountFirstRun({ matters: [], platform: "windows", permissions: fakeHost([]).host });
+  await mountFirstRun({
+    step: "matter",
+    matters: [],
+    platform: "windows",
+    permissions: fakeHost([]).host,
+  });
   expect(byId("first-screen")).not.toBeNull();
   expect(byId("permissions-step")).toBeNull();
 });
 
 test("mounting the step on the Mac only reads: nothing is asked without a press", async () => {
   const { host, ask, list } = fakeHost([DOCS, KEYS]);
-  await mountFirstRun({ matters: [], permissions: host });
+  await mountFirstRun({ step: "matter", matters: [], permissions: host });
   expect(shown()).toEqual([
     ["files_documents", "ask"],
     ["keychain", "ask"],
@@ -77,7 +83,7 @@ test("mounting the step on Windows only reads: the blocking row needs no ask for
     settings_path: WIN_PATH,
   };
   const { host, ask, list } = fakeHost([blocking]);
-  await mountFirstRun({ matters: [], platform: "windows", permissions: host });
+  await mountFirstRun({ step: "matter", matters: [], platform: "windows", permissions: host });
   expect(shown()).toEqual([["controlled_folder_access", "blocking"]]);
   expect(byId("permission-path")?.textContent).toContain("In Windows Security:");
   expect(list).toHaveBeenCalledTimes(1);
@@ -85,14 +91,14 @@ test("mounting the step on Windows only reads: the blocking row needs no ask for
 });
 
 test("a window with no permissions host shows no step", async () => {
-  await mountFirstRun({ matters: [] });
+  await mountFirstRun({ step: "matter", matters: [] });
   expect(byId("first-screen")).not.toBeNull();
   expect(byId("permissions-step")).toBeNull();
 });
 
 test("the Mac's rows in order, Documents then the keychain, with their reasons; each has its own Allow", async () => {
   const { ask } = fakeHost([]);
-  await mountFirstRun({ matters: [], permissions: fakeHost([KEYS, DOCS]).host });
+  await mountFirstRun({ step: "matter", matters: [], permissions: fakeHost([KEYS, DOCS]).host });
   const step = byId("permissions-step");
   expect(step?.textContent).toContain("Before your first matter");
   expect(shown()).toEqual([
@@ -116,7 +122,7 @@ test("each press asks the host once; waiting while macOS asks, a second press do
         answer = resolve;
       }),
   );
-  await mountFirstRun({ matters: [], permissions: host });
+  await mountFirstRun({ step: "matter", matters: [], permissions: host });
   expect(ask).not.toHaveBeenCalled();
   const allow = allowIn("files_documents");
   await press(allow);
@@ -147,7 +153,7 @@ test("each press asks the host once; waiting while macOS asks, a second press do
 
 test("a row already allowed shows Allowed and is never asked; the other row is the one to ask", async () => {
   const { host, ask } = fakeHost([{ ...DOCS, state: "granted" }, KEYS]);
-  await mountFirstRun({ matters: [], permissions: host });
+  await mountFirstRun({ step: "matter", matters: [], permissions: host });
   expect(shown()).toEqual([
     ["files_documents", "granted"],
     ["keychain", "ask"],
@@ -158,7 +164,7 @@ test("a row already allowed shows Allowed and is never asked; the other row is t
 
 test("refused: Not allowed, where to change it as the desktop says, and System Settings opens", async () => {
   const { host } = fakeHost([DOCS], () => ({ ...DOCS, state: "denied", settings_path: MAC_PATH }));
-  const transport = await mountFirstRun({ matters: [], permissions: host });
+  const transport = await mountFirstRun({ step: "matter", matters: [], permissions: host });
   await press(allowIn("files_documents"));
   expect(shown()).toEqual([["files_documents", "denied"]]);
   expect(byId("permission-denied")?.textContent).toBe(
@@ -172,7 +178,11 @@ test("refused: Not allowed, where to change it as the desktop says, and System S
 test("Documents refused on the Mac: the matters-folder choice beside the ways on, and its press runs the choice", async () => {
   const choose = vi.fn(async () => ({ done: "/Users/asha/Matters" }));
   const { host } = fakeHost([DOCS], () => ({ ...DOCS, state: "denied", settings_path: MAC_PATH }));
-  await mountFirstRun({ matters: [], permissions: { ...host, chooseMattersFolder: choose } });
+  await mountFirstRun({
+    step: "matter",
+    matters: [],
+    permissions: { ...host, chooseMattersFolder: choose },
+  });
   // not before a refusal: a row still to ask has only its Allow
   expect(byId("folder-choice")).toBeNull();
   await press(allowIn("files_documents"));
@@ -189,7 +199,11 @@ test("Documents refused on the Mac: the matters-folder choice beside the ways on
 test("Documents refused, the picker cancelled: no line, and the choice stays for another try", async () => {
   const choose = vi.fn(async () => null);
   const { host } = fakeHost([DOCS], () => ({ ...DOCS, state: "denied", settings_path: MAC_PATH }));
-  await mountFirstRun({ matters: [], permissions: { ...host, chooseMattersFolder: choose } });
+  await mountFirstRun({
+    step: "matter",
+    matters: [],
+    permissions: { ...host, chooseMattersFolder: choose },
+  });
   await press(allowIn("files_documents"));
   await press(byId("folder-choice"));
   expect(choose).toHaveBeenCalledTimes(1);
@@ -199,7 +213,7 @@ test("Documents refused, the picker cancelled: no line, and the choice stays for
 
 test("Documents refused where the host can't set a matters folder: no choice", async () => {
   const { host } = fakeHost([DOCS], () => ({ ...DOCS, state: "denied", settings_path: MAC_PATH }));
-  await mountFirstRun({ matters: [], permissions: host });
+  await mountFirstRun({ step: "matter", matters: [], permissions: host });
   await press(allowIn("files_documents"));
   expect(byId("permission-settings")).not.toBeNull();
   expect(byId("folder-choice")).toBeNull();
@@ -209,7 +223,7 @@ test("the keychain refused: it can be allowed here at any time, its Allow stays,
   // the desktop's note as permissions.rs writes it: "service (account)", joined with ", "
   const note = "ai.clauseo.desktop.connectors (westlaw), ai.clauseo.desktop.connectors (manupatra)";
   const { host, ask } = fakeHost([KEYS], () => ({ ...KEYS, state: "denied", note }));
-  await mountFirstRun({ matters: [], permissions: host });
+  await mountFirstRun({ step: "matter", matters: [], permissions: host });
   await press(allowIn("keychain"));
   expect(shown()).toEqual([["keychain", "denied"]]);
   expect(byId("permission-denied")?.textContent).toBe(
@@ -228,7 +242,7 @@ test("the keychain refused: it can be allowed here at any time, its Allow stays,
 test("the keychain refused with the lawyer's own connectors' keys among its items: named for what they are", async () => {
   const note = "ai.clauseo.desktop.mcp (court-filings), ai.clauseo.desktop (claude-acp)";
   const { host } = fakeHost([KEYS], () => ({ ...KEYS, state: "denied", note }));
-  await mountFirstRun({ matters: [], permissions: host });
+  await mountFirstRun({ step: "matter", matters: [], permissions: host });
   await press(allowIn("keychain"));
   expect(byId("permission-note")?.textContent).toBe(
     "Without it, Clauseo can't read your saved sign-ins for Claude or ChatGPT, or the saved keys for your own connectors.",
@@ -239,7 +253,7 @@ test("the keychain refused with the lawyer's own connectors' keys among its item
 test("the keychain refused with only the lawyer's own connectors' keys", async () => {
   const note = "ai.clauseo.desktop.mcp (court-filings)";
   const { host } = fakeHost([KEYS], () => ({ ...KEYS, state: "denied", note }));
-  await mountFirstRun({ matters: [], permissions: host });
+  await mountFirstRun({ step: "matter", matters: [], permissions: host });
   await press(allowIn("keychain"));
   expect(byId("permission-note")?.textContent).toBe(
     "Without it, Clauseo can't read the saved keys for your own connectors.",
@@ -248,7 +262,7 @@ test("the keychain refused with only the lawyer's own connectors' keys", async (
 
 test("a keychain row its silent check couldn't read (unknown) counts as not asked: it has Allow", async () => {
   const { host, ask } = fakeHost([{ ...KEYS, state: "unknown" }]);
-  await mountFirstRun({ matters: [], permissions: host });
+  await mountFirstRun({ step: "matter", matters: [], permissions: host });
   expect(shown()).toEqual([["keychain", "ask"]]);
   await press(allowIn("keychain"));
   expect(ask).toHaveBeenCalledWith("keychain");
@@ -266,7 +280,7 @@ test("a Check again that fails keeps the rows: the step never vanishes", async (
     },
     ask: async () => denied,
   };
-  await mountFirstRun({ matters: [], permissions: host });
+  await mountFirstRun({ step: "matter", matters: [], permissions: host });
   expect(shown()).toEqual([["files_documents", "denied"]]);
   await press(byId("permission-check"));
   expect(reads).toBe(2);
@@ -275,7 +289,7 @@ test("a Check again that fails keeps the rows: the step never vanishes", async (
 
 test("an ask that fails says so, and its Allow stays for another try", async () => {
   const { host, ask } = fakeHost([DOCS], () => Promise.reject(new Error("no")));
-  await mountFirstRun({ matters: [], permissions: host });
+  await mountFirstRun({ step: "matter", matters: [], permissions: host });
   await press(allowIn("files_documents"));
   expect(byId("permission-failed")?.textContent).toBe("Clauseo couldn't ask macOS. Try again.");
   await press(allowIn("files_documents"));
@@ -291,7 +305,12 @@ test("Windows, Controlled folder access blocking: said plainly, a matters folder
   };
   const note = "Clauseo's helper programs need allowing too.";
   const { host, ask } = fakeHost([{ ...blocking, settings_path: WIN_PATH, note }]);
-  const transport = await mountFirstRun({ matters: [], platform: "windows", permissions: host });
+  const transport = await mountFirstRun({
+    step: "matter",
+    matters: [],
+    platform: "windows",
+    permissions: host,
+  });
   expect(shown()).toEqual([["controlled_folder_access", "blocking"]]);
   expect(byId("permission-folder")?.textContent).toBe("Documents\\Clauseo");
   expect(row("controlled_folder_access")?.textContent).toContain(
@@ -320,6 +339,7 @@ test("Windows where the host can set a matters folder: the row's action is that 
   const choose = vi.fn(async () => ({ refused: "store.io" as const }));
   const { host } = fakeHost([blocking], () => blocking);
   await mountFirstRun({
+    step: "matter",
     matters: [],
     platform: "windows",
     permissions: { ...host, chooseMattersFolder: choose },
@@ -341,7 +361,7 @@ test("Windows: a note that repeats the row's reason is not printed twice", async
     settings_path: WIN_PATH,
     note: why,
   }));
-  await mountFirstRun({ matters: [], platform: "windows", permissions: host });
+  await mountFirstRun({ step: "matter", matters: [], platform: "windows", permissions: host });
   expect(byId("permission-note")).toBeNull();
   expect(row("controlled_folder_access")?.textContent?.split(why).length).toBe(2);
 });

@@ -21,7 +21,7 @@ const COUNTS_LINE: Entry = {
     "How many questions, which features, how long answers take, and a short report if Clauseo crashes. Never your papers, your questions or the answers.",
   ),
   screen: "first-launch/welcome",
-  render: render(WELCOME),
+  render: render({ ...WELCOME, step: "welcome" }),
 };
 
 export const UD1_CRASH: readonly Entry[] = [COUNTS_LINE];

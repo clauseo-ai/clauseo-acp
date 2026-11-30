@@ -34,6 +34,7 @@ import { fakeNext } from "./fake-next.ts";
 import { Room } from "./room.tsx";
 import { stubFonts } from "./thread/testing.ts";
 import { connectRoom } from "./start.ts";
+import { atStep, leaveHome } from "./first-run/rig.tsx";
 
 stubFonts();
 
@@ -108,6 +109,7 @@ async function mount() {
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
+  atStep("matter");
   await act(async () => root?.render(<Room transport={transport} />));
   await settle();
   return transport;
@@ -118,6 +120,7 @@ const rows = () => [...(host?.querySelectorAll<HTMLElement>('[data-testid="conve
 test("the first read's conversation stands under its matter as soon as it is made, current", async () => {
   const t = await mount();
   await press(byId("open-folder"));
+  await leaveHome();
   await settle();
   await play(t, signIn(CLAUDE, SIGNED_IN));
   await settle();

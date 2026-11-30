@@ -25,7 +25,10 @@ const WORDS = {
     info: "Clauseo can't keep Claude and ChatGPT inside a folder on this drive. USB drives often don't keep permissions.",
   },
 } as const;
-const title = () => document.querySelector('[data-testid="matter"]')?.textContent;
+/** The matter first start ended in: Home's picker names it (run 3: the first task, on Home), else the title bar. */
+const title = () =>
+  document.querySelector(".home-where-pick")?.textContent ??
+  document.querySelector('[data-testid="matter"]')?.textContent;
 const step = () => byId("first-folder-warning");
 
 /** The first screen whose picker gives `picks` in turn, the folder check answering `checks` in turn. */
@@ -36,6 +39,7 @@ async function mount(
 ) {
   let asked = 0;
   const transport = await mountFirstRun({
+    step: "matter",
     matters: [],
     language,
     folderSupport: () => checks[asked++] ?? {},
@@ -112,7 +116,7 @@ test.each([
     },
   ],
 ])("%s: made at once, with no step", async (_, check) => {
-  const transport = await mountFirstRun({ matters: [], folderSupport: check });
+  const transport = await mountFirstRun({ step: "matter", matters: [], folderSupport: check });
   await press(byId("open-folder"));
   expect(step()).toBeNull();
   expect(created(transport).map((c) => c.name)).toEqual(["Rathi Steels"]);
@@ -120,6 +124,7 @@ test.each([
 
 test("a folder a matter on the list uses, answered with it (MatterCreated): that matter opens by its own name", async () => {
   const transport = await mountFirstRun({
+    step: "matter",
     matters: [],
     folderSupport: () => ({}),
     create: () => ({ matter_created: { matter: A.matter } }),
@@ -150,6 +155,7 @@ test.each([
   "a folder a matter on the list uses, refused naming it (matter.folder_is_matter), %s: that matter opens, no refusal said",
   async (_, folderSupport) => {
     const transport = await mountFirstRun({
+      step: "matter",
       matters: [],
       folderSupport,
       create: (): CommandOutcome => {
@@ -176,6 +182,7 @@ function deferred<T>() {
 
 test("a folder with a backslash on a network drive: Open anyway on Locate's step shows the drive's step, and only its Open anyway makes the matter", async () => {
   const transport = await mountFirstRun({
+    step: "matter",
     matters: [],
     platform: "mac",
     folderSupport: () => ({ support: "network" }),
@@ -199,6 +206,7 @@ test("a folder with a backslash on a network drive: Open anyway on Locate's step
 
 test("a folder with a backslash that a check says is fine: Open anyway makes it at once, no drive step", async () => {
   const transport = await mountFirstRun({
+    step: "matter",
     matters: [],
     platform: "mac",
     folderSupport: () => ({}),
@@ -215,6 +223,7 @@ test("a folder with a backslash that a check says is fine: Open anyway makes it 
 
 test("the check's 5 s wait runs out with no answer: no warning, and the folder is made", async () => {
   const transport = await mountFirstRun({
+    step: "matter",
     matters: [],
     folderSupport: () => new Promise<PickedFolderSupport>(() => {}),
   });
@@ -235,7 +244,11 @@ test("the check's 5 s wait runs out with no answer: no warning, and the folder i
 
 test("a second press of Open the folder while the check runs is ignored: one picker, one folder made", async () => {
   const slow = deferred<PickedFolderSupport>();
-  const transport = await mountFirstRun({ matters: [], folderSupport: () => slow.promise });
+  const transport = await mountFirstRun({
+    step: "matter",
+    matters: [],
+    folderSupport: () => slow.promise,
+  });
   let picks = 0;
   transport.pickFolder = async () => {
     picks += 1;
@@ -253,7 +266,11 @@ test("a second press of Open the folder while the check runs is ignored: one pic
 
 test("Start a new matter is off while the folder is being checked", async () => {
   const slow = deferred<PickedFolderSupport>();
-  const transport = await mountFirstRun({ matters: [], folderSupport: () => slow.promise });
+  const transport = await mountFirstRun({
+    step: "matter",
+    matters: [],
+    folderSupport: () => slow.promise,
+  });
   transport.pickFolder = async () => FIRST;
   await press(byId("open-folder"));
   expect(byId<HTMLButtonElement>("start-new-matter")?.disabled).toBe(true);
@@ -262,6 +279,7 @@ test("Start a new matter is off while the folder is being checked", async () => 
 
 test("Start a new matter is off while the folder is being made", async () => {
   const transport = await mountFirstRun({
+    step: "matter",
     matters: [],
     folderSupport: () => ({}),
     create: () => new Promise<CommandOutcome>(() => {}),
@@ -275,6 +293,7 @@ test("Start a new matter is off while the folder is being made", async () => {
 test("a refusal naming a matter that is not on the list falls back to the refusal line: nothing opens", async () => {
   const NOT_LISTED = { ...IS_MATTER, matter: uuid(9, 9) };
   const transport = await mountFirstRun({
+    step: "matter",
     matters: [],
     folderSupport: () => ({}),
     create: (): CommandOutcome => {

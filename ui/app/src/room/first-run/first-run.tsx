@@ -358,6 +358,7 @@ export function FirstRun({
   talks,
   zone,
   welcome,
+  onFirstMatter,
 }: {
   transport: HostTransport;
   matters: Matters;
@@ -367,6 +368,8 @@ export function FirstRun({
   zone: string;
   /** No matter yet: the first screen stands in the work's place. */
   welcome: boolean;
+  /** First start ended (a matter made, or the scratch matter opened): Home opens on the first task. */
+  onFirstMatter?: () => void;
 }) {
   const [store] = useState(() => setupStoreOf(transport as HostTransport & SetupSource));
   useEffect(() => store.start(), [store]);
@@ -495,7 +498,12 @@ export function FirstRun({
   // a matter made from the rail while the first screen stood is the first act too; the matter it opens is the one
   // added during the first run, whose first read starts once signed in (UD2)
   const wasWelcome = useRef(welcome);
+  const firstMatter = useRef(onFirstMatter);
   useEffect(() => {
+    firstMatter.current = onFirstMatter;
+  });
+  useEffect(() => {
+    if (wasWelcome.current && !welcome) firstMatter.current?.();
     if (
       wasWelcome.current &&
       !welcome &&

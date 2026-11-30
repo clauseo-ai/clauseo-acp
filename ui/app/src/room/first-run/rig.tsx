@@ -2,6 +2,7 @@
 // matter open or none (the first screen), the host's privacy settings, and helpers to play SetupEvents and read what
 // the window sent. Not shipped: only tests import it.
 import { act } from "react";
+import { keepMarks, type FirstStep } from "./first-start-step.ts";
 import { createRoot, type Root } from "react-dom/client";
 import { settled } from "@clauseo/components/lib/late.ts";
 import { afterEach, vi } from "vitest";
@@ -151,6 +152,9 @@ export type RigOptions = {
   tools?: ToolsCommands;
   /** The app feed's catch-up (a `connectors_changed`, for Clauseo's card): with it the room has the app part. */
   app?: AppEvent[];
+  /** The first start's step the first screen opens at (first-start-step.ts): Plan unless a test says otherwise, as the
+   * sign-in's tests ask; Matter for the folder's, Welcome for its own. */
+  step?: FirstStep;
 };
 
 /** The room over a fake host with the setup wire. */
@@ -165,6 +169,7 @@ export async function mountFirstRun(o: RigOptions = {}) {
 }
 
 async function mountRoom(o: RigOptions) {
+  atStep(o.step ?? "plan");
   let matters = o.matters ?? [A];
   const fake: FakeHost = {
     platform: o.platform ?? "mac",
@@ -323,3 +328,24 @@ export const sent = <K extends keyof HostCommand>(t: FakeTransport, kind: K) =>
     .only("dispatch")
     .map((c) => c.command.command[kind])
     .filter((c) => c !== undefined) as NonNullable<HostCommand[K]>[];
+
+/** The first screen opens at `step` (first-start-step.ts), or, mounted, moves to it now: a test's jump past a step
+ * it doesn't test. */
+export const atStep = (step: FirstStep) =>
+  keepMarks({ welcomed: step !== "welcome", connected: step === "matter" });
+
+/** First start ended on Home (run 3): its matter's own row on the rail leaves Home for the matter's new conversation,
+ * as a lawyer's press would. Nothing when Home isn't open. */
+export async function leaveHome() {
+  if (document.querySelector('[data-testid="home"]') === null) return;
+  const row = document.querySelector<HTMLElement>('[data-testid="matter-row"]');
+  if (row === null) throw new Error("Home is open with no matter row to leave it by");
+  await act(async () => row.click());
+  await settle();
+}
+
+/** The mounted first screen moves to `step` now, as its marks would move it. */
+export async function toStep(step: FirstStep) {
+  await act(async () => atStep(step));
+  await settle();
+}

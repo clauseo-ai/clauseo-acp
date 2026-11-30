@@ -4,7 +4,7 @@
 // @vitest-environment happy-dom
 import axe from "axe-core";
 import { expect, test } from "vitest";
-import { CLAUDE, READY, byId, install, mountFirstRun, press, signIn } from "./rig.tsx";
+import { CLAUDE, READY, byId, install, mountFirstRun, press, signIn, toStep } from "./rig.tsx";
 
 async function violations(): Promise<string[]> {
   document.title = "Clauseo";
@@ -14,17 +14,23 @@ async function violations(): Promise<string[]> {
   );
 }
 
-test("axe: the first screen has one level-one heading and no violation, downloading and with the new matter form", async () => {
+test("axe: each of first start's steps has one level-one heading and no violation, with the new matter form", async () => {
   await mountFirstRun({
+    step: "welcome",
     matters: [],
     first: [
       install(CLAUDE, { downloading: { received: 1, total: 200e6 } }),
       signIn(CLAUDE, { signed_out: {} }),
     ],
   });
-  expect([...document.querySelectorAll("h1")].map((h) => h.textContent)).toEqual([
-    "Open the first matter",
-  ]);
+  const ones = () => [...document.querySelectorAll("h1")].map((h) => h.textContent);
+  expect(ones()).toEqual(["Hand it a matter. It does the work."]);
+  expect(await violations()).toEqual([]);
+  await press(byId("get-started"));
+  expect(ones()).toEqual(["Connect the plan Clauseo runs on"]);
+  expect(await violations()).toEqual([]);
+  await toStep("matter");
+  expect(ones()).toEqual(["Pick your first matter"]);
   expect(await violations()).toEqual([]);
   await press(byId("start-new-matter"));
   // New matter's question, then the new folder's form

@@ -1,0 +1,156 @@
+// @vitest-environment happy-dom
+// First start in steps (run 3, first-steps.tsx and first-screen.tsx) in the real room over the fake host: a fresh start
+// opens at Welcome, with Clauseo shown at work, and Get started moves to Plan, kept for the next start; Plan's Continue
+// waits for a plan that can answer, and each plan keeps its own sign-in, so both can be connected; Matter offers the
+// lawyer's folder, the sample and a quick question. The sample is a `sample` create of the sample's name (the next
+// number when the name is taken, and its own line when the host refuses it), and lands on Home's first tasks, whose
+// press fills the composer and sends nothing; a quick question opens the scratch matter's own tasks.
+import { afterEach, beforeEach, expect, test } from "vitest";
+import type { MatterSummary } from "../../transport/protocol.ts";
+import { uuid } from "../../testing/stream-script.ts";
+import { FIRST_STEP_KEY, readMarks } from "./first-start-step.ts";
+import { SAMPLE_NAME } from "./sample.ts";
+import {
+  CLAUDE,
+  CODEX,
+  MADE_MATTER,
+  READY,
+  SIGNED_IN,
+  allById,
+  byId,
+  install,
+  mountFirstRun,
+  play,
+  press,
+  sent,
+  settle,
+  signIn,
+  text,
+  toStep,
+  unmountRoom,
+} from "./rig.tsx";
+
+const SCRATCH: MatterSummary = { matter: uuid(8, 2), name: "Scratch", kind: "scratch" };
+const SIGNED_OUT = [install(CLAUDE, READY), signIn(CLAUDE, { signed_out: {} })];
+
+beforeEach(() => localStorage.removeItem(FIRST_STEP_KEY));
+afterEach(() => localStorage.removeItem(FIRST_STEP_KEY));
+
+/** Home's first tasks, by their words. */
+const tasks = () =>
+  allById("home-task").map((t) => t.querySelector(".home-task-words")?.textContent);
+
+/** Waits for Home's chunk. */
+async function home() {
+  for (let i = 0; i < 6 && byId("home-tasks") === null; i += 1) await settle();
+}
+
+test("a fresh start opens at Welcome, shown at work; Get started moves to Plan, and the next start opens there", async () => {
+  await mountFirstRun({ step: "welcome", matters: [], first: SIGNED_OUT });
+  localStorage.removeItem(FIRST_STEP_KEY);
+  expect(byId("first-welcome")).not.toBeNull();
+  expect(byId("welcome-demo")).not.toBeNull();
+  expect(text()).toContain(
+    "Runs on your Claude or ChatGPT plan. Your papers stay on this computer.",
+  );
+  expect(byId("first-plans")).toBeNull();
+  await press(byId("get-started"));
+  expect(byId("first-welcome")).toBeNull();
+  expect(byId("first-plans")).not.toBeNull();
+  expect(readMarks()).toEqual({ welcomed: true, connected: false });
+  // a new start reads the mark back: Plan, not Welcome again
+  await unmountRoom();
+  await mountFirstRun({ step: "plan", matters: [], first: SIGNED_OUT });
+  expect(byId("first-plans")).not.toBeNull();
+});
+
+test("Plan's Continue waits for a plan that can answer; each plan keeps its own sign-in, so both can be connected", async () => {
+  const t = await mountFirstRun({
+    step: "plan",
+    matters: [],
+    first: [...SIGNED_OUT, install(CODEX, READY), signIn(CODEX, { signed_out: {} })],
+  });
+  const go = () => byId<HTMLButtonElement>("plans-continue");
+  expect(go()?.disabled).toBe(true);
+  expect(byId("plans-wait")?.textContent).toBe("Connect one plan to go on.");
+  await press(go());
+  expect(byId("first-plans")).not.toBeNull();
+  await play(t, signIn(CLAUDE, SIGNED_IN));
+  const card = (agent: string) =>
+    document.querySelector(`[data-testid="plan-row"][data-agent="${agent}"]`);
+  expect(card(CLAUDE)?.querySelector('[data-testid="plan-connected"]')?.textContent).toBe(
+    "Connected",
+  );
+  // ChatGPT's own sign-in is still there: one plan, or both
+  expect(card(CODEX)?.textContent).toContain("Sign in with ChatGPT");
+  expect(go()?.disabled).toBe(false);
+  expect(byId("plans-wait")).toBeNull();
+  await press(go());
+  expect(byId("first-matter")).not.toBeNull();
+  expect(readMarks()).toEqual({ welcomed: true, connected: true });
+});
+
+test("Matter offers the lawyer's folder, the sample and a quick question; the sample lands on Home's first tasks", async () => {
+  const t = await mountFirstRun({ step: "matter", matters: [SCRATCH], first: SIGNED_OUT });
+  expect(byId("open-folder")).not.toBeNull();
+  expect(byId("quick-question")).not.toBeNull();
+  await press(byId("try-sample"));
+  expect(sent(t, "create_matter")).toEqual([{ name: SAMPLE_NAME, source: "sample" }]);
+  await home();
+  expect(byId("home")?.querySelector("h2")?.textContent).toBe("Give it a first task");
+  expect(tasks()).toEqual([
+    "Prepare the consumer complaint against the insurer: a chronology, the case law on pre-existing disease, the claim amount from the bills, and an annexure index.",
+    "Build a dated chronology from every paper, and flag each place two papers disagree.",
+    "Redline the junior's draft legal notice with tracked changes, and explain each change in a comment.",
+  ]);
+  // a task fills the composer and sends nothing: the lawyer reads it, edits it or not, and asks
+  await press(allById("home-task")[1] as HTMLElement);
+  const field = byId<HTMLTextAreaElement>("composer");
+  expect(field?.value ?? field?.textContent).toBe(
+    "Build a dated chronology from every paper, and flag each place two papers disagree.",
+  );
+  expect(sent(t, "send_prompt")).toEqual([]);
+  expect(sent(t, "create_thread")).toEqual([]);
+});
+
+test("a sample folder already on disk (command.invalid) tries the next number; another refusal says its own line", async () => {
+  let tries = 0;
+  const t = await mountFirstRun({
+    step: "matter",
+    matters: [SCRATCH],
+    first: SIGNED_OUT,
+    create: (name) => {
+      tries += 1;
+      if (tries === 1) throw { code: "command.invalid", message: "exists", retryable: false };
+      if (name.includes("(sample 2)"))
+        throw { code: "matter.folder_unreadable", message: "no", retryable: false };
+      return { matter_created: { matter: MADE_MATTER } };
+    },
+  });
+  await press(byId("try-sample"));
+  expect(sent(t, "create_matter").map((c) => c.name)).toEqual([
+    SAMPLE_NAME,
+    "Raghavan v. Navkiran Health (sample 2)",
+  ]);
+  expect(byId("sample-failed")?.textContent).toBe(
+    "Clauseo couldn't make the sample matter. Try again.",
+  );
+  expect(byId("first-matter")).not.toBeNull();
+});
+
+test("a quick question opens the scratch matter on Home, with its own first tasks", async () => {
+  await mountFirstRun({ step: "matter", matters: [SCRATCH], first: SIGNED_OUT });
+  await press(byId("quick-question"));
+  await home();
+  expect(tasks()).toEqual([
+    "Explain the limitation period for a breach of contract claim, with the law behind it.",
+    "Draft a short legal notice demanding payment of an unpaid invoice.",
+    "Find the leading cases on when a contract term is unfair.",
+  ]);
+});
+
+test("a step's mark kept elsewhere in this window moves the screen at once", async () => {
+  await mountFirstRun({ step: "plan", matters: [], first: SIGNED_OUT });
+  await toStep("matter");
+  expect(byId("first-matter")).not.toBeNull();
+});

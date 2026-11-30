@@ -10,11 +10,15 @@ import { RoomClicking, RoomOver } from "./states.tsx";
 import { providePermissions, type PermissionsHost } from "../room/first-run/permissions-host.ts";
 import { SettingsOver } from "./states-settings.tsx";
 import { provideTools, type ToolsCommands } from "../settings/sections/tools-model.ts";
-import { memoryPutAway, providePutAway } from "../room/first-run/first-tools-put-away.ts";
+import { keepMarks, type FirstStep } from "../room/first-run/first-start-step.ts";
 
 export type Scene = {
   /** No matter: the first screen. */
   first?: boolean;
+  /** The first start's step it opens at (first-start-step.ts): Plan unless the scene says otherwise. */
+  step?: FirstStep;
+  /** The first screen's list holds the scratch matter, so Matter offers a quick question. */
+  scratch?: boolean;
   /** Shown on Settings' Plans, not the room: the signed-in line left the room's line under the field (R24), and its
    * words still stand on Plans' block, so their entries render there. */
   plans?: boolean;
@@ -49,11 +53,12 @@ export type Scene = {
 /** The room over a fake host with the setup wire, in the scene. */
 function host(s: Scene): () => FakeTransport {
   return () => {
+    const step = s.step ?? "plan";
+    keepMarks({ welcomed: step !== "welcome", connected: step === "matter" });
     const made = sceneTransport(s);
     if (s.permissions !== undefined) providePermissions(made, s.permissions);
     if (s.tools !== undefined) {
       provideTools(made, s.tools());
-      providePutAway(made, memoryPutAway());
     }
     return made;
   };
@@ -70,7 +75,15 @@ function sceneTransport(s: Scene): FakeTransport {
         return {
           matters:
             s.first === true
-              ? []
+              ? s.scratch === true
+                ? [
+                    {
+                      matter: "00000000-0000-4000-8000-000000000098",
+                      name: "Scratch",
+                      kind: "scratch",
+                    },
+                  ]
+                : []
               : [s.folder === undefined ? MATTER : { ...MATTER, folder_display: s.folder }],
         };
       if (query === "get_settings")

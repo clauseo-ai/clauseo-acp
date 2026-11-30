@@ -56,6 +56,30 @@ export const HI = {
   "Scratch matter, for quick questions": "कच्चा काम, त्वरित प्रश्नों के लिए",
   "Add a suggested tool, and Clauseo can search case law and legislation for you.":
     "कोई सुझाया गया टूल जोड़ें, तो Clauseo आपके लिए केस लॉ और क़ानून खोज सकता है।",
+  // run 3: Home's first tasks (home/tasks.ts), while the matter has no conversation yet: the heading, each card's
+  // kind, and its words, which go into the composer (provisional)
+  "Give it a first task": "इसे पहला काम दें",
+  Draft: "प्रारूप",
+  Analyse: "विश्लेषण",
+  Review: "समीक्षा",
+  Explain: "समझाएँ",
+  Research: "शोध",
+  "Prepare the consumer complaint against the insurer: a chronology, the case law on pre-existing disease, the claim amount from the bills, and an annexure index.":
+    "बीमा कंपनी के ख़िलाफ़ उपभोक्ता शिकायत तैयार करें: घटनाक्रम, पहले से मौजूद बीमारी पर केस लॉ, बिलों से दावे की राशि, और अनुलग्नकों की सूची।",
+  "Build a dated chronology from every paper, and flag each place two papers disagree.":
+    "हर दस्तावेज़ से तारीख़वार घटनाक्रम बनाएँ, और हर वह जगह बताएँ जहाँ दो दस्तावेज़ों में अंतर है।",
+  "Redline the junior's draft legal notice with tracked changes, and explain each change in a comment.":
+    "जूनियर के क़ानूनी नोटिस के मसौदे में ट्रैक किए गए बदलाव करें, और हर बदलाव टिप्पणी में समझाएँ।",
+  "Summarise these papers in a page, with the key dates and who is who.":
+    "इन दस्तावेज़ों का एक पन्ने में सार दें, मुख्य तारीख़ों और कौन कौन है के साथ।",
+  "List the open issues in this matter, and what each paper says about them.":
+    "इस मामले के खुले मुद्दे बताएँ, और हर दस्तावेज़ उनके बारे में क्या कहता है।",
+  "Explain the limitation period for a breach of contract claim, with the law behind it.":
+    "अनुबंध के उल्लंघन के दावे की परिसीमा अवधि समझाएँ, उसके पीछे के क़ानून के साथ।",
+  "Draft a short legal notice demanding payment of an unpaid invoice.":
+    "बकाया बिल के भुगतान की माँग करते हुए एक छोटा क़ानूनी नोटिस लिखें।",
+  "Find the leading cases on when a contract term is unfair.":
+    "अनुबंध की कोई शर्त कब अनुचित होती है, इस पर प्रमुख फ़ैसले खोजें।",
 } as const;
 
 /** The room's own strings, for the tests' banned-words screen. */

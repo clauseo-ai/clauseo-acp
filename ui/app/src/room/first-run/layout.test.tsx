@@ -7,17 +7,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import {
-  CLAUDE,
-  CODEX,
-  READY,
-  SIGNED_IN,
-  button,
-  byId,
-  install,
-  mountFirstRun,
-  signIn,
-} from "./rig.tsx";
+import { CLAUDE, READY, button, install, mountFirstRun, signIn } from "./rig.tsx";
 
 const sheet = readFileSync(
   join(import.meta.dirname, "../../../../components/src/clauseo/first-launch/first-launch.css"),
@@ -37,16 +27,10 @@ const wraps = (el: Element | null) => {
   );
 };
 
-test("the first screen's column is one track no word can widen: the lede and fine print stay inside the well", () => {
-  expect(rule(".fl-ask")).toContain("grid-template-columns: minmax(0, 1fr)");
-  expect(rule(".fl-open")).toContain("grid-template-columns: minmax(0, 1fr)");
-});
-
-test("the first screen's buttons wrap their words rather than run past a narrow column", async () => {
-  await mountFirstRun({ matters: [] });
-  expect(wraps(byId("open-folder"))).toBe(true);
-  expect(byId("open-folder")?.className).toContain("max-w-full");
-  expect(wraps(byId("start-new-matter"))).toBe(true);
+test("each step's tracks can shrink below their words: no card's or way's words widen a step past the window", () => {
+  expect(rule(".fs-welcome")).toContain("minmax(0, 24rem) minmax(0, 1fr)");
+  expect(rule(".fs-cards")).toContain("repeat(2, minmax(0, 1fr))");
+  expect(rule(".fs-ways")).toContain("repeat(3, minmax(0, 1fr))");
 });
 
 test("the install line's buttons may narrow and wrap inside the well", () => {
@@ -96,35 +80,14 @@ test("the question and the foot scroll as one, with one gutter, so the working l
   expect(rule(".fl-foot")).not.toContain("overflow");
 });
 
-// The real-Mac rerun of A-K6 (f): the key's longer row grew the foot, and the question's own scroller, shrunk under
-// it, cut off Start a new matter. Now the question never shrinks below its height, and both sit in one scroller, so a
-// taller foot pushes the page down instead. ChatGPT is ready, so the plans stand at the foot (set-up-first.test.tsx).
-test("a taller foot pushes the question up the page, never over Start a new matter", async () => {
-  expect(rule(".fl-welcome")).toContain("flex: 1 0 auto");
-  expect(rule(".fl-welcome")).not.toContain("min-height: 0");
-  expect(rule(".fl-foot")).toContain("flex: none");
+// Run 3's steps (first-steps.tsx): one scroller, one gutter, as the one page had; under 1000 px the welcome's two halves,
+// the plans' cards and the matter's ways each stack to one column, so no word sets a step wider than the window.
+test("each step stands in the one scroller and stacks to one column when narrow", () => {
   expect(rule(".fl-screen")).toContain("min-height: 0");
-  await mountFirstRun({
-    matters: [],
-    first: [
-      install(CLAUDE, READY),
-      signIn(CLAUDE, { failed: { code: "agent.key_denied", at: 0 } }),
-      install(CODEX, READY),
-      signIn(CODEX, SIGNED_IN),
-    ],
-  });
-  // one scroller holds both, the question first, then the foot with the key's row
-  const screen = document.querySelector(".fl-screen");
-  const child = (name: string) =>
-    [...(screen?.children ?? [])].find((c) => c.classList.contains(name));
-  const welcome = child("fl-welcome");
-  const foot = child("fl-foot");
-  expect(welcome?.contains(byId("start-new-matter"))).toBe(true);
-  expect(foot?.querySelector('[data-testid="plan-row"]')?.textContent).toContain(
-    "Your Mac's keychain didn't let Clauseo read, save or remove the API key.",
-  );
-  expect(welcome!.compareDocumentPosition(foot!) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
-    Node.DOCUMENT_POSITION_FOLLOWING,
+  expect(rule(".fl-screen")).toContain("overflow-y: auto");
+  const narrow = sheet.slice(sheet.lastIndexOf("@variant max-mid"));
+  expect(narrow).toMatch(
+    /\.fs-welcome,\s*\.fs-ways,\s*\.fs-cards \{\s*grid-template-columns: minmax\(0, 1fr\);/,
   );
 });
 

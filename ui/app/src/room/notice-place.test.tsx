@@ -13,6 +13,7 @@ import { fakeNext } from "./fake-next.ts";
 import { A, CLAUDE, CODEX, settle } from "./first-run/rig.tsx";
 import { Room } from "./room.tsx";
 import { connectRoom } from "./start.ts";
+import { atStep } from "./first-run/rig.tsx";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -79,6 +80,7 @@ async function mount(width: number, matters: MatterSummary[]) {
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
+  atStep("matter");
   await act(async () => root?.render(<Room transport={transport} />));
   await settle();
   await settle();

@@ -40,6 +40,7 @@ import {
 } from "./session.ts";
 import { paperMentions } from "./paper-mentions.ts";
 import { WorkComposer } from "./work-composer.tsx";
+import { useTaskFill } from "./task-fill.ts";
 import { ArchivedLine } from "../archived.tsx";
 import { FolderSupportContext, MatterFolderContext, notedFolder } from "../folder-support.ts";
 import { locatable, useLocateFolder } from "../act-refusals.ts";
@@ -149,6 +150,8 @@ export function Work({
 }) {
   const store = useViewStore();
   const field = useRef<ComposerHandle>(null);
+  // a task Home's cards put in (task-fill.ts)
+  useTaskFill(transport, field);
   useEffect(() => {
     if (focus !== null) field.current?.focus();
   }, [focus]);

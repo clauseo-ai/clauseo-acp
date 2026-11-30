@@ -26,6 +26,7 @@ import {
   settle,
   signIn,
 } from "./rig.tsx";
+import { FIRST_STEP_KEY } from "./first-start-step.ts";
 
 beforeAll(async () => {
   await Promise.all([
@@ -234,7 +235,9 @@ test("Not now on a refused keychain puts the band away, stored nowhere; the gate
   await press(byId("permission-not-now"));
   expect(byId("permissions-band")).toBeNull();
   expect(gate()?.textContent).toContain(POINTER);
-  expect(localStorage.length).toBe(0);
+  // nothing but how far first start got (first-start-step.ts), which the rig keeps
+  const kept = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i));
+  expect(kept.filter((key) => key !== FIRST_STEP_KEY)).toEqual([]);
   expect(sessionStorage.length).toBe(0);
 });
 
