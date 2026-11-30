@@ -1,0 +1,24 @@
+{
+  "UC-1700": {
+    "en": "Rename",
+    "hi": "नाम बदलें",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "run 2 fixes thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "run 2 fixes thread (for Rohan’s review)",
+    "note": "The rail: the open conversation's actions (its chevron), first item; it puts a field with the title in the row's place"
+  },
+  "UC-1701": {
+    "en": "Conversation name",
+    "hi": "बातचीत का नाम",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "run 2 fixes thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "run 2 fixes thread (for Rohan’s review)",
+    "note": "The rail: Rename's field, its accessible name (said to assistive technology, not drawn)"
+  }
+}

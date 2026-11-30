@@ -6,8 +6,9 @@
 // technology. The current one stands raised on the surface tone; its actions sit behind a quiet chevron at its end.
 // U16b: under the pointer or with focus a row shows Snooze and Mark as done at its end, also in its context menu; a
 // snoozed one ends in the alarm clock; a line or the snooze picker can stand in a row's place; the done ones wait in
-// the Done fold under the list.
-import { useState, type ReactNode } from "react";
+// the Done fold under the list. Rename, in the open one's actions, puts a field with its title in the row's place: Enter
+// or leaving it keeps a changed name, Esc keeps the old one.
+import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { RailMark } from "./rail-mark.tsx";
 import { CONVERSATION_MARK, DONE, SNOOZED } from "./rail-marks.ts";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu.tsx";
@@ -53,7 +54,57 @@ export type ConversationRowProps = {
   replace?: ReactNode;
   /** Optional: done. Only the open conversation stays in the list once done: it ends in the tick, named Done. */
   done?: boolean | undefined;
+  /** Optional: Rename, in its actions (the open one's): the name the lawyer typed, trimmed and changed. */
+  onRename?: ((title: string) => void) | undefined;
 };
+
+/** The most characters a title holds (the host's MAX_TITLE_CHARS). */
+const TITLE_MAX = 200;
+
+/** The field that stands in a row's place while it is renamed: its title, all selected. */
+function RenameField({
+  title,
+  onDone,
+}: {
+  title: string;
+  /** The name to keep, or null to keep the old one. */
+  onDone: (title: string | null) => void;
+}) {
+  const w = useMatterWords();
+  const [ended, setEnded] = useState(false);
+  const end = (value: string | null) => {
+    if (ended) return;
+    setEnded(true);
+    const name = value?.trim() ?? "";
+    onDone(name === "" || name === title ? null : name);
+  };
+  const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter" && !e.nativeEvent.isComposing) end(e.currentTarget.value);
+    else if (e.key === "Escape") {
+      e.stopPropagation();
+      end(null);
+    } else return;
+    e.preventDefault();
+  };
+  return (
+    <input
+      className="room-conv room-conv-rename"
+      aria-label={w.m("Conversation name")}
+      defaultValue={title}
+      maxLength={TITLE_MAX}
+      lang={langOfText(title)}
+      data-testid="conversation-rename-field"
+      ref={(node) => {
+        if (node === null || node.dataset["at"] !== undefined) return;
+        node.dataset["at"] = "";
+        node.focus();
+        node.select();
+      }}
+      onKeyDown={onKey}
+      onBlur={(e) => end(e.currentTarget.value)}
+    />
+  );
+}
 
 function ConversationRow({
   id,
@@ -72,6 +123,7 @@ function ConversationRow({
   replace,
   done = false,
   draft = false,
+  onRename,
   plan = true,
 }: ConversationRowProps & { plan?: boolean }) {
   const w = useMatterWords();
@@ -81,10 +133,23 @@ function ConversationRow({
   const arm = triage === undefined || armed ? undefined : () => setArmed(true);
   // the open one's actions behind its chevron: its other plan, and Snooze and Done. The chevron is drawn whenever the
   // row has them, so the title keeps its room; its menu mounts once the row is armed (or the chevron pressed first)
-  const more = current && (other !== undefined || triage !== undefined);
+  const more = current && (other !== undefined || triage !== undefined || onRename !== undefined);
   const menuNow = other !== undefined || armed;
   const [openNow, setOpenNow] = useState(false);
+  const [renaming, setRenaming] = useState(false);
   if (replace !== undefined) return <li className="room-conv-item">{replace}</li>;
+  if (renaming && onRename !== undefined)
+    return (
+      <li className="room-conv-item">
+        <RenameField
+          title={title}
+          onDone={(name) => {
+            setRenaming(false);
+            if (name !== null) onRename(name);
+          }}
+        />
+      </li>
+    );
   // the open one says nothing of itself (the room does), but for a wait: its message waits for the matter, and the
   // row says so, so the mark sits on the waiting row and never reads as the answering one's (24 Nov)
   const status =
@@ -188,6 +253,16 @@ function ConversationRow({
             <IconMore size={16} />
           </MenuTrigger>
           <MenuPopup align="start">
+            {onRename !== undefined && (
+              <MenuItem
+                label={w.m("Rename")}
+                onClick={() => {
+                  // the menu comes back shut once the field goes
+                  setOpenNow(false);
+                  setRenaming(true);
+                }}
+              />
+            )}
             {triage?.items(false)}
             {other !== undefined && (
               <MenuItem

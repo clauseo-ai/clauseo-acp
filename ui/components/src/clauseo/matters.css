@@ -291,6 +291,14 @@
     top: calc(var(--s1) + calc(var(--lh-small-row) * var(--k)) / 2 - var(--size-control-small) / 2);
     right: 0;
   }
+  /* Rename's field, in the row's place: the open row's plane, its title's words, a focus ring on its edge */
+  .room-conv-rename {
+    @apply text-small-row text-primary;
+    background: var(--surface);
+    box-shadow: var(--e0);
+    outline: var(--ring-w) solid var(--primary);
+    outline-offset: calc(-1 * var(--ring-w));
+  }
   .room-conv-new {
     @apply text-small-row text-muted;
     display: flex;

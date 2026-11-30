@@ -96,6 +96,9 @@ export const HI = {
   "Not started yet": null,
   "Conversations in {name}": "{name} की बातचीत",
   "Actions for {title}": "{title} के विकल्प",
+  // UC-1700, UC-1701: Rename in a conversation's actions, and its field's name
+  Rename: "नाम बदलें",
+  "Conversation name": "बातचीत का नाम",
   "Continue with {agent}": "{agent} के साथ जारी रखें",
   "A new conversation, with a summary of this one and a link back.":
     "एक नई बातचीत, इस बातचीत के सारांश और इस पर लौटने की कड़ी के साथ।",

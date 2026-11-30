@@ -119,6 +119,10 @@ function conversationRows(
         conversations.open(row.key);
         onConversation();
       },
+      // a conversation the host has: Rename, in its actions
+      ...(row.thread === null
+        ? {}
+        : { onRename: (title: string) => conversations.rename(row.key, title) }),
     };
   });
 }

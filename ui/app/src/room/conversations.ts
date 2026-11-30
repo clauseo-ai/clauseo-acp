@@ -256,6 +256,30 @@ export class Conversations {
     });
   };
 
+  /** Rename: the conversation `key` takes the name the lawyer typed, at once, and the host keeps it (`rename_thread`,
+   * not a placeholder, so neither its first words nor the agent's title replace it). A refusal puts the old name
+   * back. */
+  rename = (key: string, title: string): void => {
+    const m = this.#current;
+    const thread = m === null ? null : threadOf(m, key);
+    const was = thread === null ? undefined : m?.threads.get(thread);
+    if (m === null || thread === null || was === undefined) return;
+    m.renamed.add(thread);
+    m.threads.set(thread, { ...was, title });
+    this.#emit();
+    const command = { rename_thread: { thread, title } };
+    this.#transport
+      .dispatch({ command_id: crypto.randomUUID(), command })
+      .catch((error: unknown) => {
+        console.warn(`rename_thread failed: ${JSON.stringify(toHostError(error).code)}`);
+        const now = m.threads.get(thread);
+        if (now === undefined || now.title !== title) return;
+        const { title: _typed, ...rest } = now;
+        m.threads.set(thread, was.title === undefined ? rest : { ...rest, title: was.title });
+        if (m === this.#current) this.#emit();
+      });
+  };
+
   #rename(m: MatterState, thread: ThreadId, title: string): void {
     const command = { rename_thread: { thread, title, placeholder: true } };
     this.#transport.dispatch({ command_id: crypto.randomUUID(), command }).then(
