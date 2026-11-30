@@ -75,6 +75,9 @@ export function makeView(
     ...(t.last_stop === undefined ? {} : { last_stop: t.last_stop }),
     ...(t.snoozed_until === undefined ? {} : { snoozed_until: t.snoozed_until }),
     ...(t.done === true ? { done: true } : {}),
+    ...((code) => (code === undefined ? {} : { renameRefused: code }))(
+      m.renameRefused.get(t.thread),
+    ),
   }));
   const d = m.draft;
   if (d !== null && d.shown)

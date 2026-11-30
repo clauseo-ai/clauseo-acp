@@ -32,6 +32,11 @@ export type MatterState = {
   heardN: number;
   /** Threads given a rename by this room: one each. */
   renamed: Set<ThreadId>;
+  /** A name the lawyer typed (Rename), by thread, until the thread's header says it: a header or a list row from
+   * before the rename never puts the old name back meanwhile. */
+  typed: Map<ThreadId, string>;
+  /** A rename the host refused, by thread: the code, said on the row until the next rename of it. */
+  renameRefused: Map<ThreadId, string>;
   /** H13: threads this room retried, with the thread and the time of the question they came from. */
   retried: Map<ThreadId, { from: ThreadId; at: Timestamp }>;
   /** Threads this room made (create_thread, retry_from): a list read that started before one was made still keeps it. */
@@ -60,6 +65,8 @@ export const freshState = (matter: MatterId): MatterState => ({
   heard: new Map(),
   heardN: 0,
   renamed: new Set(),
+  typed: new Map(),
+  renameRefused: new Map(),
   retried: new Map(),
   made: new Set(),
   unsent: new Set(),

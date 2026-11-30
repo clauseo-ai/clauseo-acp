@@ -264,18 +264,28 @@ export class Conversations {
     const thread = m === null ? null : threadOf(m, key);
     const was = thread === null ? undefined : m?.threads.get(thread);
     if (m === null || thread === null || was === undefined) return;
+    // a thread not renamed before keeps its first-words title to come, should the host refuse this one
+    const before = m.renamed.has(thread);
     m.renamed.add(thread);
+    m.typed.set(thread, title);
+    m.renameRefused.delete(thread);
     m.threads.set(thread, { ...was, title });
     this.#emit();
     const command = { rename_thread: { thread, title } };
     this.#transport
       .dispatch({ command_id: crypto.randomUUID(), command })
       .catch((error: unknown) => {
-        console.warn(`rename_thread failed: ${JSON.stringify(toHostError(error).code)}`);
+        const code = toHostError(error).code;
+        console.warn(`rename_thread failed: ${JSON.stringify(code)}`);
+        if (m.typed.get(thread) !== title) return;
+        m.typed.delete(thread);
+        if (!before) m.renamed.delete(thread);
+        m.renameRefused.set(thread, code);
         const now = m.threads.get(thread);
-        if (now === undefined || now.title !== title) return;
-        const { title: _typed, ...rest } = now;
-        m.threads.set(thread, was.title === undefined ? rest : { ...rest, title: was.title });
+        if (now !== undefined) {
+          const { title: _typed, ...rest } = now;
+          m.threads.set(thread, was.title === undefined ? rest : { ...rest, title: was.title });
+        }
         if (m === this.#current) this.#emit();
       });
   };
@@ -384,7 +394,7 @@ export class Conversations {
             ? await rows.listThreads(m.matter)
             : ((await this.#transport.query({ list_threads: { matter: m.matter } })).threads ?? []);
         if (!this.#live || ticket !== m.ticket) return;
-        const listed = new Map(threads.map((t) => [t.thread, this.#withHeader(t)]));
+        const listed = new Map(threads.map((t) => [t.thread, this.#withHeader(t, m)]));
         // a thread this room made that the answer predates stays
         for (const made of m.made) {
           const known = m.threads.get(made);
@@ -535,15 +545,19 @@ export class Conversations {
 
   /* ---------- live updates ---------- */
 
-  /** A thread with its header's title and status, where the store holds its view. */
-  #withHeader(t: Known): Known {
+  /** A thread with its header's title and status, where the store holds its view; a name the lawyer typed over
+   * either until the header says it (m.typed). */
+  #withHeader(t: Known, m: MatterState): Known {
     const header = this.#store.view(streamOf(t.thread))?.header?.header;
-    if (header === undefined) return t;
+    const typed = m.typed.get(t.thread);
+    if (typed !== undefined && header?.title === typed) m.typed.delete(t.thread);
+    const named = typed === undefined ? t : { ...t, title: typed };
+    if (header === undefined) return named;
     return {
-      ...t,
+      ...named,
       status: header.status,
       agent: header.agent,
-      ...(header.title === undefined ? {} : { title: header.title }),
+      ...(typed !== undefined || header.title === undefined ? {} : { title: header.title }),
     };
   }
 
@@ -565,7 +579,7 @@ export class Conversations {
         continue;
       }
       this.#seenHeaders.set(thread, header);
-      const next = this.#withHeader(known);
+      const next = this.#withHeader(known, m);
       if (next.status === known.status && next.title === known.title && next.agent === known.agent)
         continue;
       m.threads.set(thread, next);
@@ -583,7 +597,7 @@ export class Conversations {
     const m = this.#by.get(event.threads_changed.matter);
     if (m === undefined) return;
     this.#keepRemovedWords(m, event.threads_changed.removed);
-    applyChange(m, event.threads_changed, (t) => this.#withHeader(t));
+    applyChange(m, event.threads_changed, (t) => this.#withHeader(t, m));
     if (m.phase === "ready") this.#settle(m);
     if (m === this.#current) this.#emit();
   }

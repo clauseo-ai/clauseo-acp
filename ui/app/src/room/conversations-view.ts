@@ -30,6 +30,8 @@ export type ConversationRow = {
   /** H-triage: when its snooze ends, and whether it's done (U16b); absent: neither. */
   snoozed_until?: Timestamp;
   done?: boolean;
+  /** The code of a rename the host refused, until the next rename of it. */
+  renameRefused?: string;
 };
 
 export type ConversationsView = {

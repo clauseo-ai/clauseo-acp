@@ -119,10 +119,13 @@ function conversationRows(
         conversations.open(row.key);
         onConversation();
       },
-      // a conversation the host has: Rename, in its actions
+      // a conversation the host has: Rename, in its actions, and why the host refused the last one
       ...(row.thread === null
         ? {}
         : { onRename: (title: string) => conversations.rename(row.key, title) }),
+      ...(row.renameRefused === undefined
+        ? {}
+        : { renameRefused: errorWords(lang, row.renameRefused) }),
     };
   });
 }

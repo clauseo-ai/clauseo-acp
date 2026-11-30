@@ -56,6 +56,8 @@ export type ConversationRowProps = {
   done?: boolean | undefined;
   /** Optional: Rename, in its actions (the open one's): the name the lawyer typed, trimmed and changed. */
   onRename?: ((title: string) => void) | undefined;
+  /** Optional: why the host refused the last rename, in the language: said under the row until the next one. */
+  renameRefused?: string | undefined;
 };
 
 /** The most characters a title holds (the host's MAX_TITLE_CHARS). */
@@ -124,6 +126,7 @@ function ConversationRow({
   done = false,
   draft = false,
   onRename,
+  renameRefused,
   plan = true,
 }: ConversationRowProps & { plan?: boolean }) {
   const w = useMatterWords();
@@ -221,6 +224,11 @@ function ConversationRow({
           </span>
         )}
       </button>
+      {renameRefused !== undefined && (
+        <p className="room-conv-said" role="status" data-testid="conversation-rename-refused">
+          <Say>{renameRefused}</Say>
+        </p>
+      )}
       {more && !menuNow && (
         <Button
           kind="quiet"

@@ -2,10 +2,12 @@
 // Rename on the rail (rail-conversations.tsx, conversations.ts), in the real room over FakeTransport: the open
 // conversation's actions offer Rename, whose field stands in the row's place with its title; Enter keeps a changed
 // name, shown at once and sent as the lawyer's own title (rename_thread, no placeholder); Esc, or no change, sends
-// nothing; a refusal puts the old name back.
+// nothing; a header or a list row from before the host's rename never puts the old name back meanwhile; a refusal puts
+// it back, says why on the row, and leaves an untitled conversation its first-words title to come.
 import { act } from "react";
 import { afterEach, expect, test, vi } from "vitest";
-import { uuid } from "../testing/stream-script.ts";
+import { errorWords } from "@clauseo/components/lib/words-errors.ts";
+import { header, reset, THREAD, upsert, uuid } from "../testing/stream-script.ts";
 import type { HostCommand, ThreadId, ThreadSummary } from "../transport/protocol.ts";
 import { defaultOutcome, mountRoom, THE_MATTER, type Harness } from "./thread/harness.ts";
 
@@ -16,8 +18,9 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-const T1 = uuid(1, 1);
-const T2 = uuid(2, 1);
+const T1 = uuid(0, 1);
+// the open one, on the stream the harness delivers headers to
+const T2 = THREAD;
 
 const thread = (id: ThreadId, title: string): ThreadSummary => ({
   thread: id,
@@ -35,8 +38,8 @@ const field = () =>
   document.querySelector<HTMLInputElement>('[data-testid="conversation-rename-field"]');
 
 /** Opens the open conversation's actions and presses Rename. */
-async function startRename() {
-  await h!.click(document.querySelector<HTMLElement>('[aria-label="Actions for Indemnity"]'));
+async function startRename(title = "Indemnity") {
+  await h!.click(document.querySelector<HTMLElement>(`[aria-label="Actions for ${title}"]`));
   const item = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
     (i) => i.textContent === "Rename",
   );
@@ -90,10 +93,61 @@ test("a rename the host refuses puts the old name back", async () => {
     threads: THREADS,
     dispatch: (command: HostCommand) =>
       command.rename_thread !== undefined
-        ? Promise.reject({ code: "command.invalid", message: "refused" })
+        ? Promise.reject({ code: "command.invalid", message: "refused", retryable: false })
         : defaultOutcome(command),
   });
   await startRename();
   await typeAnd("Indemnity, clause 14", "Enter");
   expect(titles()).toEqual(["Indemnity", "Lease notice"]);
+});
+
+/** The open thread's header, naming `title`. */
+const titled = (title: string, status: "idle" | "running" = "running") => ({
+  header: { ...header(status).header!, title },
+});
+
+test("a header from before the host's rename keeps the typed name; the host's own then stands", async () => {
+  h = await mountRoom({ threads: THREADS });
+  await startRename();
+  await typeAnd("Indemnity, clause 14", "Enter");
+  // a turn's header that left before the rename landed: the old title in it
+  h.deliver([reset([], titled("Indemnity"))]);
+  await h.settle();
+  expect(titles()).toEqual(["Indemnity, clause 14", "Lease notice"]);
+  // the host's own echo, then a later header: the name stands
+  h.deliver([upsert(titled("Indemnity, clause 14", "idle"))]);
+  await h.settle();
+  expect(titles()).toEqual(["Indemnity, clause 14", "Lease notice"]);
+});
+
+test("a refused rename says why on the row, and an untitled conversation still takes its first words", async () => {
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  const untitled: ThreadSummary = {
+    thread: T2,
+    matter: THE_MATTER.matter,
+    agent: "claude-acp",
+    status: "idle",
+  };
+  let refuse = true;
+  h = await mountRoom({
+    threads: [thread(T1, "Lease notice"), untitled],
+    dispatch: (command: HostCommand) =>
+      command.rename_thread !== undefined && refuse
+        ? Promise.reject({ code: "command.invalid", message: "refused", retryable: false })
+        : defaultOutcome(command),
+  });
+  await startRename("New conversation");
+  await typeAnd("Indemnity", "Enter");
+  expect(titles()[0]).toBe("New conversation");
+  const said = document.querySelector('[data-testid="conversation-rename-refused"]');
+  expect(said?.textContent).toBe(errorWords("en", "command.invalid"));
+  expect(said?.getAttribute("role")).toBe("status");
+  // its first question titles it from its first words, as any untitled conversation is
+  refuse = false;
+  await h.type("What does clause nine say about notice?");
+  await h.key({ key: "Enter", keyCode: 13 });
+  await h.settle();
+  await vi.waitFor(() =>
+    expect(h!.sent("rename_thread").at(-1)).toMatchObject({ thread: T2, placeholder: true }),
+  );
 });
