@@ -217,3 +217,18 @@ test("two quick renames both refused put the old name back, and an untitled conv
     expect(h!.sent("rename_thread").at(-1)).toMatchObject({ thread: T2, placeholder: true }),
   );
 });
+
+test("Rename keeps its field when the menu would hand the focus back to the composer (WebKit, run 3)", async () => {
+  // WebKit on the Mac never focuses a pressed button, so the menu remembers what had the focus before it opened
+  // (here the composer) and hands it back as it shuts: the field, blurred at once, ended the rename unchanged
+  h = await mountRoom({ threads: THREADS });
+  const composer = document.querySelector<HTMLTextAreaElement>('[data-testid="composer"]');
+  act(() => composer?.focus());
+  expect(document.activeElement).toBe(composer);
+  await startRename();
+  await h.settle();
+  expect(field()?.value).toBe("Indemnity");
+  expect(document.activeElement).toBe(field());
+  await typeAnd("Indemnity, clause 14", "Enter");
+  expect(h.sent("rename_thread")).toEqual([{ thread: T2, title: "Indemnity, clause 14" }]);
+});

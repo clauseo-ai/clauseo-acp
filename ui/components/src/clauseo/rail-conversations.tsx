@@ -8,7 +8,7 @@
 // snoozed one ends in the alarm clock; a line or the snooze picker can stand in a row's place; the done ones wait in
 // the Done fold under the list. Rename, in the open one's actions, puts a field with its title in the row's place: Enter
 // or leaving it keeps a changed name, Esc keeps the old one.
-import { useState, type KeyboardEvent, type ReactNode } from "react";
+import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { RailMark } from "./rail-mark.tsx";
 import { CONVERSATION_MARK, DONE, SNOOZED } from "./rail-marks.ts";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu.tsx";
@@ -137,6 +137,10 @@ function ConversationRow({
   const menuNow = other !== undefined || armed;
   const [openNow, setOpenNow] = useState(false);
   const [renaming, setRenaming] = useState(false);
+  // a menu shut by Rename hands the focus back to no one, so the field keeps it: WebKit never focuses a pressed button,
+  // so the menu would hand it back to what had it before it opened (the composer), and the field, blurred at once,
+  // would end the rename unchanged (run 3)
+  const toField = useRef(false);
   if (replace !== undefined) return <li className="room-conv-item">{replace}</li>;
   if (renaming && onRename !== undefined)
     return (
@@ -144,6 +148,7 @@ function ConversationRow({
         <RenameField
           title={title}
           onDone={(name) => {
+            toField.current = false;
             setRenaming(false);
             if (name !== null) onRename(name);
           }}
@@ -257,13 +262,14 @@ function ConversationRow({
           >
             <IconMore size={16} />
           </MenuTrigger>
-          <MenuPopup align="start">
+          <MenuPopup align="start" finalFocus={() => !toField.current}>
             {onRename !== undefined && (
               <MenuItem
                 label={w.m("Rename")}
                 onClick={() => {
                   // the menu comes back shut once the field goes
                   setOpenNow(false);
+                  toField.current = true;
                   setRenaming(true);
                 }}
               />
