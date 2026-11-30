@@ -29,9 +29,10 @@ test("each stand-in has the type of HostTransport's method of the same name, whe
       openFile(file: FileRefId): Promise<{ protected_view: boolean }>;
       reveal(
         target:
-          | ({ matter: string } & { download?: never })
+          | ({ matter: string } & { download?: never; paper?: never })
           | "app_data"
-          | ({ download: { matter: string; name: string } } & { matter?: never }),
+          | ({ paper: FileRefId } & { download?: never; matter?: never })
+          | ({ download: { matter: string; name: string } } & { matter?: never; paper?: never }),
       ): Promise<void>;
     }>
   >().toEqualTypeOf<never>();

@@ -7126,9 +7126,11 @@ string;
 /**  What `reveal` shows. */
 export type RevealTarget = 
 /**  The matter's folder. */
-({ matter: MatterId }) & { download?: never } | 
+({ matter: MatterId }) & { download?: never; paper?: never } | 
 /**  Clauseo's app data folder: the event store, the version store and the settings. */
 "app_data" | 
+/**  A paper of a matter's, by the ref its papers list gave it: shown selected in its folder. */
+({ paper: FileRefId }) & { download?: never; matter?: never } | 
 /**
  *  A file the browser saved in Clauseo's own downloads folder for the matter
  *  (`<app data>/agent-state/<matter>/downloads`), by its name there
@@ -7139,7 +7141,7 @@ export type RevealTarget =
 	matter: MatterId,
 	/**  The file's name: one component, no separator. */
 	name: string,
-} }) & { matter?: never };
+} }) & { matter?: never; paper?: never };
 
 /**
  *  One tracked change, as `ListRevisions` lists it. A struct, so later fields are additive; it

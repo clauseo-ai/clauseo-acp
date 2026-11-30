@@ -54,6 +54,8 @@ export type WordOpen = {
   /** Shows the matter's folder, for a paper of a kind no program opens (a change note's Show in folder); null with no
    * list. */
   reveal: (() => Promise<string | null>) | null;
+  /** Shows a paper the list holds, by its ref, selected in its folder (a line's Show in Finder); null with no list. */
+  revealPaper: ((file: FileRefId) => Promise<string | null>) | null;
   /** Whether the wall's list holds a matter-relative path, its opener or not. */
   listed: (path: string) => boolean;
 };
@@ -62,6 +64,7 @@ const NONE: WordOpen = {
   openerFor: () => null,
   wallOpenerFor: () => null,
   reveal: null,
+  revealPaper: null,
   listed: () => false,
 };
 
@@ -146,6 +149,7 @@ export function useWordOpeners(
       openerFor: (path) => word.get(path) ?? null,
       wallOpenerFor: (path) => word.get(path) ?? others.get(path) ?? null,
       reveal: onReveal,
+      revealPaper: (file) => refusalOf("reveal", transport.reveal({ paper: file })),
       listed: (path) => listed.papers.papers.some((p) => p.path === path),
     };
   }, [transport, listed, rdt, lang, opening]);

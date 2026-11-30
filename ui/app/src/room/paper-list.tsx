@@ -2,11 +2,17 @@
 // its name, cut in its middle to fit the line, never its extension (middle-cut.ts), the whole name in its tooltip; a
 // folder a line of its own, with the fold's chevron, its name and how many files it holds, opening its files under it,
 // stepped in. A file's press opens it (paper-wall.tsx says how), and says what it does to assistive technology;
-// a .docx with tracked changes keeps that second press at the line's end. A file only online, or a folder Clauseo
+// a .docx with tracked changes keeps that second press at the line's end. A file's context menu (the pointer's, or the
+// context key's) offers Show in Finder (Show in File Explorer on Windows), which shows it selected in its folder. A
+// file only online, or a folder Clauseo
 // couldn't open, is dimmed with why at the line's end, and opens nothing. The arrows move between lines: up and down,
 // right opens a folder or steps into it, left folds it or steps out to the folder it is in; Home and End go to the
 // first and the last line.
-import { useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { PointMenu } from "@clauseo/components/clauseo/rail-point-menu.tsx";
+import { useDisplay } from "@clauseo/components/lib/display.ts";
+import { revealKey, ui } from "@clauseo/components/lib/words-ui.ts";
+import { MenuItem } from "@clauseo/components/ui/menu.tsx";
 import type { ComponentType } from "react";
 import { useMiddleCut } from "@clauseo/components/clauseo/middle-cut.ts";
 import { useRoom } from "@clauseo/components/clauseo/room-scope.ts";
@@ -64,19 +70,45 @@ export type PaperRowProps = {
   away?: string | undefined;
   /** Read after the name by assistive technology: a dimmed line's whole tip. */
   label?: string | undefined;
+  /** Its context menu's Show in Finder: the file shown selected in its folder. */
+  onReveal?: (() => void) | undefined;
 };
 
 export function PaperRow(p: PaperRowProps) {
   const room = useRoom();
+  const { lang, platform } = useDisplay();
   const nameId = room.id(`paper-${p.id}-title`);
   const moreId = room.id(`paper-${p.id}-more`);
+  // the context menu, where it was asked for: the point, or under the line from the context key
+  const [at, setAt] = useState<{ x: number; y: number } | null>(null);
+  const reveal = p.away === undefined ? p.onReveal : undefined;
   return (
     <li
       className="paper-row"
       id={room.id(`paper-${p.id}`)}
       data-file={p.tone === "neutral" ? undefined : p.tone}
       data-away={p.away === undefined ? undefined : ""}
+      onContextMenu={
+        reveal === undefined
+          ? undefined
+          : (e) => {
+              e.preventDefault();
+              const box = e.currentTarget.getBoundingClientRect();
+              setAt({ x: e.clientX || box.left, y: e.clientY || box.bottom });
+            }
+      }
     >
+      {at !== null && reveal !== undefined && (
+        <PointMenu at={at} onClose={() => setAt(null)}>
+          <MenuItem
+            label={ui(lang, revealKey(platform))}
+            onClick={() => {
+              setAt(null);
+              reveal();
+            }}
+          />
+        </PointMenu>
+      )}
       {/* the pane scrolls and clips, and the room's header covers what is above it: the tip stays inside the pane */}
       <Tooltip content={p.tip} fixed within=".room-pane">
         <button

@@ -63,6 +63,8 @@ pub(crate) enum RevealTarget {
     Matter(MatterId),
     /// Clauseo's app data folder: the event store, the version store and the settings.
     AppData,
+    /// A paper of a matter's, by the ref its papers list gave it: shown selected in its folder.
+    Paper(FileRefId),
     /// A file the browser saved in Clauseo's own downloads folder for the matter
     /// (`<app data>/agent-state/<matter>/downloads`), by its name there
     /// (`NoticeKind::DownloadOutsideMatter`), never by a path.
@@ -152,6 +154,38 @@ pub(crate) struct Document {
 /// refuse it. Both verbatim compare. The path handed on is `dunce::simplified`: plain when it
 /// fits, verbatim only when it must be.
 pub(crate) fn check_document(path: &Path, folder: &Path) -> Result<Document, HostError> {
+    let path = inside_file(path, folder)?;
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        use std::os::unix::fs::PermissionsExt as _;
+        let metadata = std::fs::metadata(&path)
+            .map_err(|error| invalid(format!("the file does not read: {error}")))?;
+        if metadata.permissions().mode() & 0o111 != 0 {
+            return Err(invalid(
+                "a file marked as a program does not open from Clauseo",
+            ));
+        }
+    }
+    let kind = path
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .map(str::to_ascii_lowercase)
+        .unwrap_or_default();
+    if !DOCUMENT_TYPES.contains(&kind.as_str()) {
+        return Err(invalid(format!(
+            "files of the type \"{kind}\" do not open from Clauseo"
+        )));
+    }
+    Ok(Document {
+        path: dunce::simplified(&path).to_path_buf(),
+        kind,
+    })
+}
+
+/// `path` and `folder` resolved (symlinks and `..` followed, both verbatim on Windows, as
+/// [`check_document`] says), the file inside the folder and a file, not a folder: its resolved
+/// path. `matter.folder_missing` when the folder does not resolve; `command.invalid` otherwise.
+fn inside_file(path: &Path, folder: &Path) -> Result<PathBuf, HostError> {
     #[expect(
         clippy::disallowed_methods,
         reason = "both sides verbatim, so a long document in a short folder compares; the path handed on is dunce::simplified"
@@ -176,29 +210,7 @@ pub(crate) fn check_document(path: &Path, folder: &Path) -> Result<Document, Hos
     if !metadata.is_file() {
         return Err(invalid("only files open, not folders"));
     }
-    #[cfg(all(unix, not(target_os = "macos")))]
-    {
-        use std::os::unix::fs::PermissionsExt as _;
-        if metadata.permissions().mode() & 0o111 != 0 {
-            return Err(invalid(
-                "a file marked as a program does not open from Clauseo",
-            ));
-        }
-    }
-    let kind = path
-        .extension()
-        .and_then(|ext| ext.to_str())
-        .map(str::to_ascii_lowercase)
-        .unwrap_or_default();
-    if !DOCUMENT_TYPES.contains(&kind.as_str()) {
-        return Err(invalid(format!(
-            "files of the type \"{kind}\" do not open from Clauseo"
-        )));
-    }
-    Ok(Document {
-        path: dunce::simplified(&path).to_path_buf(),
-        kind,
-    })
+    Ok(path)
 }
 
 /// Opens an https `url` in the default browser with no confirm, for Rust's own callers only
@@ -370,6 +382,7 @@ pub(crate) async fn reveal<O: Opener + 'static>(
         RevealTarget::Download { matter, name } => {
             return reveal_download(locate, opener, app_data, wait, matter, &name).await;
         }
+        RevealTarget::Paper(file) => return reveal_paper(locate, opener, wait, file).await,
         RevealTarget::Matter(matter) => (
             locate.matter_folder(matter).await?,
             Some((locate.marker_check(), matter)),
@@ -390,6 +403,29 @@ pub(crate) async fn reveal<O: Opener + 'static>(
     .await?;
     let opener = Arc::clone(opener);
     bounded::bounded("reveal", wait, late, move || opener.reveal(&folder)).await
+}
+
+/// `reveal` of a paper: shows the file the papers list's `file` ref names, selected in its
+/// folder. The checks are `open_file`'s place checks: the matter's marker, and the file inside
+/// the matter's folder once its links are followed, and a file ([`inside_file`]); any kind of
+/// paper shows, since nothing opens. The checks and the reveal each wait at most `wait`.
+async fn reveal_paper<O: Opener + 'static>(
+    locate: &dyn Locate,
+    opener: &Arc<O>,
+    wait: Duration,
+    file: FileRefId,
+) -> Result<(), HostError> {
+    let located = locate.locate_file(file).await?;
+    let check = locate.marker_check();
+    let late = ErrorCode::MatterFolderMissing;
+    let path = bounded::bounded("reveal check", wait, late, move || {
+        check(&located.folder, located.matter)?;
+        let path = inside_file(&located.path, &located.folder)?;
+        Ok(dunce::simplified(&path).to_path_buf())
+    })
+    .await?;
+    let opener = Arc::clone(opener);
+    bounded::bounded("reveal", wait, late, move || opener.reveal(&path)).await
 }
 
 /// `reveal` of a file the browser saved outside the matter: shows

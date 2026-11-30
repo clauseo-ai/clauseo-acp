@@ -136,12 +136,14 @@ export function PaperWall({
             const { file, path } = item.paper;
             const opener = word.wallOpenerFor(path);
             const tracked = opener?.changes;
+            const revealPaper = word.revealPaper;
             return (
               <PaperRow
                 key={file}
                 id={file}
                 name={name}
                 tip={name}
+                {...(revealPaper === null ? {} : { onReveal: () => void revealPaper(file) })}
                 icon={fileTypeIcon(path)}
                 tone={fileToneOf(path)}
                 {...(opener === null

@@ -16,6 +16,7 @@ mod ask;
 mod bounded;
 mod download;
 mod links;
+mod paper;
 mod privacy;
 mod word;
 

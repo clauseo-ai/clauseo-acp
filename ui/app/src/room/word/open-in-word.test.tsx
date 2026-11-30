@@ -6,7 +6,8 @@
 // doesn't open (.zip) has no press. A second
 // press while an open is on its way sends nothing. A declined open is quiet; a failed one says why
 // under the note and under the tiles, by its code; a path too long for Word with Show in folder
-// beside it, revealing the matter's folder. An open Word started in Protected View says so in a
+// beside it, revealing the matter's folder; a paper's context menu offers Show in Finder, revealing it by its ref. An
+// open Word started in Protected View says so in a
 // quiet line under the note, until the next open or Undo, and under the tiles, until the next press
 // of a tile.
 import { IconFileGeneric, IconFilePdf, IconFileWord } from "@clauseo/components/icons/icons.tsx";
@@ -95,6 +96,33 @@ test("a .doc and a .docx tile open in Word, a .pdf and a .txt tile with the defa
     await h.settle();
   }
   expect(opened()).toEqual([uuid(1, 8), uuid(2, 8), uuid(3, 8), uuid(4, 8)]);
+});
+
+test("a paper's context menu offers Show in Finder (the computer's own words), which shows it by its ref, whatever its kind", async () => {
+  h = await withPapers();
+  for (const [name, n] of [
+    ["Exhibit.pdf", 3],
+    ["bundle.zip", 5],
+  ] as const) {
+    const line = faceOf(name)?.closest("li") ?? null;
+    await act(async () => {
+      line?.dispatchEvent(
+        new MouseEvent("contextmenu", { bubbles: true, clientX: 40, clientY: 80 }),
+      );
+    });
+    await h.settle();
+    // the computer's own words: Show in Finder, Show in File Explorer, or on Linux (the tests' page) Show in folder
+    const items = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+    expect(items.map((i) => i.textContent)).toHaveLength(1);
+    expect(["Show in Finder", "Show in File Explorer", "Show in folder"]).toContain(
+      items[0]?.textContent,
+    );
+    const item = items[0];
+    await h.click(item ?? null);
+    await h.settle();
+    expect(h.transport.only("reveal").at(-1)?.target).toEqual({ paper: uuid(n, 8) });
+  }
+  expect(opened()).toEqual([]);
 });
 
 test("a file's name stands whole in its two clamped lines where nothing needs cutting, read once", async () => {
