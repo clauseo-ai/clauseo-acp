@@ -18,7 +18,7 @@ import { useMiddleCut } from "@clauseo/components/clauseo/middle-cut.ts";
 import { useRoom } from "@clauseo/components/clauseo/room-scope.ts";
 import { Say } from "@clauseo/components/clauseo/say.tsx";
 import type { FileTone } from "@clauseo/components/icons/file-type.ts";
-import { IconFold, IconFolder } from "@clauseo/components/icons/icons.tsx";
+import { IconFold, IconFolder, IconShowInFinder } from "@clauseo/components/icons/icons.tsx";
 import type { IconProps } from "@clauseo/components/icons/icon.tsx";
 import { langOfText } from "@clauseo/components/lib/script.ts";
 import { Button } from "@clauseo/components/ui/button.tsx";
@@ -102,6 +102,7 @@ export function PaperRow(p: PaperRowProps) {
         <PointMenu at={at} onClose={() => setAt(null)}>
           <MenuItem
             label={ui(lang, revealKey(platform))}
+            icon={<IconShowInFinder size={16} />}
             onClick={() => {
               setAt(null);
               reveal();

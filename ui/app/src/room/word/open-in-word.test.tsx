@@ -10,7 +10,12 @@
 // open Word started in Protected View says so in a
 // quiet line under the note, until the next open or Undo, and under the tiles, until the next press
 // of a tile.
-import { IconFileGeneric, IconFilePdf, IconFileWord } from "@clauseo/components/icons/icons.tsx";
+import {
+  IconFileGeneric,
+  IconFilePdf,
+  IconFileWord,
+  IconShowInFinder,
+} from "@clauseo/components/icons/icons.tsx";
 import { iconIn } from "@clauseo/components/icons/icon-in.tsx";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -117,6 +122,8 @@ test("a paper's context menu offers Show in Finder (the computer's own words), w
     expect(["Show in Finder", "Show in File Explorer", "Show in folder"]).toContain(
       items[0]?.textContent,
     );
+    // with the rail's own icon for it, as its other menus' items have theirs (run 3)
+    expect(iconIn(items[0] ?? null, IconShowInFinder, 16)).not.toBeNull();
     const item = items[0];
     await h.click(item ?? null);
     await h.settle();
