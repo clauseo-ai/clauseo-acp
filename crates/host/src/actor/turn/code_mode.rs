@@ -19,6 +19,14 @@
 //!   Haiku relaunches nothing: the session goes on without Code Mode, which loses nothing but
 //!   the `REPL` tool, until its agent's next launch (the idle stop, 300 s after its last event)
 //!   asks for it again.
+//! - Known gap: `agents::restart_if_marked` declines a relaunch while a config call is in
+//!   flight, a permission or question is open, output is held for the agent's own turn, the
+//!   turn is the agent's own, or background work of the last turn may still run after a steer
+//!   (`idle::holds_relaunch`). That turn then runs on Haiku with Code Mode, as before this
+//!   change (Haiku goes through `REPL` after a refused direct call); the mark stays, so the
+//!   next prompt, or the idle stop, relaunches it. Keeping the earlier model for that one turn
+//!   is no small fix: after a `SetConfigOption` the session already runs Haiku, and setting it
+//!   back would undo the lawyer's pick behind their back.
 
 use clauseo_protocol::{
     AgentKind, ConfigCategory, ConfigChoice, ConfigOption, ConfigOptionKind, ConfigValue, ThreadId,
