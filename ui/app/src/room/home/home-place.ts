@@ -1,19 +1,39 @@
-// The room's two places as one (home-row.tsx says what Home is): Skills and connectors and Home share the centre.
+// The room's two places as one (home-row.tsx says what Home is): Skills and connectors and Home share the title bar and
+// the hidden wall. Skills and connectors stands in the centre in the work's place; Home is the work itself, the open
+// matter's new conversation, with its head above the composer and its recent conversations under it (home.tsx), so
+// the composer the lawyer types in is the room's own and stays mounted as Home closes on the first Ask.
 import { useDisplay } from "@clauseo/components/lib/display.ts";
 import { rt } from "@clauseo/components/lib/words-room.ts";
-import { createElement, Fragment, useState, type ComponentProps } from "react";
+import { createElement, Fragment, useState, type ReactNode } from "react";
 import { useLibraryPlace, type LibraryPlace } from "../../library/room-place.tsx";
-import { HomeLazy, HomeRow } from "./home-row.tsx";
+import type { HostTransport } from "../../transport/host-transport.ts";
+import type { AllThreads } from "../all-threads.ts";
+import type { Conversations, ConversationsView } from "../conversations.ts";
+import type { Matters, MattersView } from "../matters.ts";
+import { useHomeDraft } from "./home-draft.ts";
+import { HomeHeadLazy, HomeRecentLazy, HomeRow } from "./home-row.tsx";
 
-/** Home's screen, as the room hands it what it needs; `onLeave` closes Home once one of its rows opened something. */
-export type HomeProps = Omit<ComponentProps<typeof HomeLazy>, "onLeave">;
+/** What Home reads from the room. `onStart` ends Versions before Home starts its draft; false keeps the draft. */
+export type HomeProps = {
+  transport: HostTransport;
+  matters: Matters;
+  conversations: Conversations;
+  threads: AllThreads;
+  view: MattersView;
+  talks: ConversationsView;
+  onStart: () => boolean;
+};
 
-/** Skills and connectors and Home, the room's two places, as one: whichever stands in the centre, its title, both rows
- * for the rail's foot (Home first), and a close that closes either. `show` opens Skills and connectors, as before. */
+/** Home while it stands: its head (above the composer) and its foot (under it), for the work's column. */
+export type HomeParts = { head: ReactNode; recent: ReactNode };
+
+/** Skills and connectors and Home, the room's two places, as one: whether either stands, its title, both rows for the
+ * rail's foot (Home first), and a close that closes either. Only Skills and connectors has a centre of its own; Home's
+ * parts go round the work (`home`), null while Home is closed. `show` opens Skills and connectors, as before. */
 export function useRoomPlaces(
   library: Parameters<typeof useLibraryPlace>[0],
   home: HomeProps,
-): LibraryPlace {
+): LibraryPlace & { home: HomeParts | null } {
   const { lang } = useDisplay();
   const [homeShown, setHomeShown] = useState(false);
   const shelf = useLibraryPlace({
@@ -27,6 +47,7 @@ export function useRoomPlaces(
     shelf.close();
     setHomeShown(false);
   };
+  const picked = useHomeDraft({ ...home, shown: homeShown, onLeave: () => setHomeShown(false) });
   const row = createElement(HomeRow, {
     current: homeShown,
     onOpen: () => {
@@ -35,12 +56,19 @@ export function useRoomPlaces(
       library.onShow();
     },
   });
+  const props = { ...home, onPick: picked, onLeave: close };
   return {
     shown: homeShown || shelf.shown,
     title: homeShown ? rt(lang, "Home") : shelf.title,
     show: shelf.show,
     close,
     row: createElement(Fragment, null, row, shelf.row),
-    centre: homeShown ? createElement(HomeLazy, { ...home, onLeave: close }) : shelf.centre,
+    centre: homeShown ? null : shelf.centre,
+    home: homeShown
+      ? {
+          head: createElement(HomeHeadLazy, props),
+          recent: createElement(HomeRecentLazy, props),
+        }
+      : null,
   };
 }

@@ -49,6 +49,13 @@ export const HI = {
   "Papers, the helper and the view": "दस्तावेज़, सहायक और व्यू",
   // UC-1704: Home, the start screen's row on the rail's foot, and the title bar while it stands
   Home: "होम",
+  // run 3: Home as a new conversation's page (home.tsx): its question, where the conversation goes (the scratch
+  // matter's choice in the list), and the line to Suggested tools while the lawyer has no tool (provisional)
+  "Start a conversation": "बातचीत शुरू करें",
+  "Ask in": "कहाँ पूछें",
+  "Scratch matter, for quick questions": "कच्चा काम, त्वरित प्रश्नों के लिए",
+  "Add a suggested tool, and Claude or ChatGPT can search case law and legislation for you.":
+    "कोई सुझाया गया टूल जोड़ें, तो Claude या ChatGPT आपके लिए केस लॉ और क़ानून खोज सकते हैं।",
 } as const;
 
 /** The room's own strings, for the tests' banned-words screen. */

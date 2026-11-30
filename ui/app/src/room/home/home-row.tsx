@@ -1,16 +1,20 @@
-// Home (run 2): one start screen to come back to once a matter is open. Its row stands on the rail's foot above Skills
-// and connectors, drawn as that row is; pressed, the screen stands in the room's centre as that place does (the wall
-// hidden, the title bar saying Home), loaded in its own chunk the first time (home.tsx), so a room that never opens it
-// carries none of it. The two places share the centre: opening one closes the other, and everything that closes Skills
-// and connectors (a matter or a conversation opened, a new matter made) closes Home too. The room sees them as one
-// place (useRoomPlaces, home-place.ts), so its own wiring stays as it was. This file: the row and the lazy screen.
+// Home (run 3): a new conversation's page, as T3 Chat's home is. Its row stands on the rail's foot above Skills and
+// connectors, drawn as that row is; pressed, the work becomes a new conversation (home-draft.ts) with Home's head over
+// its composer and the recent conversations under it (home.tsx), the wall hidden and the title bar saying Home. Its
+// parts load in their own chunk the first time (pointed at or focused, the row starts it), so a room that never opens
+// it carries none of them. Opening Skills and connectors closes Home, and everything that closes Skills and connectors
+// (a matter or a conversation opened, a new matter made) closes Home too; so does its draft's first Ask. The room sees
+// both as one place (useRoomPlaces, home-place.ts). This file: the row and the lazy parts.
 import { Icon, type IconProps } from "@clauseo/components/icons/icon.tsx";
 import { useDisplay } from "@clauseo/components/lib/display.ts";
 import { late } from "@clauseo/components/lib/late.ts";
 import { rt } from "@clauseo/components/lib/words-room.ts";
 import { lazy, Suspense, type ComponentProps } from "react";
 
-const Lazy = lazy(() => late(import("./home.tsx")).then((m) => ({ default: m.Home })));
+/** Home's chunk, started once. */
+const load = () => late(import("./home.tsx"));
+const Head = lazy(() => load().then((m) => ({ default: m.HomeHead })));
+const Recent = lazy(() => load().then((m) => ({ default: m.HomeRecent })));
 
 /** Home, on the rail: a house. */
 function IconHome(props: IconProps) {
@@ -34,6 +38,8 @@ export function HomeRow({ current, onOpen }: { current: boolean; onOpen: () => v
         className="room-matter-row"
         aria-current={current ? "page" : undefined}
         data-testid="home-entry"
+        onPointerEnter={() => void load()}
+        onFocus={() => void load()}
         onClick={onOpen}
       >
         <IconHome size={16} className="room-scratch-icon" />
@@ -45,11 +51,20 @@ export function HomeRow({ current, onOpen }: { current: boolean; onOpen: () => v
   );
 }
 
-/** Home's screen, loaded the first time it opens. */
-export function HomeLazy(props: ComponentProps<typeof Lazy>) {
+/** Home's head, over the composer, loaded the first time Home opens. */
+export function HomeHeadLazy(props: ComponentProps<typeof Head>) {
   return (
     <Suspense fallback={null}>
-      <Lazy {...props} />
+      <Head {...props} />
+    </Suspense>
+  );
+}
+
+/** Home's recent conversations, under the composer, from the same chunk. */
+export function HomeRecentLazy(props: ComponentProps<typeof Recent>) {
+  return (
+    <Suspense fallback={null}>
+      <Recent {...props} />
     </Suspense>
   );
 }

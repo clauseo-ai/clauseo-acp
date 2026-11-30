@@ -421,8 +421,9 @@ function RoomFrame({
       here: open !== null && !scratch ? open.matter : null,
       onShow: () => setRailOpen(false),
     },
-    { transport, matters, conversations, threads, view, onNewMatter: openNewMatter },
+    { transport, matters, conversations, threads, view, talks, onStart: versions.close },
   );
+  const home = library.home;
   const title =
     open !== null
       ? scratch
@@ -538,7 +539,7 @@ function RoomFrame({
                 {view.phase === "ready" && !welcome && <PermissionsBand transport={transport} />}
                 {/* the work under the notices and the band: the box the thread and the layers over it (the pinned question)
               are placed in, so neither ever stands over the band (RC A4) */}
-                <div className="room-work">
+                <div className="room-work" data-home={home === null ? undefined : ""}>
                   {setup && (
                     <FirstRun
                       transport={transport}
@@ -549,7 +550,7 @@ function RoomFrame({
                       welcome={welcome}
                     />
                   )}
-                  {library.shown ? (
+                  {library.centre !== null ? (
                     library.centre
                   ) : welcome ? null : open !== null && view.folderMissing ? (
                     // the folder moved (H3): its line in the thread's place, and Locate folder as the composer's gate
@@ -565,15 +566,17 @@ function RoomFrame({
                     </>
                   ) : (
                     <StoreContext value={store}>
-                      {versions.centre}
-                      {sac.show && (
+                      {/* Home (home-place.ts): its head over the composer, its list under it, none of the rest */}
+                      {home?.head}
+                      {home === null && versions.centre}
+                      {home === null && sac.show && (
                         <Suspense fallback={null}>
                           <SacNote transport={transport} onGotIt={sac.dismiss} />
                         </Suspense>
                       )}
-                      {scratch && <ScratchLine />}
+                      {home === null && scratch && <ScratchLine />}
                       {/* Windows' Controlled folder access over this matter's folder (issue 5) */}
-                      {open !== null && !scratch && (
+                      {home === null && open !== null && !scratch && (
                         <MatterBlockedLine
                           transport={transport}
                           matter={open.matter}
@@ -582,7 +585,7 @@ function RoomFrame({
                           onLocate={() => void matters.locate(open.matter, locating.track)}
                         />
                       )}
-                      {retried !== null && (
+                      {home === null && retried !== null && (
                         <Suspense fallback={null}>
                           <RetriedLine
                             time={clockOf(retried.at, view.now, view.zone, w.lang).time}
@@ -594,14 +597,20 @@ function RoomFrame({
                       {/* a new conversation, before its first question: what it reads, once the papers are counted (a matter
                 with no conversation yet too, or one with nothing to read: wall-away.ts), then the first read's offer
                 (D-015), with a paper to read. Not yet the design's FirstQuestion */}
-                      {talks.drafting && !scratch && papers !== null && hasLine(papers) && (
-                        <>
-                          <NewConversationLine papers={papers} />
-                          {papers.papers.length > 0 && <OfferSlot transport={transport} />}
-                        </>
-                      )}
+                      {home === null &&
+                        talks.drafting &&
+                        !scratch &&
+                        papers !== null &&
+                        hasLine(papers) && (
+                          <>
+                            <NewConversationLine papers={papers} />
+                            {papers.papers.length > 0 && <OfferSlot transport={transport} />}
+                          </>
+                        )}
                       {/* home, no conversation open: no matter yet, or a new conversation before its first question */}
-                      {(open === null || talks.drafting) && <CaseLawOffer transport={transport} />}
+                      {home === null && (open === null || talks.drafting) && (
+                        <CaseLawOffer transport={transport} />
+                      )}
                       {/* one thread's state per conversation: each starts its own; with no matter open, the composer waits */}
                       <MarkdownHostContext value={answers}>
                         <PaperLinksContext value={paperLinks}>
@@ -636,6 +645,7 @@ function RoomFrame({
                           </WordOpenContext>
                         </PaperLinksContext>
                       </MarkdownHostContext>
+                      {home?.recent}
                     </StoreContext>
                   )}
                 </div>

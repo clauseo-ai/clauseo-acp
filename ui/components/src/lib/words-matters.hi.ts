@@ -99,8 +99,7 @@ export const HI = {
   // UC-1700, UC-1701: Rename in a conversation's actions, and its field's name
   Rename: "नाम बदलें",
   "Conversation name": "बातचीत का नाम",
-  // UC-1702, UC-1703: Home's two lists (Home itself, the start screen on the rail's foot, says the folder chooser's Home)
-  "Recent matters": "हाल के मामले",
+  // UC-1703: Home's recent conversations (Home itself, on the rail's foot, says the folder chooser's Home)
   "Recent conversations": "हाल की बातचीत",
   "Continue with {agent}": "{agent} के साथ जारी रखें",
   "A new conversation, with a summary of this one and a link back.":

@@ -1,0 +1,46 @@
+{
+  "UC-1730": {
+    "en": "Start a conversation",
+    "hi": "बातचीत शुरू करें",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "run 3 design thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "run 3 design thread (for Rohan’s review)",
+    "note": "Home, now a new conversation's page: the question over the composer"
+  },
+  "UC-1731": {
+    "en": "Ask in",
+    "hi": "कहाँ पूछें",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "run 3 design thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "run 3 design thread (for Rohan’s review)",
+    "note": "Home: before the matter picker, where the new conversation goes; also the picker's accessible name"
+  },
+  "UC-1732": {
+    "en": "Scratch matter, for quick questions",
+    "hi": "कच्चा काम, त्वरित प्रश्नों के लिए",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "run 3 design thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "run 3 design thread (for Rohan’s review)",
+    "note": "Home's matter picker: the scratch matter's choice, first in the list"
+  },
+  "UC-1733": {
+    "en": "Add a suggested tool, and Claude or ChatGPT can search case law and legislation for you.",
+    "hi": "कोई सुझाया गया टूल जोड़ें, तो Claude या ChatGPT आपके लिए केस लॉ और क़ानून खोज सकते हैं।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "run 3 design thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "run 3 design thread (for Rohan’s review)",
+    "note": "Home, under the recent conversations, while the lawyer has no tool: the line before the Suggested tools button, which opens Settings › Tools"
+  }
+}

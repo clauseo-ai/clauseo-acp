@@ -333,8 +333,11 @@ export function Work({
       )}
       <ThreadActionsContext value={session.actions}>
         {/* the list's box, holding Thread, whose .room-thread is the scroller inside it; below 1000 px it takes the
-            thread's place in the one column (responsive.css orders the thread first) */}
-        <div data-testid="transcript" className="flex min-h-0 flex-1 flex-col max-mid:order-1">
+            thread's place in the one column (responsive.css orders the thread first); Home hides it (home.css) */}
+        <div
+          data-testid="transcript"
+          className="room-transcript flex min-h-0 flex-1 flex-col max-mid:order-1"
+        >
           {/* empty with no matter open, and until the thread's chunk is in: its arrival is one commit */}
           {opened && (
             <Suspense fallback={null}>

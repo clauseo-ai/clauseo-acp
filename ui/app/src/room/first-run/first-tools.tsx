@@ -20,6 +20,7 @@ import { useDisplay, type Lang } from "@clauseo/components/lib/display.ts";
 import { cw } from "@clauseo/components/lib/words-connectors.ts";
 import { useFirstLaunchWords } from "@clauseo/components/lib/words-first-launch.ts";
 import { sg } from "@clauseo/components/lib/words-suggested-tools.ts";
+import { rt } from "@clauseo/components/lib/words-room.ts";
 import { ui } from "@clauseo/components/lib/words-ui.ts";
 import { Button } from "@clauseo/components/ui/button.tsx";
 import { ClauseoCard } from "../../settings/sections/clauseo-card.tsx";
@@ -40,35 +41,26 @@ import {
 } from "../../settings/sections/tools-suggested.ts";
 import { connectorsStoreOf, useConnectors } from "../../store/connectors.ts";
 import type { HostTransport } from "../../transport/host-transport.ts";
+import { settingsOpener } from "../open.ts";
 import { ToolsHold } from "./first-tools-hold.tsx";
 import { putAwayOf } from "./first-tools-put-away.ts";
 
 /** The step, where the window hears the tools view; nothing where it can't. `name` is the plan in play, or null while
- * both are offered. On Home (`home`) it stands whatever first start put away, with no Not now. */
-export function FirstTools({
-  transport,
-  name,
-  home = false,
-}: {
-  transport: HostTransport;
-  name: string | null;
-  home?: boolean;
-}) {
+ * both are offered. */
+export function FirstTools({ transport, name }: { transport: HostTransport; name: string | null }) {
   const commands = toolsCommandsOf(transport);
   if (commands === null) return null;
-  return <Step transport={transport} commands={commands} name={name} home={home} />;
+  return <Step transport={transport} commands={commands} name={name} />;
 }
 
 function Step({
   transport,
   commands,
   name,
-  home,
 }: {
   transport: HostTransport;
   commands: ToolsCommands;
   name: string | null;
-  home: boolean;
 }) {
   const { lang } = useDisplay();
   const w = useFirstLaunchWords();
@@ -83,7 +75,7 @@ function Step({
   // put away on an earlier start: never drawn; put away now: its one line
   const [record] = useState(() => putAwayOf(transport));
   const [away, setAway] = useState<"no" | "now" | "before">(() =>
-    !home && record.away() ? "before" : "no",
+    record.away() ? "before" : "no",
   );
   if (away === "before") return null;
   // the host's list not in yet (the view before the host's first, which carries `suggested`): the place stays held
@@ -144,21 +136,19 @@ function Step({
           }))}
         />
       </HeadingLevel>
-      {!home && (
-        <div className="fl-research-later">
-          <Button
-            kind="quiet"
-            size="small"
-            data-testid="first-tools-later"
-            onClick={() => {
-              record.putAway();
-              setAway("now");
-            }}
-          >
-            {added.length > 0 ? sg(lang, "Done") : w("Not now")}
-          </Button>
-        </div>
-      )}
+      <div className="fl-research-later">
+        <Button
+          kind="quiet"
+          size="small"
+          data-testid="first-tools-later"
+          onClick={() => {
+            record.putAway();
+            setAway("now");
+          }}
+        >
+          {added.length > 0 ? sg(lang, "Done") : w("Not now")}
+        </Button>
+      </div>
     </section>
   );
 }
@@ -319,5 +309,40 @@ function ToolCard({
         </p>
       )}
     </SuggestedToolCard>
+  );
+}
+
+/** Whether the lawyer has no tool of their own yet, so Home points to Suggested tools: their list is in, theirs to
+ * add to (not the firm's), and empty. */
+const noToolsYet = (view: ToolsView | null): boolean =>
+  view !== null && view.control === "lawyer" && view.servers.length === 0;
+
+/** Home's line to Settings › Tools (home.tsx) while the lawyer has no tool: what a tool does for them, and the way there. Nothing
+ * where the host has no tools view or no settings window. */
+export function ToolsLine({ transport }: { transport: HostTransport }) {
+  const { lang } = useDisplay();
+  const [tools] = useState(() => {
+    const commands = toolsCommandsOf(transport);
+    return {
+      open: settingsOpener(transport, "tools"),
+      subscribe: (wake: () => void) => commands?.subscribe(() => wake()) ?? (() => {}),
+      view: () => commands?.current() ?? null,
+    };
+  });
+  const view = useSyncExternalStore(tools.subscribe, tools.view, tools.view);
+  const { open } = tools;
+  if (open === undefined || !noToolsYet(view)) return null;
+  return (
+    <p className="home-tools" data-testid="home-tools">
+      <Say>
+        {rt(
+          lang,
+          "Add a suggested tool, and Claude or ChatGPT can search case law and legislation for you.",
+        )}
+      </Say>
+      <Button kind="quiet" size="small" data-testid="home-tools-open" onClick={open}>
+        {sg(lang, "Suggested tools")}
+      </Button>
+    </p>
   );
 }

@@ -1,7 +1,7 @@
 // Run 2's copy review entries (UC-1700 to UC-1729, UC-run-2-fixes.json): the strings of the fixes after Rohan's second
 // test run. Rename in a conversation's actions (UC-1700) and its field's name (UC-1701): the real room over
 // FakeTransport at a wide window, the matter open with two conversations, the open one's actions opened (and Rename
-// pressed). Home's two lists (UC-1702, UC-1703) and Home itself (UC-1704): the same room with Home's row pressed. The
+// pressed). Home's recent conversations (UC-1703; its recent matters, UC-1702, retired in run 3) and Home itself (UC-1704): the same room with Home's row pressed. The
 // Browser row's helper while Clauseo's own browser downloads (UC-1705), is checked (UC-1706), or failed, out of space
 // (UC-1707) or any other way (UC-1708), and why the browser isn't ready (UC-1709 to UC-1716, Windows' on a Windows
 // window), with Try again (UC-1717) and what a clean re-read says (UC-1718): the settings window open at Privacy, the
@@ -101,13 +101,6 @@ const ENTRIES: Entry[] = [
     screen: "matters/conversation-rename",
     ...WIDE,
     render: () => <RoomClicking host={host} clicks={[ACTIONS, RENAME]} />,
-  },
-  {
-    id: "UC-1702",
-    words: matterWords("Recent matters"),
-    screen: "home",
-    ...WIDE,
-    render: () => <RoomClicking host={host} clicks={['[data-testid="home-entry"]']} />,
   },
   {
     id: "UC-1703",

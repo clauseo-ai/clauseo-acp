@@ -1,27 +1,63 @@
-/* Home (home.tsx): one column at the first screen's measure, in the room's centre, every value a token. The two ways in
-   first, then each list under a quiet head, its rows as the rail's are drawn, then the suggested tools. Loaded with its
-   chunk; it references the room's sheets for the tokens and the type utilities. */
+/* Home (home.tsx, home-place.ts): the work while it is Home's new conversation (.room-work[data-home]), every value a
+   token. The work is one scroller as wide as the centre, so its scrollbar stands at the centre's edge and a long list
+   scrolls from the first press; the thread's empty box goes, and the head, the composer and the recent list stand in
+   that order, the three a little above the middle while they fit and from the top once they don't. Head and list stand
+   at the composer's gutters, in the reading column's measure, so their edges meet the field's. Loaded with its chunk;
+   it references the room's sheets for the tokens and the type utilities. */
 @reference "../../styles/index.css";
 @layer components {
-  .home {
-    display: grid;
-    gap: var(--s8);
-    width: 100%;
-    max-width: calc(var(--measure) + 2 * var(--s6));
-    margin: 0 auto;
-    padding: var(--s10) var(--s6);
+  .room-work[data-home] {
     overflow-y: auto;
   }
-  .home-acts {
+  /* the space over the head and under the list: two parts above, three below, nothing once the page is longer */
+  .room-work[data-home]::before,
+  .room-work[data-home]::after {
+    content: "";
+    flex: 2 1 0;
+    order: 0;
+  }
+  .room-work[data-home]::after {
+    flex-grow: 3;
+    order: 9;
+  }
+  /* nothing in the column shrinks to fit: the column scrolls instead */
+  .room-work[data-home] > * {
+    flex-shrink: 0;
+  }
+  .home-head {
+    order: 1;
+    padding: var(--s8) var(--gutter-end) var(--s4) var(--gutter-start);
+  }
+  .home-foot {
+    order: 3;
+    padding: var(--s6) var(--gutter-end) var(--s10) var(--gutter-start);
+  }
+  .home-measure {
+    max-width: var(--measure);
+    display: grid;
+    gap: var(--s6);
+  }
+  /* the first screen's lede (first-launch.css's .fl-lede): the same voice, as Home is where first start leads */
+  .home-title {
+    @apply text-lead-narrow stretch-wide tracking-lead text-primary;
+    font-weight: var(--w-clauseo);
+  }
+  .home-where {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: var(--s2);
+    margin-top: calc(-1 * var(--s3));
+    @apply text-ui text-muted;
+  }
+  .home-where-pick {
+    min-width: 0;
   }
   .home-list {
     display: grid;
     gap: var(--s2);
   }
-  .home-head {
+  .home-list-head {
     @apply text-small font-ui text-quiet;
   }
   .home-row {
@@ -50,5 +86,39 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     @apply text-small text-muted;
+  }
+  .home-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s1) var(--s3);
+    @apply text-small text-quiet;
+  }
+}
+/* the thread's empty box goes: unlayered, so it wins over the box's own display utility (work.tsx's flex), which
+   Tailwind's utilities layer would otherwise keep over a components rule */
+.room-work[data-home] .room-transcript {
+  display: none;
+}
+/* under 1000 px the centre and the work are boxes no more (responsive.css) and the page scrolls: the head, the field
+   and the list follow the window's order (the thread 1, the composer 3), the field standing in the page, not docked */
+@variant max-mid {
+  .room-work[data-home]::before,
+  .room-work[data-home]::after {
+    display: none;
+  }
+  .home-head {
+    order: 1;
+    padding: var(--s8) var(--s4) var(--s4);
+  }
+  .room-work[data-home] .room-composer {
+    position: static;
+    box-shadow: none;
+    border-radius: var(--r-surface);
+    margin-bottom: 0;
+  }
+  .home-foot {
+    order: 4;
+    padding: var(--s6) var(--s4) var(--s10);
   }
 }
