@@ -2,9 +2,10 @@
   "UC-1200": {
     "en": "To list, search or read files in the matter folder or your notes folder, use the Glob, Grep and Read tools, and stetdoc for Word files. Do not use PowerShell or Bash commands for listing, searching or reading other files.",
     "hi": null,
-    "status": "provisional",
-    "at": "2026-11-30",
-    "by": "run 3 fixes (provisional, 30 Nov; Haiku read a .docx with textutil) over app track (provisional, 24 Nov round; stage D's text via the orchestrator, r7153)",
+    "hi_status": "later",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (run 3 thread, 2026-12-01)",
     "note": "Model-facing: Claude's instructions on every OS (crates/profile/assets/instructions/claude-files.txt), after the shared text. Claude Code's classifier held and refused shell listings and reads (Windows folder listings showed as failed steps); Glob, Grep and Read run without it. English alone: the agent answers in the lawyer's language."
   },
   "UC-1201": {

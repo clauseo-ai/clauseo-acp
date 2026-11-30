@@ -2,9 +2,6 @@
   "UC-1730": {
     "en": "Start a conversation",
     "hi": "बातचीत शुरू करें",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-30",
-    "hi_by": "run 3 design thread (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-30",
     "by": "Rohan (review page, 2026-11-30)",
@@ -13,9 +10,6 @@
   "UC-1731": {
     "en": "Ask in",
     "hi": "कहाँ पूछें",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-30",
-    "hi_by": "run 3 design thread (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-30",
     "by": "Rohan (review page, 2026-11-30)",
@@ -24,9 +18,6 @@
   "UC-1732": {
     "en": "Scratch matter, for quick questions",
     "hi": "कच्चा काम, त्वरित प्रश्नों के लिए",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-30",
-    "hi_by": "run 3 design thread (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-30",
     "by": "Rohan (review page, 2026-11-30)",
@@ -35,9 +26,6 @@
   "UC-1733": {
     "en": "Add a suggested tool, and Clauseo can search case law and legislation for you.",
     "hi": "कोई सुझाया गया टूल जोड़ें, तो Clauseo आपके लिए केस लॉ और क़ानून खोज सकता है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-30",
-    "hi_by": "run 3 design thread (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-30",
     "by": "Rohan (review page, 2026-11-30)",
@@ -46,9 +34,6 @@
   "UC-1734": {
     "en": "Web and views",
     "hi": "वेब और व्यू",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-30",
-    "hi_by": "run 3 design thread (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-30",
     "by": "Rohan (review page, 2026-11-30)",
@@ -57,9 +42,6 @@
   "UC-1735": {
     "en": "What Clauseo can use beyond your papers.",
     "hi": "आपके दस्तावेज़ों के अलावा Clauseo क्या इस्तेमाल कर सकता है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-30",
-    "hi_by": "run 3 design thread (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-30",
     "by": "Rohan (review page, 2026-11-30)",

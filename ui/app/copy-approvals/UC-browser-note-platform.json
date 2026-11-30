@@ -2,9 +2,6 @@
   "UC-213": {
     "en": "Clauseo uses it to open web pages. Runs on this computer.",
     "hi": "Clauseo इससे वेब पेज खोलता है। यह इसी कंप्यूटर पर चलता है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-30",
-    "hi_by": "run 3 design thread (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-30",
     "by": "Rohan (review page, 2026-11-30)",
