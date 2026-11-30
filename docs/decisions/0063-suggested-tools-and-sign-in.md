@@ -42,10 +42,19 @@ this record Clauseo sent only fixed headers to a remote server, so none of those
   metadata, RFC 9728), the host discovers the sign-in service (RFC 8414), registers Clauseo with
   it (RFC 7591, a public client with a loopback redirect), and opens the sign-in page with PKCE,
   `state` and the server as the `resource` (RFC 8707). The token is kept in the keychain; each
-  session start sends it as `Authorization: Bearer`, renewed first when near its end. A service
-  that lets no new app register is refused (`mcp.sign_in_unsupported`). The host makes these
-  requests outside the agent's sandbox, so it takes only `https` and refuses an address that
-  resolves to this computer or a private network.
+  session start sends it as `Authorization: Bearer`, renewed first when near its end. Only a
+  renewal the service refuses with `invalid_grant` forgets the sign-in; any other failure keeps
+  it, and a token with no way to renew it is used until it ends. A service that lets no new app
+  register is refused (`mcp.sign_in_unsupported`). The host makes these requests outside the
+  agent's sandbox, so it takes only `https` and refuses an address that resolves to this
+  computer or a private network (NAT64 and 6to4 judged by the IPv4 address they carry).
+- **The lawyer sees where the browser goes.** Before every sign-in page opens, a native confirm
+  names the sign-in page's host and the tool's. A server the lawyer typed can name any sign-in
+  service, even the firm's own, and receives the token that service gives, so when the service
+  (the sign-in page or its issuer) is on another registrable domain than the tool, by the public
+  suffix list, the confirm warns. It warns and does not refuse: `mcp.dropbox.com` signs in at
+  `www.dropbox.com`, one site, and a firm's tool may sign in at its identity provider. Cancel
+  ends the sign-in as cancelled, nothing opened.
 - **The credit to Indian Kanoon is the app's.** The agent's answers no longer carry "Powered by
   Indian Kanoon": the connector's instructions drop it. Indian Kanoon's API terms ask an integrated
   use (RAG, LLMs) for attribution "in a prominent location", such as the product's About section,
@@ -87,8 +96,13 @@ projects, each card says so and names its maker, and none is on first start: fir
   --require-hashes --no-deps --only-binary=:all:` from PyPI. Each file is checked against the
   lock's SHA-512 or the pins' SHA-256; nothing builds and no install script runs. The install
   goes to `<data>/agents/tools/<tool>/<lock hash>/`, its receipt written last; a failure or a
-  cancel removes it. A test fails when a pinned file changes from the one reviewed. Never
-  `npx -y`, `uvx` or "latest". Removing the tool's server removes its folder.
+  cancel removes it; a good one removes the tool's installs for other pins. Each step gets an
+  allowlisted environment (`PATH`, home, temporary folder, locale and proxy variables, then its
+  own, the mirror in `npm_config_registry` and `PYTHONNOUSERSITE=1`), never a `PIP_*`,
+  `npm_config_*` or `NODE_OPTIONS` of the lawyer's. A test fails when a pinned file changes
+  from the one reviewed. Never `npx -y`, `uvx` or "latest". Removing the tool's server removes
+  its folder (each receipt first), as does a cancelled or declined add no server starts; one
+  install or removal of a tool runs at a time, so an add waits for the tool's removal.
 - **The platform rule.** The Python tools are offered only on macOS arm64 and Windows x64: their
   pinned `cryptography` (50) has no wheel for macOS x64 or Windows arm64, and Clauseo never
   builds from source; Linux has no Clauseo Python. The npm tools are offered everywhere
@@ -98,8 +112,11 @@ projects, each card says so and names its maker, and none is on first start: fir
   Clauseo's Node and the tool's script, or the venv's console script. A path would break when an
   app update moves Node or replaces Python (the old runtime is removed, and a venv points at
   it); the reference never does. An install the receipt no longer matches (new pins, another
-  Python) leaves the tool out of the session, as a program not found is, until the lawyer adds
-  it again. The save goes through `SaveServer`'s own path, native confirm included.
+  Python) leaves the tool out of the session, as a program not found is, until it is installed
+  again. Each launch reports such a tool back, so its card says it needs installing again,
+  with Reinstall: the same add, which keeps the saved server and its keychain key, saves
+  nothing and so asks no confirm again (the reference the lawyer allowed is unchanged). The
+  save goes through `SaveServer`'s own path, native confirm included.
 - **The fixed variables** are the list's, as plain values in the entry, since they are no
   secrets and one is empty, which a keychain edit cannot carry; the key goes in the keychain, in
   `COMPANIES_HOUSE_API_KEY`, as every value typed in Settings › Tools. The MateMatic tools get

@@ -28,7 +28,8 @@ export type OwnPaper = {
   word: string;
 };
 
-/** The wall as it stood at a version: the matter's papers in paper book order, under "Papers" and their count then.
+/** The wall as it stood at a version: the matter's papers in paper book order, a line each as the papers pane lists
+ * them, under "Papers" and their count then.
  * Papers not in the matter yet leave the wall; the papers the version changed come forward. At now, the wall is the
  * room's own. Clauseo's own papers end it. The papers and judgments come from the props, or from useMatter(). */
 export function VersionWall({
@@ -86,7 +87,8 @@ export function VersionWall({
             {w.t("All {n}", { n: count })}
           </Button>
         </header>
-        <ol className="facade ver-facade" data-looking={looking ? "" : undefined}>
+        {/* a line per paper, as the papers pane lists them (wall.css .facade-list), never three tiles a row */}
+        <ol className="facade facade-list ver-facade" data-looking={looking ? "" : undefined}>
           {all.map((paper) => {
             const more = sr(paper.id);
             const role = lit.get(paper.id)?.citation.role;

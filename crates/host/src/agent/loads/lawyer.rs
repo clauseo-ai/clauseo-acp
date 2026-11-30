@@ -89,6 +89,9 @@ pub(crate) struct McpSecrets {
     commands: BTreeMap<String, PathBuf>,
     /// By a program tool's reference, the arguments its install puts before the server's.
     program_args: BTreeMap<String, Vec<String>>,
+    /// By program tool the run's servers start, whether an install of it was found: the actor
+    /// shows one not found as missing (`actor/mcp/program.rs`).
+    program_tools: BTreeMap<String, bool>,
     /// What the run's servers are made from ([`ToolsKey`]), taken with the reads.
     pub(crate) key: ToolsKey,
     /// The enabled servers the run's matter leaves out (its switch, or the server's scope):
@@ -109,6 +112,7 @@ impl fmt::Debug for McpSecrets {
             .field("refused", &self.refused.len())
             .field("commands", &self.commands.len())
             .field("program_args", &self.program_args.len())
+            .field("program_tools", &self.program_tools.len())
             .field("key", &self.key)
             .field("off", &self.off.len())
             .field("bearers", &self.bearers.len())
@@ -143,6 +147,13 @@ impl McpSecrets {
     /// sign-in saved, or the service refused its refresh).
     pub(crate) fn sign_ins(&self) -> impl Iterator<Item = (&String, bool)> {
         self.sign_ins.iter().map(|(name, usable)| (name, *usable))
+    }
+
+    /// By program tool the run's servers start, whether its install was found.
+    pub(crate) fn program_tools(&self) -> impl Iterator<Item = (&str, bool)> {
+        self.program_tools
+            .iter()
+            .map(|(tool, found)| (tool.as_str(), *found))
     }
 
     /// The same, with `server`'s token (`Some`) or its sign-in needed (`None`) (tests).
@@ -190,6 +201,7 @@ impl McpSecrets {
                 .map(|(typed, path)| ((*typed).to_owned(), PathBuf::from(path)))
                 .collect(),
             program_args: BTreeMap::new(),
+            program_tools: BTreeMap::new(),
         }
     }
 

@@ -1,5 +1,6 @@
 //! A tool's sign-in against the fake tool server (`fake/tool.rs`): discovery both ways, the
-//! refusals, the callback's checks, the refresh and its rotation, and a refused refresh.
+//! refusals, the callback's checks, where the browser goes, the refresh and its rotation, and
+//! which refusals of a refresh forget the sign-in.
 
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
@@ -307,4 +308,83 @@ fn no_secret_reaches_the_debug_of_a_pending_sign_in() {
         !shown.contains("fake_client_") && !shown.contains("state"),
         "{shown}"
     );
+}
+
+#[test]
+fn a_pending_sign_in_says_where_the_browser_goes_and_whether_that_is_another_site() {
+    let rig = rig();
+    let pending = rig.begin().unwrap();
+    assert_eq!(
+        pending.service(),
+        &ToolSignInService {
+            tool_host: "127.0.0.1".to_owned(),
+            service_host: "127.0.0.1".to_owned(),
+            other_site: false,
+        }
+    );
+    drop(pending);
+    let mut asm = rig.fake.as_metadata();
+    asm["authorization_endpoint"] = json!("https://login.example.net/authorize");
+    rig.fake.set_as_metadata(asm);
+    let pending = rig.begin().unwrap();
+    assert_eq!(pending.service().service_host, "login.example.net");
+    assert!(pending.service().other_site);
+    assert!(
+        pending
+            .authorize_url()
+            .as_str()
+            .starts_with("https://login.example.net/authorize?")
+    );
+}
+
+#[test]
+fn a_refresh_refused_with_another_error_than_invalid_grant_keeps_the_sign_in() {
+    let rig = rig();
+    rig.sign_in().unwrap();
+    let first = rig.saved().unwrap();
+    for (status, code) in [(401, "invalid_client"), (400, "invalid_request")] {
+        rig.fake.set_refresh_error(Some((status, code)));
+        // Near its end, the refresh fails: the token still good is used.
+        rig.clock.advance(Duration::from_secs(3600 - 299));
+        assert_eq!(rig.bearer().unwrap().0, first.access_token, "{code}");
+        // Ended: no token now, and the sign-in is kept.
+        rig.clock.advance(Duration::from_secs(300));
+        assert!(
+            matches!(rig.bearer(), Err(ToolAuthError::Network(_))),
+            "{code}"
+        );
+        assert_eq!(rig.saved().as_ref(), Some(&first), "{code}");
+        rig.clock.set(rig.clock.now() - Duration::from_secs(3601));
+    }
+    rig.fake.set_refresh_error(None);
+    rig.clock.advance(Duration::from_secs(3601));
+    let bearer = rig.bearer().unwrap();
+    assert!(rig.fake.token_ok(bearer.0.expose()));
+}
+
+#[test]
+fn without_a_refresh_token_the_access_token_is_used_until_it_ends() {
+    let rig = rig();
+    rig.fake.set_issue_refresh(false);
+    rig.sign_in().unwrap();
+    let first = rig.saved().unwrap();
+    assert!(first.refresh_token.is_none());
+    rig.clock.advance(Duration::from_mins(59));
+    assert_eq!(rig.bearer().unwrap().0, first.access_token);
+    assert!(rig.saved().is_some());
+    assert_eq!(rig.fake.requests_to("/token").len(), 1, "no refresh asked");
+    rig.clock.advance(Duration::from_secs(61));
+    assert_eq!(rig.bearer().unwrap_err(), ToolAuthError::SignInNeeded);
+    assert!(rig.saved().is_none());
+}
+
+#[test]
+fn items_locked_hold_each_server_s_lock_once() {
+    let rig = rig();
+    assert!(!rig.client.item_locked("a"));
+    let held = rig.client.with_items_locked(&["b", "a", "b"], || {
+        (rig.client.item_locked("a"), rig.client.item_locked("b"))
+    });
+    assert_eq!(held, (true, true));
+    assert!(!rig.client.item_locked("a") && !rig.client.item_locked("b"));
 }

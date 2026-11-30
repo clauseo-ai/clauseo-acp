@@ -14,30 +14,41 @@
 //!   (`agents/npmrc-tools`, `agents/npmrc-global-tools`).
 //! - An npm tool: `node --single-threaded <npm-cli.js> ci --ignore-scripts --no-bin-links
 //!   --omit=dev` in the install folder, with Clauseo's downloaded Node (never the user's: the
-//!   tools ask for Node 24), the firm's mirror as `--registry` when one is set, else the
-//!   snapshot's, and the install proxy in npm's own variables (never on a command line). npm
-//!   checks each tarball against the lock's `integrity`. It starts as `node <script>`.
+//!   tools ask for Node 24), the firm's mirror in `npm_config_registry` when one is set, else
+//!   the snapshot's, and the install proxy in npm's own variables (neither on a command line).
+//!   npm checks each tarball against the lock's `integrity`. It starts as `node <script>`.
 //! - A Python tool: a venv from Clauseo's Python (`python -I -m venv`), then the venv's
 //!   `python -I -m pip install --require-hashes --no-deps --only-binary=:all:` from `PyPI`, with
-//!   no pip config file read and the proxy in `PIP_PROXY`. pip checks each file against the
-//!   pins' hashes and builds nothing. It starts by its console script in the venv. The venv is
-//!   built in its final folder, since pip writes that folder's path into the script.
+//!   no pip config file read, `PYTHONNOUSERSITE=1` and the proxy in `PIP_PROXY`. pip checks
+//!   each file against the pins' hashes and builds nothing. It starts by its console script in
+//!   the venv. The venv is built in its final folder, since pip writes that folder's path into
+//!   the script.
 //! - No install folder holds a link, but a Python venv's `bin/python*` on Unix, which point
 //!   into Clauseo's Python runtime.
+//! - Each step's environment is whole ([`env`]): the app's `PATH`, home, temporary folder,
+//!   locale and proxy variables, then the step's own; the launcher clears the inherited one, so
+//!   no `PIP_*`, `npm_config_*` or `NODE_OPTIONS` of the lawyer's reaches npm or pip.
 //! - A failed or cancelled install removes its folder and writes no receipt. An install whose
-//!   receipt is there runs nothing ([`install_tool`] answers at once).
+//!   receipt is there runs nothing ([`install_tool`] answers at once). A good one removes the
+//!   tool's installs for other pins (`<id>/<old hash>/`), keeping its data folder.
+//! - [`remove_tool`] deletes each receipt before anything else, so a removal cut short never
+//!   leaves an install that looks complete.
 //! - Each step is a child through the [`Launcher`] given (`clauseo-process`: its own tree,
 //!   killed whole when the step ends, fails, runs past its limit or is cancelled). Nothing of a
 //!   step's output is kept or logged but its exit code.
 //! - [`tool_launch`] reads the receipt again at each session's launch, so the host's saved
 //!   server names the tool, never a path: an app update that moves Node or Python, or pins a new
-//!   version, finds the tool not installed until the lawyer adds it again, never a dangling path.
+//!   version, finds the tool not installed (the host shows it missing, with Reinstall) until it
+//!   is installed again, never a dangling path.
 //!
 //! The work blocks: the host calls it on a thread of its own, never its actor.
 
+mod env;
 mod install;
 mod run;
 
+#[cfg(test)]
+mod env_tests;
 #[cfg(test)]
 mod pins_tests;
 #[cfg(test)]
@@ -321,7 +332,8 @@ struct Receipt {
 }
 
 /// Installs the tool `id` (blocking: call it off any thread that must stay responsive), unless
-/// its receipt is there already.
+/// its receipt is there already. `launcher` must clear the inherited environment
+/// (`SpawnOptions::clear_env`): each step's environment is whole.
 ///
 /// # Errors
 ///
@@ -353,17 +365,30 @@ pub fn tool_launch(config: &AgentsConfig, id: &str) -> Option<ToolLaunch> {
     install::launch(&setup, pins)
 }
 
-/// Removes everything of the tool `id` (its installs and its data). A tool never installed is
+/// Removes everything of the tool `id` (its installs and its data), each install's receipt
+/// first, so a removal cut short leaves nothing that looks installed. A tool never installed is
 /// fine.
 ///
 /// # Errors
 ///
-/// The removal's I/O error.
+/// The removal's I/O error; a receipt not removed leaves everything else in place.
 pub fn remove_tool(data_dir: &Path, id: &str) -> std::io::Result<()> {
     if ToolPins::of(id).is_none() {
         return Ok(());
     }
-    crate::write::remove_any(&tool_root(data_dir, id))
+    let root = tool_root(data_dir, id);
+    match std::fs::read_dir(&root) {
+        Ok(entries) => {
+            for entry in entries.flatten() {
+                if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
+                    crate::write::remove_file(&entry.path().join(RECEIPT))?;
+                }
+            }
+        }
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(err) => return Err(err),
+    }
+    crate::write::remove_any(&root)
 }
 
 /// The venv's folder of commands: `Scripts` on Windows, `bin` elsewhere.

@@ -1,19 +1,24 @@
 // A tool's browser sign-in on its row in Settings › Tools (UC-1622 on): where it stands, from the host's `sign_in` and
-// this window's own sign-in still waiting. Waiting: "Finish signing in in your browser." with Cancel. Needed: Sign in.
+// this window's own sign-in still waiting. Waiting: "Finish signing in, in your browser." with Cancel. Needed: Sign in.
 // Signed in: a quiet "Signed in" and Sign out. A tool that takes no sign-in shows nothing. A refusal of the last
-// sign-in (mcp.sign_in_failed, mcp.sign_in_unsupported) says its line under it.
+// sign-in (mcp.sign_in_failed, mcp.sign_in_unsupported) says its line under it; after mcp.sign_in_unsupported the row
+// offers no Sign in, since another try can only be refused again.
 import type { Lang } from "@clauseo/components/lib/display.ts";
 import { cw } from "@clauseo/components/lib/words-connectors.ts";
 import { sg } from "@clauseo/components/lib/words-suggested-tools.ts";
 import { say, ui } from "@clauseo/components/lib/words-ui.ts";
 import { Button } from "@clauseo/components/ui/button.tsx";
-import type { McpServerView, McpSignIn } from "./tools-model.ts";
+import { refusalOf } from "./mcp-tools-refusal.ts";
+import type { McpErrorCode, McpServerView, McpSignIn } from "./tools-model.ts";
+
+/** A refusal of a row's sign-in or sign-out, by its code. */
+export type SignRefusal = Exclude<McpErrorCode, "mcp.save_declined">;
 
 export function SignIn({
   lang,
   server,
   state,
-  line,
+  refusal,
   onSignIn,
   onCancel,
   onSignOut,
@@ -21,20 +26,22 @@ export function SignIn({
   lang: Lang;
   server: McpServerView;
   state: McpSignIn;
-  /** The last sign-in's refusal, in its words; null for none. */
-  line: string | null;
+  /** The last sign-in's (or sign-out's) refusal; null for none. */
+  refusal: SignRefusal | null;
   onSignIn: () => void;
   onCancel: () => void;
   onSignOut: () => void;
 }) {
-  if (state === "not_used" && line === null) return null;
+  if (state === "not_used" && refusal === null) return null;
   const name = server.name;
+  // the tool's sign-in service takes no new app: Sign in again would only be refused again
+  const unsupported = refusal === "mcp.sign_in_unsupported";
   return (
     <div className="set-tools-sign" data-testid="tools-sign" data-sign-in={state}>
       {state === "waiting" && (
         <>
           <p className="set-note" role="status" data-testid="tools-signing-in">
-            {say(sg(lang, "Finish signing in in your browser."))}
+            {say(sg(lang, "Finish signing in, in your browser."))}
           </p>
           <Button
             kind="quiet"
@@ -47,7 +54,7 @@ export function SignIn({
           </Button>
         </>
       )}
-      {state === "needed" && (
+      {state === "needed" && !unsupported && (
         <Button
           kind="tone"
           size="small"
@@ -74,9 +81,9 @@ export function SignIn({
           </Button>
         </>
       )}
-      {line !== null && (
+      {refusal !== null && (
         <p className="set-note" role="status" data-testid="tools-sign-in-failed">
-          {say(line)}
+          {say(refusalOf(lang, refusal).words)}
         </p>
       )}
     </div>

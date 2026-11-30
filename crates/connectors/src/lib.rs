@@ -84,5 +84,5 @@ pub use store::MemoryStore;
 pub use store::{KeyringStore, MAX_SECRET_BYTES, SecretStore};
 pub use tool_sign_in::{
     AddressGuard, PendingToolSignIn, ToolAuthError, ToolSignIn, ToolSignInConfig, ToolSignInError,
-    oauth_account,
+    ToolSignInService, oauth_account,
 };

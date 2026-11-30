@@ -5,7 +5,7 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { stubFonts } from "../../room/thread/testing.ts";
 import { mount, PLAIN, THREE, type Rig } from "./mcp-tools-rig.tsx";
-import { FakeTools, type FakeView } from "./tools-fake.ts";
+import { FakeTools, SUGGESTED, type FakeView } from "./tools-fake.ts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 stubFonts();
@@ -175,7 +175,28 @@ test("Claude Code's line for a tool at an address, read as the help says, is the
   const headers = rest.flatMap((w, i) => (rest[i - 1] === "--header" ? [w] : []));
   const example = filled(r, "tools-help-address-example");
   expect({ Name: [name], Address: [url], Headers: headers[0]!.split(": ") }).toEqual(example);
-  expect(r.text()).toContain("Clauseo has no sign-in step like Claude's.");
+});
+
+const SIGN_IN_LINE =
+  "If the tool asks you to sign in, as it does in Claude, leave Headers empty. After Save, its row under Your tools offers Sign in, which opens your browser. Add a key only if the provider gives you one.";
+
+test("the help says a tool that signs in takes no key, and a tool saved so offers Sign in on its row", async () => {
+  const fake = new FakeTools({ control: "lawyer", servers: [], suggested: SUGGESTED });
+  const r = await openHelp(fake);
+  const help = r.q('[data-testid="tools-help-address"]')?.textContent ?? "";
+  expect(help).toContain(SIGN_IN_LINE);
+  // the line it replaced told the lawyer Clauseo can't sign in
+  expect(help).not.toContain("no sign-in step");
+  // done as it says: a name, the address, no header, Save
+  await r.type(r.field("tools-name"), "courts");
+  await r.type(r.field("tools-url"), "https://mcp.courtlistener.com/");
+  await r.save();
+  const saved = fake.saves.at(-1)?.server;
+  expect(saved).toMatchObject({ kind: "remote", url: "https://mcp.courtlistener.com/" });
+  expect(saved && "headers" in saved ? saved.headers : []).toEqual([]);
+  const row = r.pane().querySelector('[data-testid="tools-sign-in"]');
+  expect(row?.textContent).toBe("Sign in");
+  expect(row?.getAttribute("aria-label")).toBe("Sign in courts");
 });
 
 test("Claude Code's line for a program, read as the help says, is the Command example", async () => {

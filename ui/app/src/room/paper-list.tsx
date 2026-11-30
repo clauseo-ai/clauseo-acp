@@ -22,6 +22,16 @@ import type { TreeFolder, TreeNode } from "./paper-tree.ts";
 /** A line's press: the files' and the folders'. */
 const LINES = "button.paper-open, button.paper-fold";
 
+const utf8 = new TextEncoder();
+
+/** A folder's path as part of a DOM-safe id: its UTF-8 bytes in hex, so no character of a path (a space, a quote, a
+ * slash) reaches the id and no two paths share one. */
+function pathId(path: string): string {
+  let out = "";
+  for (const b of utf8.encode(path)) out += b.toString(16).padStart(2, "0");
+  return out;
+}
+
 /** A file's name on its line, cut in its middle to fit it; assistive technology reads the whole name. */
 function PaperName({ id, name }: { id: string | undefined; name: string }) {
   const shown = useRef<HTMLSpanElement>(null);
@@ -119,21 +129,22 @@ function FolderRow({
   folder: TreeFolder;
   open: boolean;
   onToggle: (path: string) => void;
-  /** A folder Clauseo couldn't open: why, at the line's end, its tip, and its DOM-safe id. */
-  away: { line: string; tip: string; id: string } | null;
+  /** A folder Clauseo couldn't open: why, at the line's end, and its tip. */
+  away: { line: string; tip: string } | null;
   children: ReactNode;
 }) {
   const room = useRoom();
-  const group = room.id(`folder-${folder.path}`);
-  if (away !== null)
+  if (away !== null) {
+    // its own id among the files Clauseo doesn't read (wall-away.ts), never its path
+    const own = folder.away?.kind === "away" ? folder.away.id : `dir-${pathId(folder.path)}`;
     return (
-      <li className="paper-folder" data-away="" id={room.id(`paper-${away.id}`)}>
+      <li className="paper-folder" data-away="" id={room.id(`paper-${own}`)}>
         <Tooltip content={away.tip} fixed within=".room-pane">
           <button
             type="button"
             className="paper-fold"
             aria-disabled
-            aria-describedby={room.id(`paper-${away.id}-more`)}
+            aria-describedby={room.id(`paper-${own}-more`)}
           >
             <span className="paper-chevron" />
             <IconFolder size={16} className="paper-glyph" />
@@ -145,18 +156,20 @@ function FolderRow({
             </span>
           </button>
         </Tooltip>
-        <span className="sr-only" id={room.id(`paper-${away.id}-more`)}>
+        <span className="sr-only" id={room.id(`paper-${own}-more`)}>
           {away.tip}
         </span>
       </li>
     );
+  }
+  const group = open ? room.id(`folder-${pathId(folder.path)}`) : undefined;
   return (
     <li className="paper-folder" data-open={open ? "" : undefined}>
       <button
         type="button"
         className="paper-fold"
         aria-expanded={open}
-        aria-controls={open ? group : undefined}
+        aria-controls={group}
         data-path={folder.path}
         onClick={() => onToggle(folder.path)}
       >
@@ -190,7 +203,7 @@ export function PaperTree({
   open: ReadonlySet<string>;
   onToggle: (path: string, to?: boolean) => void;
   file: (node: Extract<TreeNode, { kind: "file" }>) => ReactNode;
-  awayFolder: (folder: TreeFolder) => { line: string; tip: string; id: string };
+  awayFolder: (folder: TreeFolder) => { line: string; tip: string };
   label: string;
 }) {
   const lines = (level: readonly TreeNode[]): ReactNode[] =>

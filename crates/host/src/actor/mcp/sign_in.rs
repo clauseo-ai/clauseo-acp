@@ -3,21 +3,27 @@
 //!
 //! - `SignIn` sets the server's `sign_in` flag in the settings, then runs on a thread of its own
 //!   (`clauseo-mcp-sign-in`, not the keychain queue: the lawyer may take minutes in the
-//!   browser): `clauseo_connectors::ToolSignIn::begin`, the page opened with the wired opener
+//!   browser): `clauseo_connectors::ToolSignIn::begin`, the lawyer's confirm of where the
+//!   browser goes (`McpLaunchConfirm::confirm_sign_in`: the sign-in page's host, and a warning
+//!   when it is on another site than the tool; declined, or none wired, the sign-in ends as
+//!   cancelled with no page opened), the page opened with the wired opener
 //!   (`ConnectorOpener::open`, the connectors' seam), then `finish`. The view shows `Waiting`
 //!   from the command until it ends; the command is answered then: `Done` when signed in or
 //!   cancelled, `mcp.sign_in_unsupported` for a service that takes no new app,
 //!   `mcp.sign_in_failed` otherwise. A newer `SignIn` of the same server cancels the older.
 //! - `CancelSignIn` sets the waiting one's cancel flag and answers `Done` at once; `SignOut`
-//!   and `RemoveServer` cancel it too, and the sign-in then saves nothing.
+//!   and `RemoveServer` cancel it too, and the sign-in then saves nothing. A sign-in begun
+//!   before a `SignOut`, or its server's removal, rename or new URL ([`reset`]), that ends
+//!   later changes nothing, even if it saved (that item is deleted), and answers `Done`.
 //! - `SignOut` forgets the token (`ToolSignIn::forget`, off the actor); the server then shows
-//!   `Needed`. `RemoveServer` deletes the item with the server's others (`keychain::delete`).
+//!   `Needed`; a forget that fails or is lost answers `mcp.secret_store_failed`.
+//!   `RemoveServer` deletes the item with the server's others (`keychain::delete`).
 //! - The flag also comes from a probe: a `SaveServer` of a remote server with no headers sends
 //!   one unauthenticated `initialize` off the actor (`ToolSignIn::asks`); a 401 naming
 //!   `resource_metadata` sets it.
 //! - Whether a flagged server has a usable sign-in is read once off the actor at start
-//!   ([`start`]), then follows each sign-in, sign-out and launch ([`launched`]): until known it
-//!   shows `Needed`.
+//!   ([`start`]), then follows each sign-in, sign-out, rename (it moves with the item,
+//!   `keychain.rs`) and launch ([`launched`]): until known it shows `Needed`.
 //! - A signed-in or signed-out server bumps its keychain revision and the Tools revision, so a
 //!   live agent restarts with (or without) the token once idle.
 //! - Logs name the server and the kind of failure, never a URL or a token.
@@ -31,14 +37,13 @@ use clauseo_settings::{McpRefusal, McpServerLaunch, McpTransport, SystemFiles};
 
 use super::super::Actor;
 use super::super::commands::CommandCtx;
-use super::super::input::Input;
-use super::McpInput;
 use crate::agent::loads::lawyer::McpSecrets;
+use crate::config::mcp::McpLaunchConfirm;
 use crate::connectors::ConnectorOpener;
 use crate::error::Error;
 
-/// The sign-in threads' name.
-const THREAD_NAME: &str = "clauseo-mcp-sign-in";
+mod thread;
+use thread::{Command, spawn};
 
 /// The sign-ins the actor holds.
 #[derive(Default)]
@@ -47,6 +52,9 @@ pub(crate) struct SignIns {
     waiting: BTreeMap<String, (u64, CancelFlag)>,
     /// Whether each flagged server has a usable sign-in saved, as last learned.
     known: BTreeMap<String, bool>,
+    /// The last sign-in number given when each server was last reset (signed out, removed,
+    /// renamed, given a new URL): a sign-in numbered at most this began for what is gone.
+    reset: BTreeMap<String, u64>,
     next: u64,
 }
 
@@ -128,6 +136,7 @@ pub(super) fn start(actor: &mut Actor) {
 /// `SignIn`: the flag set, then the sign-in on its own thread; answered when it ends.
 pub(super) fn sign_in(actor: &mut Actor, ctx: CommandCtx, name: &str) -> Result<(), Error> {
     let (server, url) = remote(actor, name)?;
+    let confirm = actor.wiring.mcp_confirm.clone();
     let (Some(client), Some(store), Some(opener)) = (
         wired(actor),
         actor.wiring.mcp_secrets.clone(),
@@ -153,8 +162,14 @@ pub(super) fn sign_in(actor: &mut Actor, ctx: CommandCtx, name: &str) -> Result<
     }
     super::view::publish(actor);
     let owned = name.to_owned();
-    spawn(actor, Some((ctx, name.to_owned(), number)), move || {
-        let result = run(&client, store, opener.as_ref(), (&owned, &url), cancel);
+    let command = Command::SignIn(ctx, name.to_owned(), number);
+    spawn(actor, Some(command), move || {
+        let seams = Seams {
+            client: &client,
+            confirm: confirm.as_deref(),
+            opener: opener.as_ref(),
+        };
+        let result = run(&seams, store, (&owned, &url), cancel);
         Posted::Ended {
             ctx,
             name: owned,
@@ -165,11 +180,17 @@ pub(super) fn sign_in(actor: &mut Actor, ctx: CommandCtx, name: &str) -> Result<
     Ok(())
 }
 
+/// What a sign-in thread works through.
+struct Seams<'a> {
+    client: &'a ToolSignIn,
+    confirm: Option<&'a dyn McpLaunchConfirm>,
+    opener: &'a dyn ConnectorOpener,
+}
+
 /// The sign-in itself, on its thread.
 fn run(
-    client: &ToolSignIn,
+    seams: &Seams<'_>,
     store: Arc<dyn SecretStore>,
-    opener: &dyn ConnectorOpener,
     (name, url): (&str, &str),
     cancel: CancelFlag,
 ) -> Result<(), Ended> {
@@ -192,13 +213,18 @@ fn run(
             | ToolSignInError::Store(_) => Ended::Failed,
         }
     };
-    let pending = client
+    let pending = seams
+        .client
         .begin(store, (name, url), cancel)
         .map_err(|error| failed(&error))?;
-    if pending.cancel_flag().is_cancelled() {
+    // Where the browser goes, asked before it opens: declined is a cancel.
+    let allowed = seams
+        .confirm
+        .is_some_and(|confirm| confirm.confirm_sign_in(name, pending.service()));
+    if !allowed || pending.cancel_flag().is_cancelled() {
         return Err(Ended::Cancelled);
     }
-    if let Err(error) = opener.open(pending.authorize_url().as_str()) {
+    if let Err(error) = seams.opener.open(pending.authorize_url().as_str()) {
         tracing::warn!(server = name, %error, "a tool's sign-in page did not open");
         return Err(Ended::Failed);
     }
@@ -231,7 +257,7 @@ pub(super) fn cancel(actor: &mut Actor, ctx: CommandCtx, name: &str) -> Result<(
 /// `SignOut`: the waiting sign-in cancelled, the token forgotten off the actor.
 pub(super) fn sign_out(actor: &mut Actor, ctx: CommandCtx, name: &str) -> Result<(), Error> {
     remote(actor, name)?;
-    stop_waiting(actor, name);
+    reset(actor, name);
     let (Some(client), Some(store)) = (wired(actor), actor.wiring.mcp_secrets.clone()) else {
         // Nothing can have been saved.
         actor.mcp.sign_ins.known.insert(name.to_owned(), false);
@@ -239,35 +265,52 @@ pub(super) fn sign_out(actor: &mut Actor, ctx: CommandCtx, name: &str) -> Result
         return Ok(());
     };
     let owned = name.to_owned();
-    spawn(actor, Some((ctx, name.to_owned(), 0)), move || {
-        let result = client.forget(store.as_ref(), &owned);
-        Posted::Forgotten {
-            ctx,
-            name: owned,
-            result,
-        }
-    });
+    spawn(
+        actor,
+        Some(Command::SignOut(ctx, name.to_owned())),
+        move || {
+            let result = client.forget(store.as_ref(), &owned);
+            Posted::Forgotten {
+                ctx,
+                name: owned,
+                result,
+            }
+        },
+    );
     Ok(())
 }
 
 /// A server removed, renamed or given a new URL: its waiting sign-in cancelled and what is
 /// known of it forgotten.
 pub(crate) fn forget_server(actor: &mut Actor, name: &str) {
-    stop_waiting(actor, name);
+    reset(actor, name);
     actor.mcp.sign_ins.known.remove(name);
 }
 
-/// A save written: a server renamed or given a new URL starts again; a remote one with no
+/// `name`'s waiting sign-in cancelled, and every sign-in begun so far made stale.
+fn reset(actor: &mut Actor, name: &str) {
+    stop_waiting(actor, name);
+    let sign_ins = &mut actor.mcp.sign_ins;
+    sign_ins.reset.insert(name.to_owned(), sign_ins.next);
+}
+
+/// A save written: a server given a new URL starts again; a renamed one that still asks took
+/// its sign-in's item along (`keychain::plan`), and what is known of it; a remote one with no
 /// headers that does not ask yet is probed off the actor.
 pub(super) fn saved(actor: &mut Actor, previous: Option<&str>, name: &str) {
     let Some(server) = actor.effective.mcp_servers().get(name).cloned() else {
         return;
     };
+    let mut carried = None;
     if let Some(previous) = previous.filter(|previous| *previous != name) {
+        carried = actor.mcp.sign_ins.known.get(previous).copied();
         forget_server(actor, previous);
     }
     if !asks(&server) {
         forget_server(actor, name);
+    } else if let Some(usable) = carried {
+        // Only a rename that kept the URL keeps `sign_in`, and its plan copied the item.
+        actor.mcp.sign_ins.known.insert(name.to_owned(), usable);
     }
     let McpTransport::Remote {
         url,
@@ -360,7 +403,8 @@ pub(super) fn on_posted(actor: &mut Actor, posted: Posted) {
     }
 }
 
-/// A sign-in that ended: the view, then the command's answer.
+/// A sign-in that ended: the view, then the command's answer. One begun before its server's
+/// last [`reset`] changes nothing and answers `Done`, whatever it did.
 fn ended(actor: &mut Actor, ctx: CommandCtx, name: &str, number: u64, result: Result<(), Ended>) {
     let sign_ins = &mut actor.mcp.sign_ins;
     if sign_ins
@@ -369,6 +413,16 @@ fn ended(actor: &mut Actor, ctx: CommandCtx, name: &str, number: u64, result: Re
         .is_some_and(|(waiting, _)| *waiting == number)
     {
         sign_ins.waiting.remove(name);
+    }
+    if sign_ins
+        .reset
+        .get(name)
+        .is_some_and(|reset| number <= *reset)
+    {
+        if let Err(error) = super::super::settings::receipt(actor, &ctx) {
+            actor.finish_command(ctx.id, Err(error));
+        }
+        return;
     }
     let answer = match result {
         Ok(()) => {
@@ -451,52 +505,4 @@ fn stop_waiting(actor: &mut Actor, name: &str) {
 
 fn wired(actor: &Actor) -> Option<ToolSignIn> {
     actor.wiring.tool_sign_in.clone()
-}
-
-/// Runs `job` on a sign-in thread, which posts its answer. One that ends without answering (a
-/// panic) answers `command` (its ctx, server and number) as a failed sign-in.
-fn spawn(
-    actor: &mut Actor,
-    command: Option<(CommandCtx, String, u64)>,
-    job: impl FnOnce() -> Posted + Send + 'static,
-) {
-    let post = actor.post.clone();
-    let lost = command.clone();
-    let spawned = std::thread::Builder::new()
-        .name(THREAD_NAME.to_owned())
-        .spawn(move || {
-            let mut unanswered = Unanswered {
-                post: Some(post.clone()),
-                command,
-            };
-            let posted = job();
-            unanswered.post = None;
-            let _gone = post.try_send(Input::Mcp(Box::new(McpInput::SignIn(Box::new(posted)))));
-        });
-    if let Err(error) = spawned {
-        tracing::warn!(%error, "a tool's sign-in thread did not start");
-        if let Some((ctx, name, number)) = lost {
-            ended(actor, ctx, &name, number, Err(Ended::Failed));
-        }
-    }
-}
-
-/// Posts a failed end for its command when dropped still armed: its thread panicked.
-struct Unanswered {
-    post: Option<async_channel::Sender<Input>>,
-    command: Option<(CommandCtx, String, u64)>,
-}
-
-impl Drop for Unanswered {
-    fn drop(&mut self) {
-        if let (Some(post), Some((ctx, name, number))) = (self.post.take(), self.command.take()) {
-            let lost = Posted::Ended {
-                ctx,
-                name,
-                number,
-                result: Err(Ended::Failed),
-            };
-            let _gone = post.try_send(Input::Mcp(Box::new(McpInput::SignIn(Box::new(lost)))));
-        }
-    }
 }

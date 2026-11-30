@@ -1,8 +1,9 @@
 // First start's suggested tools (first-tools.tsx, decision record 0063): the step stands after the sign-in and the
 // permissions step and before the folder's buttons; Add on an open tool sends `suggested_tool`'s `add` and nothing else
 // (never `mcp`); a sign-in tool waits in the browser with Cancel, then cancels with no failure said, or signs in; a tool
-// that takes a key never shows; Not now folds the step to one line, and it never comes back on the next start;
-// Clauseo's card opens Settings at the connector; and nothing in the step holds Open the folder. The room over a
+// that takes a key never shows; Not now folds the step to one line, focus on it, and it never comes back on the next
+// start; Clauseo's card opens Settings at the connector; the step's place is held until the host's list is in; and
+// nothing in the step holds Open the folder. The room over a
 // FakeTransport, with Settings › Tools' fake (tools-fake.ts) or the host's own commands over the app feed.
 // @vitest-environment happy-dom
 import { afterEach, expect, test } from "vitest";
@@ -23,7 +24,6 @@ import {
   sent,
   settle,
   signIn,
-  text,
   unmountRoom,
 } from "./rig.tsx";
 
@@ -72,7 +72,7 @@ test("the step stands after the sign-in and the permissions step, and before the
       nodes[i - 1]!.compareDocumentPosition(nodes[i]!) & Node.DOCUMENT_POSITION_FOLLOWING,
       `${order[i - 1]} before ${order[i]}`,
     ).toBeTruthy();
-  expect(byId("first-tools")?.textContent).toContain("Tools for your research");
+  expect(byId("first-tools")?.querySelector("h2")?.textContent).toBe("Suggested tools");
   expect(byId("first-tools")?.textContent).toContain(
     // both plans still offered, so the lead names both, as the papers line does
     "Claude or ChatGPT can search these for you. Add any now, or later in Settings › Tools.",
@@ -124,7 +124,7 @@ test("a sign-in tool waits in the browser with Cancel; Cancel stops it and says 
   await mountFirstRun({ matters: [], first: SIGNED_OUT, tools });
   await press(inCard("courtlistener_us", "suggested-add"));
   expect(inCard("courtlistener_us", "suggested-waiting")?.textContent).toBe(
-    "Finish signing in in your browser.",
+    "Finish signing in, in your browser.",
   );
   await press(inCard("courtlistener_us", "suggested-cancel"));
   expect(tools.suggestedSent).toEqual([
@@ -163,11 +163,15 @@ test("a tool that takes a key never shows on first start, nor one Settings alone
 test("Not now folds the step to one line, and it stays folded on the next start", async () => {
   await mountFirstRun({ matters: [], first: SIGNED_OUT, tools: fakeTools() });
   expect(byId("first-tools-later")?.textContent).toBe("Not now");
+  byId("first-tools-later")?.focus();
   await press(byId("first-tools-later"));
   expect(byId("first-tools")).toBeNull();
   expect(byId("first-tools-folded")?.textContent).toBe(
     "No tools added. Add them any time in Settings › Tools.",
   );
+  // the button went with the step: focus is on the folded line, not the page's body
+  expect(document.activeElement).toBe(byId("first-tools-folded-at"));
+  expect(byId("first-tools-folded-at")?.tabIndex).toBe(-1);
   await unmountRoom();
   // the next start: a new process, the page's storage kept
   forgetToolsPutAway();
@@ -175,13 +179,69 @@ test("Not now folds the step to one line, and it stays folded on the next start"
   expect(byId("first-screen")).not.toBeNull();
   expect(byId("first-tools")).toBeNull();
   expect(byId("first-tools-folded")).toBeNull();
+  // nor its place held
+  expect(byId("first-tools-hold")).toBeNull();
 });
 
 test("Done after an add folds the step to how many were added", async () => {
   await mountFirstRun({ matters: [], first: SIGNED_OUT, tools: fakeTools() });
   await press(inCard("a2aj_canada", "suggested-add"));
+  byId("first-tools-later")?.focus();
   await press(byId("first-tools-later"));
   expect(byId("first-tools-folded")?.textContent).toBe("1 tool added");
+  expect(document.activeElement).toBe(byId("first-tools-folded-at"));
+});
+
+test("a sign-in service that takes no new app says so, and the card offers no Sign in to try again", async () => {
+  const tools = fakeTools();
+  tools.holdSignIn = true;
+  await mountFirstRun({ matters: [], first: SIGNED_OUT, tools });
+  await press(inCard("courtlistener_us", "suggested-add"));
+  // saved, then the sign-in refused
+  await act(async () => tools.releaseSignIn("mcp.sign_in_unsupported"));
+  await settle();
+  expect(tools.signs).toEqual([{ command: "sign_in", name: "courtlistener" }]);
+  expect(inCard("courtlistener_us", "suggested-refused")?.textContent).toBe(
+    "This tool's sign-in takes only apps it already knows, so Clauseo can't sign in to it.",
+  );
+  expect(inCard("courtlistener_us", "suggested-sign-in")).toBeNull();
+});
+
+test("a sign-in that failed as Cancel was pressed says its failure: the card says what the host answered", async () => {
+  const tools = fakeTools();
+  tools.holdSignIn = true;
+  await mountFirstRun({ matters: [], first: SIGNED_OUT, tools });
+  await press(inCard("courtlistener_us", "suggested-add"));
+  // the cancel reaches the host after the sign-in ended: none is waiting, so it is answered Done and stops nothing
+  tools.cancelSuggestedSignIn = (id) => {
+    tools.suggestedSent.push({ command: "cancel_sign_in", id });
+    return Promise.resolve(null);
+  };
+  await press(inCard("courtlistener_us", "suggested-cancel"));
+  await act(async () => tools.releaseSignIn("mcp.sign_in_failed"));
+  await settle();
+  expect(inCard("courtlistener_us", "suggested-refused")?.textContent).toBe(
+    "The sign-in didn't finish. Try again.",
+  );
+  expect(inCard("courtlistener_us", "suggested-sign-in")?.textContent).toBe("Sign in");
+});
+
+test("until the host's list is in, the step holds its place before the folder's buttons, then draws there", async () => {
+  // the view before the host's first: no `suggested` yet
+  const tools = new FakeTools({ control: "lawyer", servers: [] });
+  await mountFirstRun({ matters: [], first: SIGNED_OUT, tools });
+  const hold = byId("first-tools-hold");
+  expect(hold?.getAttribute("aria-hidden")).toBe("true");
+  expect(hold?.textContent).toBe("");
+  expect(
+    hold!.compareDocumentPosition(byId("open-folder")!) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(byId("first-tools")).toBeNull();
+  tools.view.suggested = SUGGESTED;
+  await act(async () => tools.sendView());
+  await settle();
+  expect(byId("first-tools-hold")).toBeNull();
+  expect(byId("first-tools")).not.toBeNull();
 });
 
 test("Clauseo's card opens Settings at the connector, and the window signs in to nothing", async () => {
@@ -207,5 +267,5 @@ test("a sign-in waiting in the browser never holds Open the folder", async () =>
   expect(byId<HTMLButtonElement>("open-folder")?.disabled).toBe(false);
   await press(byId("open-folder"));
   expect(sent(t, "create_matter")).toHaveLength(1);
-  expect(text()).not.toContain("Tools for your research");
+  expect(byId("first-tools")).toBeNull();
 });

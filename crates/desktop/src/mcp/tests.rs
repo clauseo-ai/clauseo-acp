@@ -323,6 +323,30 @@ fn mcp_import_confirm_only_allow_allows() {
     }
 }
 
+/// A sign-in's confirm: only Allow opens the browser, it draws the sign-in's words, and a
+/// Cancel quiets the same ask as a save's does.
+#[test]
+fn mcp_sign_in_confirm_only_allow_allows() {
+    let service = clauseo_connectors::ToolSignInService {
+        tool_host: "tools.example".to_owned(),
+        service_host: "login.example.net".to_owned(),
+        other_site: true,
+    };
+    for (answer, allowed) in [
+        (Answer::Allow, true),
+        (Answer::Cancel, false),
+        (Answer::Never, false),
+    ] {
+        let confirm = LaunchConfirm::new(FakeDrawer::new(Language::En, answer));
+        assert_eq!(confirm.confirm_sign_in("search", &service), allowed);
+        assert_eq!(confirm.confirm_sign_in("search", &service), allowed);
+        let drawn = confirm.drawer().drawn.lock().unwrap();
+        let words = super::sign_in_words::sign_in_words(&service, Language::En);
+        let times = if allowed { 2 } else { 1 };
+        assert_eq!(drawn.as_slice(), vec![words; times]);
+    }
+}
+
 #[test]
 fn mcp_confirm_speaks_the_apps_language() {
     let confirm = LaunchConfirm::new(FakeDrawer::new(Language::Hi, Answer::Cancel));
@@ -335,7 +359,12 @@ fn mcp_confirm_speaks_the_apps_language() {
 #[test]
 fn mcp_confirm_logs_nothing() {
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-    for file in ["src/mcp.rs", "src/mcp/words.rs", "src/mcp/import_words.rs"] {
+    for file in [
+        "src/mcp.rs",
+        "src/mcp/words.rs",
+        "src/mcp/import_words.rs",
+        "src/mcp/sign_in_words.rs",
+    ] {
         let text = std::fs::read_to_string(dir.join(file)).unwrap();
         for call in ["tracing::", "log::", "println!", "eprintln!", "dbg!"] {
             assert!(!text.contains(call), "{file} calls {call}");

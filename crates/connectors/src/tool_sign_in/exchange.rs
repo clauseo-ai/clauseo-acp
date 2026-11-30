@@ -109,9 +109,12 @@ struct TokenIn {
 
 /// Why a token request failed.
 pub(crate) enum TokenFailed {
-    /// The service answered 400 or 401: the grant (or the client) is no longer good.
+    /// The service answered 400 or 401 with `invalid_grant` (RFC 6749 §5.2): the code, or the
+    /// refresh token, is no longer good.
     Refused(String),
-    /// Anything else: the network, a 5xx, an answer that did not parse.
+    /// Anything else: the network, a 5xx, another error code (`invalid_client`,
+    /// `invalid_request`, …, which a service also answers while it is misconfigured or busy),
+    /// an answer that did not parse.
     Other(ToolSignInError),
 }
 
@@ -133,9 +136,12 @@ pub(crate) fn exchange(
 }
 
 /// A refresh of `saved`'s tokens; a service that sends no new refresh token keeps the old one.
+/// The caller asks only with a refresh token; without one this is `Other`, nothing refused.
 pub(crate) fn refresh(client: &ToolSignIn, saved: &Saved) -> Result<Tokens, TokenFailed> {
     let Some(refresh_token) = &saved.refresh_token else {
-        return Err(TokenFailed::Refused("no refresh token".to_owned()));
+        return Err(TokenFailed::Other(ToolSignInError::Exchange(
+            "no refresh token".to_owned(),
+        )));
     };
     let pairs = [
         ("grant_type", "refresh_token"),
@@ -196,11 +202,15 @@ fn token_request(
     match reply.status {
         200 => parse(&reply.body, client.unix_now())
             .map_err(|why| TokenFailed::Other(ToolSignInError::Exchange(why))),
-        400 | 401 => Err(TokenFailed::Refused(format!(
-            "HTTP {} ({})",
-            reply.status,
-            oauth_error_code(&reply.body)
-        ))),
+        400 | 401 => {
+            let code = oauth_error_code(&reply.body);
+            let why = format!("HTTP {} ({code})", reply.status);
+            if code == "invalid_grant" {
+                Err(TokenFailed::Refused(why))
+            } else {
+                Err(TokenFailed::Other(ToolSignInError::Exchange(why)))
+            }
+        }
         status => Err(TokenFailed::Other(ToolSignInError::Exchange(format!(
             "the token endpoint answered HTTP {status}"
         )))),

@@ -106,7 +106,7 @@ test("a sign-in tool's Add saves it, then signs in; its row waits with Cancel, t
   expect(fake.signs).toEqual([{ command: "sign_in", name: "courtlistener" }]);
   expect(card(rig, "courtlistener_us")).toBeNull();
   expect(inRow(rig, "courtlistener", "tools-signing-in")?.textContent).toBe(
-    "Finish signing in in your browser.",
+    "Finish signing in, in your browser.",
   );
   expect(inRow(rig, "courtlistener", "tools-cancel-sign-in")?.textContent).toBe("Cancel");
   await act(async () => fake.releaseSignIn());
@@ -290,11 +290,7 @@ test("rows' sign-in: needed says Sign in, which signs in; a refusal says its lin
   // a tool with no sign-in shows none
   expect(inRow(rig, "lex-uk", "tools-sign")).toBeNull();
   expect(inRow(rig, "courtlistener", "tools-sign-in")?.textContent).toBe("Sign in");
-  fake.refuseNext = "mcp.sign_in_unsupported";
-  await rig.click(inRow(rig, "courtlistener", "tools-sign-in"));
-  expect(inRow(rig, "courtlistener", "tools-sign-in-failed")?.textContent).toBe(
-    "This tool's sign-in takes only apps it already knows, so Clauseo can't sign in to it.",
-  );
+  // mcp.sign_in_unsupported, which takes Sign in away: mcp-tools-sign-in.test.tsx
   fake.refuseNext = "mcp.sign_in_failed";
   await rig.click(inRow(rig, "courtlistener", "tools-sign-in"));
   expect(inRow(rig, "courtlistener", "tools-sign-in-failed")?.textContent).toBe(

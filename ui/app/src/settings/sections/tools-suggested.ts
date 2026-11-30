@@ -152,16 +152,17 @@ export function suggestionEdit(s: McpSuggestion, key: string | null = null): Mcp
 /** A program's key as the host is sent it: trimmed. */
 export const programKey = (pasted: string): string => pasted.trim();
 
-/** Where a program's install stands on its card: added, installing (the host's word, or this window's add not yet
- * answered), its last failure's code, or ready to add. */
+/** Where a program's install stands on its card: installing (the host's word, or this window's add or reinstall not
+ * yet answered), its last failure's code, missing (added, but a launch found no install: Reinstall), added, or ready to
+ * add. */
 export type ProgramState =
   | { kind: "added" }
   | { kind: "installing" }
   | { kind: "failed"; code: McpErrorCode }
+  | { kind: "missing" }
   | { kind: "idle" };
 
 export function programState(s: McpSuggestion, adding: boolean): ProgramState {
-  if (s.added !== undefined) return { kind: "added" };
   if (adding || s.install === "installing") return { kind: "installing" };
   const install = s.install;
   if (typeof install === "object") {
@@ -170,6 +171,7 @@ export function programState(s: McpSuggestion, adding: boolean): ProgramState {
       ? { kind: "failed", code: code as McpErrorCode }
       : { kind: "failed", code: "mcp.install_failed" };
   }
+  if (s.added !== undefined) return install === "missing" ? { kind: "missing" } : { kind: "added" };
   return { kind: "idle" };
 }
 

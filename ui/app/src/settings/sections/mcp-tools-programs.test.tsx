@@ -129,14 +129,14 @@ test("a failed install says its line and offers Add again; a missing runtime say
   await act(async () => fake.releaseInstall("mcp.install_failed"));
   await act(async () => settled());
   expect(inCard(rig, "eur_lex", "suggested-refused")?.textContent).toBe(
-    "This tool didn't install, so nothing was added. Try again.",
+    "This tool didn't install. Try again.",
   );
   expect(inCard(rig, "eur_lex", "suggested-add")).not.toBeNull();
   expect(fake.view.servers).toEqual([]);
   fake.refuseNext = "mcp.runtime_missing";
   await rig.click(inCard(rig, "eur_lex", "suggested-add"));
   expect(inCard(rig, "eur_lex", "suggested-refused")?.textContent).toBe(
-    "This tool needs a part of Clauseo that isn't set up on this computer yet, so nothing was added. Try again once Clauseo finishes setting up.",
+    "This tool needs a part of Clauseo that isn't set up on this computer yet. Try again once Clauseo finishes setting up.",
   );
 });
 
@@ -152,7 +152,7 @@ test("a failure the host remembers shows on a card this window never pressed; on
   ];
   rig = await mount(fakeWith(suggested, [local("eur-lex", "clauseo-tool:eur-lex-mcp-server")]));
   expect(inCard(rig, "de_eli", "suggested-refused")?.textContent).toBe(
-    "This tool didn't install, so nothing was added. Try again.",
+    "This tool didn't install. Try again.",
   );
   expect(inCard(rig, "eur_lex", "suggested-added")?.textContent).toBe("Added");
   expect(inCard(rig, "eur_lex", "suggested-add")).toBeNull();
@@ -172,6 +172,9 @@ test("Companies House opens its key field naming Companies House; an empty key s
   const form = inCard(rig, "companies_house", "suggested-key-form") as HTMLFormElement | null;
   expect(form).not.toBeNull();
   expect(form!.textContent).toContain("Get a key from Companies House");
+  // the field names who gives the key, in plain words, never "API key"
+  expect(form!.textContent).toContain("Key from Companies House");
+  expect(form!.textContent).not.toContain("API key");
   expect(form!.textContent).toContain("Kept on this computer and sent only to Companies House.");
   await rig.click(inCard(rig, "companies_house", "suggested-key-page"));
   expect(rig.transport.only("open_external").map((c) => c.url)).toEqual([
@@ -196,4 +199,45 @@ test("Companies House opens its key field naming Companies House; an empty key s
   expect(fake.holds("companies-house", "env", "COMPANIES_HOUSE_API_KEY")).toBe(true);
   expect(inCard(rig, "companies_house", "suggested-key-form")).toBeNull();
   expect(inCard(rig, "companies_house", "suggested-added")?.textContent).toBe("Added");
+});
+
+test("an added program a launch found no install of says so with Reinstall, which installs it again keeping its key", async () => {
+  zone("Europe/London");
+  const suggested = [
+    ...SUGGESTED,
+    ...PROGRAMS.map((p) =>
+      p.id === "companies_house" ? { ...p, install: "missing" as const } : p,
+    ),
+  ];
+  const fake = fakeWith(suggested, [local("companies-house", "clauseo-tool:companies-house-mcp")]);
+  fake.holdInstall = true;
+  rig = await mount(fake);
+  expect(inCard(rig, "companies_house", "suggested-status")?.textContent).toBe(
+    "Needs installing again before your agent can use it.",
+  );
+  expect(inCard(rig, "companies_house", "suggested-added")).toBeNull();
+  expect(inCard(rig, "companies_house", "suggested-add")).toBeNull();
+  const reinstall = inCard(rig, "companies_house", "suggested-reinstall");
+  expect(reinstall?.textContent).toBe("Reinstall");
+  expect(reinstall?.getAttribute("aria-label")).toBe("Reinstall Companies House");
+  await rig.click(reinstall);
+  // no key field: the saved key stays
+  expect(inCard(rig, "companies_house", "suggested-key-form")).toBeNull();
+  expect(fake.programsSent).toEqual([
+    { command: "add_suggested_program", id: "companies_house", key: false },
+  ]);
+  expect(inCard(rig, "companies_house", "suggested-status")?.textContent).toBe("Installing…");
+  await act(async () => fake.releaseInstall("mcp.install_failed"));
+  await act(async () => settled());
+  // a failed reinstall offers Reinstall again, never a second Add
+  expect(inCard(rig, "companies_house", "suggested-refused")).not.toBeNull();
+  expect(inCard(rig, "companies_house", "suggested-add")).toBeNull();
+  fake.holdInstall = false;
+  await rig.click(inCard(rig, "companies_house", "suggested-reinstall"));
+  await act(async () => settled());
+  expect(inCard(rig, "companies_house", "suggested-added")?.textContent).toBe("Added");
+  expect(inCard(rig, "companies_house", "suggested-status")).toBeNull();
+  expect(fake.view.servers.map((v) => [v.name, v.command])).toEqual([
+    ["companies-house", "clauseo-tool:companies-house-mcp"],
+  ]);
 });

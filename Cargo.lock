@@ -987,6 +987,7 @@ dependencies = [
  "clauseo-connectors",
  "criterion",
  "keyring",
+ "psl",
  "rand 0.9.5",
  "rustls",
  "serde",

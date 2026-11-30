@@ -1,5 +1,6 @@
 // Clauseo's own case-law card (UC-1611, UC-1625, UC-1626): where it stands (connectors-note.ts), its cost in Clauseo
-// credits, where its searches go and the credit to Indian Kanoon, with its one action, Set up or Manage. Settings ›
+// credits, where its searches go and the credit to Indian Kanoon, with its one action, Set up or Manage, read aloud with
+// the card's name as the other cards' actions are ("Manage Indian case law, by Clauseo"). Settings ›
 // Tools' Suggested (mcp-tools-clauseo.tsx) opens its panel with it; first start's step (room/first-run/first-tools.tsx)
 // opens Settings there. Apart from the panel so the step carries none of the panel's code.
 import { SuggestedToolCard } from "@clauseo/components/clauseo/suggested-tools.tsx";
@@ -26,10 +27,12 @@ export function ClauseoCard({
   const c = shownConnector(connectors);
   if (c === undefined) return null;
   const status = connectorsNote(connectors, lang);
+  const name = sg(lang, "Indian case law, by Clauseo");
+  const act = sg(lang, c.status === "not_added" ? "Set up" : "Manage");
   return (
     <SuggestedToolCard
       id={CLAUSEO_CARD}
-      name={sg(lang, "Indian case law, by Clauseo")}
+      name={name}
       properName={false}
       // the panel's own block says what it covers, under its name
       {...(onOpen === null
@@ -48,8 +51,14 @@ export function ClauseoCard({
       {...(status === undefined ? {} : { status })}
       action={
         onOpen === null ? undefined : (
-          <Button kind="tone" size="small" data-testid="tools-clauseo-open" onClick={onOpen}>
-            {sg(lang, c.status === "not_added" ? "Set up" : "Manage")}
+          <Button
+            kind="tone"
+            size="small"
+            aria-label={`${act} ${name}`}
+            data-testid="tools-clauseo-open"
+            onClick={onOpen}
+          >
+            {act}
           </Button>
         )
       }

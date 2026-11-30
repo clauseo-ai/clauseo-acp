@@ -66,7 +66,10 @@ describe("Claude's helper, with its launching step and task", () => {
     await room(claude(), "running");
     expect(h!.one("helper-rows")).toBeNull();
     const press = cards()[0]!.querySelector("button")!;
-    expect(press.getAttribute("aria-pressed")).toBe("false");
+    // it opens the pane's helper tab, and says so: expanded, never a toggle's pressed
+    expect(press.getAttribute("aria-expanded")).toBe("false");
+    expect(press.hasAttribute("aria-pressed")).toBe(false);
+    expect(press.hasAttribute("aria-controls")).toBe(false);
     await h!.click(press);
     const rows = h!.one("helper-rows")!;
     expect(rows.closest("aside.room-pane")).not.toBeNull();
@@ -77,14 +80,33 @@ describe("Claude's helper, with its launching step and task", () => {
     expect(rows.querySelectorAll(".helper-words")).toHaveLength(1);
     expect(rows.querySelectorAll("time")).toHaveLength(0);
     expect(text(h!.one("helper-task-whole"))).toBe(TASK);
-    expect(press.getAttribute("aria-pressed")).toBe("true");
-    const tabs = [...h!.host.querySelectorAll("aside.room-pane [role='tab']")].map(text);
-    expect(tabs).toEqual([expect.stringMatching(/^Papers/), "Helper: Trace the title to Plot 14"]);
-    // its close gives the pane back to the papers
-    await h!.click(h!.one("helper-close"));
+    expect(press.getAttribute("aria-expanded")).toBe("true");
+    const controls = document.getElementById(press.getAttribute("aria-controls") ?? "");
+    expect(controls?.contains(rows)).toBe(true);
+    // a second press shows it still, never closes it
+    await h!.click(press);
+    expect(press.getAttribute("aria-expanded")).toBe("true");
+    expect(h!.one("helper-rows")).not.toBeNull();
+    const tabs = [...h!.host.querySelectorAll<HTMLElement>("aside.room-pane [role='tab']")];
+    expect(tabs.map(text)).toEqual([
+      expect.stringMatching(/^Papers/),
+      "Helper: Trace the title to Plot 14",
+    ]);
+    // the papers' tab in front: the helper's tab is shut, and its line says so
+    await h!.click(tabs[0]);
+    expect(press.getAttribute("aria-expanded")).toBe("false");
+    expect(press.hasAttribute("aria-controls")).toBe(false);
+    await h!.click(tabs[1]);
+    expect(press.getAttribute("aria-expanded")).toBe("true");
+    // its close gives the pane back to the papers; with none listed here, the focus goes back to the line, never to
+    // the page's body
+    const close = h!.one("helper-close")!;
+    close.focus();
+    await h!.click(close);
     expect(h!.one("helper-rows")).toBeNull();
     expect(h!.host.querySelectorAll("aside.room-pane [role='tab']")).toHaveLength(0);
-    expect(press.getAttribute("aria-pressed")).toBe("false");
+    expect(press.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(press);
   });
 
   test("two waits for the same page read as one waiting row in the pane; two pages, two rows", async () => {

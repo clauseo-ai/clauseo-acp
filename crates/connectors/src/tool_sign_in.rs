@@ -6,11 +6,15 @@
 //! - [`ToolSignIn::begin`]: discovery (`discover.rs`), Clauseo's registration (RFC 7591, as
 //!   `Clauseo`, a public client), the loopback listener on `http://127.0.0.1:<port>/callback`,
 //!   PKCE S256 and `state`, and the authorize URL with `resource` (RFC 8707) and `scope`.
+//!   [`PendingToolSignIn::service`] says where the browser will go, and whether that is on
+//!   another site than the tool (`site.rs`), for the caller's confirm before it opens the page.
 //!   [`PendingToolSignIn::finish`] waits for the callback, checks `state` (and `iss` when the
 //!   service sends it), exchanges the code and saves the sign-in.
 //! - [`ToolSignIn::bearer`]: the saved access token, refreshed first when it ends within 5
-//!   minutes (a new refresh token replaces the old). A refresh the service refuses forgets the
-//!   sign-in ([`ToolAuthError::SignInNeeded`]).
+//!   minutes (a new refresh token replaces the old). Only a refresh the service refuses with
+//!   `invalid_grant` forgets the sign-in ([`ToolAuthError::SignInNeeded`]); any other failure
+//!   keeps it, and the access token is used while it has not ended. A sign-in with no refresh
+//!   token is used until its access token ends, then forgotten.
 //! - [`ToolSignIn::forget`]: the keychain item deleted.
 //!
 //! One keychain item per server, account [`oauth_account`] (`<server>/oauth`), in the store the
@@ -24,6 +28,7 @@ mod discover;
 mod exchange;
 mod guard;
 mod saved;
+mod site;
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -51,6 +56,7 @@ pub use guard::AddressGuard;
 pub(crate) use guard::PrivateAddress;
 use guard::ToolAgents;
 use saved::Saved;
+pub use site::ToolSignInService;
 
 /// The redirect URI's path.
 const CALLBACK_PATH: &str = "/callback";
@@ -162,10 +168,12 @@ pub enum ToolAuthError {
     /// No sign-in is saved for it (or it is for another address).
     #[error("not signed in")]
     NotSignedIn,
-    /// The service refused the refresh: the sign-in was forgotten and is needed again.
+    /// The service refused the refresh (`invalid_grant`), or the access token ended with no
+    /// refresh token: the sign-in was forgotten and is needed again.
     #[error("the sign-in has ended")]
     SignInNeeded,
-    /// The refresh did not get through; the sign-in is kept.
+    /// The refresh did not get through, or the service answered another error; the sign-in is
+    /// kept.
     #[error("network: {0}")]
     Network(String),
     /// The keychain failed.
@@ -226,6 +234,7 @@ impl ToolSignIn {
         cancel: CancelFlag,
     ) -> Result<PendingToolSignIn, ToolSignInError> {
         let found = discover::discover(self, url)?;
+        let service = site::service(&found.server, &found.issuer, &found.authorization_endpoint);
         if cancel.is_cancelled() {
             return Err(ToolSignInError::Cancelled);
         }
@@ -259,6 +268,7 @@ impl ToolSignIn {
             store,
             server: server.to_owned(),
             found,
+            service,
             client,
             listener: Some(listener),
             authorize_url,
@@ -286,6 +296,14 @@ impl ToolSignIn {
         let now = self.unix_now();
         if saved.fresh_at(now, REFRESH_MARGIN_SECS) {
             return Ok(Bearer(saved.access_token));
+        }
+        if saved.refresh_token.is_none() {
+            // Nothing to renew it with: used until it ends, then a new sign-in is needed.
+            if saved.fresh_at(now, 0) {
+                return Ok(Bearer(saved.access_token));
+            }
+            store.delete(&account).map_err(ToolAuthError::Store)?;
+            return Err(ToolAuthError::SignInNeeded);
         }
         if self
             .agents
@@ -353,6 +371,27 @@ impl ToolSignIn {
         store.delete(&oauth_account(server))
     }
 
+    /// Runs `job` holding the item locks of `servers` (each once, taken in name order), as a
+    /// refresh holds its server's: a copy of one server's item to another made in `job` never
+    /// reads a refresh token that a refresh under way is replacing.
+    pub fn with_items_locked<T>(&self, servers: &[&str], job: impl FnOnce() -> T) -> T {
+        let mut names = servers.to_vec();
+        names.sort_unstable();
+        names.dedup();
+        let locks: Vec<_> = names.iter().map(|name| self.lock_for(name)).collect();
+        let _held: Vec<_> = locks
+            .iter()
+            .map(|one| crate::connectors::lock(one))
+            .collect();
+        job()
+    }
+
+    /// Whether `server`'s item lock is held now (feature `test-support`).
+    #[cfg(feature = "test-support")]
+    pub fn item_locked(&self, server: &str) -> bool {
+        self.lock_for(server).try_lock().is_err()
+    }
+
     fn lock_for(&self, server: &str) -> Arc<Mutex<()>> {
         Arc::clone(
             lock(&self.locks)
@@ -389,6 +428,7 @@ pub struct PendingToolSignIn {
     store: Arc<dyn SecretStore>,
     server: String,
     found: discover::Found,
+    service: ToolSignInService,
     client: exchange::Client,
     /// Taken by `finish_while`, which closes it once the callback is answered.
     listener: Option<TcpListener>,
@@ -412,6 +452,12 @@ impl PendingToolSignIn {
     /// The URL to open in the browser. It holds no secret: `state` and the PKCE challenge.
     pub fn authorize_url(&self) -> &Url {
         &self.authorize_url
+    }
+
+    /// Where the browser will go, for the confirm before [`authorize_url`](Self::authorize_url)
+    /// is opened.
+    pub fn service(&self) -> &ToolSignInService {
+        &self.service
     }
 
     /// The flag that ends [`PendingToolSignIn::finish`] with `Cancelled`.

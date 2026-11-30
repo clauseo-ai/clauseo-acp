@@ -5,7 +5,8 @@ use crate::config::program_tools::referenced;
 
 /// Resolves each program tool's reference in `references` through `tools`: its program, and its
 /// leading arguments as text. One not installed, or with a path that is not UTF-8, stays
-/// unresolved, so [`servers`] leaves it out.
+/// unresolved, so [`servers`] leaves it out; one not installed is also reported back
+/// (`McpSecrets::program_tools`), so the actor shows it missing with Reinstall.
 pub(super) fn programs(
     secrets: &mut super::McpSecrets,
     tools: Option<&dyn crate::ProgramTools>,
@@ -15,7 +16,14 @@ pub(super) fn programs(
         return;
     };
     for command in references {
-        let Some(launch) = referenced(&command).and_then(|tool| tools.launch(tool)) else {
+        let Some(tool) = referenced(&command) else {
+            continue;
+        };
+        let launch = tools.launch(tool);
+        secrets
+            .program_tools
+            .insert(tool.to_owned(), launch.is_some());
+        let Some(launch) = launch else {
             continue;
         };
         let args: Option<Vec<String>> = launch

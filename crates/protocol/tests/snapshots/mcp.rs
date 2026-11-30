@@ -149,9 +149,22 @@ fn suggested() -> Vec<McpSuggestion> {
     .collect()
 }
 
-/// Two program tools: one installing, one whose install failed.
+/// Three program tools: one installing, one whose install failed, and one added whose install a
+/// launch did not find.
 fn programs() -> Vec<McpSuggestion> {
     vec![
+        McpSuggestion {
+            id: McpSuggestionId::EurLex,
+            name: "eur-lex".to_owned(),
+            region: Some(McpSuggestionRegion::EuropeanUnion),
+            url: None,
+            access: McpSuggestionAccess::Program { key_env: None },
+            key_page: None,
+            cost: McpSuggestionCost::Free,
+            first_start: false,
+            added: Some("eur-lex".to_owned()),
+            install: McpInstall::Missing,
+        },
         McpSuggestion {
             id: McpSuggestionId::SgEli,
             name: "sg-eli".to_owned(),

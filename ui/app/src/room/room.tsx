@@ -672,7 +672,7 @@ function RoomFrame({
                   onTab={helperPane.setTab}
                   onClose={helperPane.close}
                   slot={helperPane.setSlot}
-                  view={beside === null ? null : { title: beside.entry.title }}
+                  view={beside === null ? null : { title: beside.entry.title, name: beside.name }}
                   viewPanel={beside === null ? null : <ViewTab beside={beside} />}
                   onCloseView={() => views.closeAndReturn()}
                   papers={

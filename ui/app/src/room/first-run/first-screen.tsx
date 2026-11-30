@@ -7,7 +7,9 @@
 // as New matter and Locate do: Choose another folder, or Open anyway. And about a folder New matter would warn about, on
 // a network drive or a drive without file permissions (first-folder-check.ts, first-folder-step.tsx): the same two
 // buttons. A folder a matter on the list already uses opens that matter. After the permissions step and before the folder,
-// the suggested tools (first-tools.tsx, its own chunk): never in the way of the folder's buttons.
+// the suggested tools (first-tools.tsx, its own chunk and sheet): never in the way of the folder's buttons, and their
+// place held (first-tools-hold.tsx) while the chunk, the sheet and the host's list come, so the buttons don't move down
+// as the step lands. Held, not drawn with the screen: the step's chunk stays out of every start's first load.
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { late } from "@clauseo/components/lib/late.ts";
 import { Welcome, type FootPlan } from "@clauseo/components/clauseo/first-launch/welcome.tsx";
@@ -42,6 +44,9 @@ import { readyPlan, toolsView } from "./views.ts";
 import { browserNote, footActs, welcomeFoot } from "./welcome-foot.tsx";
 import { Permissions } from "./permissions.tsx";
 import { permissionsHostOf } from "./permissions-host.ts";
+import { ToolsHold } from "./first-tools-hold.tsx";
+import { loadToolsSheet } from "./first-tools-sheet.ts";
+import { putAwayOf } from "./first-tools-put-away.ts";
 import { useKeychain } from "./keychain-state.ts";
 
 /** U2's new matter form in place, and a refused folder's words: New matter's chunk (new-matter.tsx), loaded as the
@@ -54,9 +59,12 @@ const RefusedOpen = lazy(() => loadNewMatter().then((m) => ({ default: m.Refused
 const BackslashStep = lazy(() =>
   late(import("../locate-warning.tsx")).then((m) => ({ default: m.LocateWarning })),
 );
-/** First start's suggested tools (first-tools.tsx), loaded as the screen draws it. */
+/** First start's suggested tools (first-tools.tsx), loaded as the screen draws it, with its sheet beside it: drawn once
+ * both are in. */
 const FirstTools = lazy(() =>
-  late(import("./first-tools.tsx")).then((m) => ({ default: m.FirstTools })),
+  Promise.all([late(import("./first-tools.tsx")), loadToolsSheet()]).then(([m]) => ({
+    default: m.FirstTools,
+  })),
 );
 /** The step for a folder New matter would warn about (first-folder-step.tsx), loaded when a pick needs it. */
 const FolderStep = lazy(() =>
@@ -170,6 +178,8 @@ export function FirstScreen({
   const wait = usePickWait();
   // what macOS or Windows needs answered before the first matter (issue 5), read once as the screen opens
   const [permissions] = useState(() => permissionsHostOf(transport));
+  // the suggested tools put away on an earlier start: no place held for them
+  const [toolsAway] = useState(() => putAwayOf(transport).away());
   useEffect(() => store.count({ onboarding_step: { step: "welcome_shown" } }), [store]);
   // the start-up's marks (start-marks.ts): the welcome's first commit, then its button, which sends them all once
   useLayoutEffect(markWelcome, []);
@@ -266,7 +276,7 @@ export function FirstScreen({
               onOtherFolder={() => void openFolder()}
               onSettings={() => void transport.openPrivacySettings().catch(() => {})}
             />
-            <Suspense fallback={null}>
+            <Suspense fallback={toolsAway ? null : <ToolsHold />}>
               <FirstTools
                 transport={transport}
                 name={inPlay === null ? null : NAME[planOf(inPlay)]}

@@ -309,6 +309,7 @@ pub(super) fn session_loads(
     let mut servers = lawyer_sent;
     super::super::mcp::left_out(actor, left_out, run.mcp_secrets.refused());
     super::super::mcp::sign_in::launched(actor, &run.mcp_secrets);
+    super::super::mcp::program::launched(actor, &run.mcp_secrets);
     let own = (case_law_entry.is_some(), views_entry.is_some());
     note_mcp_sent(actor, thread, &trusted, own);
     servers.extend(hook_servers);

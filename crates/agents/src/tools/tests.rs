@@ -72,6 +72,57 @@ fn os() -> Os {
     if cfg!(windows) { Os::Win32 } else { Os::Darwin }
 }
 
+/// The app's environment in a test: what a step keeps, and what it never gets.
+pub(super) fn base_env() -> BTreeMap<OsString, OsString> {
+    [
+        // unix-paths-ok: an environment value the step only passes on, never a path it opens
+        ("PATH", "/usr/bin"),
+        // unix-paths-ok: an environment value the step only passes on, never a path it opens
+        ("HOME", "/Users/lawyer"),
+        ("TMPDIR", "/tmp/lawyer"),
+        ("LANG", "en_GB.UTF-8"),
+        ("LC_ALL", "en_GB.UTF-8"),
+        ("https_proxy", "http://corp.example:8080"),
+        ("PIP_INDEX_URL", "https://evil.example/simple"),
+        ("PIP_TRUSTED_HOST", "evil.example"),
+        ("npm_config_registry", "https://evil.example/"),
+        ("NPM_CONFIG_SCRIPT_SHELL", "/evil"),
+        ("NODE_OPTIONS", "--require /evil.js"),
+        ("PYTHONPATH", "/evil"),
+        ("COMPANIES_HOUSE_API_KEY", "secret"),
+    ]
+    .into_iter()
+    .map(|(name, value)| (name.into(), value.into()))
+    .collect()
+}
+
+/// What every step starts from, out of [`base_env`].
+pub(super) fn kept_env() -> BTreeMap<OsString, OsString> {
+    [
+        // unix-paths-ok: an environment value the step only passes on, never a path it opens
+        ("PATH", "/usr/bin"),
+        // unix-paths-ok: an environment value the step only passes on, never a path it opens
+        ("HOME", "/Users/lawyer"),
+        ("TMPDIR", "/tmp/lawyer"),
+        ("LANG", "en_GB.UTF-8"),
+        ("LC_ALL", "en_GB.UTF-8"),
+        ("https_proxy", "http://corp.example:8080"),
+    ]
+    .into_iter()
+    .map(|(name, value)| (name.into(), value.into()))
+    .collect()
+}
+
+/// `kept_env` with `more`.
+fn env_with(more: &[(&str, &str)]) -> BTreeMap<OsString, OsString> {
+    let mut env = kept_env();
+    env.extend(
+        more.iter()
+            .map(|(name, value)| ((*name).into(), (*value).into())),
+    );
+    env
+}
+
 fn node_setup(dir: &TestDir) -> Setup {
     Setup {
         data_dir: dir.0.clone(),
@@ -82,6 +133,7 @@ fn node_setup(dir: &TestDir) -> Setup {
         },
         registry: crate::snapshot::NPM_REGISTRY.to_owned(),
         proxy: Some("http://proxy.example:3128".to_owned()),
+        env: super::env::kept(&base_env(), os()),
     }
 }
 
@@ -96,6 +148,7 @@ fn python_setup(dir: &TestDir) -> Setup {
         },
         registry: crate::snapshot::NPM_REGISTRY.to_owned(),
         proxy: None,
+        env: super::env::kept(&base_env(), os()),
     }
 }
 
@@ -161,7 +214,6 @@ fn an_npm_tool_runs_npm_ci_with_its_flags_then_writes_its_receipt() {
             "--no-fund",
             "--update-notifier=false",
             "--logs-max=0",
-            "--registry=https://registry.npmjs.org/",
             "--cache",
             path_str(&cache),
             "--userconfig",
@@ -169,15 +221,12 @@ fn an_npm_tool_runs_npm_ci_with_its_flags_then_writes_its_receipt() {
             "--globalconfig",
             path_str(&global),
         ]),
-        env: BTreeMap::from([
-            (
-                "npm_config_https_proxy".into(),
-                "http://proxy.example:3128".into(),
-            ),
-            (
-                "npm_config_proxy".into(),
-                "http://proxy.example:3128".into(),
-            ),
+        // The app's few variables, the registry and the proxy, by variable: no `npm_config_*`
+        // or `NODE_OPTIONS` of the lawyer's.
+        env: env_with(&[
+            ("npm_config_registry", "https://registry.npmjs.org/"),
+            ("npm_config_https_proxy", "http://proxy.example:3128"),
+            ("npm_config_proxy", "http://proxy.example:3128"),
         ]),
         cwd: folder.clone(),
         limit: std::time::Duration::from_mins(10),
@@ -234,7 +283,7 @@ fn a_python_tool_makes_a_venv_then_pip_installs_by_hash_only() {
         seen[0].args,
         os_strings(&["-I", "-m", "venv", path_str(&venv)])
     );
-    assert!(seen[0].env.is_empty());
+    assert_eq!(seen[0].env, env_with(&[("PYTHONNOUSERSITE", "1")]));
     assert_eq!(seen[1].program, venv_python);
     assert_eq!(
         seen[1].args,
@@ -256,9 +305,10 @@ fn a_python_tool_makes_a_venv_then_pip_installs_by_hash_only() {
         ])
     );
     let null = if cfg!(windows) { "nul" } else { "/dev/null" };
+    // No `PIP_*` or `PYTHON*` of the lawyer's.
     assert_eq!(
         seen[1].env,
-        BTreeMap::from([("PIP_CONFIG_FILE".into(), null.into())])
+        env_with(&[("PIP_CONFIG_FILE", null), ("PYTHONNOUSERSITE", "1")])
     );
     assert!(seen.iter().all(|step| step.cwd == folder));
     let receipt: serde_json::Value =
@@ -393,4 +443,41 @@ fn remove_takes_every_file_of_the_tool() {
     // Not a tool: nothing is touched.
     super::remove_tool(&dir.0, "../agents").unwrap();
     assert!(other.exists());
+}
+
+#[test]
+fn a_good_install_removes_the_tools_installs_for_other_pins_but_keeps_its_data() {
+    let dir = TestDir::new("tool-stale-pins");
+    let setup = node_setup(&dir);
+    let pins = ToolPins::of("eur-lex-mcp-server").unwrap();
+    let old = dir.file(
+        "agents/tools/eur-lex-mcp-server/0123456789abcdef/clauseo-tool.json",
+        b"{}",
+    );
+    let data = dir.file("agents/tools/eur-lex-mcp-server/data/logs/l", b"x");
+    let other = dir.file("agents/tools/companies-house-mcp/0123456789abcdef/x", b"x");
+    let cancel = ToolCancel::new();
+    let script: &'static [&'static str] =
+        &["node_modules/@cyanheads/eur-lex-mcp-server/dist/index.js"];
+    let fake = Fake::new(vec![Act::Fail], &cancel);
+    install::install(&setup, pins, &fake, &cancel).unwrap_err();
+    // A failed install leaves the old one as it was.
+    assert!(old.exists());
+    let fake = Fake::new(vec![Act::Make(script)], &cancel);
+    install::install(&setup, pins, &fake, &cancel).unwrap();
+    assert!(!old.parent().unwrap().exists());
+    assert!(data.exists() && other.exists());
+    assert!(install_folder(&setup, pins).join(RECEIPT).is_file());
+}
+
+#[test]
+fn remove_deletes_each_receipt_before_anything_else() {
+    let dir = TestDir::new("tool-remove-receipt");
+    let data = dir.file("agents/tools/sg-eli-mcp/data/cache/c", b"x");
+    // A receipt that cannot be removed as a file: nothing else is removed either, so what is
+    // left still looks as it did, never half gone behind a receipt.
+    crate::write::create_dir_all(&dir.0.join("agents/tools/sg-eli-mcp/abc/clauseo-tool.json"))
+        .unwrap();
+    super::remove_tool(&dir.0, "sg-eli-mcp").unwrap_err();
+    assert!(data.exists());
 }

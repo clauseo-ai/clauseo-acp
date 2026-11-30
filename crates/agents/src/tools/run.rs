@@ -31,7 +31,8 @@ pub(crate) struct Step {
     pub(crate) what: &'static str,
     pub(crate) program: PathBuf,
     pub(crate) args: Vec<OsString>,
-    /// Added to the inherited environment.
+    /// The step's whole environment: the launcher clears the inherited one
+    /// (`SpawnOptions::clear_env`), so the child gets these alone.
     pub(crate) env: BTreeMap<OsString, OsString>,
     pub(crate) cwd: PathBuf,
     /// The longest it may run.

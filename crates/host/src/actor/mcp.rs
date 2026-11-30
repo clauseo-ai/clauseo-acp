@@ -387,6 +387,7 @@ fn save(
         actor.wiring.program_tools.clone(),
     );
     let confirm = actor.wiring.mcp_confirm.clone();
+    let sign_in = actor.wiring.tool_sign_in.clone();
     let steps = plan.steps;
     off_actor(actor, Some(ctx), move || {
         // The program first, as a launch finds it: one not found writes nothing anywhere, and
@@ -406,7 +407,8 @@ fn save(
             Err(Failed::Declined)
         } else {
             match store {
-                Some(store) => keychain::run(store.as_ref(), steps).map_err(Failed::Store),
+                Some(store) => keychain::run_with(store.as_ref(), sign_in.as_ref(), steps)
+                    .map_err(Failed::Store),
                 None => Ok(keychain::Undo::default()),
             }
         };
@@ -576,6 +578,7 @@ pub(super) fn on_input(actor: &mut Actor, input: McpInput) {
         }
         McpInput::Written { ctx, save, result } => {
             actor.mcp.running = false;
+            let command = save.server.command().map(str::to_owned);
             let answered = match result {
                 Ok(undo) => write_settings(actor, ctx, *save, undo),
                 Err(Failed::Store(error)) => {
@@ -594,6 +597,7 @@ pub(super) fn on_input(actor: &mut Actor, input: McpInput) {
             if let Err(error) = answered {
                 actor.finish_command(ctx.id, Err(error));
             }
+            program::settled(actor, command.as_deref());
         }
         McpInput::Tidied { answer } => {
             actor.mcp.running = false;

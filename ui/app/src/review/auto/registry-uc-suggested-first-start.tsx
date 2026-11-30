@@ -1,4 +1,5 @@
-// First start's suggested tools step (UC-1631 to UC-1638, UC-suggested-legal-tools.json): its heading and lead, a card
+// First start's suggested tools step (UC-1632 to UC-1638, UC-suggested-legal-tools.json): its lead (its heading is
+// Settings' own, "Suggested tools", UC-1600; UC-1631 was the step's own heading until the two took one name), a card
 // once its tool is added, the step's Done, and the step folded to its one line. The real room on the first screen over
 // the fake host, with Settings › Tools' fake (tools-fake.ts): Claude ready and signed out (the set-up first, both plans
 // named), or signed in (the plan named); one tool added and one signed in. Hindi provisional.
@@ -97,7 +98,6 @@ const entry = (id: string, key: SuggestedToolsKey, shown: Entry["render"]): Entr
 
 /** The entries, each id written as it is: an id never moves when an entry is added or taken out. */
 const ENTRIES: Entry[] = [
-  entry("UC-1631", "Tools for your research", STEP),
   entry(
     "UC-1632",
     "{name} can search these for you. Add any now, or later in Settings › Tools.",

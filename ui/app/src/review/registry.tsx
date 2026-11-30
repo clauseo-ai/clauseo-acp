@@ -95,6 +95,7 @@ import { UC_CRASH } from "./registry-uc-crash.tsx";
 import { IT_ENTRIES } from "./registry-it.tsx";
 import { UC_MCP_CONFIRM } from "./registry-uc-mcp-confirm.tsx";
 import { UC_MCP_IMPORT } from "./registry-uc-mcp-import.tsx";
+import { UC_TOOL_SIGN_IN_CONFIRM } from "./registry-uc-tool-sign-in-confirm.tsx";
 import { UC_PASTE_CHIP } from "./registry-uc-paste-chip.tsx";
 import { UC_ONE_FILE } from "./registry-uc-one-file.tsx";
 import { MCP_TOOLS } from "./registry-mcp-tools.tsx";
@@ -438,6 +439,7 @@ export const REGISTRY: readonly Entry[] = [
   ...UC_OPEN_PAPERS,
   ...UC_MCP_CONFIRM,
   ...UC_MCP_IMPORT,
+  ...UC_TOOL_SIGN_IN_CONFIRM,
   ...UC_PASTE_CHIP,
   ...UC_ONE_FILE,
   ...SAC,

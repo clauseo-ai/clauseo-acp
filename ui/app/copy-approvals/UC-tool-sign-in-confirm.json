@@ -1,0 +1,46 @@
+{
+  "UC-1666": {
+    "en": "Sign in to this tool?",
+    "hi": "इस टूल में साइन इन करें?",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "suggested tools thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "suggested tools thread (for Rohan’s review)",
+    "note": "Tool sign-in confirm (native, before the browser opens): title"
+  },
+  "UC-1667": {
+    "en": "Your browser will open “{service}” to sign you in to the tool at “{tool}”.",
+    "hi": "आपको “{tool}” के टूल में साइन इन कराने के लिए आपका ब्राउज़र “{service}” खोलेगा।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "suggested tools thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "suggested tools thread (for Rohan’s review)",
+    "note": "Tool sign-in confirm: message; {service} is the sign-in page's host, {tool} the tool's"
+  },
+  "UC-1668": {
+    "en": "“{service}” is a different website from “{tool}”. Only continue if you trust this tool: it will be able to use the account you sign in to there.",
+    "hi": "“{service}” और “{tool}” अलग-अलग वेबसाइटें हैं। आगे तभी बढ़ें जब आपको इस टूल पर भरोसा हो: यह उस खाते का उपयोग कर सकेगा जिसमें आप वहाँ साइन इन करेंगे।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "suggested tools thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "suggested tools thread (for Rohan’s review)",
+    "note": "Tool sign-in confirm: the line under the message when the sign-in page is on another registrable domain than the tool"
+  },
+  "UC-1669": {
+    "en": "Open browser",
+    "hi": "ब्राउज़र खोलें",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "suggested tools thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "suggested tools thread (for Rohan’s review)",
+    "note": "Tool sign-in confirm: the button that opens the browser"
+  }
+}

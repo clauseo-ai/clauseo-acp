@@ -397,6 +397,9 @@ mod papers;
 #[path = "host/program_tool.rs"]
 mod program_tool;
 #[cfg(test)]
+#[path = "host/program_tool_reinstall.rs"]
+mod program_tool_reinstall;
+#[cfg(test)]
 #[path = "host/suggested_tool.rs"]
 mod suggested_tool;
 #[cfg(test)]

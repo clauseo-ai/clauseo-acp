@@ -46,6 +46,8 @@ pub(crate) enum Answered {
 /// The endpoints and choices a sign-in goes on with.
 #[derive(Debug, Clone)]
 pub(crate) struct Found {
+    /// The server's URL, as checked.
+    pub(crate) server: Url,
     /// The RFC 8707 `resource`.
     pub(crate) resource: String,
     /// The issuer, as its metadata names it (the callback's `iss` must be this).
@@ -139,6 +141,7 @@ pub(crate) fn discover(client: &ToolSignIn, server_url: &str) -> Result<Found, T
         (!scopes.is_empty()).then(|| scopes.join(" "))
     });
     Ok(Found {
+        server,
         resource,
         issuer,
         authorization_endpoint: endpoint("authorization_endpoint")?,

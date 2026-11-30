@@ -3,7 +3,9 @@
 //! this platform from the data folder, the firm's npm mirror and the installs' proxy as the
 //! network thread last resolved it ([`setup::NetworkSlot`]), as the adapters' installs take
 //! them. Each install's children start through a passthrough launcher in a tree of their own,
-//! ending with the app, and a cancel kills the one running. Nothing here logs a proxy or a path.
+//! ending with the app, with the inherited environment cleared (each step's is whole, an
+//! allowlist of the app's own: `clauseo_agents::install_tool`), and a cancel kills the one
+//! running. Nothing here logs a proxy or a path.
 
 use std::path::PathBuf;
 use std::sync::{Arc, PoisonError};
@@ -54,6 +56,12 @@ impl DesktopTools {
     }
 }
 
+/// How an install's children start: a tree of their own that ends with the app, with nothing
+/// of the app's environment but what each step passes.
+fn install_options() -> SpawnOptions {
+    SpawnOptions::new().end_with_parent().clear_env()
+}
+
 impl ProgramTools for DesktopTools {
     fn install(&self, tool: &str, cancel: &ProgramCancel) -> Result<(), ProgramFailure> {
         let Some(config) = self.config() else {
@@ -62,9 +70,7 @@ impl ProgramTools for DesktopTools {
         let stop = ToolCancel::new();
         let on_cancel = stop.clone();
         cancel.on_cancel(Box::new(move || on_cancel.cancel()));
-        let launcher: Arc<dyn Launcher> = Arc::new(PassthroughLauncher::new(
-            SpawnOptions::new().end_with_parent(),
-        ));
+        let launcher: Arc<dyn Launcher> = Arc::new(PassthroughLauncher::new(install_options()));
         match clauseo_agents::install_tool(&config, tool, launcher, &stop) {
             Ok(()) => {
                 tracing::info!(target: TARGET, tool, "a program tool is installed");
@@ -101,6 +107,13 @@ impl ProgramTools for DesktopTools {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// An install's children get no inherited variable: each step's environment is whole.
+    #[test]
+    fn an_install_clears_the_inherited_environment() {
+        let shown = format!("{:?}", install_options());
+        assert!(shown.contains("clear_env: true"), "{shown}");
+    }
 
     /// Every program entry of the host's list names a tool `clauseo_agents` pins, and the
     /// launch of one never installed is none.
