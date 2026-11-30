@@ -762,3 +762,4 @@ crates/host/src/crash/tests.rs native::run_child clippy::disallowed_methods
 # The pre-write guard's panic test runs the test binary itself as the panicking guard.
 crates/host/src/pre_write_guard/tests/panics.rs a_panic_in_the_guard_exits_2_with_the_plain_line clippy::disallowed_methods
 crates/host/src/pre_write_guard.rs stetdoc_on_path clippy::disallowed_methods
+crates/host/src/pre_write_guard/tests/convert.rs stetdoc_is_found_on_a_windows_path clippy::disallowed_methods
