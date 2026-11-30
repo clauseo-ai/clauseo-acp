@@ -33,7 +33,6 @@ import { HOME_FAILED } from "./registry-home-failed.tsx";
 import { ME } from "./registry-me.tsx";
 import { UTC } from "./registry-utc.tsx";
 import { WEB_SOURCES } from "./registry-web-sources.tsx";
-import { UET } from "./registry-uet.tsx";
 import { UD1 } from "./registry-ud1.tsx";
 import { UD1_CRASH } from "./registry-ud1-crash.tsx";
 import { UD2 } from "./registry-ud2.tsx";
@@ -418,7 +417,6 @@ export const REGISTRY: readonly Entry[] = [
   ...U6F,
   ...HOME_FAILED,
   ...WEB_SOURCES,
-  ...UET,
   ...ME,
   ...UD1,
   ...UD1_CRASH,

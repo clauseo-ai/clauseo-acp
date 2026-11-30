@@ -187,8 +187,7 @@ function probeEntry(): Plugin {
  * (the thread's list, the working line's details, the composer's `/` menu) import only chunks
  * index.html preloads, and the list's change-note question only those and the list; U6's retried line only those, and
  * the title rules nothing; U7's queue strip only the first load; U16a's Find results only the first load and the small
- * jump-entry chunk they share with the list (isLazyShared); the tool line (its own chunk) only the first load, and its
- * popover only those and the line; UD2's first read's start only the first load and the small
+ * jump-entry chunk they share with the list (isLazyShared); UD2's first read's start only the first load and the small
  * chunks it shares with the list (isLazyShared), and its offer (D-015) the same; U17's tool result block only those
  * and the list; first start's suggested tools (room/first-run/first-tools.tsx) only the first load and the small chunks
  * it shares with the list (isLazyShared); an interactive view's chunk (room/views/views-chunk.ts, from an answer's row
@@ -207,8 +206,6 @@ export const BARE_CHUNKS = [
   "composer-menu",
   "queue-strip",
   "find-results",
-  "tool-line-room",
-  "tool-popover",
   "result",
   "first-read-start",
   "first-read-offer",

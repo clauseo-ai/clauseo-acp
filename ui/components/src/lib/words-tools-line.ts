@@ -1,14 +1,11 @@
-// The tool line's own words: each of Clauseo's tools by name, On or Off, and where it stands in a few
-// words. The status line shows each tool's glyph, its name and On or Off (issue 4 of 24 Nov: glyphs
-// alone didn't say what they were); these words are its accessible name and its tooltip too, so they
-// are in the first paint, apart from words-tools.ts (the popover's). The popover's rows take the
-// names, On or Off and the reasons from here too. English is the key; its Hindi is in
+// The tools' words Settings shares with the room's other locked rows: "Managed by firm" (the tool line under the message
+// box that first held them, and its On, Off and reasons, are gone: run 2). English is the key; its Hindi is in
 // words-tools-line.hi.ts.
 import { wordsOf } from "./words-core.ts";
 import type { HI } from "./words-tools-line.hi.ts";
 
-/** Every string of the tool line, in English. */
+/** Every string of these, in English. */
 export type ToolsLineKey = keyof typeof HI;
 
-/** A tool line string in the language, its slots filled. */
+/** One of these strings in the language, its slots filled. */
 export const toolsLine = wordsOf("tools-line");

@@ -5,9 +5,8 @@
 // when it starts (D-064): each plan's limits. Then the tools' switches, web search and the browser, each led
 // by its glyph with the state on it, one helper line each, each flip one patch. Web search's row carries, behind an
 // info icon opening below it, the service Claude's web searches go through (Brave Search; D-068). A locked switch shows the host's value,
-// its glyph locked, and the room's lock reason, "Managed by firm", in its helper's place. Whether a conversation gets the
-// browser once it's on (a Chrome, or Edge on Windows, on the computer; the firm's browser policy) is the tool line's to
-// say, per conversation.
+// its glyph locked, and the room's lock reason, "Managed by firm", in its helper's place. Nothing under the message box
+// says whether a conversation has them (run 2): both are on unless the lawyer or the firm turns them off here.
 // Then the anonymous counts' switch (D-052), in the first run's words (UD1's "Send anonymous counts" and what they
 // hold), the same `privacy.counts` the first run writes: SettingsView.privacy, a flip one SetPrivacySettings patch,
 // settings_changed to both windows. A firm's lock shows it off and disabled, with "Managed by firm" under its line.

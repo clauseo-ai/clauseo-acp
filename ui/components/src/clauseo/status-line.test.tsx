@@ -1,12 +1,12 @@
 // @vitest-environment happy-dom
-// The status line's tool segment: after the plan, parted by the dot, and inside the line's fit, so a tool phrase that
-// leaves no room wraps the line to two rather than cutting anything short, measured again when the phrase changes.
+// The status line's fit: the time, the plan and the hint in one row while they fit, the hint dropping its words first
+// when they don't, and the line wrapping to two, each part whole, rather than cutting anything short.
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterAll, afterEach, expect, test } from "vitest";
 import { DEFAULT_DISPLAY, showDisplay } from "../lib/display.ts";
 import { RoomScopeProvider } from "./room-scope-provider.tsx";
-import { StatusLine, type ToolsSegment } from "./status-line.tsx";
+import { StatusLine } from "./status-line.tsx";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -52,11 +52,6 @@ afterEach(async () => {
   boxWidth = null;
 });
 
-const segment = (summary: string): ToolsSegment => ({
-  summary,
-  node: <button type="button">{summary}</button>,
-});
-
 const wrap = (node: ReactNode) => <RoomScopeProvider>{node}</RoomScopeProvider>;
 
 async function mount(node: ReactNode) {
@@ -66,52 +61,8 @@ async function mount(node: ReactNode) {
   root = createRoot(host);
   await act(async () => root?.render(wrap(node)));
 }
-const rerender = (node: ReactNode) => act(async () => root?.render(wrap(node)));
 
 const status = () => host!.querySelector<HTMLElement>(".room-status");
-const tools = () => host!.querySelector<HTMLElement>(".room-status-tools");
-
-test("the tool segment follows the plan, parted by the dot, as the line's last part", async () => {
-  await mount(
-    <StatusLine
-      took="Took 38 seconds"
-      plan="Uses your Claude plan"
-      hint={null}
-      tools={segment("Web search on")}
-    />,
-  );
-  const line = host!.querySelector(".room-status-line");
-  expect(line?.lastElementChild).toBe(tools());
-  expect(tools()?.firstElementChild?.className).toBe("room-dot");
-  expect(tools()?.textContent).toBe("Web search on");
-  expect(status()?.dataset["fit"]).toBe("full");
-});
-
-test("with nothing before it the segment stands alone, with no dot; with none there is no segment", async () => {
-  await mount(<StatusLine took={null} plan="" hint={null} tools={segment("Browser off")} />);
-  expect(tools()?.querySelector(".room-dot")).toBeNull();
-  await rerender(<StatusLine took={null} plan="Uses your Claude plan" hint={null} />);
-  expect(tools()).toBeNull();
-});
-
-test("a phrase that leaves no room wraps the line, cutting nothing, and the fit runs again as the phrase changes", async () => {
-  room = 400;
-  const plan = "Uses your Claude plan";
-  await mount(<StatusLine took={null} plan={plan} hint={null} tools={segment("Browser on")} />);
-  expect(status()?.dataset["fit"]).toBe("full");
-  await rerender(
-    <StatusLine
-      took="Took 38 seconds"
-      plan={plan}
-      hint={null}
-      tools={segment("Web search and browser on")}
-    />,
-  );
-  expect(status()?.dataset["fit"]).toBe("wrapped");
-  expect(tools()?.textContent).toBe("Web search and browser on");
-  await rerender(<StatusLine took={null} plan={plan} hint={null} tools={segment("Browser on")} />);
-  expect(status()?.dataset["fit"]).toBe("full");
-});
 
 /* ---------- a deterministic layout, for the fit's boxes ---------- */
 
@@ -126,7 +77,7 @@ type Layout = {
   line: number;
   /** The width its parts need on one row: the line's scrollWidth. Wrapped, the widest row. */
   content: number;
-  /** Each part's box in the line, in order: the time, the plan, the tool segment. */
+  /** Each part's box in the line, in order: the time, the plan. */
   parts: Box[];
   /** The hint's box in the status box, after the line, or on a row of its own when wrapped. */
   hint: Box | null;
@@ -142,9 +93,7 @@ function layout(status: HTMLElement): Layout {
   const fit = status.dataset["fit"] ?? "full";
   const words = (el: Element | null) =>
     textWidth(el) + (el?.querySelector(".room-dot") ? DOT + GAP : 0);
-  const partEls = [
-    ...status.querySelectorAll(".room-status-took, .room-status-plan, .room-status-tools"),
-  ];
+  const partEls = [...status.querySelectorAll(".room-status-took, .room-status-plan")];
   const sizes = partEls.map(words);
   const hintEl = status.querySelector(".room-hint");
   const hintSize =
@@ -210,19 +159,18 @@ const HINT = {
 const fullest = (
   <StatusLine
     took="Took 38 seconds"
-    plan="Uses your Claude plan"
+    // as long as the plan and the tool line it stood beside once were: 536 px for the line in one row
+    plan="Uses your Claude plan, Opus 5.5 at Medium effort."
     hint={HINT}
-    tools={segment("Web search and browser on")}
   />
 );
 
-test("the time, the plan, the tool line and the hint, narrower than they need: the hint drops its words first, and nothing stands past the line", async () => {
+test("the time, the plan and the hint, narrower than they need: the hint drops its words first, and nothing stands past the line", async () => {
   // one row needs 536 px for the line and 272 for the hint in full; tight, the hint takes 184
   boxWidth = 760;
   await mount(fullest);
   expect(status()?.dataset["fit"]).toBe("tight");
   expect(host!.querySelector(".room-hint-what")?.textContent).toBe("Draft reply ready");
-  expect(tools()?.textContent).toBe("Web search and browser on");
   const l = layout(status()!);
   expect(l.content).toBeLessThanOrEqual(l.line);
   expectNoOverflow(status()!);
@@ -243,37 +191,4 @@ test("with room for everything the line stays full, the hint keeping its words",
   await mount(fullest);
   expect(status()?.dataset["fit"]).toBe("full");
   expectNoOverflow(status()!);
-});
-
-test("wrapped onto a row of its own, the tool line drops its dot; beside the plan it keeps it", async () => {
-  const rect = Object.getOwnPropertyDescriptor(proto, "getBoundingClientRect");
-  /** Where the tool segment starts, against the line's left edge at 0. */
-  let toolsLeft = 0;
-  proto.getBoundingClientRect = function (this: HTMLElement) {
-    const left = this.classList.contains("room-status-tools") ? toolsLeft : 0;
-    const width = this.classList.contains("room-status-line") ? 346 : 0;
-    return {
-      left,
-      right: left + width,
-      width,
-      top: 0,
-      bottom: 0,
-      height: 0,
-      x: left,
-      y: 0,
-    } as DOMRect;
-  };
-  try {
-    toolsLeft = 0;
-    await mount(fullest);
-    expect(tools()?.dataset["lead"]).toBe("");
-    await act(async () => root?.unmount());
-    toolsLeft = 240;
-    root = createRoot(host!);
-    await act(async () => root?.render(wrap(fullest)));
-    expect(tools()?.dataset["lead"]).toBeUndefined();
-  } finally {
-    if (rect !== undefined) Object.defineProperty(proto, "getBoundingClientRect", rect);
-    else delete (proto as { getBoundingClientRect?: unknown }).getBoundingClientRect;
-  }
 });

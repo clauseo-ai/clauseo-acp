@@ -2,15 +2,7 @@
 // model and effort, Claude's code mode while an answer that used it runs, and the prepared draft's hint while its
 // Ready card is out of view. With the other plan held for the next message, the plan names it and a quiet button
 // goes back.
-import {
-  lazy,
-  Suspense,
-  useId,
-  useLayoutEffect,
-  useRef,
-  type PointerEvent,
-  type ReactNode,
-} from "react";
+import { lazy, Suspense, useId, useLayoutEffect, useRef, type PointerEvent } from "react";
 import { late } from "../lib/late.ts";
 import { IconMore } from "../icons/icons.tsx";
 import { Kbd } from "../ui/kbd.tsx";
@@ -78,11 +70,6 @@ export type ConfigMenu = {
   foot?: string | undefined;
 };
 
-/** The tool line, after the plan: what Clauseo's tools can do in the open conversation, one phrase, and the control
- * that opens where each tool stands. `summary` is the phrase it says, for the fit: the line measures again when it
- * changes. */
-export type ToolsSegment = { summary: string; node: ReactNode };
-
 /** The way back from a plan held for the next message: a quiet underlined button, "Back to Claude". */
 export type StatusBack = { label: string; onBack: () => void };
 
@@ -107,7 +94,6 @@ export function StatusLine<V extends string>({
   plan,
   hint,
   choice,
-  tools = null,
   menus = NO_MENUS,
   back = null,
   hidden = false,
@@ -116,8 +102,6 @@ export function StatusLine<V extends string>({
   plan: string;
   hint: ReadyHint | null;
   choice?: PlanChoice<V> | undefined;
-  /** The tool line, parted from the plan by the dot; null for none. */
-  tools?: ToolsSegment | null;
   /** The agent's model and effort, after the plan, each parted by a dot; none by default. */
   menus?: readonly ConfigMenu[] | undefined;
   /** The way back from a held plan, after the menus; null for none. */
@@ -136,7 +120,6 @@ export function StatusLine<V extends string>({
   const seg = useId();
   const { id, hand } = useRoom();
   const hintState = hint?.state ?? "none";
-  const toolsSaid = tools?.summary ?? null;
   const menusSaid = [...menus.map(menuName), back?.label].join();
 
   // the time it took arrives as the working line closes: it comes up 4 px into place over 200 ms
@@ -171,7 +154,7 @@ export function StatusLine<V extends string>({
         f = nextStatusFit(f, cap !== null && getComputedStyle(cap).display !== "none");
         b.dataset["fit"] = f;
       }
-      // a line that wraps never starts a row with a dot (the tool line's, a menu's): a dot parts two phrases on one row
+      // a line that wraps never starts a row with a dot (a menu's, the way back's): a dot parts two phrases on one row
       const box = l.getBoundingClientRect();
       for (const t of l.children) {
         if (!(t instanceof HTMLElement) || t.dataset["dotted"] === undefined) continue;
@@ -190,7 +173,7 @@ export function StatusLine<V extends string>({
     });
     ro.observe(host);
     return () => ro.disconnect();
-  }, [lang, textSize, wide, hintState, took, hidden, toolsSaid, menusSaid]);
+  }, [lang, textSize, wide, hintState, took, hidden, menusSaid]);
 
   const hold = (on: boolean) => (e?: PointerEvent) => {
     if (e?.pointerType !== "touch") hand.holdDraft("hint", on);
@@ -258,14 +241,6 @@ export function StatusLine<V extends string>({
             <button type="button" className="room-back deva-nudge" onClick={back.onBack}>
               {back.label}
             </button>
-          </span>
-        )}
-        {tools !== null && (
-          <span className="room-status-tools" data-dotted="">
-            {(choice !== undefined || plan !== "" || took !== null || menus.length > 0) && (
-              <i className="room-dot" aria-hidden="true" />
-            )}
-            {tools.node}
           </span>
         )}
       </div>

@@ -40,7 +40,6 @@ import {
   type PlanChoice,
   type SlashCommand,
   type StatusBack,
-  type ToolsSegment,
 } from "@clauseo/components/clauseo/composer.tsx";
 import {
   draftOf,
@@ -97,7 +96,6 @@ export function WorkComposer({
   menus,
   back = null,
   plan = "",
-  tools = null,
   commands,
   mentions,
   disabled,
@@ -133,8 +131,6 @@ export function WorkComposer({
   back?: StatusBack | null;
   /** The status line's plan words, "Uses your Claude plan"; "" for none. Not drawn while the choice stands. */
   plan?: string;
-  /** The tool line after the plan, from the open thread's header's tools (tool-line.tsx); null for none. */
-  tools?: ToolsSegment | null;
   /** The agent's commands for the `/` menu, from the open thread's header; [] before there are any. */
   commands: readonly SlashCommand[];
   /** The matter's papers for the `@` menu; none with no matter open, or without H8. */
@@ -471,7 +467,6 @@ export function WorkComposer({
       took={paused === null ? null : pausedLine(w.lang, paused, now)}
       // under the gate the plan is the gate's to name: the status line says nothing of it
       plan={gated ? "" : plan}
-      tools={tools}
       // under the gate the plan isn't ready: its model and effort wait with it
       menus={gated ? undefined : menus}
       back={gated ? null : back}

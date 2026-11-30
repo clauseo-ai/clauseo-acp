@@ -41,7 +41,6 @@ import {
 import { paperMentions } from "./paper-mentions.ts";
 import { WorkComposer } from "./work-composer.tsx";
 import { ArchivedLine } from "../archived.tsx";
-import { useToolsSegment } from "../tool-line-load.ts";
 import { FolderSupportContext, MatterFolderContext, notedFolder } from "../folder-support.ts";
 import { locatable, useLocateFolder } from "../act-refusals.ts";
 import { LocateButton } from "../locate-button.tsx";
@@ -188,9 +187,6 @@ export function Work({
   const paused = useStreamPart(store, stream, pickPaused);
   // U10: an answer Claude stopped giving, and Restart once the host has it (H10)
   const { lang } = useWords();
-  // the tool line on the status line, from the open thread's header: none for a draft, or a header without tools
-  // (tool-line-load.ts: its chunk loads once a header has tools, and until then the line has no tool segment)
-  const tools = useToolsSegment(store, stream, lang);
   // the model and effort: the draft's until there is a thread, then the thread's own, from its header and its agent's
   // models; with the other plan held for the next message, that plan's (held-agent.ts), and its plan words and the
   // way back
@@ -369,7 +365,6 @@ export function Work({
           menus={menus}
           back={switched === null ? hold.back : null}
           plan={switched === null ? (hold.plan ?? plan) : plan}
-          tools={tools}
           commands={commands}
           mentions={mentions}
           disabled={matter === null}

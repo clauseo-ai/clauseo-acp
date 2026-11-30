@@ -97,7 +97,6 @@ import type { Drafts } from "./thread/session.ts";
 import { Work } from "./thread/work.tsx";
 import { tauriWindowControls, type WindowControls } from "../transport/window-controls.ts";
 import { useWindowFrame } from "../window/use-window-frame.ts";
-import { ToolLineContext } from "./tool-line-context.ts";
 import { hasSetup, OfferSlot } from "./first-run/hold.ts";
 import { FirstRun } from "./first-run/first-run.tsx";
 import { useDeciding } from "./deciding.ts";
@@ -332,10 +331,8 @@ function RoomFrame({
     setNewMounted(true);
     setNewOpen(true);
   };
-  // Settings, from the rail's foot and on its key (open.ts); the tool line's at Privacy, whose "On the web" holds the
-  // web search and browser switches
+  // Settings, from the rail's foot and on its key (open.ts)
   const [openSettings] = useState(() => settingsOpener(transport));
-  const [openToolSettings] = useState(() => settingsOpener(transport, "privacy"));
   useSettingsKey(openSettings, mac);
   useQuitKey(transport, platform);
   // the connectors' store listens from the room's start (U15): a case-law hint is in no catch-up, so one sent while no
@@ -394,12 +391,6 @@ function RoomFrame({
   const shield = useRoomProtection(transport, open, kindOf(openAgent, talks.agents));
   // a new conversation's model and effort, before its first question
   const draftMenus = useDraftMenus(talks, conversations, open, w.lang, shield.required);
-  // the tool line's room: the plan's name its words use, Settings, and the transport whose browser policy re-read it
-  // offers (browser-policy.ts, made by the line's chunk once it is in)
-  const toolRoom = useMemo(
-    () => ({ plan: planOfOpen ?? "", openSettings: openToolSettings, transport }),
-    [planOfOpen, openToolSettings, transport],
-  );
   // a matter's name as filed is English in both languages, the scratch matter's is the room's own; with no matter, the
   // frame's words stand in its place
   const scratch = open?.kind === "scratch";
@@ -617,31 +608,29 @@ function RoomFrame({
                           <WordOpenContext value={word}>
                             <FolderPlaceContext value={papers?.place}>
                               <AgentPlanContext value={agentPlan}>
-                                <ToolLineContext value={toolRoom}>
-                                  <ProtectionContext value={shield.composer}>
-                                    <Work
-                                      key={talks.open ?? open?.matter ?? "none"}
-                                      transport={transport}
-                                      matter={open}
-                                      drafts={drafts}
-                                      holds={holds}
-                                      draftKey={talks.open}
-                                      conversation={link}
-                                      choice={choice}
-                                      menus={draftMenus}
-                                      plan={plan}
-                                      agents={talks.agents}
-                                      sandboxRequired={shield.required}
-                                      plans={talks.options}
-                                      focus={talks.focus?.n ?? null}
-                                      archived={talks.archived}
-                                      onThread={matters.onThread}
-                                      folderShut={folderShut}
-                                      openRefused={opened?.act === "open" ? opened.code : null}
-                                      onSwitch={shown.onSwitch}
-                                    />
-                                  </ProtectionContext>
-                                </ToolLineContext>
+                                <ProtectionContext value={shield.composer}>
+                                  <Work
+                                    key={talks.open ?? open?.matter ?? "none"}
+                                    transport={transport}
+                                    matter={open}
+                                    drafts={drafts}
+                                    holds={holds}
+                                    draftKey={talks.open}
+                                    conversation={link}
+                                    choice={choice}
+                                    menus={draftMenus}
+                                    plan={plan}
+                                    agents={talks.agents}
+                                    sandboxRequired={shield.required}
+                                    plans={talks.options}
+                                    focus={talks.focus?.n ?? null}
+                                    archived={talks.archived}
+                                    onThread={matters.onThread}
+                                    folderShut={folderShut}
+                                    openRefused={opened?.act === "open" ? opened.code : null}
+                                    onSwitch={shown.onSwitch}
+                                  />
+                                </ProtectionContext>
                               </AgentPlanContext>
                             </FolderPlaceContext>
                           </WordOpenContext>

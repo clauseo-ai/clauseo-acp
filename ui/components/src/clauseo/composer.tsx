@@ -33,16 +33,10 @@ import type { ComposerHandle } from "./composer-handle.ts";
 import { SafeWorkspaceLine } from "./safe-workspace-line.tsx";
 import { Say } from "./say.tsx";
 import { StatusLine, type ConfigMenu, type PlanChoice, type StatusBack } from "./status-line.tsx";
-import type { ReadyHint, ToolsSegment } from "./status-line.tsx";
+import type { ReadyHint } from "./status-line.tsx";
 import { WorkingLine, WorkingSaid, WorkingTime, type WorkingState } from "./working-line.tsx";
 
-export type {
-  ConfigMenu,
-  PlanChoice,
-  ReadyHint,
-  StatusBack,
-  ToolsSegment,
-} from "./status-line.tsx";
+export type { ConfigMenu, PlanChoice, ReadyHint, StatusBack } from "./status-line.tsx";
 export type { Draft } from "./paste-chips-logic.ts";
 export type { ComposerHandle } from "./composer-handle.ts";
 
@@ -122,8 +116,6 @@ export type ComposerProps<V extends string = string> = {
   papers?: readonly QuestionPaper[];
   onRemovePaper?: (id: string) => void;
   choice?: PlanChoice<V>;
-  /** The tool line on the status line, after the plan; none by default. */
-  tools?: ToolsSegment | null;
   /** The agent's model and effort on the status line, after the plan; none by default. */
   menus?: readonly ConfigMenu[] | undefined;
   /** The way back from a plan held for the next message, on the status line; none by default. */
@@ -194,7 +186,6 @@ export function Composer<V extends string = string>({
   papers = [],
   onRemovePaper,
   choice,
-  tools = null,
   menus,
   back = null,
   onKeyCommand,
@@ -402,10 +393,9 @@ export function Composer<V extends string = string>({
     ro.observe(form);
     return () => ro.disconnect();
   }, [room]);
-  // the status line: what the last answer took, the plan, the hint, the plan choice or the tool line
+  // the status line: what the last answer took, the plan, the hint, the plan choice, the menus or the way back
   const said = took !== null || plan !== "" || hint !== null;
-  const status =
-    said || choice !== undefined || tools !== null || (menus?.length ?? 0) > 0 || back !== null;
+  const status = said || choice !== undefined || (menus?.length ?? 0) > 0 || back !== null;
   return (
     <form
       ref={room.nodes.slot("composer")}
@@ -434,7 +424,7 @@ export function Composer<V extends string = string>({
           for the next message; an error, a wait or a stopped line with nothing running takes its place */}
       {status && (
         <StatusLine
-          {...{ took, plan, hint, choice, tools, menus, back }}
+          {...{ took, plan, hint, choice, menus, back }}
           hidden={working !== null && !busy}
         />
       )}
