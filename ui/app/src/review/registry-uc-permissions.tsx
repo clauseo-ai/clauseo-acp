@@ -165,9 +165,7 @@ export const UC_PERMISSIONS: Entry[] = [
     id: "UC-1152",
     words: joined([
       w("Your Documents folder"),
-      w(
-        "Your matters' papers live here. Clauseo, Claude and ChatGPT read them and save their work beside them.",
-      ),
+      w("Your matters' papers live here. Clauseo reads them and saves its work beside them."),
     ]),
     screen: SCREEN,
     render: BOTH,

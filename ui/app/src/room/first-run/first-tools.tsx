@@ -45,23 +45,15 @@ import { settingsOpener } from "../open.ts";
 import { ToolsHold } from "./first-tools-hold.tsx";
 import { putAwayOf } from "./first-tools-put-away.ts";
 
-/** The step, where the window hears the tools view; nothing where it can't. `name` is the plan in play, or null while
- * both are offered. */
-export function FirstTools({ transport, name }: { transport: HostTransport; name: string | null }) {
+/** The step, where the window hears the tools view; nothing where it can't. Its lead names Clauseo, never the plan
+ * in play: Clauseo does the work, the plan is what it runs on (run 3). */
+export function FirstTools({ transport }: { transport: HostTransport }) {
   const commands = toolsCommandsOf(transport);
   if (commands === null) return null;
-  return <Step transport={transport} commands={commands} name={name} />;
+  return <Step transport={transport} commands={commands} />;
 }
 
-function Step({
-  transport,
-  commands,
-  name,
-}: {
-  transport: HostTransport;
-  commands: ToolsCommands;
-  name: string | null;
-}) {
+function Step({ transport, commands }: { transport: HostTransport; commands: ToolsCommands }) {
   const { lang } = useDisplay();
   const w = useFirstLaunchWords();
   const [over] = useState(() => ({
@@ -98,16 +90,7 @@ function Step({
       </h2>
       <p className="fl-research-lead">
         <Say>
-          {name === null
-            ? sg(
-                lang,
-                "Claude or ChatGPT can search these for you. Add any now, or later in Settings › Tools.",
-              )
-            : sg(
-                lang,
-                "{name} can search these for you. Add any now, or later in Settings › Tools.",
-                { name },
-              )}
+          {sg(lang, "Clauseo can search these for you. Add any now, or later in Settings › Tools.")}
         </Say>
       </p>
       <HeadingLevel level={3}>
@@ -335,10 +318,7 @@ export function ToolsLine({ transport }: { transport: HostTransport }) {
   return (
     <p className="home-tools" data-testid="home-tools">
       <Say>
-        {rt(
-          lang,
-          "Add a suggested tool, and Claude or ChatGPT can search case law and legislation for you.",
-        )}
+        {rt(lang, "Add a suggested tool, and Clauseo can search case law and legislation for you.")}
       </Say>
       <Button kind="quiet" size="small" data-testid="home-tools-open" onClick={open}>
         {sg(lang, "Suggested tools")}

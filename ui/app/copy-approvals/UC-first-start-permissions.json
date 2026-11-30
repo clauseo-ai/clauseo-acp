@@ -18,12 +18,12 @@
     "note": "New. The step's lead on the Mac, under its heading"
   },
   "UC-1152": {
-    "en": "Your Documents folder / Your matters' papers live here. Clauseo, Claude and ChatGPT read them and save their work beside them.",
+    "en": "Your Documents folder / Your matters' papers live here. Clauseo reads them and saves its work beside them.",
     "hi": null,
     "hi_status": "later",
     "status": "provisional",
-    "at": "2026-11-24",
-    "by": "app track (provisional, 24 Nov round)",
+    "at": "2026-11-30",
+    "by": "run 3 design thread (for Rohan’s review)",
     "note": "New. The Mac's first row: its name, then its reason (stage E's reason, reworded). The matters folder's path shows under the name, as the desktop gives it"
   },
   "UC-1153": {

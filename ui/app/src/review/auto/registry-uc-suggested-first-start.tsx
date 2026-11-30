@@ -28,23 +28,6 @@ const SIGNED_OUT: SetupEvent[] = [
   READY,
   { sign_in_changed: { agent: "claude-acp", state: { signed_out: {} } } },
 ];
-const SIGNED_IN: SetupEvent[] = [
-  READY,
-  {
-    sign_in_changed: {
-      agent: "claude-acp",
-      state: {
-        signed_in: {
-          email: "asha@rathi-law.in",
-          plan: "Claude Max",
-          method: "plan",
-          source: "own",
-          at: Date.UTC(2026, 10, 24, 9, 0),
-        },
-      },
-    },
-  },
-];
 
 const url = (id: string) => SUGGESTED.find((s) => s.id === id)?.url ?? "";
 
@@ -70,7 +53,6 @@ const scene = (over: Partial<Scene> = {}) =>
   render({ first: true, events: SIGNED_OUT, tools: tools(), ...over });
 
 const STEP = scene();
-const NAMED = scene({ events: SIGNED_IN });
 const ONE = tools([["lex_uk", "lex-uk"]]);
 const ADDED = scene({
   tools: tools([
@@ -99,13 +81,8 @@ const entry = (id: string, key: SuggestedToolsKey, shown: Entry["render"]): Entr
 /** The entries, each id written as it is: an id never moves when an entry is added or taken out. */
 const ENTRIES: Entry[] = [
   entry(
-    "UC-1632",
-    "{name} can search these for you. Add any now, or later in Settings › Tools.",
-    NAMED,
-  ),
-  entry(
     "UC-1633",
-    "Claude or ChatGPT can search these for you. Add any now, or later in Settings › Tools.",
+    "Clauseo can search these for you. Add any now, or later in Settings › Tools.",
     STEP,
   ),
   entry("UC-1634", "Added", ADDED),

@@ -97,5 +97,5 @@ test("neither plan signed in on a new conversation: both stand side by side, as 
     ],
   });
   expect(byId("signin-set-up")).toBeNull();
-  expect(text()).toContain("Sign in with Claude or ChatGPT to ask about this matter");
+  expect(text()).toContain("Connect your Claude or ChatGPT plan to start work in this matter");
 });

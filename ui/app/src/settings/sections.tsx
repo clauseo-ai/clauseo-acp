@@ -177,7 +177,7 @@ export const SECTIONS: readonly SectionEntry[] = [
     lead: (lang) =>
       sk(
         lang,
-        "Skills teach Claude and ChatGPT to do a task your way. Add one by its skills.sh name or a GitHub link, or from a zip file or the folder that holds its SKILL.md file.",
+        "Skills teach Clauseo to do a task your way. Add one by its skills.sh name or a GitHub link, or from a zip file or the folder that holds its SKILL.md file.",
       ),
     shown: (ctx) => skillsShown(ctx.transport),
     Body: SkillsSection,
@@ -189,7 +189,7 @@ export const SECTIONS: readonly SectionEntry[] = [
     id: "web",
     name: "Web and views",
     icon: IconWebsite,
-    lead: "What Claude and ChatGPT can use beyond your papers.",
+    lead: "What Clauseo can use beyond your papers.",
     shown: (ctx) => ctx.settings.tools !== undefined,
     Body: WebAndViews,
   },

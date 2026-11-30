@@ -112,7 +112,7 @@ export function WebAndViews({ ctx }: { ctx: SectionContext }) {
             label={w.s("Browser")}
             note={
               said === null
-                ? w.s("Claude and ChatGPT use it. Runs on this computer.")
+                ? w.s("Clauseo uses it to open web pages. Runs on this computer.")
                 : w.s(said.key, said.n === undefined ? undefined : { n: said.n })
             }
             {...(said?.retry === true

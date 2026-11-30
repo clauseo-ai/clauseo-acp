@@ -808,14 +808,14 @@
     "by": "Rohan (via the orchestrator)"
   },
   "UD1-95": {
-    "en": "Sign in with Claude or ChatGPT to ask about this matter",
-    "hi": "इस मामले के बारे में पूछने के लिए Claude या ChatGPT से साइन इन करें",
+    "en": "Connect your Claude or ChatGPT plan to start work in this matter",
+    "hi": "इस मामले में काम शुरू करने के लिए अपना Claude या ChatGPT प्लान जोड़ें",
     "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "approved",
-    "at": "2026-11-11",
-    "by": "Rohan (via the orchestrator)"
+    "hi_at": "2026-11-30",
+    "hi_by": "run 3 design thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "run 3 design thread (for Rohan’s review)"
   },
   "UD1-96": {
     "en": "needs a download of about {mb} MB",

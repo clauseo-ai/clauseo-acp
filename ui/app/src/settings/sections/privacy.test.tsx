@@ -236,7 +236,7 @@ test("run 3: Privacy keeps what's about data; the tools' switches stand in Web a
   await act(async () => settled());
   expect(pane(el).querySelector("h2")?.textContent).toBe("Web and views");
   expect(el.querySelector(".set-pane-lead")?.textContent).toBe(
-    "What Claude and ChatGPT can use beyond your papers.",
+    "What Clauseo can use beyond your papers.",
   );
   for (const name of ["Web search", "Browser", "Interactive views in answers"])
     expect(switchNamed(el, name)).not.toBeNull();
@@ -274,7 +274,7 @@ test("with the tools, each switch shows its value, and a flip sends set_tool_set
 });
 
 const SEARCH_NOTE = "Search the web and read pages.";
-const BROWSER_NOTE = "Claude and ChatGPT use it. Runs on this computer.";
+const BROWSER_NOTE = "Clauseo uses it to open web pages. Runs on this computer.";
 // the room popover's lock wording, one for both
 const LOCKED = "Managed by firm";
 // UEP-16, retired after #870: the browser runs without a website check, so this never shows
@@ -423,7 +423,9 @@ test.each(["mac", "linux", "windows"] as const)(
     atWeb();
     const { el } = await mount({ tools: ON, platform });
     const row = switchNamed(el, "Browser")?.closest(".set-row");
-    expect(row?.textContent).toBe("BrowserClaude and ChatGPT use it. Runs on this computer.");
+    expect(row?.textContent).toBe(
+      "BrowserClauseo uses it to open web pages. Runs on this computer.",
+    );
     expect(row?.querySelector("label")?.textContent).toBe("Browser");
   },
 );

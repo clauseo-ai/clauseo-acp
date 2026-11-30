@@ -15,7 +15,7 @@ afterEach(async () => {
   document.body.replaceChildren();
 });
 
-const LINE = "A script didn't run; Claude tried another way.";
+const LINE = "A script didn't run; Clauseo tried another way.";
 const FAILED = { kind: "script_failed", level: "info", text: SCRIPT_RAW } as const;
 const at = (c: ToolCallEntry, order: number): ViewEntry => ({ tool_call: { ...c, order } });
 

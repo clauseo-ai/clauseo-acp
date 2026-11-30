@@ -114,7 +114,7 @@ export const WEB_SETTINGS: Entry[] = [
   entry("UEP-18", settingsWords("Search the web and read pages."), { web: true, tools: ON }),
   // the browser off: its window slashed, its helper shown (the no-check reason stands only while it is on)
   entry("UEP-10", settingsWords("Browser"), { web: true, tools: { ...ON, browser: false } }),
-  entry("UC-213", settingsWords("Claude and ChatGPT use it. Runs on this computer."), {
+  entry("UC-213", settingsWords("Clauseo uses it to open web pages. Runs on this computer."), {
     web: true,
     tools: { ...ON, browser: false },
   }),

@@ -422,7 +422,7 @@ const SCENES: ([FirstLaunchKey, Scene, string] | null)[] = [
     "welcome-both",
   ],
   ["Sign in with {name}", T.BOTH, "welcome-both"],
-  ["Sign in with Claude or ChatGPT to ask about this matter", GATE, "plan"],
+  ["Connect your Claude or ChatGPT plan to start work in this matter", GATE, "plan"],
   // UD1-96: a plan's row on the first screen, after its name and " · "
   ["needs a download of about {mb} MB", T.BOTH, "welcome-both"],
   // UD1-97: Claude's browser sign-in note, under its first-screen row (also in the matter's gate and Plans' card)

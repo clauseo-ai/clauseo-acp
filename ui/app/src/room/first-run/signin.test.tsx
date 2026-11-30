@@ -67,7 +67,7 @@ test("plan: the composer offers Claude and ChatGPT, and Sign in with Claude send
   const t = await at({ signed_out: {} });
   expect(byId("signin")?.dataset["agent"]).toBe("claude");
   expect(gateState()).toBe("signed-out");
-  expect(text()).toContain("Sign in with Claude or ChatGPT to ask about this matter");
+  expect(text()).toContain("Connect your Claude or ChatGPT plan to start work in this matter");
   // both offered, nothing chosen, neither signed in: the gate's foot names both plans (UD1-93)
   expect(text()).toContain(
     "Your papers stay on this computer. Claude or ChatGPT sees the parts it reads to answer you.",
@@ -90,13 +90,13 @@ test("checking: while the sign-in status check runs the composer says it is chec
   const t = await at("checking");
   expect(gateState()).toBe("checking");
   expect(text()).toContain("Checking whether you're signed in to Claude…");
-  expect(text()).not.toContain("Sign in with Claude or ChatGPT to ask about this matter");
+  expect(text()).not.toContain("Connect your Claude or ChatGPT plan to start work in this matter");
   expect(signButton()).toBeNull();
   expect(byId("signin")?.querySelector("button")).toBeNull();
   await play(t, signIn(CLAUDE, { signed_out: {} }));
   expect(gateState()).toBe("signed-out");
   expect(text()).not.toContain("Checking whether");
-  expect(text()).toContain("Sign in with Claude or ChatGPT to ask about this matter");
+  expect(text()).toContain("Connect your Claude or ChatGPT plan to start work in this matter");
   expect(button("Sign in with Claude")).not.toBeNull();
 });
 
@@ -605,7 +605,7 @@ test("the line under the field: Claude signed in shows none; signed out shows th
   await at({ signed_out: {} });
   expect(byId("signin")).not.toBeNull();
   expect(button("Sign in with Claude")).not.toBeNull();
-  expect(text()).toContain("Sign in with Claude or ChatGPT to ask about this matter");
+  expect(text()).toContain("Connect your Claude or ChatGPT plan to start work in this matter");
   await at({ failed: { code: "signin.failed", at: AT } });
   expect(text()).toContain("Sign-in didn't finish.");
   expect(text()).not.toMatch(/Signed in (as|through|to) /);
@@ -629,7 +629,7 @@ const chatgpt = (state: SignIn, claude: SignIn = { signed_out: {} }) => {
 test("the line under the field: ChatGPT signed out shows the gate, with its Sign in", async () => {
   await chatgpt({ signed_out: {} });
   expect(byId("signin")).not.toBeNull();
-  expect(text()).toContain("Sign in with Claude or ChatGPT to ask about this matter");
+  expect(text()).toContain("Connect your Claude or ChatGPT plan to start work in this matter");
   expect(button("Sign in with ChatGPT")).not.toBeNull();
 });
 

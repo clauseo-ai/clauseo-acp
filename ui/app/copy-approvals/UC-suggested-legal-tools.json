@@ -340,26 +340,15 @@
     "by": "suggested tools thread (for Rohan’s review)",
     "note": "Settings › Tools: the head of the lawyer's own list, under Suggested"
   },
-  "UC-1632": {
-    "en": "{name} can search these for you. Add any now, or later in Settings › Tools.",
-    "hi": "{name} आपके लिए इनमें खोज सकता है। कोई भी अभी जोड़ें, या बाद में सेटिंग्स › टूल में।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-30",
-    "hi_by": "suggested tools thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-30",
-    "by": "suggested tools thread (for Rohan’s review)",
-    "note": "First start: the suggested tools step's lead, {name} the plan in play"
-  },
   "UC-1633": {
-    "en": "Claude or ChatGPT can search these for you. Add any now, or later in Settings › Tools.",
-    "hi": "Claude या ChatGPT आपके लिए इनमें खोज सकता है। कोई भी अभी जोड़ें, या बाद में सेटिंग्स › टूल में।",
+    "en": "Clauseo can search these for you. Add any now, or later in Settings › Tools.",
+    "hi": "Clauseo आपके लिए इनमें खोज सकता है। कोई भी अभी जोड़ें, या बाद में सेटिंग्स › टूल में।",
     "hi_status": "provisional",
     "hi_at": "2026-11-30",
-    "hi_by": "suggested tools thread (provisional; Hindi-speaking lawyer to review)",
+    "hi_by": "run 3 design thread (provisional; Hindi-speaking lawyer to review)",
     "status": "provisional",
     "at": "2026-11-30",
-    "by": "suggested tools thread (for Rohan’s review)",
+    "by": "run 3 design thread (for Rohan’s review)",
     "note": "First start: the suggested tools step's lead while both plans are offered"
   },
   "UC-1634": {

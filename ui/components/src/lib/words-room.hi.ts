@@ -54,8 +54,8 @@ export const HI = {
   "Start a conversation": "बातचीत शुरू करें",
   "Ask in": "कहाँ पूछें",
   "Scratch matter, for quick questions": "कच्चा काम, त्वरित प्रश्नों के लिए",
-  "Add a suggested tool, and Claude or ChatGPT can search case law and legislation for you.":
-    "कोई सुझाया गया टूल जोड़ें, तो Claude या ChatGPT आपके लिए केस लॉ और क़ानून खोज सकते हैं।",
+  "Add a suggested tool, and Clauseo can search case law and legislation for you.":
+    "कोई सुझाया गया टूल जोड़ें, तो Clauseo आपके लिए केस लॉ और क़ानून खोज सकता है।",
 } as const;
 
 /** The room's own strings, for the tests' banned-words screen. */

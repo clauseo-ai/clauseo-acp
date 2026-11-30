@@ -277,10 +277,7 @@ export function FirstScreen({
               onSettings={() => void transport.openPrivacySettings().catch(() => {})}
             />
             <Suspense fallback={toolsAway ? null : <ToolsHold />}>
-              <FirstTools
-                transport={transport}
-                name={inPlay === null ? null : NAME[planOf(inPlay)]}
-              />
+              <FirstTools transport={transport} />
             </Suspense>
           </>
         }

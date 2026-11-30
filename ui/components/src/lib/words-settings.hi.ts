@@ -13,8 +13,7 @@ export const HI = {
   // run 3: the section the web tools, interactive views and the unsafe sites let through moved to from Privacy, and
   // the line under its head (provisional)
   "Web and views": "वेब और व्यू",
-  "What Claude and ChatGPT can use beyond your papers.":
-    "आपके दस्तावेज़ों के अलावा Claude और ChatGPT क्या इस्तेमाल कर सकते हैं।",
+  "What Clauseo can use beyond your papers.": "आपके दस्तावेज़ों के अलावा Clauseo क्या इस्तेमाल कर सकता है।",
   // what each section says beside its name, at a glance
   "{theme}, text size {n}": "{theme}, अक्षरों का आकार {n}",
   "Version {version}": "संस्करण {version}",
@@ -98,8 +97,8 @@ export const HI = {
   "Try again": "फिर से प्रयास करें",
   "The browser comes with your next conversation.": "ब्राउज़र आपकी अगली बातचीत के साथ आएगा।",
   Browser: "ब्राउज़र",
-  "Claude and ChatGPT use it. Runs on this computer.":
-    "Claude और ChatGPT इसका उपयोग करते हैं। यह इसी कंप्यूटर पर चलता है।",
+  "Clauseo uses it to open web pages. Runs on this computer.":
+    "Clauseo इससे वेब पेज खोलता है। यह इसी कंप्यूटर पर चलता है।",
   // the anonymous counts' switch: after the first run's line, the crash reports with it (0060)
   "If Clauseo crashes, a short crash report goes with them, never anything from your papers.":
     "अगर Clauseo क्रैश हो जाए, तो इनके साथ एक छोटी क्रैश रिपोर्ट जाती है, जिसमें आपके दस्तावेज़ों से कभी कुछ नहीं होता।",

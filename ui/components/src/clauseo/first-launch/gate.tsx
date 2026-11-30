@@ -209,7 +209,7 @@ export function Gate({
         view.found === undefined ? (
           <>
             <Act act={both}>
-              <Say>{w("Sign in with Claude or ChatGPT to ask about this matter")}</Say>
+              <Say>{w("Connect your Claude or ChatGPT plan to start work in this matter")}</Say>
             </Act>
             <Ways>
               {way(w("Use an API key instead"), { act: "key-panel", open: true }, undefined, true)}

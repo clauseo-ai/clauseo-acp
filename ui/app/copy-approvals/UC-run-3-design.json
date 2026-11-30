@@ -33,8 +33,8 @@
     "note": "Home's matter picker: the scratch matter's choice, first in the list"
   },
   "UC-1733": {
-    "en": "Add a suggested tool, and Claude or ChatGPT can search case law and legislation for you.",
-    "hi": "कोई सुझाया गया टूल जोड़ें, तो Claude या ChatGPT आपके लिए केस लॉ और क़ानून खोज सकते हैं।",
+    "en": "Add a suggested tool, and Clauseo can search case law and legislation for you.",
+    "hi": "कोई सुझाया गया टूल जोड़ें, तो Clauseo आपके लिए केस लॉ और क़ानून खोज सकता है।",
     "hi_status": "provisional",
     "hi_at": "2026-11-30",
     "hi_by": "run 3 design thread (provisional; Hindi-speaking lawyer to review)",
@@ -55,8 +55,8 @@
     "note": "Settings: the section the web tools, interactive views and the unsafe sites let through moved to from Privacy (run 3); its name on the side and as the pane's head"
   },
   "UC-1735": {
-    "en": "What Claude and ChatGPT can use beyond your papers.",
-    "hi": "आपके दस्तावेज़ों के अलावा Claude और ChatGPT क्या इस्तेमाल कर सकते हैं।",
+    "en": "What Clauseo can use beyond your papers.",
+    "hi": "आपके दस्तावेज़ों के अलावा Clauseo क्या इस्तेमाल कर सकता है।",
     "hi_status": "provisional",
     "hi_at": "2026-11-30",
     "hi_by": "run 3 design thread (provisional; Hindi-speaking lawyer to review)",

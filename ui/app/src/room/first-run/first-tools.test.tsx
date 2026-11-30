@@ -25,6 +25,7 @@ import {
   sent,
   settle,
   signIn,
+  SIGNED_IN,
   unmountRoom,
 } from "./rig.tsx";
 
@@ -76,9 +77,23 @@ test("the step stands after the sign-in and the permissions step, and before the
     ).toBeTruthy();
   expect(byId("first-tools")?.querySelector("h2")?.textContent).toBe("Suggested tools");
   expect(byId("first-tools")?.textContent).toContain(
-    // both plans still offered, so the lead names both, as the papers line does
-    "Claude or ChatGPT can search these for you. Add any now, or later in Settings › Tools.",
+    // Clauseo does the work, whichever plan is in play (run 3): the lead never names the plan
+    "Clauseo can search these for you. Add any now, or later in Settings › Tools.",
   );
+});
+
+test("with Claude signed in and in play, the lead still says Clauseo does the searching, never the plan", async () => {
+  await mountFirstRun({
+    matters: [],
+    first: [info(), install(CLAUDE, READY), signIn(CLAUDE, SIGNED_IN)],
+    tools: fakeTools(),
+  });
+  await settle();
+  const lead = byId("first-tools")?.textContent ?? "";
+  expect(lead).toContain(
+    "Clauseo can search these for you. Add any now, or later in Settings › Tools.",
+  );
+  expect(lead).not.toMatch(/(Claude|ChatGPT) can search/);
 });
 
 test("Add on an open tool sends suggested_tool's add alone, never an MCP command, then says Added", async () => {

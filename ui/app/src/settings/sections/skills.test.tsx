@@ -26,7 +26,7 @@ const UNUSABLE = "Clauseo can't use this skill as it is.";
 test("the list: each pack's name, its source, a line when it can't load, Turn on again when changed", async () => {
   rig = await mount([...PACKS, pack("plain", "Plain pack", { state: "off" })]);
   expect(rig.nav()).toContain("Skills");
-  expect(rig.pane().textContent).toContain("Skills teach Claude and ChatGPT");
+  expect(rig.pane().textContent).toContain("Skills teach Clauseo");
   expect(rig.names()).toEqual([
     "Notice drafting",
     "Cheque bounce replies",

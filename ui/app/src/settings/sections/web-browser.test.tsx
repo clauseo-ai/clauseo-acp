@@ -43,7 +43,7 @@ afterEach(async () => {
 });
 
 const ON: ToolsSettingsView = { web_search: true, browser: true, views: true };
-const NOTE = "Claude and ChatGPT use it. Runs on this computer.";
+const NOTE = "Clauseo uses it to open web pages. Runs on this computer.";
 const AGAIN = "Clauseo tries again when it next starts.";
 
 async function mount(

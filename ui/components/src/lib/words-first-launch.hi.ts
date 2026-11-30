@@ -63,8 +63,8 @@ export const HI = {
     "आपके दस्तावेज़ इसी कंप्यूटर पर रहते हैं। {name} उतना ही देखता है, जितना वह आपको जवाब देने के लिए पढ़ता है।",
 
   // the plan, in the composer (design)
-  "Sign in with Claude or ChatGPT to ask about this matter":
-    "इस मामले के बारे में पूछने के लिए Claude या ChatGPT से साइन इन करें",
+  "Connect your Claude or ChatGPT plan to start work in this matter":
+    "इस मामले में काम शुरू करने के लिए अपना Claude या ChatGPT प्लान जोड़ें",
   "Sign in": "साइन इन करें",
   "Use {name} instead": "इसके बजाय {name} इस्तेमाल करें",
   // UC-141: the quiet way to the key panel, in Connectors' Hindi (U15-09)
@@ -225,8 +225,7 @@ export const HI = {
   "Before your first matter": null,
   "Answer here first, so macOS doesn't stop you in the middle of a matter.": null,
   "Your Documents folder": null,
-  "Your matters' papers live here. Clauseo, Claude and ChatGPT read them and save their work beside them.":
-    null,
+  "Your matters' papers live here. Clauseo reads them and saves its work beside them.": null,
   "Your keychain": null,
   "Clauseo keeps your sign-ins and connector passwords in your Mac's keychain. macOS asks once for each and wants your Mac's login password. Choose Always Allow. Plain Allow means macOS asks again next time.":
     null,

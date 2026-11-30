@@ -30,7 +30,7 @@ export function ScriptFailedRow({ lang }: { lang: Lang }) {
     <li className="step-row" data-testid="script-failed">
       <ToolKindIcon kind="execute" size={14} className="step-icon" />
       <span className="step-row-text">
-        <Say>{steps(lang, "A script didn't run; Claude tried another way.")}</Say>
+        <Say>{steps(lang, "A script didn't run; Clauseo tried another way.")}</Say>
       </span>
     </li>
   );

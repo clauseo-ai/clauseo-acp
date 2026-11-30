@@ -172,7 +172,7 @@ const UC_STEP_LINES: Entry[] = [
   // a code mode script that failed and was tried another way: one quiet line inside the group (stage B's B4)
   {
     id: "UC-1246",
-    words: stepWords("A script didn't run; Claude tried another way."),
+    words: stepWords("A script didn't run; Clauseo tried another way."),
     screen: "room/thread",
     render: () => (
       <RoomClicking
@@ -187,7 +187,7 @@ const UC_STEP_LINES: Entry[] = [
 const SCRIPT_FAILED = {
   kind: "script_failed",
   level: "info",
-  text: "A script didn't run; Claude tried another way.",
+  text: "A script didn't run; Clauseo tried another way.",
 } as const;
 
 /** One answer in code mode: two papers read, a script that failed, a paper and a search, another failure, then

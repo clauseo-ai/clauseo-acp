@@ -68,11 +68,11 @@ const ENTRIES: Entry[] = [
   home("UC-1732", "Scratch matter, for quick questions", [HOME, PICKER]),
   home(
     "UC-1733",
-    "Add a suggested tool, and Claude or ChatGPT can search case law and legislation for you.",
+    "Add a suggested tool, and Clauseo can search case law and legislation for you.",
     [HOME],
   ),
   web("UC-1734", "Web and views"),
-  web("UC-1735", "What Claude and ChatGPT can use beyond your papers."),
+  web("UC-1735", "What Clauseo can use beyond your papers."),
 ];
 
 export default ENTRIES;

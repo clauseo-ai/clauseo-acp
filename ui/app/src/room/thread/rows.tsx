@@ -292,7 +292,7 @@ function Notice({ id, entry }: { id: EntryId; entry: NoticeEntry }) {
       dir="auto"
     >
       {scriptFailedOf(entry)
-        ? steps(lang, "A script didn't run; Claude tried another way.")
+        ? steps(lang, "A script didn't run; Clauseo tried another way.")
         : (noticeLine(entry.kind, w, agent) ??
           toolNotStartedLine(entry.kind, entry.text, w) ??
           entry.text)}
