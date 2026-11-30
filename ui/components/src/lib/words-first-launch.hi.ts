@@ -315,13 +315,15 @@ export const HI = {
   "Clauseo couldn't make the sample matter.": "Clauseo नमूना मामला नहीं बना सका।",
   "Clauseo couldn't make the sample matter: it isn't allowed into the folder where new matters go. Allow Documents access above, then try again.":
     "Clauseo नमूना मामला नहीं बना सका: उसे उस फ़ोल्डर में जाने की अनुमति नहीं है जहाँ नए मामले बनते हैं। ऊपर Documents की अनुमति दें, फिर से कोशिश करें।",
+  "Clauseo couldn't make the sample matter: it isn't allowed into the folder where new matters go.":
+    "Clauseo नमूना मामला नहीं बना सका: उसे उस फ़ोल्डर में जाने की अनुमति नहीं है जहाँ नए मामले बनते हैं।",
   "Clauseo couldn't make the sample matter: there's no free folder for it where new matters go. Open a matter folder instead.":
     "Clauseo नमूना मामला नहीं बना सका: जहाँ नए मामले बनते हैं वहाँ इसके लिए कोई ख़ाली फ़ोल्डर नहीं है। इसके बजाय किसी मामले का फ़ोल्डर खोलें।",
   "Or start a new, empty matter": "या एक नया, ख़ाली मामला शुरू करें",
   // run 3's review: Matter's way back to Plan, and why Plan's Continue waits
   "Back to plans": "प्लान पर वापस",
-  "This computer is offline, so no plan can be connected yet. Clauseo goes on by itself once it's back online.":
-    "यह कंप्यूटर ऑफ़लाइन है, इसलिए अभी कोई प्लान नहीं जुड़ सकता। ऑनलाइन होते ही Clauseo अपने आप आगे बढ़ेगा।",
+  "This computer is offline, so no plan can be connected yet. Once it's back online, sign in to a plan and press Continue.":
+    "यह कंप्यूटर ऑफ़लाइन है, इसलिए अभी कोई प्लान नहीं जुड़ सकता। ऑनलाइन होने पर किसी प्लान में साइन इन करें और जारी रखें दबाएँ।",
   "Your firm's settings leave no plan for Clauseo to connect. Ask your IT team to turn on Claude or ChatGPT for Clauseo.":
     "आपकी फ़र्म की सेटिंग्स में Clauseo के जोड़ने के लिए कोई प्लान नहीं है। अपनी IT टीम से Clauseo के लिए Claude या ChatGPT चालू करने को कहें।",
 } satisfies Hindi<string>;

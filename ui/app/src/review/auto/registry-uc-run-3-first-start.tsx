@@ -1,4 +1,4 @@
-// Run 3's first start (UC-1736 to UC-1786, UC-run-3-first-start.json): the steps Rohan approved as a prototype
+// Run 3's first start (UC-1736 to UC-1787, UC-run-3-first-start.json): the steps Rohan approved as a prototype
 // (first-steps.tsx), each line on the step that shows it, over the first run's scenes (registry-ud1-scene.tsx); and
 // Home's first tasks (home/tasks.ts), the real room with Home's row pressed on a fresh matter of each kind: the
 // lawyer's own folder, the sample, and the scratch matter. The aria label "{n} of 4" is said, not drawn. Hindi
@@ -142,13 +142,18 @@ const ENTRIES: Entry[] = [
   steps("UC-1784", "Back to plans", MATTER_S),
   steps(
     "UC-1785",
-    "This computer is offline, so no plan can be connected yet. Clauseo goes on by itself once it's back online.",
+    "This computer is offline, so no plan can be connected yet. Once it's back online, sign in to a plan and press Continue.",
     PLAN_S,
   ),
   steps(
     "UC-1786",
     "Your firm's settings leave no plan for Clauseo to connect. Ask your IT team to turn on Claude or ChatGPT for Clauseo.",
     PLAN_S,
+  ),
+  steps(
+    "UC-1787",
+    "Clauseo couldn't make the sample matter: it isn't allowed into the folder where new matters go.",
+    MATTER_S,
   ),
   steps("UC-1767", "Or start a new, empty matter", MATTER_S),
   tasks("UC-1768", "Give it a first task", FOLDER),

@@ -5,7 +5,7 @@
 // Tools' Suggested tools (tools-line.tsx). A row opened leaves Home. Both parts stand in the reading column's measure, at the composer's
 // gutters, so their edges line up with the field's.
 import "./home.css";
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { Say } from "@clauseo/components/clauseo/say.tsx";
 import { useDisplay } from "@clauseo/components/lib/display.ts";
 import { mt } from "@clauseo/components/lib/words-matters.ts";
@@ -152,10 +152,17 @@ function FirstTasks({
 }) {
   const { lang } = useDisplay();
   const matter = fresh(view, talks);
-  if (matter === null) return null;
+  // read once per matter shown (the sample's mark is in page storage), not on each of Home's renders
+  const id = matter?.matter ?? null;
+  const kind = matter?.kind ?? null;
+  const tasks = useMemo(
+    () => (id === null || kind === null ? null : firstTasks({ matter: id, kind })),
+    [id, kind],
+  );
+  if (tasks === null) return null;
   return (
     <ul className="home-tasks" data-testid="home-tasks">
-      {firstTasks(matter).map(({ kind, task }) => (
+      {tasks.map(({ kind, task }) => (
         <li key={task}>
           <button
             type="button"

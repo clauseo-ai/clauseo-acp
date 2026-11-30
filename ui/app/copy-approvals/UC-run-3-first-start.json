@@ -539,15 +539,15 @@
     "note": "first start's steps (first-steps.tsx), after the review"
   },
   "UC-1785": {
-    "en": "This computer is offline, so no plan can be connected yet. Clauseo goes on by itself once it's back online.",
-    "hi": "यह कंप्यूटर ऑफ़लाइन है, इसलिए अभी कोई प्लान नहीं जुड़ सकता। ऑनलाइन होते ही Clauseo अपने आप आगे बढ़ेगा।",
+    "en": "This computer is offline, so no plan can be connected yet. Once it's back online, sign in to a plan and press Continue.",
+    "hi": "यह कंप्यूटर ऑफ़लाइन है, इसलिए अभी कोई प्लान नहीं जुड़ सकता। ऑनलाइन होने पर किसी प्लान में साइन इन करें और जारी रखें दबाएँ।",
     "hi_status": "provisional",
-    "hi_at": "2026-11-30",
+    "hi_at": "2026-12-01",
     "hi_by": "run 3 first-start thread (provisional; Hindi-speaking lawyer to review)",
     "status": "provisional",
-    "at": "2026-11-30",
+    "at": "2026-12-01",
     "by": "run 3 first-start thread (for Rohan’s review)",
-    "note": "first start's steps (first-steps.tsx), after the review"
+    "note": "first start's steps (first-steps.tsx), after the second review"
   },
   "UC-1786": {
     "en": "Your firm's settings leave no plan for Clauseo to connect. Ask your IT team to turn on Claude or ChatGPT for Clauseo.",
@@ -559,5 +559,16 @@
     "at": "2026-11-30",
     "by": "run 3 first-start thread (for Rohan’s review)",
     "note": "first start's steps (first-steps.tsx), after the review"
+  },
+  "UC-1787": {
+    "en": "Clauseo couldn't make the sample matter: it isn't allowed into the folder where new matters go.",
+    "hi": "Clauseo नमूना मामला नहीं बना सका: उसे उस फ़ोल्डर में जाने की अनुमति नहीं है जहाँ नए मामले बनते हैं।",
+    "hi_status": "provisional",
+    "hi_at": "2026-12-01",
+    "hi_by": "run 3 first-start thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-12-01",
+    "by": "run 3 first-start thread (for Rohan’s review)",
+    "note": "first start's steps (first-steps.tsx), after the second review"
   }
 }

@@ -1,6 +1,6 @@
 //! A release bundle laid out in a scratch folder, its stetdoc a stand-in. The agents get stetdoc
 //! as a command: its folder first on their `PATH` and the stetdoc line in their instructions,
-//! whenever its `--version` works, with its skill or without. stetdoc 0.9.3's skill text (the
+//! whenever its `--version` works, with its skill or without. stetdoc 0.9.6's skill text (the
 //! body alone, no frontmatter) loads under a frontmatter Clauseo writes, its first `# ` heading
 //! as the description. A stetdoc whose `--version` fails at the start is treated as absent; one
 //! that passes the start's limit, or was not seen to answer yet and so is not tried at the start,
@@ -178,7 +178,7 @@ fn a_stetdoc_slow_to_print_its_skill_stays_on_without_it() {
     assert_eq!(both_have_the_stetdoc_line(&hook), [true; 2]);
 }
 
-/// Windows and Linux: `<resources>/stetdoc/stetdoc`, Tauri's resource folder. stetdoc 0.9.3's
+/// Windows and Linux: `<resources>/stetdoc/stetdoc`, Tauri's resource folder. stetdoc 0.9.6's
 /// body-only skill text loads, its body unchanged.
 #[test]
 fn a_resource_folder_release_layout_keeps_stetdoc_as_a_command() {
@@ -196,7 +196,7 @@ fn a_resource_folder_release_layout_keeps_stetdoc_as_a_command() {
     };
     let locations = Locations::under_root(&scratch.dir("data"));
     let hook = DesktopProfile::build_in(&locations, &layout, None).unwrap();
-    let skill = written_skill(&hook).expect("0.9.3's skill is written");
+    let skill = written_skill(&hook).expect("0.9.6's skill is written");
     let front = b"---\nname: stetdoc\ndescription: \"stetdoc: editing Word documents with tracked \
                   changes\"\n---\n";
     assert_eq!(skill, [front.as_slice(), REAL_0_9_6].concat());

@@ -9,6 +9,7 @@ import { afterEach, beforeEach, expect, test } from "vitest";
 import type { MatterSummary } from "../../transport/protocol.ts";
 import { uuid } from "../../testing/stream-script.ts";
 import { FIRST_STEP_KEY, readMarks } from "./first-start-step.ts";
+import type { PermissionRow, PermissionsHost } from "./permissions-host.ts";
 import { SAMPLE_MARKS_KEY, SAMPLE_NAME } from "./sample.ts";
 import {
   CLAUDE,
@@ -138,11 +139,38 @@ test("a sample folder already on disk (command.invalid) tries the next number; a
     SAMPLE_NAME,
     "Raghavan v. Navkiran Health (sample 2)",
   ]);
-  // Documents access refused: a cause the lawyer can act on, on the step that asks for it
+  // Documents access refused, and no Documents row on screen (none listed): the cause alone, pointing at nothing
+  expect(byId("sample-failed")?.textContent).toBe(
+    "Clauseo couldn't make the sample matter: it isn't allowed into the folder where new matters go.",
+  );
+  expect(byId("first-matter")).not.toBeNull();
+});
+
+test("a sample refused Documents access names the Documents row only while that row is on screen to allow", async () => {
+  const docs: PermissionRow = {
+    id: "files_documents",
+    state: "not_asked",
+    folder: "Documents",
+    settings_path: null,
+    note: null,
+  };
+  const host: PermissionsHost = { list: async () => [docs], ask: async () => docs };
+  await mountFirstRun({
+    step: "matter",
+    matters: [SCRATCH],
+    first: SIGNED_OUT,
+    permissions: host,
+    create: () => {
+      throw { code: "matter.folder_permission", message: "no", retryable: false };
+    },
+  });
+  expect(
+    document.querySelector('[data-testid="permission-row"][data-id="files_documents"]'),
+  ).not.toBeNull();
+  await press(byId("try-sample"));
   expect(byId("sample-failed")?.textContent).toBe(
     "Clauseo couldn't make the sample matter: it isn't allowed into the folder where new matters go. Allow Documents access above, then try again.",
   );
-  expect(byId("first-matter")).not.toBeNull();
 });
 
 test("a folder a removed sample matter still names (matter.folder_is_matter) tries the next number, and the sample is made", async () => {
@@ -216,7 +244,7 @@ test("a new step's heading takes the focus: Get started, Continue and Back never
 test("Plan says why nothing can be connected: offline, or a firm's policy that leaves no plan", async () => {
   await mountFirstRun({ step: "plan", matters: [], first: SIGNED_OUT, online: false });
   expect(byId("plans-wait")?.textContent).toBe(
-    "This computer is offline, so no plan can be connected yet. Clauseo goes on by itself once it's back online.",
+    "This computer is offline, so no plan can be connected yet. Once it's back online, sign in to a plan and press Continue.",
   );
   await unmountRoom();
   await mountFirstRun({
@@ -230,6 +258,21 @@ test("Plan says why nothing can be connected: offline, or a firm's policy that l
   expect(byId("plans-wait")?.textContent).toBe(
     "Your firm's settings leave no plan for Clauseo to connect. Ask your IT team to turn on Claude or ChatGPT for Clauseo.",
   );
+});
+
+test("no firm's line while the host hasn't said what each plan is yet: setup_info not come", async () => {
+  await mountFirstRun({ step: "plan", matters: [], first: [], online: true });
+  expect(byId("plans-wait")?.textContent).toBe("Connect one plan to go on.");
+});
+
+test("no firm's line for paused downloads with no size: the firm's policy said nothing", async () => {
+  await mountFirstRun({
+    step: "plan",
+    matters: [],
+    first: [install(CLAUDE, "paused"), install(CODEX, "paused")],
+    online: true,
+  });
+  expect(byId("plans-wait")?.textContent).toBe("Connect one plan to go on.");
 });
 
 test("a quick question opens the scratch matter on Home, with its own first tasks", async () => {

@@ -102,14 +102,20 @@ const keyUnreadable = (setup: AgentSetup | undefined): boolean => {
 const answers = (setup: AgentSetup | undefined): boolean =>
   (isReady(setup?.install) || setup?.install === "managed") && isSignedIn(setup?.signIn);
 
-/** Why the sample wasn't made, in words the lawyer can act on: Documents access, which the step's own row above
- * asks for; no place for new matters, where their own folder still works; else the host's own words for its code. */
-function sampleRefusal(lang: Lang, code: string): string {
+/** Why the sample wasn't made, in words the lawyer can act on: Documents access, naming the step's own row above
+ * only while it is drawn with its Allow (`documentsRow`; no row on Linux, nor once nothing needs the lawyer); no place
+ * for new matters, where their own folder still works; else the host's own words for its code. */
+function sampleRefusal(lang: Lang, code: string, documentsRow: boolean): string {
   if (code === "matter.folder_unreadable" || code === "matter.folder_permission")
-    return fl(
-      lang,
-      "Clauseo couldn't make the sample matter: it isn't allowed into the folder where new matters go. Allow Documents access above, then try again.",
-    );
+    return documentsRow
+      ? fl(
+          lang,
+          "Clauseo couldn't make the sample matter: it isn't allowed into the folder where new matters go. Allow Documents access above, then try again.",
+        )
+      : fl(
+          lang,
+          "Clauseo couldn't make the sample matter: it isn't allowed into the folder where new matters go.",
+        );
   if (code === "command.invalid" || code === "matter.folder_is_matter")
     return fl(
       lang,
@@ -209,6 +215,8 @@ export function FirstScreen({
   const [sampling, setSampling] = useState(false);
   // the host refused the sample: its own line, with no folder to choose again
   const [sampleFailed, setSampleFailed] = useState<string | null>(null);
+  // the permissions step draws its Documents row with an Allow to press: the sample's refusal may point at it
+  const [documentsRow, setDocumentsRow] = useState(false);
   // a folder picked whose path has a backslash, held for its step (FR30): Choose another folder, or Open anyway
   const [held, setHeld] = useState<HeldPick | null>(null);
   // a folder picked on a network drive or a drive without file permissions, held for its step
@@ -359,8 +367,8 @@ export function FirstScreen({
           continueRef={startMark}
           focus={moved}
           wait={
-            // nothing to connect: no card at all (the firm's policy), or offline with nothing connected yet
-            plans.every((p) => p.install === null && !p.ready && !p.connected)
+            // nothing to connect: the host says the firm's policy locks every plan, or offline with nothing connected
+            PLANS.every((agent) => planLocked(state.locked, agent))
               ? fl(
                   lang,
                   "Your firm's settings leave no plan for Clauseo to connect. Ask your IT team to turn on Claude or ChatGPT for Clauseo.",
@@ -368,7 +376,7 @@ export function FirstScreen({
               : !online
                 ? fl(
                     lang,
-                    "This computer is offline, so no plan can be connected yet. Clauseo goes on by itself once it's back online.",
+                    "This computer is offline, so no plan can be connected yet. Once it's back online, sign in to a plan and press Continue.",
                   )
                 : fl(lang, "Connect one plan to go on.")
           }
@@ -400,6 +408,7 @@ export function FirstScreen({
             platform={platform}
             onOtherFolder={() => void openFolder()}
             onSettings={() => void transport.openPrivacySettings().catch(() => {})}
+            onDocumentsRow={setDocumentsRow}
           />
         }
         {...(form
@@ -427,7 +436,9 @@ export function FirstScreen({
         sampling={sampling}
         error={
           sampleFailed !== null ? (
-            <span data-testid="sample-failed">{sampleRefusal(lang, sampleFailed)}</span>
+            <span data-testid="sample-failed">
+              {sampleRefusal(lang, sampleFailed, documentsRow)}
+            </span>
           ) : refused === null ? null : (
             <Suspense fallback={null}>
               <RefusedLine matters={matters} refused={refused} />

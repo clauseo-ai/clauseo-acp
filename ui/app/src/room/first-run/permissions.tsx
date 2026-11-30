@@ -26,6 +26,7 @@ export function Permissions({
   leavesWhenAllowed = false,
   putAway,
   onNotNow,
+  onDocumentsRow,
 }: {
   host: PermissionsHost;
   platform: Platform;
@@ -46,6 +47,9 @@ export function Permissions({
   /** The row the lawyer put away (the band's Not now): never drawn, and the step leaves once no other row awaits its
    * Allow (permission-rows.ts's awaitsAllow). */
   putAway?: PermissionId | undefined;
+  /** Hears whether the Documents row is drawn with an Allow still to press: the first screen's sample refusal names
+   * that row only then. */
+  onDocumentsRow?: ((asks: boolean) => void) | undefined;
 }) {
   const [rows, setRows] = useState<PermissionRow[] | null>(null);
   const [waiting, setWaiting] = useState<PermissionId | null>(null);
@@ -89,8 +93,25 @@ export function Permissions({
       }),
     [host],
   );
-  const stands = first !== null && opens(first);
-  if (!stands || rows === null || (platform !== "mac" && platform !== "windows")) return null;
+  const stands =
+    first !== null &&
+    opens(first) &&
+    rows !== null &&
+    (platform === "mac" || platform === "windows");
+  const shown =
+    !stands || rows === null
+      ? []
+      : stepRows(rows, host.watch === undefined ? waiting : elsewhere, failed, once).filter(
+          (r) => r.id !== putAway,
+        );
+  const draws =
+    shown.length > 0 &&
+    !(putAway !== undefined && !(rows ?? []).some((r) => r.id !== putAway && awaitsAllow(r))) &&
+    !(leavesWhenAllowed && shown.every((r) => r.shows === "granted"));
+  const asksDocuments =
+    draws && shown.some((r) => r.id === "files_documents" && r.shows !== "granted");
+  useEffect(() => onDocumentsRow?.(asksDocuments), [asksDocuments, onDocumentsRow]);
+  if (!draws) return null;
   const ask = (id: PermissionId) => {
     // one host call per press, and none while an ask waits for the lawyer's answer: the window's (`elsewhere`, which
     // a read that finds the row out of "asking" ends, permissions-host.ts) where the host shares it, else this step's
@@ -113,12 +134,6 @@ export function Permissions({
       },
     );
   };
-  const shown = stepRows(rows, host.watch === undefined ? waiting : elsewhere, failed, once).filter(
-    (r) => r.id !== putAway,
-  );
-  if (shown.length === 0) return null;
-  if (putAway !== undefined && !rows.some((r) => r.id !== putAway && awaitsAllow(r))) return null;
-  if (leavesWhenAllowed && shown.every((r) => r.shows === "granted")) return null;
   const mac = platform === "mac";
   return wrap(
     <PermissionsStep
