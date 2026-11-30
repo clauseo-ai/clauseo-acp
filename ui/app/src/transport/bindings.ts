@@ -195,7 +195,8 @@ export const commands = {
 	 *  Opens the settings window, or brings it forward when it is open (`settings_window.rs`), at
 	 *  `section` when one is named (`"connectors"`: the room's case-law hint and banner;
 	 *  `"protection"`: UC's first-run button, R17; `"usage"`: the toolbar's plan card, U12;
-	 *  `"privacy"`: the first screen's "What's sent", UD1). An
+	 *  `"privacy"`: the first screen's "What's sent", UD1; `"tools"`: Home's suggested-tools line;
+	 *  `"web"`: the library's browser, run 3). An
 	 *  unknown section is refused as the arguments decode. Granted to `main` only.
 	 */
 	openSettings: (section: 
@@ -209,7 +210,14 @@ export const commands = {
 /**  Plan and usage: each agent's plan and its limits. */
 "usage" | 
 /**  The Privacy section: the anonymous counts and what they include. */
-"privacy" | null) => typedError<null, HostError>(__TAURI_INVOKE("open_settings", { section })),
+"privacy" | 
+/**  The Tools section: the lawyer's MCP servers and the suggested tools. */
+"tools" | 
+/**
+ *  The Web and views section: web search, the browser, interactive views and the unsafe
+ *  sites the lawyer let through.
+ */
+"web" | null) => typedError<null, HostError>(__TAURI_INVOKE("open_settings", { section })),
 	/**
 	 *  Counts one of the events only the webview sees (`counts/ui.rs`, 0036). Granted to `main`
 	 *  alone, by its own capability (`capabilities/counts.json`). The counts open before the host
@@ -7452,7 +7460,8 @@ export type SetAddonScope = {
 /**
  *  A part of the settings window `open_settings` can open it at (R24: the room's case-law hint
  *  and banner open Connectors; R17: UC's first-run button opens Protection; U12: the toolbar's
- *  plan card opens Plan and usage; UD1: the first screen's "What's sent" opens Privacy). Closed,
+ *  plan card opens Plan and usage; UD1: the first screen's "What's sent" opens Privacy; run 3:
+ *  Home's suggested-tools line opens Tools, and the library's browser opens Web and views). Closed,
  *  as the app
  *  asked: a value the build does not know is refused when the command's arguments decode, never
  *  ignored, and a new section is added here together with the page that shows it (ADR 0002's
@@ -7469,7 +7478,14 @@ export type SettingsSection =
 /**  Plan and usage: each agent's plan and its limits. */
 "usage" | 
 /**  The Privacy section: the anonymous counts and what they include. */
-"privacy";
+"privacy" | 
+/**  The Tools section: the lawyer's MCP servers and the suggested tools. */
+"tools" | 
+/**
+ *  The Web and views section: web search, the browser, interactive views and the unsafe
+ *  sites the lawyer let through.
+ */
+"web";
 
 /**  What `GetSettings` answers and `SettingsChanged` carries. */
 export type SettingsView = {

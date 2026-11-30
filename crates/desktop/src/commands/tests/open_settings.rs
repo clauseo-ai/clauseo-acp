@@ -21,6 +21,7 @@ fn open_settings_takes_a_known_section_or_none_and_refuses_others() {
         json!({"section": "billing"}),
         json!({"section": "Connectors"}),
         json!({"section": "Protection"}),
+        json!({"section": "Web"}),
         json!({"section": 1}),
     ] {
         let answer = invoke(&main, "open_settings", refused.clone());
@@ -57,6 +58,14 @@ fn open_settings_takes_a_known_section_or_none_and_refuses_others() {
         Ok(Value::Null)
     );
     assert_eq!(hashes(&app), ["connectors", "protection"]);
+    // Run 3: Home's suggested-tools line opens Tools, the library's browser Web and views.
+    for section in ["tools", "web"] {
+        assert_eq!(
+            invoke(&main, "open_settings", json!({"section": section})),
+            Ok(Value::Null)
+        );
+    }
+    assert_eq!(hashes(&app), ["connectors", "protection", "tools", "web"]);
     assert_eq!(app.webview_windows().len(), 2);
 }
 

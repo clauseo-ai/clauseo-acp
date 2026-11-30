@@ -45,7 +45,8 @@ const TITLE: &str = "Settings";
 
 /// A part of the settings window `open_settings` can open it at (R24: the room's case-law hint
 /// and banner open Connectors; R17: UC's first-run button opens Protection; U12: the toolbar's
-/// plan card opens Plan and usage; UD1: the first screen's "What's sent" opens Privacy). Closed,
+/// plan card opens Plan and usage; UD1: the first screen's "What's sent" opens Privacy; run 3:
+/// Home's suggested-tools line opens Tools, and the library's browser opens Web and views). Closed,
 /// as the app
 /// asked: a value the build does not know is refused when the command's arguments decode, never
 /// ignored, and a new section is added here together with the page that shows it (ADR 0002's
@@ -63,17 +64,24 @@ pub(crate) enum SettingsSection {
     Usage,
     /// The Privacy section: the anonymous counts and what they include.
     Privacy,
+    /// The Tools section: the lawyer's MCP servers and the suggested tools.
+    Tools,
+    /// The Web and views section: web search, the browser, interactive views and the unsafe
+    /// sites the lawyer let through.
+    Web,
 }
 
 impl SettingsSection {
     /// The page's fragment for it: `settings.html#connectors`, `settings.html#protection`,
-    /// `settings.html#usage`, `settings.html#privacy`.
+    /// `settings.html#usage`, `settings.html#privacy`, `settings.html#tools`, `settings.html#web`.
     fn fragment(self) -> &'static str {
         match self {
             Self::Connectors => "connectors",
             Self::Protection => "protection",
             Self::Usage => "usage",
             Self::Privacy => "privacy",
+            Self::Tools => "tools",
+            Self::Web => "web",
         }
     }
 }
