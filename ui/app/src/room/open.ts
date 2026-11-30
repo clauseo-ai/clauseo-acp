@@ -28,7 +28,6 @@ export async function quietly(name: string, call: Promise<unknown>): Promise<voi
   await refusalOf(name, call);
 }
 
-/** The papers the wall last listed, and whose they are. */
 /** Settings, in a window of its own, at `section` when one is named: only where the host has that window. A refusal
  * goes to the console, as an open or show does. */
 export function settingsOpener(
@@ -41,6 +40,7 @@ export function settingsOpener(
     : () => void quietly("open_settings", open.call(transport, section));
 }
 
+/** The papers the wall last listed, and whose they are. */
 export type ListedPapers = { matter: MatterId; papers: Papers } | null;
 
 /** The app's own code for an open of a paper the matter's folder no longer holds (words-errors.ts's APP_ERROR_WORDS). */

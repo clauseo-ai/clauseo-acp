@@ -31,8 +31,9 @@ export type ToolRowWords = {
    * firm's policy blocks the browser, Clauseo couldn't check it, or its safe connection or unsafe-site list didn't
    * start; else null. */
   note: string | null;
-  /** On, or off in Settings: the lawyer's own switch, with the settings window to turn it off or on there. The
-   * popover's foot then offers Open Settings, at the switches (Privacy's "On the web"). */
+  /** The lawyer's own switch holds it (SWITCHED): on, a browser not installed or blocked by policy included, or off,
+   * with the settings window to turn it off or on there. The popover's foot then offers Open Settings, at the switches
+   * (Privacy's "On the web"). */
   settings: boolean;
   /** Under the browser whose policy Clauseo couldn't check, Try again; else null. */
   recheck: RecheckPart | null;
@@ -40,6 +41,18 @@ export type ToolRowWords = {
    * page (tool-line-context.ts's CHROME_DOWNLOAD); else null. */
   download: string | null;
 };
+
+/** The states the lawyer's own switch stands behind, which Open Settings can change: on, off, and a browser that is
+ * on but not installed or blocked by a policy (turned off there, it stops being offered). Not the firm's lock, nor
+ * what clears by itself in a new conversation (a policy not read yet, a safe connection or list that didn't start). */
+const SWITCHED: ReadonlySet<string> = new Set([
+  "available",
+  "off",
+  "browser_not_installed",
+  "browser_blocked_by_policy",
+  "browser_blocked_edge",
+  "browser_blocked_chrome",
+]);
 
 export type ToolRowRoom = {
   /** Whether the host has the settings window, for Open Settings. */
@@ -126,7 +139,7 @@ export function toolRow(lang: Lang, tool: KnownTool, room: ToolRowRoom): ToolRow
     beside: tool.state === "off",
     reasonTip: ready ? tw(lang, "The browser comes with your next conversation.") : null,
     note: tool.tool === "browser" && !ready ? browserNote(lang, room.platform, tool.state) : null,
-    settings: (tool.state === "off" || tool.state === "available") && room.settings,
+    settings: SWITCHED.has(tool.state) && room.settings,
     recheck: unread ? recheckPart(lang, room.policy) : null,
     download:
       tool.tool === "browser" &&

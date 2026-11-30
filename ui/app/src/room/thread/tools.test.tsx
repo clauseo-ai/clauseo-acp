@@ -306,8 +306,14 @@ test("one tool off in Settings: the same foot, once", async () => {
   expect(settingsButtons()).toHaveLength(1);
 });
 
-test("no tool off in Settings, or no settings window: no Open Settings and no foot", async () => {
+test("a browser on but not installed has Open Settings too, to turn it off there", async () => {
   h = await open([web(off("locked_off")), browser(off("browser_not_installed"))]);
+  await openPopover();
+  expect(settingsButtons()).toHaveLength(1);
+});
+
+test("only the firm's lock, or no settings window: no Open Settings and no foot", async () => {
+  h = await open([web(off("locked_off")), browser(off("locked_off"))]);
   await openPopover();
   expect(settingsButtons()).toEqual([]);
   expect(foot()).toBeNull();

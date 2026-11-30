@@ -225,8 +225,15 @@ test("each row: its glyph, name, an On or Off chip, and the reason in a few word
       reasonTip: null,
       // what to install, the firm's policy, or a policy not read, says it in full
       note: notes[tool.state] ?? null,
-      // the lawyer's own switch, on or off, is in Settings
-      settings: tool.state === "off" || on,
+      // the lawyer's own switch is in Settings: on, off, a browser not installed or blocked; not the firm's lock
+      settings: [
+        "available",
+        "off",
+        "browser_not_installed",
+        "browser_blocked_by_policy",
+        "browser_blocked_edge",
+        "browser_blocked_chrome",
+      ].includes(tool.state),
       // without the app feed, no Try again
       recheck: null,
       // with no browser on a Mac, Download Chrome
@@ -241,7 +248,9 @@ test("Open Settings is offered for the lawyer's own switch, On or Off in Setting
   expect(words({ tool: "browser", state: "available" }, { settings: false }).settings).toBe(false);
   expect(words({ tool: "web_search", state: "off" }, { settings: false }).settings).toBe(false);
   expect(words({ tool: "browser", state: "locked_off" }).settings).toBe(false);
-  expect(words({ tool: "browser", state: "browser_not_installed" }).settings).toBe(false);
+  // on, but not installed or blocked: the switch still turns it off
+  expect(words({ tool: "browser", state: "browser_not_installed" }).settings).toBe(true);
+  expect(words({ tool: "browser", state: "browser_blocked_by_policy" }).settings).toBe(true);
 });
 
 test("no browser on the computer: what to install, by the OS, and that a new conversation then finds it", () => {
@@ -251,7 +260,7 @@ test("no browser on the computer: what to install, by the OS, and that a new con
     reason: "Install Chrome",
     reasonTip: null,
     note: INSTALL_MAC,
-    settings: false,
+    settings: true,
     recheck: null,
     download: "Download Chrome",
   });
@@ -283,7 +292,7 @@ test("the firm's browser policy blocks every browser: on Windows, ask the firm's
       reason: "Blocked by a browser policy",
       reasonTip: null,
       note,
-      settings: false,
+      settings: true,
     });
   expect(toolRow("hi", blocked, { ...ROOM, platform: "windows" }).note).toBe(
     "आपकी फ़र्म की सेटिंग्स ऐप्स को Microsoft Edge या Google Chrome नियंत्रित नहीं करने देतीं। " +
@@ -300,7 +309,7 @@ test("on Windows only the installed browser that is blocked is named", () => {
       glyph: "locked",
       reason: "Blocked by a browser policy",
       note,
-      settings: false,
+      settings: true,
       recheck: null,
     });
   expect(
