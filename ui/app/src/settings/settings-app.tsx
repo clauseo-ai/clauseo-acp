@@ -53,6 +53,9 @@ export function SettingsApp({
   );
   const readRelease = useCallback(() => store.releaseDate(), [store]);
   const releaseDate = useSyncExternalStore(subscribeRelease, readRelease, readRelease);
+  // the host's settings known, so the sections that show only with them (Web and views) are in the list
+  const readHostHeard = useCallback(() => store.hostHeard(), [store]);
+  const hostHeard = useSyncExternalStore(subscribeRelease, readHostHeard, readHostHeard);
   // the connectors' state, over the window's app feed; check once per open (the window is made on open and destroyed
   // on close), before any state, whichever section opens; the ref holds through StrictMode's second run
   const [connectors] = useState(() => connectorsStoreOf(transport));
@@ -82,10 +85,10 @@ export function SettingsApp({
   );
   const shown = shownSections(ctx);
   // a section that stops showing gives way to the first; a hash's section that isn't shown yet waits for the first
-  // connectors state
+  // connectors state and the host's settings, whichever comes last (#web shows only with the settings' tools)
   const follow = useHashSection(
     shown.map((s) => s.id),
-    connectorsHeard,
+    connectorsHeard && hostHeard,
     section,
   );
   const open = shown.find((s) => s.id === follow.open);

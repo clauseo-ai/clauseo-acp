@@ -173,6 +173,31 @@ test("an unknown or later section's hash opens the first", async () => {
   expect(el.querySelector(".set-pane h2")?.textContent).toBe("Plan and usage");
 });
 
+test("#web waits for the host's settings when the connectors state comes first (run 3)", async () => {
+  history.replaceState(null, "", "/settings.html#web");
+  let answer: (settings: Settings) => void = () => {};
+  const late = new Promise<Settings>((resolve) => (answer = resolve));
+  const transport = new FakeTransport({
+    next: {
+      query: async (query) => {
+        if (query === "get_settings") return { settings: await late };
+        throw new Error("not scripted");
+      },
+      first: () => [{ connectors_changed: { available: false, locked: true, connectors: [] } }],
+    },
+  });
+  const { el } = await mount(transport);
+  // the connectors state is in; Web and views shows only once the settings name the tools
+  expect(navNames(el)).not.toContain("Web and views");
+  await act(async () =>
+    answer({ ...HOST, tools: { web_search: true, browser: true, views: true } }),
+  );
+  await act(async () => settled());
+  expect(navNames(el)).toContain("Web and views");
+  expect(el.querySelector(".set-pane h2")?.textContent).toBe("Web and views");
+  expect(location.hash).toBe("#web");
+});
+
 test("without a host each choice moves <html> and writes clauseo.display, one key at a time", async () => {
   history.replaceState(null, "", "/settings.html#appearance");
   const { el } = await mount();

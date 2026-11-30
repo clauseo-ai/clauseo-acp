@@ -123,6 +123,9 @@ export interface DisplayStore {
   locked(): readonly string[];
   /** The tools' switches as the host last said, or undefined while it sends none (today's host). */
   tools(): ToolsSettingsView | undefined;
+  /** Whether the host's settings are known: its first answer (or event) came, or its read failed; true without a host.
+   * Until then `tools()`, `privacy()` and `plans()` say nothing of the host's. */
+  hostHeard(): boolean;
   /** Each agent's firm plan as the host last said (SettingsView.plans): Plans' firm address (UD2); undefined with none. */
   plans(): Settings["plans"];
   /** The lawyer's change to a tool's switch, sent to the host as a patch; nothing without a host that takes one. */
@@ -222,6 +225,7 @@ export function createDisplayStore(env: DisplayEnv): DisplayStore {
   let tools: ToolsSettingsView | undefined;
   let privacy: PrivacySettings | undefined;
   let plans: Settings["plans"];
+  let hostHeard = host === null;
   let stopHost = () => {};
   /** The settings_changed events heard: a read that one overtook is older than it, and dropped. */
   let heard = 0;
@@ -231,6 +235,7 @@ export function createDisplayStore(env: DisplayEnv): DisplayStore {
     tools = settings.tools;
     privacy = settings.privacy;
     plans = settings.plans;
+    hostHeard = true;
     try {
       env.storage?.setItem(DISPLAY_KEY, JSON.stringify(stored));
     } catch {
@@ -245,7 +250,14 @@ export function createDisplayStore(env: DisplayEnv): DisplayStore {
       (settings) => {
         if (heard === at) fromHost(settings);
       },
-      (error: unknown) => console.warn(`get_settings failed: ${JSON.stringify(error)}`),
+      (error: unknown) => {
+        console.warn(`get_settings failed: ${JSON.stringify(error)}`);
+        // nothing more will come but an event: what the window shows now is what it will show
+        if (!hostHeard) {
+          hostHeard = true;
+          changed();
+        }
+      },
     );
   };
   if (host !== null) {
@@ -272,6 +284,7 @@ export function createDisplayStore(env: DisplayEnv): DisplayStore {
     ui,
     locked: () => locked,
     tools: () => tools,
+    hostHeard: () => hostHeard,
     plans: () => plans,
     setTools(patch) {
       if (host === null || tools === undefined) return;
