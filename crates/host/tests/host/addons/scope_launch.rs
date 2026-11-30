@@ -2,12 +2,15 @@
 //! record 0040, Scope and per-matter switches): a pack on in X only is in X's Claude plugin and
 //! Codex index and not Y's; a server on in X only is in X's `session/new` `mcpServers` and not
 //! Y's; and switching a server or pack off in X stops X's idle agent to relaunch it
-//! (`Relaunch::ToolsChanged`, detached `IdleStopped`) while Y's is left running.
+//! (`Relaunch::ToolsChanged`, detached `IdleStopped`) while Y's is left running, as adding a
+//! skill in Settings › Skills stops an open conversation's idle agent.
 
 use std::path::Path;
 use std::sync::Arc;
 
-use clauseo_protocol::{AddonKind, AddonScope, MatterId, StreamId, ThreadId, ThreadStatus};
+use clauseo_protocol::{
+    AddonKind, AddonScope, HostCommand, MatterId, StreamId, ThreadId, ThreadStatus,
+};
 use serde_json::{Value, json};
 
 use super::scope::{scope, set_on, two_matters};
@@ -17,6 +20,7 @@ use crate::packs::{PackHook, profile, put_pack, skills_on};
 use crate::profile_rig::{CLAUDE, CODEX, Wired, agent_lines, agents, codex_lines, settings};
 use crate::profile_rig::{template, turn};
 use crate::support::{Dir, FAKE, Running, Scenario, lawyer_env};
+use crate::write;
 
 /// A second generic agent, whose scenario expects Y's launch.
 const OTHER: &str = "fake-agent-y";
@@ -209,5 +213,39 @@ fn switching_a_pack_off_in_a_matter_stops_only_its_idle_agent() {
     );
     host.ok(set_on(AddonKind::Skill, "nda-kit", x, false));
     only_x_stops(&host, (x, in_x), (y, in_y));
+    host.shutdown();
+}
+
+/// A skill added in Settings › Skills while a conversation's agent idles in X: on there, it makes
+/// that agent's launch out of date, so the agent is stopped to relaunch (detached `IdleStopped`)
+/// and the conversation's next question launches it with the new pack. An open conversation
+/// takes the skill from its next question; it needs no new one. Y, where the lawyer switches it
+/// straight off, keeps its agent running: the stop is the skill's, not the idle limit's.
+#[test]
+fn adding_a_skill_stops_an_open_conversations_idle_agent_to_relaunch_it() {
+    let dir = Dir::new("addons_scope_idle_add", &[]);
+    let claude = accepting(&dir, "scope-idle-add");
+    let entries = agents(&[(CLAUDE, &claude, json!({}))]);
+    settings(&dir, entries, skills_on(&[]));
+    let launcher = Wired::new(&dir);
+    let hook = PackHook(Arc::new(profile(dir.data())));
+    let host = dir.start_launching(0, Arc::<Wired>::clone(&launcher), |config| {
+        config
+            .with_profile_hook(Box::new(hook))
+            .with_cap_min_idle(LIMIT)
+    });
+    let (x, y) = two_matters(&dir, &host);
+    let (open, in_y) = (host.create_thread(x, CLAUDE), host.create_thread(y, CLAUDE));
+    turn(&host, open);
+    turn(&host, in_y);
+    assert!(launcher.seen().iter().all(|launch| launch.packs.is_empty()));
+    let source = dir.data().with_file_name("source-skill");
+    let md = "---\nname: NDA Review\ndescription: Reviews an NDA.\n---\n# NDA\n";
+    write::write(&source.join("SKILL.md"), md.as_bytes());
+    host.ok(HostCommand::AddSkill {
+        path: source.to_str().unwrap().to_owned(),
+    });
+    host.ok(set_on(AddonKind::Skill, "nda-review", y, false));
+    only_x_stops(&host, (x, open), (y, in_y));
     host.shutdown();
 }
