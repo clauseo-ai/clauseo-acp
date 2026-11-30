@@ -20,7 +20,8 @@
 //!   desktop): once the host serves (not before: start-up waits for a running download), so
 //!   the pinned build (`browser::pin`) is in place before the lawyer first needs it (one
 //!   already there costs no network at all), and when the switch turns on. A session started
-//!   while it runs has no browser; the next one has.
+//!   while it runs has no browser; the next one has. Turning the switch off stops a running
+//!   download ([`stop`]), as `CancelBrowserInstall` does.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -278,6 +279,13 @@ pub(super) fn current(actor: &Actor) -> Option<HostEvent> {
 
 /// Shutdown: the running download is cancelled, and no restart follows it.
 pub(super) fn shutdown(actor: &mut Actor) {
+    stop(actor);
+}
+
+/// The browser's switch turned off, or shutdown: the running download is cancelled (its tool
+/// ends and its working folder goes, `browser::install::run`), and no restart follows it. Its
+/// `Failed { cancelled }` still goes out; with none running, nothing happens.
+pub(super) fn stop(actor: &mut Actor) {
     actor.browser_install.restart = false;
     if let Some(running) = &actor.browser_install.running {
         running.cancel.cancel();

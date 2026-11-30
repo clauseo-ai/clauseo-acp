@@ -21,6 +21,8 @@ use crate::support::{Dir, Running, wait};
 
 #[path = "browser_install_catch_up.rs"]
 mod catch_up;
+#[path = "browser_install_switch.rs"]
+mod switch;
 use crate::write;
 
 /// The browser inside the unpacked folder on Apple silicon.
@@ -168,7 +170,7 @@ pub(super) fn subscribe(host: &Running) -> AppSubscription {
 }
 
 /// The download's states on `sub` up to its last (`Done` or `Failed`), skipping other events.
-fn states(sub: &mut AppSubscription) -> Vec<BrowserInstallState> {
+pub(super) fn states(sub: &mut AppSubscription) -> Vec<BrowserInstallState> {
     wait("the download's states", async {
         let mut states = Vec::new();
         loop {

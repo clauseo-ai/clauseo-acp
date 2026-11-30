@@ -47,9 +47,12 @@ fn apply(actor: &mut Actor, ctx: &CommandCtx, patch: &ToolsPatch) -> Result<(), 
     if patch.connectors.is_some() {
         super::super::connectors::switch_changed(actor);
     }
-    // The browser turned on: on a Mac its own copy is fetched if it isn't current
-    if patch.browser == Some(true) {
-        super::super::browser_install::keep_current(actor);
+    // The browser turned on: on a Mac its own copy is fetched if it isn't there. Turned off: a
+    // download running stops, and its working folder goes with it.
+    match patch.browser {
+        Some(true) => super::super::browser_install::keep_current(actor),
+        Some(false) => super::super::browser_install::stop(actor),
+        None => {}
     }
     // Both switches show in the skills and tools list.
     if patch.browser.is_some() || patch.connectors.is_some() {
