@@ -161,7 +161,11 @@ fn the_page_puts_its_caption_buttons_where_the_native_window_stands() {
         "room-toolbar.tsx"
     );
     let responsive = read("../../ui/components/src/clauseo/responsive.css");
-    let narrow = rule(&responsive, ".room-top");
+    // the narrow window's rule: the folded rail's own `.room-top` stands earlier in the file
+    let narrow = rule(
+        &responsive[responsive.find("@variant max-mid {").unwrap()..],
+        ".room-top",
+    );
     assert!(
         narrow.contains(
             "padding: calc(var(--s3) + env(safe-area-inset-top)) calc(var(--s4) + env(safe-area-inset-right))"

@@ -1,5 +1,5 @@
 import { Tabs as BaseTabs } from "@base-ui/react/tabs";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { cn } from "../lib/cn.ts";
 import { tab, tabList, tabPlane } from "./recipes-controls.ts";
 
@@ -38,13 +38,29 @@ export function TabsPanel({
   value,
   className,
   children,
+  keepMounted = false,
+  alone = false,
+  ref,
 }: {
   value: string;
   className?: string;
   children: ReactNode;
+  /** Kept on the page, hidden, while another tab is in front, so what it holds keeps its state. */
+  keepMounted?: boolean;
+  /** Shown with no tabs over it: no tab panel to assistive technology and no stop in the tab order; only a script
+   * focuses it. */
+  alone?: boolean;
+  ref?: Ref<HTMLDivElement>;
 }) {
   return (
-    <BaseTabs.Panel value={value} className={className}>
+    <BaseTabs.Panel
+      value={value}
+      className={className}
+      keepMounted={keepMounted}
+      ref={ref}
+      // Base UI takes these over its own: a tabpanel role, a tab stop, and a label from a tab there isn't
+      {...(alone ? { role: undefined, tabIndex: -1, "aria-labelledby": undefined } : {})}
+    >
       {children}
     </BaseTabs.Panel>
   );

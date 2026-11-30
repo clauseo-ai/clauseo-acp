@@ -55,6 +55,16 @@
     gap: var(--s3);
     min-height: 0;
   }
+  /* no helper open: the head and the papers stand apart as the pane's own parts do */
+  .pane-tabs[data-alone] {
+    gap: var(--s5);
+  }
+  /* a panel's parts (the list, then what its last open said) stand apart as the pane's do; a hidden panel stays hidden */
+  .pane-panel:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s5);
+  }
   /* one row of tabs: Papers keeps its words, the helper's tab ends in an ellipsis where its task runs long */
   .pane-tab-list {
     flex: 1 1 auto;
@@ -104,7 +114,7 @@
     align-items: center;
     gap: var(--s2);
     min-height: var(--size-control-small);
-    padding: 0 var(--s2);
+    padding: var(--s1) var(--s2);
     border-radius: var(--r-tile);
     text-align: start;
     color: var(--primary);
@@ -220,19 +230,48 @@
     grid-auto-rows: minmax(var(--tile-h), auto);
     gap: var(--tile-gap);
   }
-  /* a facade of files known only by their names (no page, no chip): each row only as tall as its title and the
-     tile's padding, never keeping the room of a numeral and a chip it doesn't have */
-  .facade-names {
-    --tile-h: calc(var(--tile-pad) + var(--title-h) + var(--tile-pad));
+  /* the facade as a list, as the papers pane lays its papers out (paper-list.tsx): a line per paper across the pane,
+     its page, its title and its chip at the line's end, never three tiles in a pane too narrow for them */
+  .facade-list {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: auto;
+    gap: var(--s0-5);
   }
-  .facade-names .tile-face {
-    padding-bottom: var(--tile-pad);
+  .facade-list .tile[data-state] .tile-face {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--s2);
+    min-height: var(--size-control-small);
+    padding: var(--s1) var(--s2);
+    border-radius: var(--r-tile);
   }
-  /* the room's papers by name, each with its file type's glyph on its top line, above the title */
-  .facade-files {
-    --tile-h: calc(
-      var(--tile-pad) + var(--size-icon-file) + var(--s1) + var(--title-h) + var(--tile-pad)
-    );
+  .facade-list .tile-no {
+    flex: none;
+    height: auto;
+  }
+  .facade-list .tile-no .tile-num {
+    @apply font-ui text-small;
+    font-stretch: normal;
+    font-weight: inherit;
+    letter-spacing: normal;
+    line-height: inherit;
+    font-variant-numeric: tabular-nums;
+  }
+  /* small, the flat numeral's tone falls short of its contrast: an uncited line's page takes the quiet tone */
+  .facade-list .tile[data-state="uncited"] .tile-num {
+    color: var(--quiet);
+  }
+  /* a title too long for the line wraps and the line grows, as a tile's does: never clipped, so no syllable is cut */
+  .facade-list .tile .tile-title {
+    @apply text-ui;
+    flex: 1 1 auto;
+    min-width: 0;
+    line-height: inherit;
+  }
+  .facade-list .tile .tile-foot {
+    position: static;
+    flex: none;
+    margin-left: auto;
   }
   .tile-glyph {
     flex: none;

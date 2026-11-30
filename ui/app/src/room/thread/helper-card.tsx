@@ -16,6 +16,7 @@ import { Say } from "@clauseo/components/clauseo/say.tsx";
 import { PenMark } from "@clauseo/components/clauseo/pen-mark.tsx";
 import { ToolKindIcon } from "@clauseo/components/clauseo/tool-kind-icons.tsx";
 import { useDisplay } from "@clauseo/components/lib/display.ts";
+import { useRoom } from "@clauseo/components/clauseo/room-scope.ts";
 import { steps } from "@clauseo/components/lib/words-steps.ts";
 import { stepLive } from "@clauseo/components/lib/words-steps-live.ts";
 import { IconBreak } from "@clauseo/components/icons/icons.tsx";
@@ -246,10 +247,13 @@ function Line({
   child: boolean;
 }) {
   const { lang } = useDisplay();
+  const { id: roomId } = useRoom();
   const pane = useHelperPane();
   const state = stateOf(h);
   const task = taskOf(h) ?? steps(lang, "Helper {n}", { n });
   const shown = pane?.shown?.id === id;
+  // the pane's helper tab, in front with this helper in it: a second press shows it again, never closes it
+  const open = shown && pane?.tab === "helper";
   return (
     <div
       className={child ? "helper-card helper-card-child" : "helper-card"}
@@ -263,7 +267,8 @@ function Line({
       <button
         type="button"
         className="helper-open"
-        aria-pressed={pane === null ? undefined : shown}
+        aria-expanded={pane === null ? undefined : open}
+        aria-controls={open ? roomId("helper-pane") : undefined}
         onClick={() => pane?.show({ id, stream, paged, task, fold: child })}
       >
         <HelperGlyph state={state} />

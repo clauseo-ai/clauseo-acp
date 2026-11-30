@@ -492,6 +492,17 @@ test("the wall as it stood: papers not there yet leave it, and the papers the ve
   expect(one(".ver-count").textContent).toBe("5");
 });
 
+test("the wall as it stood is a list, a line per paper, as the papers pane lists them, never a grid of tiles", async () => {
+  await show(
+    <MatterContext value={MATTER}>
+      <VersionWall version={at("v9")} looking={false} own={OWN} />
+    </MatterContext>,
+  );
+  const wall = one("ol.ver-facade");
+  expect(wall.classList.contains("facade-list")).toBe(true);
+  expect(wall.querySelectorAll(":scope > li.tile").length).toBeGreaterThan(1);
+});
+
 test("a new draft saved from an earlier version stands beside the current draft, only at now", async () => {
   await show(
     <MatterContext value={MATTER}>

@@ -116,10 +116,7 @@ export function PaperWall({
           open={folders}
           onToggle={toggle}
           label={t(lang, "Papers")}
-          awayFolder={(folder) => ({
-            ...awayWords(lang, platform, papers.place, true),
-            id: folder.away?.kind === "away" ? folder.away.id : folder.path,
-          })}
+          awayFolder={() => awayWords(lang, platform, papers.place, true)}
           file={({ item, name }) => {
             if (item.kind === "away") {
               const words = awayWords(lang, platform, papers.place, item.folder);

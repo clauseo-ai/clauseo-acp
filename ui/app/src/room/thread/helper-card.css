@@ -50,7 +50,8 @@
     background: var(--well);
   }
 }
-.helper-open[aria-pressed="true"] {
+/* the helper the pane holds, whichever of its tabs is in front */
+.helper-card[data-shown] > .helper-open {
   background: var(--well);
 }
 .helper-glyph {

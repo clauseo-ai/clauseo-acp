@@ -93,16 +93,32 @@ test("a hidden sidebar or papers widen the work's margins, never the reading col
   expect(away.slice(0, away.indexOf("@variant max-mid"))).not.toMatch(/transition|animation/);
 });
 
-test("a facade of files known by their names keeps no room for a numeral or a chip: its rows are title and padding", () => {
+test("every facade modifier wall.css styles is one a part draws: none stands unused", () => {
   const wall = readFileSync(new URL("wall.css", here), "utf8");
-  const tileH = /\.facade \{[^}]*--tile-h: calc\(([^;]*)\);/.exec(wall)?.[1] ?? "";
-  // the full facade's row keeps both
-  expect(tileH).toContain("var(--num-h)");
-  expect(tileH).toContain("var(--slot-h)");
+  const styled = new Set([...wall.matchAll(/\.(facade-[a-z-]+)/g)].map((m) => m[1] ?? ""));
+  // the parts here, and the app's screens that draw them
+  const drawn = [here, new URL("../../../app/src/", here)]
+    .flatMap((dir) =>
+      readdirSync(dir, { recursive: true })
+        .map(String)
+        .filter((f) => f.endsWith(".tsx") && !f.endsWith(".test.tsx"))
+        .map((f) => readFileSync(new URL(f, dir), "utf8")),
+    )
+    .join("\n");
+  expect(styled.size).toBeGreaterThan(0);
+  for (const name of styled) expect(drawn, name).toMatch(new RegExp(`["\\s]${name}["\\s]`));
+});
+
+test("the versions' wall is a list in the papers pane, a line per paper across it, never three tiles a row", () => {
+  const wall = readFileSync(new URL("wall.css", here), "utf8");
+  expect(wall).toMatch(/\.facade \{[^}]*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\);/);
+  expect(wall).toMatch(/\.facade-list \{[^}]*grid-template-columns: minmax\(0, 1fr\);/);
+  // the line's parts stand in a row: its page, its title (wrapping, never clipped: the test below), its chip at its end
   expect(wall).toMatch(
-    /\.facade-names \{\s*--tile-h: calc\(var\(--tile-pad\) \+ var\(--title-h\) \+ var\(--tile-pad\)\);\s*\}/,
+    /\.facade-list \.tile\[data-state\] \.tile-face \{[^}]*flex-direction: row;/,
   );
-  expect(wall).toMatch(/\.facade-names \.tile-face \{\s*padding-bottom: var\(--tile-pad\);\s*\}/);
+  expect(wall).toMatch(/\.facade-list \.tile \.tile-title \{[^}]*flex: 1 1 auto;/);
+  expect(wall).toMatch(/\.facade-list \.tile \.tile-foot \{[^}]*position: static;/);
 });
 
 test("the folded rail opens from the window's top, just under Matters, and an empty one draws no panel", () => {
