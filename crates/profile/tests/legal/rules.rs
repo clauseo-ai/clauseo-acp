@@ -398,3 +398,26 @@ fn a_helper_never_starts_helpers_of_its_own() {
     let tools = clauseo_profile::subagents::researcher_tools();
     assert!(!tools.iter().any(|tool| tool == "Agent" || tool == "Task"));
 }
+
+/// When to split (review finding 4): at two or more independent lines, as clauseo-v2 folded
+/// "anything touching several documents or several angles"; sub-questions answered from one
+/// provision and the same few judgments are one line, so a routine two-part question stays
+/// direct, and the skill says so with an example.
+#[test]
+fn research_splits_at_two_independent_lines_and_one_provision_is_one_line() {
+    let research = super::skill_mds()
+        .into_iter()
+        .find(|(name, _)| *name == "legal-research")
+        .unwrap()
+        .1;
+    for line in [
+        "when the question has two or more independent lines, split it across helpers.",
+        "Sub-questions answered from the same provision and the same few judgments are one line, \
+         not two.",
+        "or a two-part question about one provision (\"What is the limitation for a section 34 \
+         challenge, and can delay be condoned?\" is one line, answered directly);",
+    ] {
+        assert_eq!(research.matches(line).count(), 1, "{line}");
+    }
+    assert!(!research.contains("three or more"));
+}

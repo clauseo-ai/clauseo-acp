@@ -20,9 +20,9 @@ expression: tree_text(paths.claude_plugin())
     },
     "legal-research": {
       "files": {
-        "SKILL.md": "b1a28aacbaa7552508dc0e4f8335b37ad0a9d939a57a9cb05fdc31e8b88aadd5"
+        "SKILL.md": "cd7f231387ed2ea6c2a11f42a43f4fe13dc64d01202f3da1865cc52071d12d7f"
       },
-      "version": "8"
+      "version": "9"
     },
     "matter-brief": {
       "files": {
@@ -202,10 +202,10 @@ Stay direct, with no helpers, when:
 
 - the lawyer asks you to act on the papers: edit, comment on or draft a document, compare versions;
 - the question is about the matter's own papers: a date, an amount, what a clause says;
-- one or two searches answer it: one section's text, one case's citation, one deadline read off the statute;
+- one or two searches answer it: one section's text, one case's citation, one deadline read off the statute, or a two-part question about one provision ("What is the limitation for a section 34 challenge, and can delay be condoned?" is one line, answered directly);
 - it follows up research already done in this conversation and needs no new line.
 
-Otherwise, when the question has two or more independent lines, split it across helpers. A line is one sub-question against one family of sources. Split along natural axes: each issue (forum, limitation, grounds of challenge); each source family (the Act and its amendments, the regulator's rules and circulars, the Supreme Court, the High Courts and tribunals); the authority against the lawyer's position; another jurisdiction or period. "Can a bank guarantee be invoked after the contract is terminated, and where is the claim brought? Cite the Act and Supreme Court cases" has at least four lines: the statute, the Supreme Court on invocation, the forum and limitation, and the authority against the lawyer's side.
+Otherwise, when the question has two or more independent lines, split it across helpers. A line is one sub-question against one family of sources. Sub-questions answered from the same provision and the same few judgments are one line, not two. Split along natural axes: each issue (forum, limitation, grounds of challenge); each source family (the Act and its amendments, the regulator's rules and circulars, the Supreme Court, the High Courts and tribunals); the authority against the lawyer's position; another jurisdiction or period. "Can a bank guarantee be invoked after the contract is terminated, and where is the claim brought? Cite the Act and Supreme Court cases" has at least four lines: the statute, the Supreme Court on invocation, the forum and limitation, and the authority against the lawyer's side.
 
 ## Plan the lines
 

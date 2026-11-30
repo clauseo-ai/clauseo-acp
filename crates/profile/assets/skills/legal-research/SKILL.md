@@ -3,7 +3,7 @@ name: legal-research
 description: Use before answering a legal research question, in India or elsewhere, such as the law on a point, which forum and within what time, what a statute or a regulator's rules say, whether a judgment is still good law, or a list of authorities. Says when to split the research across helpers working in parallel, what each helper is told and reports, and how to check what comes back. Also covers searching broadly before reading deeply, checking every element of a legal test, later judgments that cite a case, official sources and pinning every quote to a page you read. Not for editing or drafting the lawyer's papers or quick questions about them.
 metadata:
   clauseo:
-    version: 8
+    version: 9
     author: Clauseo
     tools: [web_search, web_fetch]
     tier: builtin
@@ -24,10 +24,10 @@ Stay direct, with no helpers, when:
 
 - the lawyer asks you to act on the papers: edit, comment on or draft a document, compare versions;
 - the question is about the matter's own papers: a date, an amount, what a clause says;
-- one or two searches answer it: one section's text, one case's citation, one deadline read off the statute;
+- one or two searches answer it: one section's text, one case's citation, one deadline read off the statute, or a two-part question about one provision ("What is the limitation for a section 34 challenge, and can delay be condoned?" is one line, answered directly);
 - it follows up research already done in this conversation and needs no new line.
 
-Otherwise, when the question has two or more independent lines, split it across helpers. A line is one sub-question against one family of sources. Split along natural axes: each issue (forum, limitation, grounds of challenge); each source family (the Act and its amendments, the regulator's rules and circulars, the Supreme Court, the High Courts and tribunals); the authority against the lawyer's position; another jurisdiction or period. "Can a bank guarantee be invoked after the contract is terminated, and where is the claim brought? Cite the Act and Supreme Court cases" has at least four lines: the statute, the Supreme Court on invocation, the forum and limitation, and the authority against the lawyer's side.
+Otherwise, when the question has two or more independent lines, split it across helpers. A line is one sub-question against one family of sources. Sub-questions answered from the same provision and the same few judgments are one line, not two. Split along natural axes: each issue (forum, limitation, grounds of challenge); each source family (the Act and its amendments, the regulator's rules and circulars, the Supreme Court, the High Courts and tribunals); the authority against the lawyer's position; another jurisdiction or period. "Can a bank guarantee be invoked after the contract is terminated, and where is the claim brought? Cite the Act and Supreme Court cases" has at least four lines: the statute, the Supreme Court on invocation, the forum and limitation, and the authority against the lawyer's side.
 
 ## Plan the lines
 
