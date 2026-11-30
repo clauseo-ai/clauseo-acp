@@ -64,6 +64,14 @@ export const HI = {
   "On the web": "वेब पर",
   "Web search": "वेब खोज",
   "Search the web and read pages.": "वेब पर खोजें और पेज पढ़ें।",
+  // UC-1705 to UC-1708 (run 2): the Browser row's helper while Clauseo's own browser downloads, is checked, or failed
+  "Getting Clauseo's own browser: {n}%. New conversations have it once it's ready.":
+    "Clauseo का अपना ब्राउज़र आ रहा है: {n}%। तैयार होने के बाद नई बातचीत में यह मिलेगा।",
+  "Checking Clauseo's own browser.": "Clauseo के अपने ब्राउज़र की जाँच हो रही है।",
+  "Not enough space on this computer for Clauseo's own browser. Clauseo tries again when it next starts.":
+    "इस कंप्यूटर पर Clauseo के अपने ब्राउज़र के लिए जगह नहीं है। अगली बार शुरू होने पर Clauseo फिर कोशिश करेगा।",
+  "Clauseo's own browser didn't download. Clauseo tries again when it next starts.":
+    "Clauseo का अपना ब्राउज़र डाउनलोड नहीं हुआ। अगली बार शुरू होने पर Clauseo फिर कोशिश करेगा।",
   Browser: "ब्राउज़र",
   "Claude and ChatGPT use it. Runs on this computer.":
     "Claude और ChatGPT इसका उपयोग करते हैं। यह इसी कंप्यूटर पर चलता है।",

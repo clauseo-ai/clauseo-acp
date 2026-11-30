@@ -12,6 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import type { DisplayStore } from "../room/display-store.ts";
 import { useQuitKey } from "../room/quit-key.ts";
 import { useToolsHeard } from "./sections/tools-model.ts";
+import { browserInstallStoreOf } from "../store/browser-install.ts";
 import { connectorsStoreOf, useConnectors, useConnectorsHeard } from "../store/connectors.ts";
 import { LimitsContext, limitsStoreOf } from "../store/limits.ts";
 import type { HostTransport } from "../transport/host-transport.ts";
@@ -63,6 +64,8 @@ export function SettingsApp({
     checked.current = true;
     sendConnector(transport, { check: {} }).catch(() => {});
   }, [transport]);
+  // Privacy's Browser row: the download of Clauseo's own browser, heard from the feed's first frames on
+  useState(() => browserInstallStoreOf(transport));
   // Settings › Tools: the window follows the MCP view (tools-model.ts), which starts from the empty list
   useToolsHeard(transport);
   // each plan's sign-in off the setup wire: a plan that isn't set up shows no billing in Plan and usage (D-060)

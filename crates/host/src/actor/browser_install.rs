@@ -15,6 +15,13 @@
 //!   ran has ended and its working folder is gone before the host closes.
 //! - At start, a thread removes the working folders (`browsers/.partial-*`) a crash left; the
 //!   first download waits for it, so it never removes a new one.
+//! - On a Mac, where the host takes no browser but its own copy (`browser::chrome`, run 2), the
+//!   download starts by itself while the browser's switch is on ([`keep_current`], wired by the
+//!   desktop): once the host serves (not before: start-up waits for a running download), so
+//!   a copy missing, below the pin or older than Stable is replaced before the lawyer first
+//!   needs it (a Stable already in place costs one read of the version list), and when the
+//!   switch turns on. A session started while it runs has no
+//!   browser; the next one has.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -105,6 +112,26 @@ pub(super) fn start(actor: &mut Actor) {
                 "the leftover download sweep did not start"
             );
         }
+    }
+}
+
+/// The host serves: on a Mac it keeps its own copy current ([`keep_current`]). Not at `start`,
+/// since a running download holds start-up (`busy`) and the window would wait for it.
+pub(super) fn serving(actor: &mut Actor) {
+    keep_current(actor);
+}
+
+/// On a Mac with the host's own copy wired (`HostConfig::with_browser_auto_install`) and the
+/// browser's switch on: the download, which fetches only what Stable needs. Elsewhere nothing.
+pub(super) fn keep_current(actor: &mut Actor) {
+    if !actor.wiring.browser_auto_install
+        || !place(actor).0.is_mac()
+        || !actor.effective.settings().tools.browser
+    {
+        return;
+    }
+    if let Err(error) = begin(actor) {
+        tracing::warn!(error = %error, "the browser's own copy was not kept current");
     }
 }
 

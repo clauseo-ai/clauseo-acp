@@ -31,7 +31,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use clauseo_protocol::{BrowserInstallFailure, BrowserInstallState, Count};
 
-use super::chrome::{BROWSERS_DIR, CFT_PREFIX, Platform};
+use super::chrome::{
+    BROWSERS_DIR, CFT_PREFIX, MIN_CFT_VERSION, Platform, at_least_minimum, version,
+};
 use crate::write;
 
 pub mod archive;
@@ -59,8 +61,10 @@ const ZIP_NAME: &str = "chrome.zip";
 /// The folder inside the working folder that the zip unpacks into, renamed at the end.
 const UNPACKED_NAME: &str = "chrome";
 
-/// Whether a macOS download whose `codesign` check fails is refused. False until the by-hand
-/// check in record 0029 shows Chrome for Testing is signed by Google (`EQHXZ8M8AV`).
+/// Whether a macOS download whose `codesign` check fails is refused. False: Google signs the
+/// Mac's Chrome for Testing ad hoc, with no team (a 158.0.8127.88 arm64 download checked by hand
+/// on 2026-11-30: `Signature=adhoc`, `TeamIdentifier=not set`, `--verify --deep --strict`
+/// fails; record 0029), so a required check would refuse every download.
 pub const SIGNATURE_REQUIRED_MAC: bool = false;
 
 /// Whether a Windows download whose Authenticode check of `chrome.exe` fails is refused. False
@@ -221,6 +225,26 @@ pub fn run(
     manifest::check_versions_url(VERSIONS_URL)?;
     let body = tools.fetch_versions(VERSIONS_URL, &browsers, cancel)?;
     let download = manifest::stable_download(&body, platform)?;
+    // Stable below the pin is refused: the host takes nothing older (chrome::MIN_CFT_VERSION)
+    if !version(&download.version).is_some_and(|found| at_least_minimum(&found)) {
+        return Err(Failure::new(
+            BrowserInstallFailure::HostRefused,
+            format!(
+                "Stable {} is below the minimum {MIN_CFT_VERSION}",
+                download.version
+            ),
+        ));
+    }
+    // Stable already in place, from an earlier start: nothing to fetch, the older copies go
+    let current = browsers.join(format!("{CFT_PREFIX}{}", download.version));
+    if job
+        .platform
+        .cft_binary()
+        .is_some_and(|binary| is_real_file(&current.join(binary)))
+    {
+        keep_newest(&browsers);
+        return Ok(current);
+    }
     cancel.check()?;
     let partial = browsers.join(format!(
         "{PARTIAL_PREFIX}{}-{}",
@@ -233,7 +257,43 @@ pub fn run(
     if let Err(error) = write::remove_tree(&partial) {
         tracing::warn!(error = %crate::log_file::Cause(&error), "a working folder was not removed");
     }
+    if done.is_ok() {
+        keep_newest(&browsers);
+    }
     done
+}
+
+/// How many Chrome for Testing copies stay in `browsers/`: the newest, and the one before it,
+/// which a session started before the update may still run.
+pub const KEPT_COPIES: usize = 2;
+
+/// Whether `path` is a regular file, not a link.
+fn is_real_file(path: &Path) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|meta| meta.is_file())
+}
+
+/// Removes every `chrome-<version>` folder in `browsers` but the [`KEPT_COPIES`] newest by
+/// version; a link or anything that is no version is left alone. A removal that fails is logged.
+fn keep_newest(browsers: &Path) {
+    let Ok(entries) = std::fs::read_dir(browsers) else {
+        return;
+    };
+    let mut copies: Vec<(Vec<u64>, std::path::PathBuf)> = entries
+        .flatten()
+        .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
+        .filter_map(|entry| {
+            let name = entry.file_name();
+            let found = version(name.to_str()?.strip_prefix(CFT_PREFIX)?)?;
+            Some((found, entry.path()))
+        })
+        .collect();
+    copies.sort();
+    let old = copies.len().saturating_sub(KEPT_COPIES);
+    for (_, path) in copies.into_iter().take(old) {
+        if let Err(error) = write::remove_tree(&path) {
+            tracing::warn!(error = %crate::log_file::Cause(&error), "an older browser was not removed");
+        }
+    }
 }
 
 /// The steps inside the working folder `partial`: download, check, unpack, walk, sign, rename.

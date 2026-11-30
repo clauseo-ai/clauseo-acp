@@ -6,23 +6,13 @@
 //! [`windows_installed`]. Nothing found is kept: every launch looks again, so a browser installed
 //! while Clauseo runs is there for the next conversation.
 //!
-//! On macOS, in this order:
-//! 1. Google Chrome installed on the machine:
-//!    `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`, then the same under
-//!    `~/Applications`.
-//! 2. Chrome for Testing that Clauseo downloaded into `<app data>/browsers/chrome-<version>/`,
-//!    the highest version first, with the binary where the Chrome for Testing zip puts it.
-//! 3. The other Chromium browsers a lawyer may have, last ([`ChromeRoots::others`]): Microsoft
-//!    Edge, Brave, then Chromium, each under `/Applications` then `~/Applications` as
-//!    `<App>.app/Contents/MacOS/<binary>` ([`MAC_OTHERS`]). Arc is not looked for: it is no
-//!    Chromium build that takes Chromium's switches (`--headless=new`, a fresh `--user-data-dir`),
-//!    it starts with its own sign-in, and agent-browser v0.41.1's own search
-//!    (`cli/src/native/cdp/chrome.rs` `find_chrome`) does not list it.
-//!
-//!    All take the flags the guard and agent-browser give Chrome (`browser_guard/chrome.rs`):
-//!    every one is a Chromium build, and agent-browser's own macOS search lists Brave and
-//!    Chromium.
-//! 4. Otherwise none.
+//! On macOS only Chrome for Testing that Clauseo downloaded into
+//! `<app data>/browsers/chrome-<version>/` (`super::install`, which the host keeps current from
+//! its start), the highest version first and none below [`MIN_CFT_VERSION`], with the binary
+//! where the Chrome for Testing zip puts it; otherwise none. Never the lawyer's own Google
+//! Chrome, Edge, Brave or Chromium (decision record 0029, run 2): an installed Chrome updates and
+//! tidies its own bundle as it starts, and macOS charged that to Clauseo, which started it, as
+//! "Clauseo wants to manage apps".
 //!
 //! On Windows, in this order, and only from Program Files:
 //! 1. Microsoft Edge (`%ProgramFiles(x86)%`, then `%ProgramFiles%`, with
@@ -63,28 +53,19 @@ use clauseo_settings::chromium_policy::Browser;
 /// Program Files Chrome.
 pub const EDGE_ALLOWED: bool = true;
 
-/// The other Chromium browsers looked for on macOS, in order, after Chrome: each app's folder
-/// under `Applications` and its binary in `Contents/MacOS`.
-pub const MAC_OTHERS: [(&str, &str); 3] = [
-    ("Microsoft Edge.app", "Microsoft Edge"),
-    ("Brave Browser.app", "Brave Browser"),
-    ("Chromium.app", "Chromium"),
-];
-
 /// macOS: the `CFBundleIdentifier` each app the host takes must have, by its bundle's name.
-pub const MAC_BUNDLE_IDS: [(&str, &str); 5] = [
-    ("Google Chrome.app", "com.google.Chrome"),
-    (
-        "Google Chrome for Testing.app",
-        "com.google.chrome.for.testing",
-    ),
-    ("Microsoft Edge.app", "com.microsoft.edgemac"),
-    ("Brave Browser.app", "com.brave.Browser"),
-    ("Chromium.app", "org.chromium.Chromium"),
-];
+pub const MAC_BUNDLE_IDS: [(&str, &str); 1] = [(
+    "Google Chrome for Testing.app",
+    "com.google.chrome.for.testing",
+)];
 
 /// The largest `Info.plist` read for a bundle's id; a larger one is no browser's.
 const MAX_INFO_PLIST: u64 = 1024 * 1024;
+
+/// The lowest Chrome for Testing version the host takes, and downloads: Stable on 2026-11-30
+/// (158.0.8127.88) by its major. A copy below it is passed over, and a version list whose Stable
+/// is below it is refused. The one home of the pin; raise it on purpose, with a release.
+pub const MIN_CFT_VERSION: &str = "158.0.0.0";
 
 /// The folder under the app data folder that holds Chrome for Testing downloads.
 pub const BROWSERS_DIR: &str = "browsers";
@@ -111,7 +92,7 @@ pub enum Platform {
 
 impl Platform {
     /// Whether this is macOS, where an app must be its expected bundle ([`MAC_BUNDLE_IDS`]).
-    fn is_mac(self) -> bool {
+    pub fn is_mac(self) -> bool {
         matches!(self, Self::MacArm64 | Self::MacX64)
     }
 
@@ -213,33 +194,6 @@ impl ChromeRoots {
         }
     }
 
-    /// The places for the other Chromium browsers, in order, after Chrome and Chrome for
-    /// Testing: on macOS each of [`MAC_OTHERS`] under `/Applications`, then `~/Applications`;
-    /// none elsewhere (Windows takes Edge first, from [`windows_installed`]).
-    pub fn others(&self) -> Vec<PathBuf> {
-        match self.platform {
-            Platform::MacArm64 | Platform::MacX64 => MAC_OTHERS
-                .iter()
-                .flat_map(|(app, binary)| {
-                    let relative = Path::new("Applications")
-                        .join(app)
-                        .join("Contents")
-                        .join("MacOS")
-                        .join(binary);
-                    self.applications().map(move |base| base.join(&relative))
-                })
-                .collect(),
-            Platform::WindowsX64 | Platform::WindowsArm64 | Platform::Linux | Platform::Other => {
-                Vec::new()
-            }
-        }
-    }
-
-    /// macOS's bases for `Applications`: the root, then the home folder.
-    fn applications(&self) -> impl Iterator<Item = &PathBuf> {
-        [Some(&self.root), self.home.as_ref()].into_iter().flatten()
-    }
-
     /// Windows' places for Microsoft Edge, in order: `%ProgramFiles(x86)%` (where Edge installs
     /// itself), then `%ProgramFiles%`. None on any other machine.
     pub fn edge(&self) -> Vec<PathBuf> {
@@ -257,23 +211,15 @@ impl ChromeRoots {
             .collect()
     }
 
-    /// The places to look for Chrome, in order: on macOS before Chrome for Testing, on Windows
-    /// after Edge and from Program Files only.
+    /// The places to look for an installed Chrome, in order: on Windows after Edge and from
+    /// Program Files only, on Linux `/usr/bin`. None on macOS, which takes Chrome for Testing
+    /// alone.
     fn installed(&self) -> Vec<PathBuf> {
-        let chrome_app = Path::new("Applications")
-            .join("Google Chrome.app")
-            .join("Contents")
-            .join("MacOS")
-            .join("Google Chrome");
         let chrome_exe = Path::new("Google")
             .join("Chrome")
             .join("Application")
             .join("chrome.exe");
         match self.platform {
-            Platform::MacArm64 | Platform::MacX64 => self
-                .applications()
-                .map(|base| base.join(&chrome_app))
-                .collect(),
             Platform::WindowsX64 | Platform::WindowsArm64 => {
                 [&self.program_files, &self.program_files_x86]
                     .into_iter()
@@ -285,7 +231,7 @@ impl ChromeRoots {
                 .into_iter()
                 .map(|name| self.root.join("usr").join("bin").join(name))
                 .collect(),
-            Platform::Other => Vec::new(),
+            Platform::MacArm64 | Platform::MacX64 | Platform::Other => Vec::new(),
         }
     }
 }
@@ -305,13 +251,11 @@ fn find_with(roots: &ChromeRoots, edge_allowed: bool) -> Option<PathBuf> {
             .next()
             .map(|(_, path)| path);
     }
+    if roots.platform.is_mac() {
+        return chrome_for_testing(roots);
+    }
     let usable = |path: &PathBuf| usable(roots.platform, path);
-    roots
-        .installed()
-        .into_iter()
-        .find(usable)
-        .or_else(|| chrome_for_testing(roots))
-        .or_else(|| roots.others().into_iter().find(usable))
+    roots.installed().into_iter().find(usable)
 }
 
 /// Whether `binary` can be taken: a regular file and, on macOS, inside its expected bundle.
@@ -424,6 +368,9 @@ fn chrome_for_testing(roots: &ChromeRoots) -> Option<PathBuf> {
             }
             let name = entry.file_name();
             let version = version(name.to_str()?.strip_prefix(CFT_PREFIX)?)?;
+            if !at_least_minimum(&version) {
+                return None;
+            }
             let path = entry.path().join(&binary);
             let inside =
                 dunce::canonicalize(&path).is_ok_and(|real| real.starts_with(&real_browsers));
@@ -432,6 +379,11 @@ fn chrome_for_testing(roots: &ChromeRoots) -> Option<PathBuf> {
         .collect();
     found.sort();
     found.pop().map(|(_, path)| path)
+}
+
+/// Whether a Chrome for Testing version is at least [`MIN_CFT_VERSION`].
+pub(crate) fn at_least_minimum(found: &[u64]) -> bool {
+    version(MIN_CFT_VERSION).is_some_and(|minimum| found >= minimum.as_slice())
 }
 
 /// A dotted version, such as `131.0.6778.85`, as numbers to compare; `None` when it is not one.

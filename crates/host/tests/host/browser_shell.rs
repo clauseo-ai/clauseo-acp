@@ -301,10 +301,12 @@ fn a_session_with_the_browser_off_gets_no_browser() {
     );
 }
 
-/// A browser installed while Clauseo runs is there for the next conversation, with no restart:
-/// the launch prep looks again at every launch and keeps no "none found". A first conversation on
-/// a Mac with no browser gets none; Brave then lands in `~/Applications`, and a second
-/// conversation on the same host gets it as its `AGENT_BROWSER_EXECUTABLE_PATH`.
+/// A browser that lands while Clauseo runs is there for the next conversation, with no restart:
+/// the launch prep looks again at every launch and keeps no "none found". On a Mac only Clauseo's
+/// own Chrome for Testing counts (run 2): a first conversation with none gets no browser, nor does
+/// a second after Brave lands in `~/Applications`; Clauseo's copy then lands in its browsers
+/// folder, and a third conversation on the same host gets it as its
+/// `AGENT_BROWSER_EXECUTABLE_PATH`.
 #[test]
 fn a_browser_installed_while_clauseo_runs_reaches_the_next_conversation() {
     let name = "shell_browser_redetect";
@@ -347,22 +349,44 @@ fn a_browser_installed_while_clauseo_runs_reaches_the_next_conversation() {
     let before = first_frame_tools(&host, first);
 
     let bundle = home.join("Applications").join("Brave Browser.app");
-    let brave = bundle.join("Contents").join("MacOS").join("Brave Browser");
-    write::write(&brave, b"stand-in");
+    write::write(
+        &bundle.join("Contents").join("MacOS").join("Brave Browser"),
+        b"stand-in",
+    );
     write::write(
         &bundle.join("Contents").join("Info.plist"),
         BRAVE_INFO.as_bytes(),
     );
     let second = host.create_thread(matter, CODEX);
     turn(&host, second);
-    let after = first_frame_tools(&host, second);
+    let own = dir
+        .data()
+        .join("no-app")
+        .join("browsers")
+        .join("chrome-158.0.8127.88")
+        .join("chrome-mac-arm64")
+        .join("Google Chrome for Testing.app");
+    let cft = own
+        .join("Contents")
+        .join("MacOS")
+        .join("Google Chrome for Testing");
+    write::write(&cft, b"stand-in");
+    write::write(
+        &own.join("Contents").join("Info.plist"),
+        CFT_INFO.as_bytes(),
+    );
+    let third = host.create_thread(matter, CODEX);
+    turn(&host, third);
+    let after = first_frame_tools(&host, third);
     host.shutdown();
 
-    let [seen_before, seen_after]: [Seen; 2] = launcher.seen().try_into().unwrap();
+    let [seen_before, seen_brave, seen_after]: [Seen; 3] = launcher.seen().try_into().unwrap();
     if clauseo_profile::servers::no_browser(Some(clauseo_protocol::AgentKind::Codex)) {
         return;
     }
     assert_eq!(var(&seen_before, "AGENT_BROWSER_EXECUTABLE_PATH"), None);
+    // the lawyer's own Brave is never started
+    assert_eq!(var(&seen_brave, "AGENT_BROWSER_EXECUTABLE_PATH"), None);
     assert_eq!(
         header_browser(&before),
         Some(tool(
@@ -370,15 +394,17 @@ fn a_browser_installed_while_clauseo_runs_reaches_the_next_conversation() {
             Some(ToolsUnavailableReason::BrowserNotInstalled)
         ))
     );
-    assert_eq!(
-        var(&seen_after, "AGENT_BROWSER_EXECUTABLE_PATH"),
-        Some(brave)
-    );
+    assert_eq!(var(&seen_after, "AGENT_BROWSER_EXECUTABLE_PATH"), Some(cft));
     assert_eq!(
         header_browser(&after),
         Some(tool(ClauseoTool::Browser, None))
     );
 }
+
+/// Chrome for Testing's `Info.plist`, as far as the host reads it.
+const CFT_INFO: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict><key>CFBundleIdentifier</key><string>com.google.chrome.for.testing</string></dict></plist>
+"#;
 
 /// Brave's `Info.plist`, as far as the host reads it: its bundle id.
 const BRAVE_INFO: &str = r#"<?xml version="1.0" encoding="UTF-8"?>

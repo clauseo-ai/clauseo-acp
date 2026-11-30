@@ -53,5 +53,49 @@
     "at": "2026-11-30",
     "by": "run 2 fixes thread (for Rohan’s review)",
     "note": "The rail's foot: the start screen's row, above Skills and connectors, and the title bar's words while Home stands in the centre. Not the folder chooser's Home (FC-03), the computer's home folder"
+  },
+  "UC-1705": {
+    "en": "Getting Clauseo's own browser: {n}%. New conversations have it once it's ready.",
+    "hi": "Clauseo का अपना ब्राउज़र आ रहा है: {n}%। तैयार होने के बाद नई बातचीत में यह मिलेगा।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "run 2 fixes thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "run 2 fixes thread (for Rohan’s review)",
+    "note": "Settings › Privacy, the Browser row's helper on a Mac while Clauseo downloads its own browser (Chrome for Testing, decision 0029): {n} is the share downloaded, never 100 before the check. A conversation started before it is ready has no browser"
+  },
+  "UC-1706": {
+    "en": "Checking Clauseo's own browser.",
+    "hi": "Clauseo के अपने ब्राउज़र की जाँच हो रही है।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "run 2 fixes thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "run 2 fixes thread (for Rohan’s review)",
+    "note": "The same helper while the download is unpacked and its signature checked"
+  },
+  "UC-1707": {
+    "en": "Not enough space on this computer for Clauseo's own browser. Clauseo tries again when it next starts.",
+    "hi": "इस कंप्यूटर पर Clauseo के अपने ब्राउज़र के लिए जगह नहीं है। अगली बार शुरू होने पर Clauseo फिर कोशिश करेगा।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "run 2 fixes thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "run 2 fixes thread (for Rohan’s review)",
+    "note": "The same helper when the download failed for want of space (about 1 GB free is needed); the host tries again at its next start, or when the switch is turned on"
+  },
+  "UC-1708": {
+    "en": "Clauseo's own browser didn't download. Clauseo tries again when it next starts.",
+    "hi": "Clauseo का अपना ब्राउज़र डाउनलोड नहीं हुआ। अगली बार शुरू होने पर Clauseo फिर कोशिश करेगा।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "run 2 fixes thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "run 2 fixes thread (for Rohan’s review)",
+    "note": "The same helper when the download failed any other way (the network, a bad signature, an unpack); the host tries again at its next start, or when the switch is turned on"
   }
 }

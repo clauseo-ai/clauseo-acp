@@ -102,9 +102,9 @@ out 2026-11-29 and moved there 2026-11-30.
 
 The fixes after Rohan's second test run (UC-run-2-fixes.json) take the next block, handed out 2026-11-30.
 
-| Part                                                             | UC ids             | Handed out |
-| ---------------------------------------------------------------- | ------------------ | ---------- |
-| run 2 fixes: Rename on the rail, the composer's model line, Home | UC-1700 to UC-1729 | 2026-11-30 |
+| Part                                                                              | UC ids             | Handed out |
+| --------------------------------------------------------------------------------- | ------------------ | ---------- |
+| run 2 fixes: Rename on the rail, the composer's model line, Home, the Browser row | UC-1700 to UC-1729 | 2026-11-30 |
 
 ## Other prefixes: closed to new ids
 

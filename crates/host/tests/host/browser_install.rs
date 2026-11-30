@@ -41,7 +41,7 @@ const EMPTY_ZIP: [u8; 22] = [
     0x50, 0x4b, 0x05, 0x06, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 ];
 
-/// Fake tools: Stable is `131.0.6778.85`; the download either finishes at once or, when
+/// Fake tools: Stable is `158.0.8127.88`; the download either finishes at once or, when
 /// `block` is set, says it started and runs until released (then finishes) or cancelled.
 pub(super) struct Fake {
     block: bool,
@@ -82,7 +82,7 @@ impl InstallTools for Fake {
         _work: &Path,
         _cancel: &Cancel,
     ) -> Result<Vec<u8>, Failure> {
-        let version = "131.0.6778.85";
+        let version = "158.0.8127.88";
         let url = format!(
             "https://storage.googleapis.com/chrome-for-testing-public/{version}/mac-arm64/\
              chrome-mac-arm64.zip"
@@ -231,12 +231,12 @@ fn a_download_reaches_the_app_and_the_next_search_finds_it() {
             BrowserInstallState::Done,
         ]
     );
-    assert_eq!(browsers(&dir), ["chrome-131.0.6778.85"]);
+    assert_eq!(browsers(&dir), ["chrome-158.0.8127.88"]);
     let binary: PathBuf = MAC_BINARY.split('/').fold(
         dir.data()
             .join("app")
             .join("browsers")
-            .join("chrome-131.0.6778.85"),
+            .join("chrome-158.0.8127.88"),
         |path, part| path.join(part),
     );
     assert_eq!(chrome::find(&roots(&dir)), Some(binary));
@@ -266,7 +266,7 @@ fn a_second_install_while_one_runs_is_done_and_starts_nothing() {
     handles.release.send(()).unwrap();
     assert_eq!(states(&mut sub).pop(), Some(BrowserInstallState::Done));
     assert_eq!(tools.downloads.load(Ordering::SeqCst), 1);
-    assert_eq!(browsers(&dir), ["chrome-131.0.6778.85"]);
+    assert_eq!(browsers(&dir), ["chrome-158.0.8127.88"]);
     host.shutdown();
 }
 
@@ -366,7 +366,7 @@ fn an_install_right_after_a_cancel_starts_once_the_cancelled_one_ends() {
     );
     assert_eq!(states(&mut sub).pop(), Some(BrowserInstallState::Done));
     assert_eq!(inner.downloads.load(Ordering::SeqCst), 2);
-    assert_eq!(browsers(&dir), ["chrome-131.0.6778.85"]);
+    assert_eq!(browsers(&dir), ["chrome-158.0.8127.88"]);
     host.shutdown();
 }
 
@@ -438,4 +438,48 @@ fn shutdown_cancels_a_running_download() {
         .unwrap();
     host.shutdown();
     assert_eq!(browsers(&dir), Vec::<String>::new());
+}
+
+/// On a Mac with the host keeping its own copy (the desktop's wiring, run 2), the download
+/// starts by itself at the host's start, with no `InstallBrowser`, and reaches the app; with the
+/// browser's switch off nothing starts.
+#[test]
+fn on_a_mac_the_host_fetches_its_own_copy_at_start_while_the_browser_is_on() {
+    let dir = Dir::new("browser_install_auto", &[]);
+    let (tools, handles) = Fake::new(true);
+    let found = roots(&dir);
+    let host = dir.start_with(0, move |config: HostConfig| {
+        config
+            .with_browser_install_tools(tools)
+            .with_chrome_roots(found)
+            .with_browser_auto_install(true)
+    });
+    let mut sub = subscribe(&host);
+    handles
+        .starts
+        .recv_timeout(Duration::from_secs(30))
+        .unwrap();
+    handles.release.send(()).unwrap();
+    assert_eq!(states(&mut sub).last(), Some(&BrowserInstallState::Done));
+    assert_eq!(browsers(&dir), ["chrome-158.0.8127.88"]);
+    host.shutdown();
+
+    let off = Dir::new("browser_install_auto_off", &[]);
+    off.set_settings(&[], serde_json::json!({"tools": {"browser": false}}));
+    let (tools, handles) = Fake::new(true);
+    let found = roots(&off);
+    let host = off.start_with(0, move |config: HostConfig| {
+        config
+            .with_browser_install_tools(tools)
+            .with_chrome_roots(found)
+            .with_browser_auto_install(true)
+    });
+    assert!(
+        handles
+            .starts
+            .recv_timeout(Duration::from_millis(500))
+            .is_err(),
+        "a download started with the browser off"
+    );
+    host.shutdown();
 }

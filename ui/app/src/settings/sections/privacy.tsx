@@ -6,7 +6,10 @@
 // by its glyph with the state on it, one helper line each, each flip one patch. Web search's row carries, behind an
 // info icon opening below it, the service Claude's web searches go through (Brave Search; D-068). A locked switch shows the host's value,
 // its glyph locked, and the room's lock reason, "Managed by firm", in its helper's place. Nothing under the message box
-// says whether a conversation has them (run 2): both are on unless the lawyer or the firm turns them off here.
+// says whether a conversation has them (run 2): both are on unless the lawyer or the firm turns them off here. On a
+// Mac the Browser row is also the one place that says the download of Clauseo's own browser (decision 0029's Mac
+// amendment): while the switch is on and unlocked, its helper gives the download's share, its check, or why it failed
+// (out of space, or any other way), from the app feed's `browser_install` (store/browser-install.ts).
 // Then the anonymous counts' switch (D-052), in the first run's words (UD1's "Send anonymous counts" and what they
 // hold), the same `privacy.counts` the first run writes: SettingsView.privacy, a flip one SetPrivacySettings patch,
 // settings_changed to both windows. A firm's lock shows it off and disabled, with "Managed by firm" under its line.
@@ -33,7 +36,12 @@ import { vw } from "@clauseo/components/lib/words-views.ts";
 import { InfoTip } from "@clauseo/components/ui/info-tip.tsx";
 import { SettingRow } from "@clauseo/components/ui/settings-row.tsx";
 import { PLAN_NAME } from "../../room/limits/plan-model.ts";
-import type { AgentKind, ToolsSettingsView } from "../../transport/protocol.ts";
+import { useBrowserInstall } from "../../store/browser-install.ts";
+import type {
+  AgentKind,
+  BrowserInstallState,
+  ToolsSettingsView,
+} from "../../transport/protocol.ts";
 import type { SectionContext } from "../sections.tsx";
 import { AllowedSites } from "./allowed-sites.tsx";
 import { PermissionsGroup } from "./permissions.tsx";
@@ -78,6 +86,30 @@ const GLYPH = { web_search: "web", browser: "browser", views: "views" } as const
   keyof ToolsSettingsView,
   string
 >;
+
+/** What the Browser row's helper says of the download of Clauseo's own browser, or null when there is nothing to say:
+ * none yet, done, or cancelled (the app quit, or the switch went off). */
+function installNote(
+  w: ReturnType<typeof useSettingsWords>,
+  state: BrowserInstallState | null,
+): string | null {
+  if (state === null || state === "done") return null;
+  if (state === "unpacking") return w.s("Checking Clauseo's own browser.");
+  if ("downloading" in state) {
+    const { bytes, total } = state.downloading;
+    const n = total > 0 ? Math.min(99, Math.floor((bytes * 100) / total)) : 0;
+    return w.s("Getting Clauseo's own browser: {n}%. New conversations have it once it's ready.", {
+      n,
+    });
+  }
+  const { code } = state.failed;
+  if (code === "cancelled") return null;
+  return code === "disk_space"
+    ? w.s(
+        "Not enough space on this computer for Clauseo's own browser. Clauseo tries again when it next starts.",
+      )
+    : w.s("Clauseo's own browser didn't download. Clauseo tries again when it next starts.");
+}
 
 function ToolRow({
   ctx,
@@ -146,6 +178,7 @@ export function Privacy({ ctx }: { ctx: SectionContext }) {
   const w = useSettingsWords();
   const { tools } = ctx.settings;
   const browserOn = tools?.browser === true;
+  const install = useBrowserInstall(ctx.transport);
   const webOff = tools !== undefined && !tools.web_search && !browserOn;
   return (
     <>
@@ -187,7 +220,10 @@ export function Privacy({ ctx }: { ctx: SectionContext }) {
             tools={tools}
             tool="browser"
             label={w.s("Browser")}
-            note={w.s("Claude and ChatGPT use it. Runs on this computer.")}
+            note={
+              (browserOn && installNote(w, install)) ||
+              w.s("Claude and ChatGPT use it. Runs on this computer.")
+            }
           />
         </Group>
       )}

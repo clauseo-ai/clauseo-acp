@@ -55,6 +55,10 @@ pub(crate) struct LaunchWiring {
     pub(crate) inherited_env: Option<Vec<(OsString, OsString)>>,
     /// The Chrome for Testing download's tools; `None` is `SystemTools` (curl, ditto, tar).
     pub(crate) install_tools: Option<Arc<dyn InstallTools>>,
+    /// Whether the host keeps its own Chrome for Testing current by itself on a Mac: at its start
+    /// and when the browser's switch turns on (`actor/browser_install.rs`). Off unless the
+    /// desktop turns it on, so no test reaches the network.
+    pub(crate) browser_auto_install: bool,
     /// The sign-in hook, the sign-in-again test, and the host's sign-in state.
     pub(crate) sign_in: SignIn,
     /// Run between a skill pack's two reads, for tests (`actor/settings/packs.rs`).
@@ -133,6 +137,7 @@ impl Default for LaunchWiring {
             browser_socket_root: None,
             inherited_env: None,
             install_tools: None,
+            browser_auto_install: false,
             sign_in: SignIn::default(),
             pack_read_hook: None,
             relays: None,

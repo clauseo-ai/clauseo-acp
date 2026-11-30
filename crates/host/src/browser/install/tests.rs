@@ -341,7 +341,9 @@ fn low_disk_and_unsupported_machines_download_nothing() {
     }
 }
 
-/// A failed signature check fails the download only when required; today it is logged.
+/// A failed signature check fails the download only when required; today it is logged on both
+/// systems, since Google signs the Mac's Chrome for Testing ad hoc, with no team (record 0029,
+/// checked by hand 2026-11-30), and a required check would refuse every download.
 #[test]
 fn a_failed_signature_fails_only_when_required() {
     let failure = check_signature(true, Err("not signed".to_owned())).unwrap_err();
@@ -361,6 +363,59 @@ fn a_failed_signature_fails_only_when_required() {
         &Cancel::new(),
     );
     result.unwrap();
+}
+
+/// A version list whose Stable is below the pin (`chrome::MIN_CFT_VERSION`) is refused before any
+/// download, so the host never takes an older browser.
+#[test]
+fn a_stable_below_the_minimum_is_refused_before_any_download() {
+    let old = "157.0.7000.1";
+    let tools = Fake {
+        versions: support::versions(old, &support::google_url(old)),
+        ..Fake::working()
+    };
+    fails_with("cft-below-min", &tools, BrowserInstallFailure::HostRefused);
+    assert!(!tools.calls().contains(&"download"), "{:?}", tools.calls());
+}
+
+/// Stable already in place from an earlier start: the run reads the version list, downloads
+/// nothing, and answers the copy there.
+#[test]
+fn stable_already_in_place_downloads_nothing() {
+    let dir = TempDir::new("cft-current");
+    let job = job(dir.path(), Platform::MacArm64);
+    let (first, _) = run_with(&job, &Fake::working(), &Cancel::new());
+    let first = first.unwrap();
+    let again = Fake::working();
+    let (second, states) = run_with(&job, &again, &Cancel::new());
+    assert_eq!(second.unwrap(), first);
+    assert_eq!(states, []);
+    assert!(!again.calls().contains(&"download"), "{:?}", again.calls());
+}
+
+/// After an update the two newest copies stay (a session started before it may still run the
+/// older one) and the rest go; a folder that is no version stays.
+#[test]
+fn an_update_keeps_the_two_newest_copies() {
+    let dir = TempDir::new("cft-prune");
+    let folder = dir.path().join("app").join("browsers");
+    for old in ["chrome-158.0.1.1", "chrome-158.0.2.1", "chrome-latest"] {
+        write::create_dir_all(&folder.join(old)).unwrap();
+    }
+    let (result, _) = run_with(
+        &job(dir.path(), Platform::MacArm64),
+        &Fake::working(),
+        &Cancel::new(),
+    );
+    result.unwrap();
+    assert_eq!(
+        browsers(dir.path()),
+        [
+            "chrome-158.0.2.1",
+            &format!("chrome-{VERSION}"),
+            "chrome-latest"
+        ]
+    );
 }
 
 /// The start-up sweep removes every `.partial-*` folder, file and link, never a link's target,

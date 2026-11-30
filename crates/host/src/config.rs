@@ -311,6 +311,14 @@ impl HostConfig {
         self
     }
 
+    /// The host keeps its own Chrome for Testing current by itself on a Mac (the desktop's, run 2):
+    /// it downloads or updates it at its start and when the browser's switch turns on, with no
+    /// `InstallBrowser`. Default off.
+    pub fn with_browser_auto_install(mut self, on: bool) -> Self {
+        self.wiring.browser_auto_install = on;
+        self
+    }
+
     /// The machine's total memory in bytes, which sets how many sessions get the browser at once
     /// (`browser::limits::slot_limit`: 2 at 8 GB or less, 4 above). Default: unknown, so 2.
     /// The desktop fills it.

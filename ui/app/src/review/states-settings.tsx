@@ -12,6 +12,7 @@ import type { FakeUpdateHost } from "../transport/fake-update.ts";
 import { FakeTransport, type FakeProtectionHost } from "../transport/fake-transport.ts";
 import { providePermissions, type PermissionsHost } from "../room/first-run/permissions-host.ts";
 import type {
+  BrowserInstallState,
   ConnectorsState,
   LimitsView,
   SettingsView,
@@ -50,6 +51,7 @@ export function SettingsOver({
   mcpTools,
   skills,
   permissions,
+  browserInstall,
 }: {
   section: SettingsPlace;
   lang: Lang;
@@ -80,6 +82,8 @@ export function SettingsOver({
   skills?: FakeSkills;
   /** Privacy's Permissions group's host (issue 5); none when left out, and the group doesn't show. */
   permissions?: PermissionsHost;
+  /** The download of Clauseo's own browser the feed's first frames carry (Privacy's Browser row); none when left out. */
+  browserInstall?: BrowserInstallState;
 }) {
   const [made] = useState(() => {
     const transport = new FakeTransport({
@@ -100,6 +104,7 @@ export function SettingsOver({
         },
         first: () => [
           ...(connectors === undefined ? [] : [{ connectors_changed: connectors }]),
+          ...(browserInstall === undefined ? [] : [{ browser_install: { state: browserInstall } }]),
           ...(matters.length === 0
             ? []
             : [{ matters_changed: { matters, removed: [], all: true } }]),

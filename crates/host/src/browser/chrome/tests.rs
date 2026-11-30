@@ -78,27 +78,39 @@ const CFT_WIN: &str = "chrome-win64/chrome.exe";
 /// Where a per-user Chrome installs itself under `%LOCALAPPDATA%`, as a fixture's `local`.
 const LOCAL: &str = "local";
 
+/// On a Mac only Clauseo's own Chrome for Testing is taken: the lawyer's Google Chrome, Edge,
+/// Brave and Chromium, in `/Applications` or `~/Applications`, never (their self-updates were
+/// charged to Clauseo as "Clauseo wants to manage apps").
 #[test]
-fn installed_chrome_wins_on_mac_over_home_and_chrome_for_testing() {
-    let dir = TempDir::new("chrome-mac-installed");
-    let system = touch(&dir.path().join("root"), MAC_CHROME);
-    touch(&dir.path().join("home"), MAC_CHROME);
-    touch(
+fn mac_takes_clauseos_chrome_for_testing_and_never_the_lawyers_own_browsers() {
+    let dir = TempDir::new("chrome-mac-own-only");
+    let (root, home) = (dir.path().join("root"), dir.path().join("home"));
+    for app in [MAC_CHROME, MAC_EDGE, MAC_BRAVE, MAC_CHROMIUM] {
+        touch(&root, app);
+        touch(&home, app);
+    }
+    assert_eq!(find(&roots(dir.path(), Platform::MacArm64)), None);
+    let cft = touch(
         dir.path(),
-        &format!("app/browsers/chrome-131.0.1/{CFT_MAC_ARM}"),
+        &format!("app/browsers/chrome-158.0.1/{CFT_MAC_ARM}"),
     );
-    assert_eq!(find(&roots(dir.path(), Platform::MacArm64)), Some(system));
+    assert_eq!(find(&roots(dir.path(), Platform::MacArm64)), Some(cft));
 }
 
+/// A copy below `MIN_CFT_VERSION` is passed over: the host downloads a current one in its place.
 #[test]
-fn mac_home_applications_comes_second() {
-    let dir = TempDir::new("chrome-mac-home");
-    let home = touch(&dir.path().join("home"), MAC_CHROME);
+fn mac_passes_over_a_chrome_for_testing_below_the_minimum() {
+    let dir = TempDir::new("chrome-mac-minimum");
     touch(
         dir.path(),
-        &format!("app/browsers/chrome-131.0.1/{CFT_MAC_ARM}"),
+        &format!("app/browsers/chrome-157.0.7000.1/{CFT_MAC_ARM}"),
     );
-    assert_eq!(find(&roots(dir.path(), Platform::MacArm64)), Some(home));
+    assert_eq!(find(&roots(dir.path(), Platform::MacArm64)), None);
+    let current = touch(
+        dir.path(),
+        &format!("app/browsers/chrome-158.0.8127.88/{CFT_MAC_ARM}"),
+    );
+    assert_eq!(find(&roots(dir.path(), Platform::MacArm64)), Some(current));
 }
 
 #[test]
@@ -203,97 +215,37 @@ fn windows_edge_is_never_looked_for_on_mac() {
     assert_eq!(find_with(&roots(dir.path(), Platform::MacX64), true), None);
 }
 
-/// On a Mac with no Chrome: Edge, Brave, then Chromium, each in `/Applications` before
-/// `~/Applications`; a missing one is skipped, and Chrome anywhere still wins.
+/// Clauseo's copy is taken only from its own bundle: the wrong id, or none, is passed over.
 #[test]
-fn mac_other_chromium_browsers_come_after_chrome_in_order() {
-    let dir = TempDir::new("chrome-mac-others");
-    let (root, home) = (dir.path().join("root"), dir.path().join("home"));
-    let mac = || roots(dir.path(), Platform::MacArm64);
-    let chromium = touch(&home, MAC_CHROMIUM);
-    assert_eq!(find(&mac()), Some(chromium));
-    // No Edge: Brave in `~/Applications` comes before Chromium.
-    let home_brave = touch(&home, MAC_BRAVE);
-    assert_eq!(find(&mac()), Some(home_brave));
-    let brave = touch(&root, MAC_BRAVE);
-    assert_eq!(find(&mac()), Some(brave), "/Applications first");
-    let edge = touch(&home, MAC_EDGE);
-    assert_eq!(find(&mac()), Some(edge));
-    // Windows' Edge switch does not touch the Mac's list.
-    assert!(find_with(&mac(), false).is_some());
-    let chrome = touch(&home, MAC_CHROME);
-    assert_eq!(find(&mac()), Some(chrome));
-    // Each browser's places, in order.
-    let order: Vec<PathBuf> = [MAC_EDGE, MAC_BRAVE, MAC_CHROMIUM]
-        .into_iter()
-        .flat_map(|app| [root.join(app), home.join(app)])
-        .collect();
-    assert_eq!(mac().others(), order);
-    assert_eq!(roots(dir.path(), Platform::MacX64).others(), order);
-}
-
-/// Clauseo's own Chrome for Testing is Chrome, so it comes before the Mac's other browsers.
-#[test]
-fn mac_chrome_for_testing_beats_the_other_browsers() {
-    let dir = TempDir::new("chrome-mac-others-cft");
-    touch(&dir.path().join("root"), MAC_EDGE);
+fn a_chrome_for_testing_needs_its_own_bundle_id() {
+    let dir = TempDir::new("chrome-mac-bundle-id");
     let cft = touch(
         dir.path(),
-        &format!("app/browsers/chrome-131.0.1/{CFT_MAC_ARM}"),
+        &format!("app/browsers/chrome-158.0.1/{CFT_MAC_ARM}"),
     );
-    assert_eq!(find(&roots(dir.path(), Platform::MacArm64)), Some(cft));
+    let bundle = cft.ancestors().nth(3).unwrap().to_owned();
+    info_plist(&bundle, "com.example.notchrome");
+    assert_eq!(find(&roots(dir.path(), Platform::MacArm64)), None);
+    info_plist(&bundle, "");
+    assert_eq!(find(&roots(dir.path(), Platform::MacArm64)), None);
 }
 
-/// A Mac app is taken only from its own bundle: one with the wrong id, none, or a link to a
-/// real bundle is passed over, and the next place is looked at.
-#[test]
-fn a_mac_app_needs_its_own_bundle_id() {
-    let dir = TempDir::new("chrome-mac-bundle-id");
-    let (root, home) = (dir.path().join("root"), dir.path().join("home"));
-    let mac = || roots(dir.path(), Platform::MacArm64);
-    // Chrome's name on another app's bundle.
-    let chrome = touch(&root, MAC_CHROME);
-    info_plist(chrome.ancestors().nth(3).unwrap(), "com.example.notchrome");
-    // A plain folder: Edge's binary and no Info.plist.
-    bare(&root, MAC_EDGE);
-    // No Info.plist id at all on Chromium.
-    let chromium = touch(&root, MAC_CHROMIUM);
-    info_plist(chromium.ancestors().nth(3).unwrap(), "");
-    assert_eq!(find(&mac()), None);
-    let brave = touch(&home, MAC_BRAVE);
-    assert_eq!(find(&mac()), Some(brave));
-}
-
-/// A bundle that is a link, even to a real Chrome, is not taken.
+/// A bundle that is a link, even to a real Chrome for Testing, is not taken.
 #[cfg(unix)]
 #[test]
-fn a_linked_mac_bundle_is_passed_over() {
+fn a_linked_chrome_for_testing_bundle_is_passed_over() {
     let dir = TempDir::new("chrome-mac-bundle-link");
-    let real = touch(&dir.path().join("elsewhere"), MAC_CHROME);
-    let apps = dir.path().join("root").join("Applications");
-    write::create_dir_all(&apps).unwrap();
+    let real = touch(&dir.path().join("elsewhere"), CFT_MAC_ARM);
+    let folder = dir
+        .path()
+        .join("app/browsers/chrome-158.0.1/chrome-mac-arm64");
+    write::create_dir_all(&folder).unwrap();
     write::symlink(
         real.ancestors().nth(3).unwrap(),
-        &apps.join("Google Chrome.app"),
+        &folder.join("Google Chrome for Testing.app"),
     )
     .unwrap();
-    assert!(dir.path().join("root").join(MAC_CHROME).is_file());
     assert_eq!(find(&roots(dir.path(), Platform::MacArm64)), None);
-}
-
-/// The Mac's list is the Mac's: Windows and Linux never look there, and Arc is not on it.
-#[test]
-fn mac_others_are_looked_for_on_mac_alone_and_arc_never() {
-    let dir = TempDir::new("chrome-mac-others-only");
-    touch(
-        &dir.path().join("root"),
-        "Applications/Arc.app/Contents/MacOS/Arc",
-    );
-    assert_eq!(find(&roots(dir.path(), Platform::MacArm64)), None);
-    touch(&dir.path().join("root"), MAC_BRAVE);
-    for platform in [Platform::WindowsX64, Platform::Linux, Platform::Other] {
-        assert_eq!(find(&roots(dir.path(), platform)), None, "{platform:?}");
-    }
 }
 
 #[test]
@@ -306,11 +258,11 @@ fn chrome_for_testing_highest_version_wins() {
     );
     let newest = touch(
         dir.path(),
-        &format!("app/browsers/chrome-131.0.6778.85/{CFT_WIN}"),
+        &format!("app/browsers/chrome-159.0.6778.85/{CFT_WIN}"),
     );
     touch(
         dir.path(),
-        &format!("app/browsers/chrome-130.9.1/{CFT_WIN}"),
+        &format!("app/browsers/chrome-158.9.1/{CFT_WIN}"),
     );
     // A higher version without its binary, and folders that are no version, are passed over.
     write::create_dir_all(&dir.path().join("app/browsers/chrome-200.0.0.0")).unwrap();
@@ -324,14 +276,14 @@ fn chrome_for_testing_layout_per_platform() {
     let dir = TempDir::new("chrome-cft-layout");
     let arm = touch(
         dir.path(),
-        &format!("app/browsers/chrome-131.0.1/{CFT_MAC_ARM}"),
+        &format!("app/browsers/chrome-158.0.1/{CFT_MAC_ARM}"),
     );
     assert_eq!(find(&roots(dir.path(), Platform::MacArm64)), Some(arm));
     // The arm64 zip's layout is not the x64 one.
     assert_eq!(find(&roots(dir.path(), Platform::MacX64)), None);
     let x64 = touch(
         dir.path(),
-        "app/browsers/chrome-131.0.1/chrome-mac-x64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+        "app/browsers/chrome-158.0.1/chrome-mac-x64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
     );
     assert_eq!(find(&roots(dir.path(), Platform::MacX64)), Some(x64));
 }
@@ -343,7 +295,7 @@ fn windows_ignores_chrome_for_testing() {
     let dir = TempDir::new("chrome-win-cft");
     touch(
         dir.path(),
-        &format!("app/browsers/chrome-131.0.1/{CFT_WIN}"),
+        &format!("app/browsers/chrome-158.0.1/{CFT_WIN}"),
     );
     for platform in [Platform::WindowsX64, Platform::WindowsArm64] {
         assert_eq!(find(&roots(dir.path(), platform)), None, "{platform:?}");
@@ -407,7 +359,7 @@ fn windows_edge_beats_program_files_chrome_and_ignores_the_rest() {
     let dir = TempDir::new("chrome-win-edge-first");
     touch(
         dir.path(),
-        &format!("app/browsers/chrome-131.0.1/{CFT_WIN}"),
+        &format!("app/browsers/chrome-158.0.1/{CFT_WIN}"),
     );
     touch(&dir.path().join(LOCAL), WIN_CHROME);
     let chrome = touch(&dir.path().join("pf86"), WIN_CHROME);
@@ -429,7 +381,7 @@ fn a_link_in_the_browsers_folder_is_passed_over() {
     let dir = TempDir::new("chrome-cft-links");
     let real = touch(
         dir.path(),
-        &format!("app/browsers/chrome-131.0.1/{CFT_WIN}"),
+        &format!("app/browsers/chrome-158.0.1/{CFT_WIN}"),
     );
     let elsewhere = touch(dir.path(), &format!("outside/chrome-999.0/{CFT_WIN}"));
     write::symlink(

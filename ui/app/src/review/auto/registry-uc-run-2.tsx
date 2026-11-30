@@ -1,15 +1,20 @@
 // Run 2's copy review entries (UC-1700 to UC-1729, UC-run-2-fixes.json): the strings of the fixes after Rohan's second
 // test run. Rename in a conversation's actions (UC-1700) and its field's name (UC-1701): the real room over
 // FakeTransport at a wide window, the matter open with two conversations, the open one's actions opened (and Rename
-// pressed). Home's two lists (UC-1702, UC-1703) and Home itself (UC-1704): the same room with Home's row pressed. Hindi provisional.
-import type { MatterSummary } from "../../transport/protocol.ts";
+// pressed). Home's two lists (UC-1702, UC-1703) and Home itself (UC-1704): the same room with Home's row pressed. The
+// Browser row's helper while Clauseo's own browser downloads (UC-1705), is checked (UC-1706), or failed, out of space
+// (UC-1707) or any other way (UC-1708): the settings window open at Privacy, the step in the feed's first frames.
+// Hindi provisional.
+import type { SettingsKey } from "@clauseo/components/lib/words-settings.ts";
+import type { BrowserInstallState, MatterSummary } from "../../transport/protocol.ts";
 import { FakeTransport } from "../../transport/fake-transport.ts";
 import { fakeNext, railStates } from "../../room/fake-next.ts";
 import type { ThreadInfo } from "../../room/host-next.ts";
 import type { Entry } from "../entry.ts";
 import { MATTER } from "../hosts.ts";
 import { RoomClicking } from "../states.tsx";
-import { matterWords, roomWords } from "../words.ts";
+import { SettingsOver } from "../states-settings.tsx";
+import { matterWords, roomWords, settingsWords } from "../words.ts";
 
 /** A wide window, where the rail stands beside the work. */
 const WIDE = { width: 1512, height: 945 } as const;
@@ -43,6 +48,25 @@ const host = () =>
 /** The open conversation's actions, then its first item, Rename. */
 const ACTIONS = ".room-conv-item[data-current] .room-conv-more";
 const RENAME = '[role="menu"] [role="menuitem"]';
+
+/** The settings window, 960 by 700 (DESIGN.md). */
+const SETTINGS = { width: 960, height: 700 } as const;
+
+/** Privacy's Browser row saying `state` of the download of Clauseo's own browser. */
+const browserEntry = (id: string, key: SettingsKey, state: BrowserInstallState): Entry => ({
+  id,
+  words: settingsWords(key),
+  screen: "settings/privacy",
+  ...SETTINGS,
+  render: (lang) => (
+    <SettingsOver
+      section="privacy"
+      lang={lang}
+      tools={{ web_search: true, browser: true, views: true }}
+      browserInstall={state}
+    />
+  ),
+});
 
 const ENTRIES: Entry[] = [
   {
@@ -80,6 +104,22 @@ const ENTRIES: Entry[] = [
     ...WIDE,
     render: () => <RoomClicking host={host} clicks={['[data-testid="home-entry"]']} />,
   },
+  browserEntry(
+    "UC-1705",
+    "Getting Clauseo's own browser: {n}%. New conversations have it once it's ready.",
+    { downloading: { bytes: 84_000_000, total: 200_337_306 } },
+  ),
+  browserEntry("UC-1706", "Checking Clauseo's own browser.", "unpacking"),
+  browserEntry(
+    "UC-1707",
+    "Not enough space on this computer for Clauseo's own browser. Clauseo tries again when it next starts.",
+    { failed: { code: "disk_space", message: "" } },
+  ),
+  browserEntry(
+    "UC-1708",
+    "Clauseo's own browser didn't download. Clauseo tries again when it next starts.",
+    { failed: { code: "network", message: "" } },
+  ),
 ];
 
 export default ENTRIES;

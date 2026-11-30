@@ -1258,7 +1258,8 @@ security key, default false) overrides both. Each unread place and bad value is 
 host, with no path (`docs/firm-it.md`, "Browser automation and RemoteDebuggingAllowed"). In
 order:
 
-1. Google Chrome installed: on macOS `/Applications/Google Chrome.app/Contents/MacOS/Google
+1. Google Chrome installed (Windows only since run 2; on a Mac see "On a Mac, only Clauseo's own
+   copy" below): on macOS `/Applications/Google Chrome.app/Contents/MacOS/Google
    Chrome`, then the same under `~/Applications`; on Windows `%ProgramFiles%`,
    `%ProgramFiles(x86)%`, then `%LOCALAPPDATA%`, each with `\Google\Chrome\Application\chrome.exe`.
 2. Windows only: Microsoft Edge (`%ProgramFiles(x86)%`, then `%ProgramFiles%`, with
@@ -1380,8 +1381,8 @@ enum: `network`, `size_mismatch`, `disk_space`, `host_refused`, `signature`, `un
 `unsupported`, `cancelled`); `message` is for the log. The latest state goes into every app catch-up:
 the running download's last step, or the last download's end until the next one starts. So a
 window that lagged, resubscribed after a pause or the watchdog, or reloaded hears where the
-download stands, its end included. The desktop bridge admits both commands from the main window only, and only main's app
-feed carries the event (0012, 0028).
+download stands, its end included. The desktop bridge admits both commands from the main window only (0012, 0028);
+the event goes to main's app feed and, since run 2, the settings window's, whose Privacy section says it (0028).
 
 **Flow.** One download at a time, on a thread of its own; the actor never waits on it.
 
@@ -1452,6 +1453,44 @@ result are the checks today.
 `cargo test -p clauseo-host --lib real_download -- --ignored --nocapture` downloads the real zip
 into a temporary folder. Record what it logs, then run `codesign -dv --verbose=4` on the app, or
 `Get-AuthenticodeSignature` on `chrome.exe`, and note whether it passes.
+
+#### On a Mac, only Clauseo's own copy (amended 2026-11-30, run 2)
+
+**Why.** macOS charged the installed Google Chrome's self-update to Clauseo: started by Clauseo
+for a session, Chrome's updater ran as Clauseo's child, and the system asked the lawyer whether
+"Clauseo wants to manage apps" (App Management). Rohan chose option A: Clauseo never starts the
+lawyer's own Chrome, or any browser of theirs, on a Mac, only its own Chrome for Testing, which
+has no updater.
+
+**Which Chrome.** On a Mac `chrome::find` looks only at step 3, `<app data>/browsers/`, and takes
+a copy only at or above `chrome::MIN_CFT_VERSION` (158.0.0.0, its one home), with its own bundle
+id (`com.google.chrome.for.testing`). Google Chrome, Edge, Brave and the rest are never taken,
+wherever they are installed. Windows and Linux are unchanged.
+
+**Download by default.** The desktop wires `HostConfig::with_browser_auto_install` on macOS. With
+it, and the browser's switch on, the host starts the download above by itself once it serves
+(not during start-up, which waits for a running download), and again when the switch turns on.
+No `InstallBrowser` is needed. A run first reads Google's version list: Stable below the minimum
+is `host_refused` before anything downloads; Stable already in `browsers/chrome-<version>/` costs
+that one read and downloads nothing. So every start keeps the copy at Google's Stable (the update
+path), checked as above. After a run the two newest copies stay (`install::KEPT_COPIES`: one a
+session started before the update may still run) and older ones go. Sizes on 2026-11-30, Stable
+158.0.8127.88: the zip is 200,337,306 bytes for `mac-arm64` and 213,548,436 for `mac-x64`; the
+unpacked arm64 copy is 377 MB. The first use waits for it: a session started before `Done` has
+no browser (`BrowserNotInstalled`), and the next one has it.
+
+**Where it shows.** Settings › Privacy's Browser row, while the switch is on and not locked: the
+share downloaded, the check, or the failure (out of space, or any other way), and that Clauseo
+tries again at its next start (`store/browser-install.ts`; 0028 lets the settings window's feed
+carry `browser_install`). Nothing under the message box (run 2).
+
+**Signature, checked by hand.** The zip of 158.0.8127.88 for `mac-arm64`, unpacked with `ditto
+-x -k`, is signed ad hoc only: `codesign -dvvvv` shows `Signature=adhoc`, `TeamIdentifier=not
+set` and `flags=0x20002(adhoc,linker-signed)`, and `codesign --verify --deep --strict` fails ("code
+has no resources but signature indicates they must be present"). So `SIGNATURE_REQUIRED_MAC`
+stays false: required, it would refuse every download and leave a Mac with no browser. The
+integrity checks stay HTTPS to Google's host with no redirect, the URL's exact form, the size
+check, the minimum version, and the unpack walk. `mac-x64` was not checked.
 
 #### Slots and limits (`host/src/browser/limits.rs`)
 
@@ -2059,7 +2098,10 @@ stayed without a browser until "Claude on Windows too" (below).
   process group leader in between; not tested.
 - The Chrome for Testing download with the real tools: run only through fakes on Linux. Not
   run: curl, `ditto` or `tar`, `codesign` and `WinVerifyTrust`, the free-space reads, and
-  whether Chrome for Testing is signed (the by-hand steps above). The Windows code
+  whether Chrome for Testing is signed on Windows (the by-hand steps above). On a Mac the
+  `mac-arm64` zip of 158.0.8127.88 was fetched with curl, unpacked with `ditto` and checked with
+  `codesign` by hand (2026-11-30, "On a Mac, only Clauseo's own copy"); the host's own run of
+  them, and whether the copy starts without a prompt from macOS, were not. The Windows code
   (`install/windows.rs`) was checked with clippy for `x86_64-pc-windows-msvc` in a crate of its own.
 
 - G17's Windows fixes: the logon fix ran on the Windows VM at e609c223 (60 launches of Chrome

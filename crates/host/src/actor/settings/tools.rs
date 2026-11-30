@@ -47,6 +47,10 @@ fn apply(actor: &mut Actor, ctx: &CommandCtx, patch: &ToolsPatch) -> Result<(), 
     if patch.connectors.is_some() {
         super::super::connectors::switch_changed(actor);
     }
+    // The browser turned on: on a Mac its own copy is fetched if it isn't current
+    if patch.browser == Some(true) {
+        super::super::browser_install::keep_current(actor);
+    }
     // Both switches show in the skills and tools list.
     if patch.browser.is_some() || patch.connectors.is_some() {
         super::super::query::addons::changed(actor);

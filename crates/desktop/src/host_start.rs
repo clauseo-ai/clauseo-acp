@@ -192,8 +192,10 @@ pub(crate) fn load_effective(locations: &Locations) -> Effective {
 /// (`crate::host_launcher`), and the refused folders.
 pub(crate) fn host_config(effective: Effective) -> HostConfig {
     let launcher = crate::host_launcher(SystemDirs.home());
+    // on a Mac the host keeps its own Chrome for Testing current itself (decision record 0029)
     let config = HostConfig::new(effective, Arc::new(launcher))
-        .with_refused_folders(clauseo_settings::refused_folders(&SystemDirs));
+        .with_refused_folders(clauseo_settings::refused_folders(&SystemDirs))
+        .with_browser_auto_install(cfg!(target_os = "macos"));
     // With no path to this executable no guard hook goes; the permission check remains.
     match std::env::current_exe() {
         Ok(exe) => {

@@ -101,6 +101,10 @@ get no menu: it would be a bar on the undecorated window.
   Rust, as the pay link's is, naming the program and its arguments; Cancel answers
   `mcp.save_declined` and changes nothing. A rename, a turn on or off, or new values alone ask
   nothing: they start no program the lawyer has not allowed.
+- Amended 2026-11-30 (run 2, decision 0029's Mac amendment): the settings window also gets
+  `browser_install`, the download of Clauseo's own Chrome for Testing (its step, its byte counts
+  or its failure's code and English message), which Privacy's Browser row says. It holds no
+  matter, paper or setting of the lawyer's.
 - Main-only behaviour stays keyed on `MAIN_WINDOW`: the scoreboard's capabilities, the limits
   subscription `open_stream` starts (`Bridge::open_stream` follows the limits for `main` alone)
   and the focus refresh (`on_window_event` in `lib.rs` dispatches `Shown` for `main` alone).

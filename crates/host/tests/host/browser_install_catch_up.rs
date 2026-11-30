@@ -88,31 +88,21 @@ fn a_lagged_subscriber_hears_how_the_download_ended() {
         .unwrap();
     handles.release.send(()).unwrap();
     first_frames_carry(&host, &BrowserInstallState::Done);
-    assert_eq!(browsers(&dir), ["chrome-131.0.6778.85"]);
+    assert_eq!(browsers(&dir), ["chrome-158.0.8127.88"]);
     let seen = install_states(&available(&mut lagged));
     assert_eq!(
         seen.last(),
         Some(&BrowserInstallState::Done),
         "the lagged subscriber's states: {seen:?}"
     );
-    // A second download: the subscriber, caught up, hears it start and end.
+    // A second run with Stable already in place (run 2): no download starts, and the subscriber,
+    // caught up, hears it end Done.
     host.ok(HostCommand::InstallBrowser {});
-    handles
-        .starts
-        .recv_timeout(Duration::from_secs(30))
-        .unwrap();
-    host.ok(HostCommand::CancelBrowserInstall {});
-    first_frames_carry(&host, &cancelled());
+    first_frames_carry(&host, &BrowserInstallState::Done);
     let seen = install_states(&available(&mut lagged));
-    assert_eq!(seen.last(), Some(&cancelled()), "{seen:?}");
+    assert_eq!(seen.last(), Some(&BrowserInstallState::Done), "{seen:?}");
+    assert!(handles.starts.try_recv().is_err(), "a download started");
     host.shutdown();
-}
-
-fn cancelled() -> BrowserInstallState {
-    BrowserInstallState::Failed {
-        code: clauseo_protocol::BrowserInstallFailure::Cancelled,
-        message: "the download was cancelled".to_owned(),
-    }
 }
 
 /// A window that subscribes mid-download gets the current step at once, in its first frames;
