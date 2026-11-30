@@ -34,6 +34,7 @@ import { entryId, streamOf, type StreamView } from "../store/view.ts";
 import { kindOf, planName } from "./agent.ts";
 import { loadingMenus, menusOf } from "./config-menus.ts";
 import { configOf, draftShown } from "./pickers.ts";
+import { draftPicksOf, rememberPicks } from "./plan-default.ts";
 
 /** What the next message carries while a plan is held, whatever its delivery: the agent, and the model and effort the
  * held line shows (both keys on a change of model). */
@@ -199,8 +200,8 @@ export function useHold({
       return { choice, plan: null, menus: undefined, back: null, send: null, clear, turn, sent };
     const summary = agents.find((a) => a.id === held);
     const models = summary?.models;
-    const mine = kind === undefined ? undefined : picks[kind];
     const remembered = kind === undefined ? undefined : prefs?.[kind];
+    const mine = kind === undefined ? undefined : draftPicksOf(kind, picks[kind], remembered);
     const shown = draftShown(models, mine, remembered);
     const scope = `held:${held}`;
     const menus =
@@ -210,8 +211,9 @@ export function useHold({
             lang,
             shown,
             (chosen) => {
-              if (kind !== undefined)
-                setPicks((now) => ({ ...now, [kind]: { ...now[kind], ...chosen } }));
+              if (kind === undefined) return;
+              setPicks((now) => ({ ...now, [kind]: { ...now[kind], ...chosen } }));
+              rememberPicks(kind, chosen);
             },
             scope,
           );

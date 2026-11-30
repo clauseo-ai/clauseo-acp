@@ -8,7 +8,7 @@ import type { AgentId, AgentKind, ConfigPicks, MatterSummary } from "../transpor
 import { agentFor, kindOf, planOptions, type Used } from "./agent.ts";
 import { hasSetup } from "./first-run/hold.ts";
 import type { AgentSummary, NextHost } from "./host-next.ts";
-import { lastPlan, SignedPlans } from "./plan-default.ts";
+import { draftPicksOf, lastPlan, SignedPlans } from "./plan-default.ts";
 import { draftConfig } from "./pickers.ts";
 
 /** A draft's model and effort picks, by the plan's kind: switching plans keeps each plan's own. */
@@ -83,6 +83,7 @@ export class AgentList {
     const kind = this.kindOf(agent);
     if (kind === undefined) return undefined;
     const models = this.agents.find((a) => a.id === agent)?.models;
-    return draftConfig(models, picks?.[kind], matter?.agent_prefs?.[kind]);
+    const remembered = matter?.agent_prefs?.[kind];
+    return draftConfig(models, draftPicksOf(kind, picks?.[kind], remembered), remembered);
   }
 }

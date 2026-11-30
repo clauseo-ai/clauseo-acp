@@ -7,8 +7,12 @@ import { expect, test } from "vitest";
 import { agentFor, DEFAULT_AGENT, type Used } from "./agent.ts";
 import type { AgentSummary } from "./host-next.ts";
 import {
+  draftPicksOf,
+  lastPicks,
+  LAST_PICKS_KEY,
   lastPlan,
   LAST_PLAN_KEY,
+  rememberPicks,
   rememberPlan,
   seedLastPlan,
   signedKinds,
@@ -166,4 +170,41 @@ test("the restart case: no sign-in state heard yet, the kept plan shows, never a
   expect(agentFor({ ...base, signed: null, last: "codex-acp" })).toBe("codex-acp");
   // a matter whose latest conversation ran ChatGPT, nothing kept
   expect(agentFor({ ...base, threads: [older, newest], signed: null })).toBe("codex-acp");
+});
+
+test("each plan's last picks are kept on their own, a model's with its effort, and what can't be read is none", () => {
+  const kept = new Map<string, string>();
+  const storage = {
+    getItem: (k: string) => kept.get(k) ?? null,
+    setItem: (k: string, v: string) => void kept.set(k, v),
+  };
+  expect(lastPicks("claude", storage)).toBeUndefined();
+  rememberPicks("claude", { model: "sonnet", effort: "medium" }, storage);
+  rememberPicks("codex", { model: "gpt-6-luna", reasoning_effort: "low" }, storage);
+  // an effort alone keeps the model
+  rememberPicks("claude", { effort: "low" }, storage);
+  expect(lastPicks("claude", storage)).toEqual({ model: "sonnet", effort: "low" });
+  expect(lastPicks("codex", storage)).toEqual({ model: "gpt-6-luna", reasoning_effort: "low" });
+  // the draft's own pick first; the matter's remembered picks next, which the host applies; else the last
+  const last = lastPicks("claude", storage);
+  expect(draftPicksOf("claude", { model: "haiku" }, undefined, storage)).toEqual({
+    model: "haiku",
+  });
+  expect(draftPicksOf("claude", undefined, { model: "opus" }, storage)).toBeUndefined();
+  expect(draftPicksOf("claude", undefined, undefined, storage)).toEqual(last);
+  for (const junk of ["{", "[]", "7", '{"claude": "opus"}', '{"claude": {"model": 7}}']) {
+    kept.set(LAST_PICKS_KEY, junk);
+    expect(lastPicks("claude", storage), junk).toBeUndefined();
+  }
+  // storage that throws keeps nothing and breaks nothing
+  const broken = {
+    getItem: () => {
+      throw new Error("blocked");
+    },
+    setItem: () => {
+      throw new Error("blocked");
+    },
+  };
+  expect(() => rememberPicks("claude", { model: "opus" }, broken)).not.toThrow();
+  expect(lastPicks("claude", broken)).toBeUndefined();
 });

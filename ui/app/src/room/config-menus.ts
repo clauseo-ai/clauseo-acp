@@ -25,6 +25,7 @@ import type {
   ThreadId,
 } from "../transport/protocol.ts";
 import { kindOf } from "./agent.ts";
+import { draftPicksOf, rememberPicks } from "./plan-default.ts";
 import { codeModeLine, lastCodeMode } from "./thread/code-mode.ts";
 import { turnRunning } from "./thread/live.ts";
 import type { Conversations, ConversationsView } from "./conversations.ts";
@@ -152,8 +153,9 @@ export function useDraftMenus(
     const kind = kindOf(agent, agents);
     const summary = agents.find((a) => a.id === agent);
     const models = summary?.models;
-    const picked = kind === undefined ? undefined : picks[kind];
     const remembered = kind === undefined ? undefined : prefs?.[kind];
+    // the lawyer's pick here, else the matter's, else the plan's last pick anywhere (plan-default.ts)
+    const picked = kind === undefined ? undefined : draftPicksOf(kind, picks[kind], remembered);
     // a new conversation's, for its plan: another plan's values come in silently
     const scope = `draft:${agent}`;
     const shown = draftShown(models, picked, remembered);
@@ -249,6 +251,8 @@ export function useThreadMenus(
   const stands = pick !== null && pickStands(pick, part, notices) ? pick : null;
   const choose = useCallback(
     (picks: ConfigPicks, shown: Shown) => {
+      // the plan's last pick, which the next new conversation starts from (plan-default.ts)
+      if (kind !== undefined) rememberPicks(kind, picks);
       const { model_option, effort_option } = shown.models;
       const model = picks[model_option];
       const effort = effort_option === undefined ? undefined : picks[effort_option];
@@ -259,7 +263,7 @@ export function useThreadMenus(
         notices,
       });
     },
-    [stands, notices],
+    [stands, notices, kind],
   );
   return useMemo(() => {
     if (thread === null) return NO_THREAD;

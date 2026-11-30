@@ -37,7 +37,7 @@ import type {
 } from "../transport/protocol.ts";
 import { AgentList } from "./conversations-agents.ts";
 import { agentOf, makeView, threadOf } from "./conversations-make.ts";
-import { rememberPlan } from "./plan-default.ts";
+import { rememberPicks, rememberPlan } from "./plan-default.ts";
 import type { Drafts } from "./thread/session.ts";
 import { giveToComposer, takeStopped, unsentDrafts, type Why } from "./thread/unsent-restore.ts";
 import {
@@ -198,6 +198,8 @@ export class Conversations {
     if (m.draft.key !== m.open) return;
     const picks = m.draft.picks ?? {};
     m.draft.picks = { ...picks, [kind]: { ...picks[kind], ...chosen } };
+    // the plan's last pick, which the next new conversation starts from
+    rememberPicks(kind, chosen);
     this.#emit();
   }
 

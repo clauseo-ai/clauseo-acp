@@ -1,9 +1,10 @@
 // The model and effort pickers' rules, pure (the host's half: crates/host/src/actor/agent_options/models.rs and
 // crates/host/src/actor/turn/prompt_picks.rs). The menus read an agent's models by name (AgentSummary.models): every
 // model the host sends, in its order, each with its own efforts, so the effort menu follows the model shown. A new
-// conversation's draft shows the lawyer's pick, else the matter's remembered pick (MatterSummary.agent_prefs) where
-// the agent still offers it, else the model and effort a new session starts on; its picks go with create_thread under
-// the agent's own keys (AgentModels.model_option, effort_option). A conversation reads its header's options as the
+// conversation's draft shows the lawyer's pick, else the matter's remembered pick (MatterSummary.agent_prefs), else the
+// plan's last pick anywhere (plan-default.ts's draftPicksOf, which then counts as the draft's own pick), each where the
+// agent still offers it, else the model and effort a new session starts on; its picks go with create_thread under the
+// agent's own keys (AgentModels.model_option, effort_option). A conversation reads its header's options as the
 // host's `view` reads them, with the agent's models for each model's efforts; its line names the turn's record, and a
 // pick there stays in the composer until a send carries it as SendPrompt.config.
 // Only the model and the effort are ever drawn: any other option (a mode, Claude's fast mode, ChatGPT's

@@ -19,6 +19,7 @@ import type {
   ViewEntry,
 } from "../transport/protocol.ts";
 import { fakeNext } from "./fake-next.ts";
+import { LAST_PICKS_KEY } from "./plan-default.ts";
 import type { AgentSummary } from "./host-next.ts";
 import { defaultOutcome, mountRoom, summary, THE_MATTER, type Harness } from "./thread/harness.ts";
 
@@ -27,6 +28,8 @@ afterEach(async () => {
   await h?.unmount();
   h = null;
   vi.restoreAllMocks();
+  // each plan's last pick is this computer's, kept across conversations: one test's picks are not the next's
+  localStorage.removeItem(LAST_PICKS_KEY);
 });
 
 const MADE: ThreadId = "00000000-0000-7000-8000-0000000000aa";
