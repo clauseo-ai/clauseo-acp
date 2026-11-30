@@ -162,3 +162,19 @@ test("a name past the host's limit is cut to MAX_TITLE_CHARS characters, counted
   expect(Array.from(sent)).toHaveLength(MAX_TITLE_CHARS);
   expect(titles()[0]).toBe(sent);
 });
+
+test("a name the host would refuse (a bidi control, a line separator) sends nothing, keeps the old name and says why", async () => {
+  h = await mountRoom({ threads: THREADS });
+  for (const typed of [
+    "Indemnity \u202Eclause",
+    "Indemnity\u2028clause",
+    "\u2066Indemnity, 14\u2069",
+  ]) {
+    await startRename();
+    await typeAnd(typed, "Enter");
+    expect(titles()).toEqual(["Indemnity", "Lease notice"]);
+    const said = document.querySelector('[data-testid="conversation-rename-refused"]');
+    expect(said?.textContent, JSON.stringify(typed)).toBe(errorWords("en", "command.invalid"));
+  }
+  expect(h.sent("rename_thread")).toEqual([]);
+});

@@ -54,6 +54,9 @@ import { onWindowBack } from "./window-back.ts";
 
 export type { ConversationRow, ConversationsView } from "./conversations-view.ts";
 
+/** The code the host gives a title its check refuses (`check_display_title`'s format error: `command.invalid`). */
+const TITLE_REFUSED = "command.invalid";
+
 export class Conversations {
   readonly #transport: HostTransport;
   readonly #store: ViewStore;
@@ -261,12 +264,24 @@ export class Conversations {
    * back. */
   rename = (key: string, typed: string): void => {
     // the host's title rules, loaded with the first question's (conversation-title.ts): the name cut to
-    // MAX_TITLE_CHARS characters, counted as characters; one it would refuse (nothing that shows) keeps the old name
+    // MAX_TITLE_CHARS characters, counted as characters; one it would refuse (nothing that shows, a bidi control, a
+    // line separator) keeps the old name and says why on the row, with the code the host's check gives
     void late(import("./conversation-title.ts")).then(({ isTitle, MAX_TITLE_CHARS }) => {
       const title = Array.from(typed).slice(0, MAX_TITLE_CHARS).join("").trim();
       if (isTitle(title)) this.#renameTo(key, title);
+      else this.#refuseTyped(key);
     });
   };
+
+  /** A typed name the host would refuse (`check_display_title`, refused as `command.invalid`): nothing is sent, the
+   * old name stays, and the row says why, as for a refusal the host gives. */
+  #refuseTyped(key: string): void {
+    const m = this.#current;
+    const thread = m === null ? null : threadOf(m, key);
+    if (m === null || thread === null) return;
+    m.renameRefused.set(thread, TITLE_REFUSED);
+    this.#emit();
+  }
 
   #renameTo(key: string, title: string): void {
     const m = this.#current;
