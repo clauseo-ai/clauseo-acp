@@ -97,3 +97,50 @@ fn a_second_open_that_fails_leaves_the_first_windows_close_whole() {
         "the first window's stream survived its close"
     );
 }
+
+/// `main`'s monitor: a second one, right of a first of 1920 px, at 150%.
+const SECOND: window_size::WorkArea = window_size::WorkArea {
+    origin_px: (1920, 0),
+    size_px: (2880, 1800),
+    scale: 1.5,
+};
+
+/// On Windows, with `main`'s work area, the window moves to its centre in pixels (and so is
+/// built hidden); elsewhere, or with no area, it does not move, the builder having placed it.
+#[test]
+fn only_windows_moves_the_built_window_to_mains_monitor() {
+    let size = (960.0, 700.0);
+    assert_eq!(
+        move_to(true, size, Some(SECOND)),
+        Some(window_size::centred_px(size, SECOND))
+    );
+    assert_eq!(move_to(true, size, None), None);
+    assert_eq!(move_to(false, size, Some(SECOND)), None);
+}
+
+/// A refused move is logged and the window is still shown: the build goes on to its frame, its
+/// first frame and the bridge's record, rather than leave a hidden window nothing tracks.
+#[test]
+fn a_refused_move_still_shows_the_window() {
+    let shown = std::cell::Cell::new(false);
+    moved_then_shown(
+        || Err("the monitor went away"),
+        || {
+            shown.set(true);
+            Ok(())
+        },
+    );
+    assert!(shown.get());
+    let order = std::cell::RefCell::new(Vec::new());
+    moved_then_shown::<&str>(
+        || {
+            order.borrow_mut().push("move");
+            Ok(())
+        },
+        || {
+            order.borrow_mut().push("show");
+            Ok(())
+        },
+    );
+    assert_eq!(*order.borrow(), ["move", "show"]);
+}

@@ -152,6 +152,14 @@ fn build<R: Runtime, M: Manager<R>>(
         None => builder.center(),
     };
     let builder = window_size::with_ground(window_frame::with_frame(builder));
+    // Windows, centred on `main`'s monitor: built hidden and shown once moved, so it never shows
+    // first where tao put it
+    let moving = move_to(cfg!(windows), (width, height), area);
+    let builder = if moving.is_some() {
+        builder.visible(false)
+    } else {
+        builder
+    };
     let builder = csp::on_scripts(builder, manager);
     let builder = crate::navigation::guard(builder, manager);
     #[cfg(feature = "e2e")]
@@ -160,10 +168,11 @@ fn build<R: Runtime, M: Manager<R>>(
     let window = builder.build()?;
     // Windows takes the centre in pixels: a logical one could open on another monitor with mixed
     // scaling (window_size::centred_px)
-    #[cfg(windows)]
-    if let Some(area) = area {
-        let (x, y) = window_size::centred_px((width, height), area);
-        window.set_position(tauri::PhysicalPosition::new(x, y))?;
+    if let Some((x, y)) = moving {
+        moved_then_shown(
+            || window.set_position(tauri::PhysicalPosition::new(x, y)),
+            || window.show(),
+        );
     }
     window_size::paint_first_frame(&window);
     // The Windows maximise cover makes a Win32 child window and subclasses this one, which must
@@ -176,6 +185,33 @@ fn build<R: Runtime, M: Manager<R>>(
     })?;
     on_destroyed(&window, built);
     Ok(())
+}
+
+/// Where the settings window is moved to after its build, in physical px: on Windows
+/// (`windows`) with `main`'s work area to centre on, [`window_size::centred_px`]; else nowhere,
+/// the builder having placed it. A window that moves is built hidden and shown after the move.
+pub(crate) fn move_to(
+    windows: bool,
+    size: (f64, f64),
+    area: Option<WorkArea>,
+) -> Option<(i32, i32)> {
+    area.filter(|_| windows)
+        .map(|area| window_size::centred_px(size, area))
+}
+
+/// Moves the window (`set_position`), then shows it (`show`). A refused move or show is logged
+/// and the build goes on: the window stays where it was built rather than lost, since a `?`
+/// here would skip the frame, the first frame and the bridge's record of the window.
+pub(crate) fn moved_then_shown<E: std::fmt::Display>(
+    set_position: impl FnOnce() -> Result<(), E>,
+    show: impl FnOnce() -> Result<(), E>,
+) {
+    if let Err(error) = set_position() {
+        tracing::warn!(%error, "the settings window was not moved to main's monitor");
+    }
+    if let Err(error) = show() {
+        tracing::warn!(%error, "the settings window built hidden for its move was not shown");
+    }
 }
 
 /// Numbers a window's build in the bridge, before it is built (`None` when no bridge is
