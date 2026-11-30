@@ -9,18 +9,21 @@
 //! - the native confirm before a save adds a server or changes what starts
 //!   ([`with_mcp_confirm`]), drawn by Rust as the pay link's is (`connectors.rs`,
 //!   `open/native.rs`), so a script in the settings window can't make the host run a program
-//!   the lawyer never saw. Its words are in [`words`].
+//!   the lawyer never saw. Its words are in [`words`]. The same confirm, behind the same flood
+//!   control, comes before a tool's browser sign-in opens its page: where the browser goes,
+//!   and a warning when that is on another site than the tool ([`sign_in_words`]).
 //!
 //! Kept out of `connectors.rs`, which reads no settings. Nothing here logs the program, its
 //! arguments or the URL.
 
 mod import_words;
+mod sign_in_words;
 mod words;
 
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use clauseo_connectors::KeyringStore;
+use clauseo_connectors::{KeyringStore, ToolSignInService};
 use clauseo_host::{HostConfig, McpLaunchAsk, McpLaunchConfirm};
 use clauseo_protocol::Language;
 use tauri::{AppHandle, Manager as _, Runtime};
@@ -87,8 +90,17 @@ pub(crate) struct LaunchConfirm<D> {
 struct Flood {
     /// Whether a dialog is open.
     open: bool,
-    /// The last ask declined (one save's, or an import's list), and when.
-    declined: Option<(Vec<McpLaunchAsk>, Instant)>,
+    /// The last ask declined, and when.
+    declined: Option<(Asked, Instant)>,
+}
+
+/// One confirm's ask, as the flood control tells asks apart.
+#[derive(Clone, PartialEq, Eq)]
+enum Asked {
+    /// One save's, or an import's list.
+    Launch(Vec<McpLaunchAsk>),
+    /// A sign-in's: the server and where its browser goes.
+    SignIn(String, ToolSignInService),
 }
 
 impl<D> LaunchConfirm<D> {
@@ -118,13 +130,14 @@ impl<D: LaunchDrawer> LaunchConfirm<D> {
     /// control: declined at once while another dialog is open, or when `asks` is the ask just
     /// cancelled within [`SAME_ASK_QUIET`]. Blocks the host's keychain thread (never the actor,
     /// never a runtime thread) until the lawyer answers, as `LinkOpener::open_confirmed` does.
-    fn gated(&self, asks: &[McpLaunchAsk], words: impl FnOnce(Language) -> LaunchWords) -> bool {
+    fn gated(&self, asks: Asked, words: impl FnOnce(Language) -> LaunchWords) -> bool {
         {
             let at = (self.now)();
             let mut flood = lock(&self.flood);
-            let just_declined = flood.declined.as_ref().is_some_and(|(declined, when)| {
-                declined.as_slice() == asks && at < *when + SAME_ASK_QUIET
-            });
+            let just_declined = flood
+                .declined
+                .as_ref()
+                .is_some_and(|(declined, when)| *declined == asks && at < *when + SAME_ASK_QUIET);
             if flood.open || just_declined {
                 return false;
             }
@@ -137,7 +150,7 @@ impl<D: LaunchDrawer> LaunchConfirm<D> {
         });
         let mut flood = lock(&self.flood);
         flood.open = false;
-        flood.declined = (!allowed).then(|| (asks.to_vec(), (self.now)()));
+        flood.declined = (!allowed).then(|| (asks, (self.now)()));
         allowed
     }
 }
@@ -145,7 +158,7 @@ impl<D: LaunchDrawer> LaunchConfirm<D> {
 impl<D: LaunchDrawer> McpLaunchConfirm for LaunchConfirm<D> {
     /// One save's confirm ([`Self::gated`]).
     fn confirm(&self, ask: &McpLaunchAsk) -> bool {
-        self.gated(std::slice::from_ref(ask), |language| {
+        self.gated(Asked::Launch(vec![ask.clone()]), |language| {
             LaunchWords::new(ask, language)
         })
     }
@@ -153,8 +166,17 @@ impl<D: LaunchDrawer> McpLaunchConfirm for LaunchConfirm<D> {
     /// One confirm for the whole import, listing each server ([`import_words`]) and saying which
     /// did not fit, behind the same flood control.
     fn confirm_import(&self, asks: &[McpLaunchAsk], left_out: &[String]) -> bool {
-        self.gated(asks, |language| {
+        self.gated(Asked::Launch(asks.to_vec()), |language| {
             import_words::import_words(asks, left_out, language)
+        })
+    }
+
+    /// The confirm before a tool's sign-in opens its page ([`sign_in_words`]), behind the same
+    /// flood control.
+    fn confirm_sign_in(&self, server: &str, service: &ToolSignInService) -> bool {
+        let asked = Asked::SignIn(server.to_owned(), service.clone());
+        self.gated(asked, |language| {
+            sign_in_words::sign_in_words(service, language)
         })
     }
 }

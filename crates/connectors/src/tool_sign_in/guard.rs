@@ -4,12 +4,16 @@
 //!
 //! - every URL is `https`, with a host, no user info and no fragment ([`AddressGuard::check`]);
 //! - a host that is an IP address, or `localhost`, is refused when the address is loopback,
-//!   private, link-local, CGNAT (`100.64.0.0/10`), unique-local, multicast, unspecified or
-//!   broadcast ([`public`]);
-//! - a name is resolved by the agent's own resolver ([`GuardResolver`]), which drops every such
-//!   address before a connection is made, so a name that resolves to one, now or on the next
-//!   lookup (DNS rebinding), reaches nothing. Through a proxy the proxy resolves the target (a
-//!   firm's proxy, which may itself be on a private address): accepted;
+//!   private, link-local, CGNAT (`100.64.0.0/10`), benchmarking (`198.18.0.0/15`), IETF
+//!   protocol (`192.0.0.0/24`), reserved (`240.0.0.0/4`), unique-local, site-local
+//!   (`fec0::/10`), local-use NAT64 (`64:ff9b:1::/48`), multicast, unspecified or broadcast, or
+//!   when it is NAT64 (`64:ff9b::/96`), 6to4 (`2002::/16`) or IPv4-mapped and its IPv4 address
+//!   is ([`public`]);
+//! - a name is resolved by the agent's own resolver ([`GuardResolver`], over the system's),
+//!   which drops every such address before a connection is made, so a name that resolves to
+//!   one, now or on the next lookup (DNS rebinding), reaches nothing, and of a mixed answer only
+//!   the public addresses are tried. Through a proxy the proxy resolves the target (a firm's
+//!   proxy, which may itself be on a private address): accepted;
 //! - no redirect is followed (a 3xx is the caller's failure), each request has a timeout, and
 //!   each answer's body is capped by the caller.
 //!
@@ -112,9 +116,11 @@ impl AddressGuard {
 }
 
 /// Whether a request may reach `ip`: not loopback, private (`10/8`, `172.16/12`,
-/// `192.168/16`), link-local (`169.254/16`, `fe80::/10`), CGNAT (`100.64/10`), unique-local
-/// (`fc00::/7`), multicast, unspecified, broadcast or `0/8`; an IPv4-mapped or -compatible IPv6
-/// address is judged as its IPv4 one.
+/// `192.168/16`), link-local (`169.254/16`, `fe80::/10`), CGNAT (`100.64/10`), benchmarking
+/// (`198.18/15`), IETF protocol (`192.0.0/24`), reserved (`240/4`, broadcast with it),
+/// unique-local (`fc00::/7`), site-local (`fec0::/10`), local-use NAT64 (`64:ff9b:1::/48`),
+/// multicast, unspecified or `0/8`. An IPv4-mapped or -compatible, NAT64 (`64:ff9b::/96`) or
+/// 6to4 (`2002::/16`) IPv6 address is judged as the IPv4 address it carries.
 pub(crate) fn public(ip: IpAddr) -> bool {
     match ip {
         IpAddr::V4(ip) => public_v4(ip),
@@ -126,40 +132,66 @@ pub(crate) fn public(ip: IpAddr) -> bool {
 }
 
 fn public_v4(ip: Ipv4Addr) -> bool {
-    let [a, b, ..] = ip.octets();
+    let [a, b, c, _] = ip.octets();
     let cgnat = a == 100 && (64..128).contains(&b);
+    let benchmarking = a == 198 && b & 0xfe == 18;
+    let ietf = a == 192 && b == 0 && c == 0;
     !(ip.is_loopback()
         || ip.is_private()
         || ip.is_link_local()
         || ip.is_multicast()
         || ip.is_unspecified()
-        || ip.is_broadcast()
         || a == 0
-        || cgnat)
+        || a >= 240
+        || cgnat
+        || benchmarking
+        || ietf)
 }
 
 fn public_v6(ip: Ipv6Addr) -> bool {
-    let first = ip.segments()[0];
+    let segments = ip.segments();
+    let octets = ip.octets();
+    let first = segments[0];
+    // NAT64's well-known prefix carries the IPv4 address in its last 32 bits (RFC 6052), 6to4
+    // in the 32 after `2002` (RFC 3056).
+    if segments[..6] == [0x64, 0xff9b, 0, 0, 0, 0] {
+        return public_v4(Ipv4Addr::new(
+            octets[12], octets[13], octets[14], octets[15],
+        ));
+    }
+    if first == 0x2002 {
+        return public_v4(Ipv4Addr::new(octets[2], octets[3], octets[4], octets[5]));
+    }
+    let local_nat64 = segments[..3] == [0x64, 0xff9b, 1];
     let unique_local = first & 0xfe00 == 0xfc00;
     let link_local = first & 0xffc0 == 0xfe80;
-    !(ip.is_loopback() || ip.is_unspecified() || ip.is_multicast() || unique_local || link_local)
+    let site_local = first & 0xffc0 == 0xfec0;
+    !(ip.is_loopback()
+        || ip.is_unspecified()
+        || ip.is_multicast()
+        || unique_local
+        || link_local
+        || site_local
+        || local_nat64)
 }
 
-/// Drops every address [`public`] refuses from a lookup, except the proxy's own (the firm's)
-/// and the fake's; none left is [`PrivateAddress`].
+/// Drops every address [`public`] refuses from what `inner` (the system's resolver in the app)
+/// answers, except the proxy's own (the firm's) and the fake's; none left is
+/// [`PrivateAddress`].
 #[derive(Debug)]
-struct GuardResolver {
+struct GuardResolver<R = DefaultResolver> {
+    inner: R,
     fake: Option<(String, u16)>,
 }
 
-impl Resolver for GuardResolver {
+impl<R: Resolver> Resolver for GuardResolver<R> {
     fn resolve(
         &self,
         uri: &ureq::http::Uri,
         config: &ureq::config::Config,
         timeout: NextTimeout,
     ) -> Result<ResolvedSocketAddrs, ureq::Error> {
-        let found = DefaultResolver::default().resolve(uri, config, timeout)?;
+        let found = self.inner.resolve(uri, config, timeout)?;
         let host = uri.host().unwrap_or_default();
         let proxy = config
             .proxy()
@@ -238,6 +270,7 @@ impl ToolAgents {
             .timeout_connect(Some(CONNECT_TIMEOUT))
             .build();
         let resolver = GuardResolver {
+            inner: DefaultResolver::default(),
             fake: self.guard.fake_authority(),
         };
         let agent = Agent::with_parts(config, DefaultConnector::default(), resolver);
@@ -298,12 +331,100 @@ mod tests {
             "ff02::1",
             "::ffff:10.0.0.1",
             "::ffff:127.0.0.1",
+            "198.18.0.1",
+            "198.19.255.254",
+            "192.0.0.8",
+            "240.0.0.1",
+            "254.1.2.3",
+            "64:ff9b::a00:1",
+            "64:ff9b::7f00:1",
+            "64:ff9b::a9fe:a9fe",
+            "64:ff9b:1::808:808",
+            "2002:a00:1::1",
+            "2002:7f00:1::",
+            "2002:c0a8:101::1",
+            "fec0::1",
+            "feff::1",
         ] {
             assert!(!public(refused.parse().unwrap()), "{refused}");
         }
-        for allowed in ["1.1.1.1", "100.63.0.1", "100.128.0.1", "2606:4700::1111"] {
+        for allowed in [
+            "1.1.1.1",
+            "100.63.0.1",
+            "100.128.0.1",
+            "198.17.255.255",
+            "198.20.0.1",
+            "192.0.1.1",
+            "223.255.255.254",
+            "2606:4700::1111",
+            "64:ff9b::101:101",
+            "2002:808:808::1",
+        ] {
             assert!(public(allowed.parse().unwrap()), "{allowed}");
         }
+    }
+
+    /// A resolver that answers `addrs` for every name.
+    #[derive(Debug)]
+    struct Answers(Vec<&'static str>);
+
+    impl Resolver for Answers {
+        fn resolve(
+            &self,
+            _uri: &ureq::http::Uri,
+            _config: &ureq::config::Config,
+            _timeout: NextTimeout,
+        ) -> Result<ResolvedSocketAddrs, ureq::Error> {
+            let mut found = self.empty();
+            for addr in &self.0 {
+                found.push(addr.parse().unwrap());
+            }
+            Ok(found)
+        }
+    }
+
+    fn resolve(answers: &[&'static str]) -> Result<Vec<std::net::SocketAddr>, ureq::Error> {
+        let resolver = GuardResolver {
+            inner: Answers(answers.to_vec()),
+            fake: None,
+        };
+        let uri: ureq::http::Uri = "https://tools.example.com/mcp".parse().unwrap();
+        let config = Agent::config_builder().build();
+        resolver
+            .resolve(&uri, &config, NextTimeout::default())
+            .map(|found| found.iter().copied().collect())
+    }
+
+    /// DNS rebinding: a name that resolves only to private addresses reaches nothing; of a mixed
+    /// answer only the public addresses are kept, in order.
+    #[test]
+    fn a_name_on_private_addresses_reaches_nothing_and_a_mixed_one_only_its_public_ones() {
+        for private in [
+            &["127.0.0.1:443"][..],
+            &["10.0.0.5:443", "[fd00::1]:443", "[64:ff9b::a9fe:a9fe]:443"],
+            &["169.254.169.254:443", "[2002:a00:1::1]:443"],
+        ] {
+            let error = resolve(private).unwrap_err();
+            assert!(
+                matches!(&error, ureq::Error::Other(inner) if inner.is::<PrivateAddress>()),
+                "{private:?}: {error:?}"
+            );
+        }
+        let kept = resolve(&[
+            "10.0.0.5:443",
+            "1.1.1.1:443",
+            "[::1]:443",
+            "[2606:4700::1111]:443",
+            "192.168.1.1:443",
+        ])
+        .unwrap();
+        assert_eq!(
+            kept,
+            [
+                "1.1.1.1:443".parse().unwrap(),
+                "[2606:4700::1111]:443".parse().unwrap()
+            ]
+        );
     }
 
     #[test]

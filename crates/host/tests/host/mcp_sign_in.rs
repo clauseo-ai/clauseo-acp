@@ -2,7 +2,9 @@
 //! crate's fake tool server and an opener stand-in that plays the browser: `SignIn` to
 //! `SignedIn`, the session's `Authorization: Bearer`, `CancelSignIn`, `SignOut` and
 //! `RemoveServer` forgetting the token, a refused refresh leaving the server out and showing
-//! `Needed`, the save's probe, and the refusals. No token reaches a log.
+//! `Needed`, the save's probe, and the refusals. No token reaches a log. The confirm before the
+//! page opens, a rename, a sign-in that ends once replaced, and a lost sign-out are in
+//! [`ends`].
 //!
 //! The test installs the log file, the process's global subscriber: nextest runs each test in
 //! a process of its own.
@@ -11,10 +13,11 @@ use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use clauseo_connectors::ToolSignInService;
 use clauseo_connectors::fake::{FakeTool, FakeToolServer};
 use clauseo_connectors::{MemoryStore, SystemClock, ToolSignIn, oauth_account};
 use clauseo_host::connectors::ConnectorOpener;
-use clauseo_host::{HostConfig, log_file};
+use clauseo_host::{HostConfig, McpLaunchAsk, McpLaunchConfirm, log_file};
 use clauseo_protocol::{
     CommandEnvelope, ErrorCode, HostCommand, HostError, McpCommand, McpServerEdit, McpServerKind,
     McpSignIn, McpToolsView,
@@ -29,6 +32,9 @@ use crate::profile_rig::{agent_lines, template, turn};
 use crate::support::{Dir, FAKE, Running, Scenario, command_id, wait};
 use crate::write;
 
+#[path = "mcp_sign_in/ends.rs"]
+mod ends;
+
 /// The server's name.
 const DOCS: &str = "docs";
 
@@ -39,6 +45,8 @@ pub(crate) enum Browser {
     SignsIn,
     /// Opens the page and does nothing more.
     Waits,
+    /// Goes through the first page opened, as `SignsIn`, and waits on every later one.
+    SignsInFirst,
 }
 
 /// The opener stand-in: each page goes to `opened`; with [`Browser::SignsIn`] it is also
@@ -47,12 +55,24 @@ struct Pages {
     fake: Arc<FakeTool>,
     browser: Browser,
     opened: Mutex<mpsc::Sender<String>>,
+    /// How many pages opened so far.
+    count: Mutex<usize>,
 }
 
 impl ConnectorOpener for Pages {
     fn open(&self, url: &str) -> Result<(), String> {
         self.opened.lock().unwrap().send(url.to_owned()).unwrap();
-        if self.browser == Browser::SignsIn {
+        let first = {
+            let mut count = self.count.lock().unwrap();
+            *count += 1;
+            *count == 1
+        };
+        let drives = match self.browser {
+            Browser::SignsIn => true,
+            Browser::Waits => false,
+            Browser::SignsInFirst => first,
+        };
+        if drives {
             let fake = Arc::clone(&self.fake);
             let url = Url::parse(url).unwrap();
             std::thread::spawn(move || fake.drive_authorize(&url).unwrap());
@@ -77,21 +97,58 @@ pub(crate) fn fake() -> (Arc<FakeTool>, Arc<MemoryStore>) {
     (fake, store(&[]))
 }
 
-/// `config` with the keychain, the resolver and the sign-in over `fake`, played by `browser`.
+/// A confirm that allows every save and every sign-in, and keeps each sign-in's ask.
+#[derive(Default)]
+pub(crate) struct Allowing {
+    /// Each sign-in asked about: the server and where its browser goes.
+    pub(crate) sign_ins: Mutex<Vec<(String, ToolSignInService)>>,
+    /// Whether a sign-in is declined instead.
+    pub(crate) decline_sign_ins: std::sync::atomic::AtomicBool,
+}
+
+impl McpLaunchConfirm for Allowing {
+    fn confirm(&self, _ask: &McpLaunchAsk) -> bool {
+        true
+    }
+
+    fn confirm_sign_in(&self, server: &str, service: &ToolSignInService) -> bool {
+        let asked = (server.to_owned(), service.clone());
+        self.sign_ins.lock().unwrap().push(asked);
+        !self
+            .decline_sign_ins
+            .load(std::sync::atomic::Ordering::SeqCst)
+    }
+}
+
+/// `config` with the keychain, the resolver and the sign-in over `fake`, played by `browser`,
+/// and a confirm that allows every save and sign-in.
 pub(crate) fn signing(
     config: HostConfig,
     dir: &Dir,
     (fake, store): (&Arc<FakeTool>, &Arc<MemoryStore>),
     browser: Browser,
 ) -> (HostConfig, mpsc::Receiver<String>) {
+    signing_with(config, dir, (fake, store), browser, Arc::default())
+}
+
+/// As [`signing`], answered by `confirm`.
+fn signing_with(
+    config: HostConfig,
+    dir: &Dir,
+    (fake, store): (&Arc<FakeTool>, &Arc<MemoryStore>),
+    browser: Browser,
+    confirm: Arc<Allowing>,
+) -> (HostConfig, mpsc::Receiver<String>) {
     let (sender, opened) = mpsc::channel();
     let pages = Pages {
         fake: Arc::clone(fake),
         browser,
         opened: Mutex::new(sender),
+        count: Mutex::new(0),
     };
     let config = wired(config, store, finds_npx(&npx(dir)))
-        .with_tool_sign_in(ToolSignIn::new(fake.config()), Arc::new(pages));
+        .with_tool_sign_in(ToolSignIn::new(fake.config()), Arc::new(pages))
+        .with_mcp_confirm(confirm);
     (config, opened)
 }
 
@@ -115,6 +172,17 @@ fn scenario(dir: &Dir, name: &str, servers: &Value) -> Scenario {
 }
 
 fn start(dir: &Dir, browser: Browser, name: &str) -> (Running, Rig) {
+    start_with(dir, (browser, Arc::default()), name, |config, _| config)
+}
+
+/// As [`start`], with `confirm`, and `config` changed last by `tweak`, given the keychain
+/// double.
+fn start_with(
+    dir: &Dir,
+    (browser, confirm): (Browser, Arc<Allowing>),
+    name: &str,
+    tweak: impl FnOnce(HostConfig, &Arc<MemoryStore>) -> HostConfig,
+) -> (Running, Rig) {
     let (fake, store) = fake();
     dir.set_settings(
         &[(FAKE, scenario(dir, name, &json!([])))],
@@ -122,9 +190,9 @@ fn start(dir: &Dir, browser: Browser, name: &str) -> (Running, Rig) {
     );
     let mut opened = None;
     let host = dir.start_with(0, |config| {
-        let (config, rx) = signing(config, dir, (&fake, &store), browser);
+        let (config, rx) = signing_with(config, dir, (&fake, &store), browser, confirm);
         opened = Some(rx);
-        config
+        tweak(config, &store)
     });
     let rig = Rig {
         fake,

@@ -337,6 +337,8 @@
     min-width: 0;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
+    /* its rows at their own heights under a least height its frame doesn't fill */
+    align-content: start;
     gap: var(--s3);
   }
   .fl-research > .fl-step-head {
@@ -354,6 +356,22 @@
   .fl-research-later {
     justify-self: start;
     margin-left: var(--s1);
+  }
+  /* its place while its chunk, its sheet or the host's list comes (first-tools-hold.tsx): the room the step's frame
+     takes (its heading, its lead, one country's head over one card, Not now), so the folder's buttons don't move down
+     as it lands; the step keeps it as its least height, and more cards than one grow it */
+  .fl-research-hold,
+  .fl-research {
+    min-height: calc(
+      2 * var(--leading-ui) + 5 * var(--leading-small) + var(--size-control) + 6 * var(--s3) +
+        var(--s1) + 2 * var(--s0-5)
+    );
+  }
+  /* folded, focus comes to its line (from script only), which stretches as the step did */
+  .fl-research-folded-at {
+    display: grid;
+    justify-self: stretch;
+    min-width: 0;
   }
   .fl-research-folded {
     @apply text-small-row text-muted;

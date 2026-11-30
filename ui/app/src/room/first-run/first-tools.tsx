@@ -1,14 +1,15 @@
-// First start's suggested tools (UC-1631 to UC-1638, decision record 0063): on the first screen after the sign-in and
-// the permissions step and before the folder question, "Tools for your research" with the tools the host marks for
-// first start, as Settings › Tools' Suggested draws them (suggested-tools.tsx, in its order: the lawyer's country first),
+// First start's suggested tools (UC-1600, UC-1632 to UC-1638, decision record 0063): on the first screen after the sign-in and
+// the permissions step and before the folder question, "Suggested tools" (Settings › Tools' name for them) with the
+// tools the host marks for first start, as Settings › Tools' Suggested draws them (suggested-tools.tsx, in its order: the lawyer's country first),
 // with Clauseo's own case-law card where the connectors state lists it. Add sends `suggested_tool`'s `add`, which names
 // the tool by id only, the one MCP command the main window may send: an open tool then says Added; a sign-in tool opens
-// the browser, says "Finish signing in in your browser." with Cancel, then "Signed in", or the refusal's line with Sign
-// in again. A tool that takes a key is never offered here (Settings types its key). Clauseo's card opens Settings at its
+// the browser, says "Finish signing in, in your browser." with Cancel, then "Signed in", or the refusal's line with Sign
+// in again (none after mcp.sign_in_unsupported, which another try can only meet again). A tool that takes a key is never offered here (Settings types its key). Clauseo's card opens Settings at its
 // panel; this window never signs in to the connector or pays. Nothing here blocks the folder's buttons. Not now (Done once
-// a tool is added) folds the step to one line and puts it away for good (first-tools-put-away.ts). Loaded in its own
-// chunk as the first screen draws it (first-screen.tsx).
-import { useId, useRef, useState, useSyncExternalStore } from "react";
+// a tool is added) folds the step to one line, focus on it, and puts it away for good (first-tools-put-away.ts). Loaded
+// in its own chunk with its own sheet as the first screen draws it (first-screen.tsx); until the host's list is in, the
+// step holds its place (first-tools-hold.tsx).
+import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { HeadingLevel } from "@clauseo/components/clauseo/heading.tsx";
 import { SuggestedToolCard, SuggestedTools } from "@clauseo/components/clauseo/suggested-tools.tsx";
 import { guessRegion } from "@clauseo/components/clauseo/suggested-order.ts";
@@ -37,6 +38,7 @@ import {
 } from "../../settings/sections/tools-suggested.ts";
 import { connectorsStoreOf, useConnectors } from "../../store/connectors.ts";
 import type { HostTransport } from "../../transport/host-transport.ts";
+import { ToolsHold } from "./first-tools-hold.tsx";
 import { putAwayOf } from "./first-tools-put-away.ts";
 
 /** The step, where the window hears the tools view; nothing where it can't. `name` is the plan in play, or null while
@@ -71,7 +73,10 @@ function Step({
   const [away, setAway] = useState<"no" | "now" | "before">(() =>
     record.away() ? "before" : "no",
   );
-  if (away === "before" || view === null) return null;
+  if (away === "before") return null;
+  // the host's list not in yet (the view before the host's first, which carries `suggested`): the place stays held
+  if (view === null || (view.control === "lawyer" && view.suggested === undefined))
+    return <ToolsHold />;
   const tools = view.control === "lawyer" ? (view.suggested ?? []) : [];
   const groups = firstStartGroups(tools, connectors.connectors.length > 0, region);
   const added = groups.flatMap((g) => g.items).filter((c) => c.kind === "tool" && c.tool.added);
@@ -85,7 +90,7 @@ function Step({
   return (
     <section className="fl-research" aria-labelledby={head} data-testid="first-tools">
       <h2 id={head} className="fl-step-head">
-        <Say>{sg(lang, "Tools for your research")}</Say>
+        <Say>{sg(lang, "Suggested tools")}</Say>
       </h2>
       <p className="fl-research-lead">
         <Say>
@@ -144,22 +149,35 @@ function Step({
   );
 }
 
-/** The step folded: how many of its tools are added, or where to add them later. */
+/** The step folded: how many of its tools are added, or where to add them later. The button pressed went with the
+ * step, so focus comes to this line (focusable from script only) rather than falling to the page's body. */
 function Folded({ lang, count }: { lang: Lang; count: number }) {
-  if (count === 0)
-    return (
-      <p className="fl-research-folded" role="status" data-testid="first-tools-folded">
-        <Say>{sg(lang, "No tools added. Add them any time in Settings › Tools.")}</Say>
-      </p>
-    );
+  const at = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const focused = document.activeElement;
+    if (focused === null || focused === document.body) at.current?.focus();
+  }, []);
   return (
-    <Done className="fl-research-folded" testId="first-tools-folded">
-      <Say>
-        {count === 1
-          ? sg(lang, "1 tool added")
-          : sg(lang, "{count} tools added", { count: String(count) })}
-      </Say>
-    </Done>
+    <div
+      ref={at}
+      tabIndex={-1}
+      className="fl-research-folded-at"
+      data-testid="first-tools-folded-at"
+    >
+      {count === 0 ? (
+        <p className="fl-research-folded" role="status" data-testid="first-tools-folded">
+          <Say>{sg(lang, "No tools added. Add them any time in Settings › Tools.")}</Say>
+        </p>
+      ) : (
+        <Done className="fl-research-folded" testId="first-tools-folded">
+          <Say>
+            {count === 1
+              ? sg(lang, "1 tool added")
+              : sg(lang, "{count} tools added", { count: String(count) })}
+          </Say>
+        </Done>
+      )}
+    </div>
   );
 }
 
@@ -178,24 +196,20 @@ function ToolCard({
   const facts = FACTS[tool.id];
   const { maker } = facts;
   const [busy, setBusy] = useState(false);
-  const [line, setLine] = useState<string | null>(null);
-  // a sign-in the lawyer cancelled says no failure
-  const cancelled = useRef(false);
+  // the last answer: its line under the card (none for Done, which a cancelled sign-in is answered too)
+  const [answer, setAnswer] = useState<ToolsAnswer>(null);
+  const line = cardLine(lang, tool, answer);
   const server = view.servers.find((s) => s.name === tool.added);
   const signIn = server?.sign_in ?? "not_used";
   const run = async (send: () => Promise<ToolsAnswer>) => {
     if (busy) return;
     setBusy(true);
-    setLine(null);
-    cancelled.current = false;
-    const answer = await send().catch(() => "command.invalid" as const);
+    setAnswer(null);
+    const answered = await send().catch(() => "command.invalid" as const);
     setBusy(false);
-    setLine(cancelled.current ? null : cardLine(lang, tool, answer));
+    setAnswer(answered);
   };
-  const cancel = () => {
-    cancelled.current = true;
-    void commands.cancelSuggestedSignIn(tool.id).catch(() => {});
-  };
+  const cancel = () => void commands.cancelSuggestedSignIn(tool.id).catch(() => {});
   const labelled = (words: string) => `${words} ${facts.name}`;
   let action;
   if (tool.added === undefined)
@@ -236,7 +250,8 @@ function ToolCard({
         <Say>{sg(lang, "Signed in")}</Say>
       </Done>
     );
-  else
+  // its sign-in service takes no new app: another try could only be refused again
+  else if (answer !== "mcp.sign_in_unsupported")
     action = (
       <Button
         kind="tone"
@@ -262,7 +277,7 @@ function ToolCard({
     >
       {signIn === "waiting" && tool.added !== undefined && (
         <p className="fl-research-note" role="status" data-testid="suggested-waiting">
-          <Say>{sg(lang, "Finish signing in in your browser.")}</Say>
+          <Say>{sg(lang, "Finish signing in, in your browser.")}</Say>
         </p>
       )}
       {line !== null && (

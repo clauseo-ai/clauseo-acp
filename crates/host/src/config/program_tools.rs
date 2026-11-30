@@ -7,7 +7,8 @@
 //! path: each launch asks [`ProgramTools::launch`] for the program the install's receipt names,
 //! so an app update that moves Clauseo's Node or Python, or pins a new version, never leaves a
 //! settings entry pointing at a file that is gone. The tool is then left out of the session
-//! (logged, as a program not found is) until the lawyer adds it again, which installs it.
+//! (logged, as a program not found is), and the launch reports it back, so Settings › Tools
+//! shows it missing with Reinstall, which installs it again.
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -127,7 +128,8 @@ pub trait ProgramTools: Send + Sync {
     fn launch(&self, tool: &str) -> Option<ProgramLaunch>;
     /// The tool's own data folder (its cache, audit and logs).
     fn data_dir(&self, tool: &str) -> PathBuf;
-    /// Removes the tool's installs and data.
+    /// Removes the tool's installs and data, each install's receipt first. The host never runs
+    /// it beside an install of the same tool.
     ///
     /// # Errors
     ///

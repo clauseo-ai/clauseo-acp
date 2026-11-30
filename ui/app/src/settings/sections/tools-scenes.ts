@@ -74,6 +74,16 @@ const PROGRAMS_DONE: FakeView = {
   ],
 };
 
+/** The programs, EUR-Lex added, a session having found no install of it (an update needs it installed again). */
+const PROGRAMS_MISSING: FakeView = {
+  control: "lawyer",
+  servers: [local("eur-lex", "clauseo-tool:eur-lex-mcp-server")],
+  suggested: [
+    ...SUGGESTED,
+    ...PROGRAMS.map((p) => (p.id === "eur_lex" ? { ...p, install: "missing" as const } : p)),
+  ],
+};
+
 /** Clauseo's case-law connector, signed in with credits. */
 const CASE_LAW: ConnectorsState = {
   available: true,
@@ -320,6 +330,7 @@ export const TOOLS_SCENES = {
   programs: { view: PROGRAMMING },
   "program-installing": { view: PROGRAMMING, holdInstall: true, steps: [addOf("eur_lex")] },
   "program-done": { view: PROGRAMS_DONE },
+  "program-missing": { view: PROGRAMS_MISSING },
   "program-key": { view: PROGRAMMING, steps: [addOf("companies_house")] },
   "program-runtime": {
     view: PROGRAMMING,

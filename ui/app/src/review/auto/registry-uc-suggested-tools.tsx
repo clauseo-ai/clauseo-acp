@@ -1,4 +1,4 @@
-// Suggested tools' copy review entries (UC-1600 to UC-1630, UC-1639 to UC-1651, UC-suggested-legal-tools.json): each new string of
+// Suggested tools' copy review entries (UC-1600 to UC-1630, UC-1639 to UC-1654, UC-suggested-legal-tools.json): each new string of
 // Settings › Tools' Suggested, its rows' sign-in and Clauseo connectors' panel in the real settings window over the
 // fake host, open at Tools in the scene that shows it (settings/sections/tools-scenes.ts), and About's credit; then the
 // programs that run on this computer. The two sign-in error codes and the two install ones take their U3-err entries
@@ -30,7 +30,7 @@ const entry = (id: string, key: SuggestedToolsKey, page: ToolsPage): Entry => ({
 
 /** The entries, each id written as it is: an id never moves when an entry is added or taken out. */
 const ENTRIES: Entry[] = [
-  entry("UC-1600", "Suggested", "suggested"),
+  entry("UC-1600", "Suggested tools", "suggested"),
   entry("UC-1601", "Tools for legal work, run online by their makers.", "suggested"),
   entry("UC-1602", "India", "suggested"),
   entry("UC-1603", "United Kingdom", "suggested"),
@@ -60,7 +60,7 @@ const ENTRIES: Entry[] = [
   entry("UC-1619", "Get a key from {maker}", "suggested-key"),
   entry("UC-1620", "Kept on this computer and sent only to {maker}.", "suggested-key"),
   entry("UC-1621", "Paste the key from {maker} first.", "suggested-key-empty"),
-  entry("UC-1622", "Finish signing in in your browser.", "sign-in"),
+  entry("UC-1622", "Finish signing in, in your browser.", "sign-in"),
   entry("UC-1623", "Signed in", "sign-in"),
   entry(
     "UC-1624",
@@ -108,6 +108,9 @@ const ENTRIES: Entry[] = [
     "Tools for legal work. Most run online by their makers; some run on this computer.",
     "programs",
   ),
+  entry("UC-1652", "Key from {maker}", "suggested-key"),
+  entry("UC-1653", "Needs installing again before your agent can use it.", "program-missing"),
+  entry("UC-1654", "Reinstall", "program-missing"),
 ];
 
 export default ENTRIES;

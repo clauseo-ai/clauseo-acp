@@ -227,7 +227,7 @@ test("each refusal the host sends shows in its place, in its words", async () =>
       "form",
       "This tool's sign-in takes only apps it already knows, so Clauseo can't sign in to it.",
     ],
-    ["mcp.install_failed", "form", "This tool didn't install, so nothing was added. Try again."],
+    ["mcp.install_failed", "form", "This tool didn't install. Try again."],
     ["mcp.runtime_missing", "form", errorWords("en", "mcp.runtime_missing")],
   ];
   // every code the host may answer has its place

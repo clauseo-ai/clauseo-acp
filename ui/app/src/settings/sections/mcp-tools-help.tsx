@@ -1,8 +1,8 @@
 // Settings › Tools' help (UC-1581 to UC-1583, UC-1585 to UC-1598): the form's fold "How do I add a tool?". Adding a
 // tool follows Claude's own way (Rohan, 2026-11-29), so a provider's steps for Claude work here: Address takes what
 // Claude's custom connector takes, a name then the URL, and a key as a header; Command takes Claude Desktop's
-// mcpServers block; and each side reads Claude Code's `claude mcp add` line. One line says where Clauseo differs (no
-// sign-in step). Then where keys go and Import; the plain line (UC-170) stands over the form already. Under the switch,
+// mcpServers block; and each side reads Claude Code's `claude mcp add` line. One line says a tool that signs in, as
+// in Claude, takes no key: after Save its row offers Sign in. Then where keys go and Import; the plain line (UC-170) stands over the form already. Under the switch,
 // one line for the side chosen. The examples are code as a provider prints it, never translated; the address is the
 // Address line's own example (URL_EXAMPLE), and every example names the same two tools.
 import { useDisplay } from "@clauseo/components/lib/display.ts";
@@ -130,7 +130,7 @@ export function ToolHelp({ remote }: { remote: boolean }) {
               <Code text={CLAUDE_HTTP} testid="tools-help-claude-http" />
               <p>
                 {m(
-                  "Clauseo has no sign-in step like Claude's. If the provider offers only sign-in and no key, ask them for a key.",
+                  "If the tool asks you to sign in, as it does in Claude, leave Headers empty. After Save, its row under Your tools offers Sign in, which opens your browser. Add a key only if the provider gives you one.",
                 )}
               </p>
               <Example fields={ADDRESS_FILLED} testid="tools-help-address-example" />

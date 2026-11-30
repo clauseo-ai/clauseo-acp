@@ -33,7 +33,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { SectionContext } from "../sections.tsx";
 import { ClauseoCard } from "./clauseo-card.tsx";
 import { ClauseoPanel } from "./mcp-tools-clauseo.tsx";
-import { SignIn } from "./mcp-tools-sign-in.tsx";
+import { SignIn, type SignRefusal } from "./mcp-tools-sign-in.tsx";
 import { Suggested, type AddTool } from "./mcp-tools-suggested.tsx";
 import { isProgram, programKey, signInOf, suggestionEdit } from "./tools-suggested.ts";
 import { carriesProtectionWire } from "./workspace-shown.ts";
@@ -114,8 +114,7 @@ function Tools({
     setPanel({ visit: asked.visit, open: asked.open === "connectors", pressed: false });
   // the sign-ins this window has out, and the last refusal of each tool's, by name
   const [signing, setSigning] = useState<ReadonlySet<string>>(() => new Set());
-  const [signLines, setSignLines] = useState<ReadonlyMap<string, string>>(() => new Map());
-  const cancelled = useRef(new Set<string>());
+  const [signLines, setSignLines] = useState<ReadonlyMap<string, SignRefusal>>(() => new Map());
   const [open, setOpen] = useState<Open>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -153,7 +152,7 @@ function Tools({
     );
   };
 
-  const signLine = (name: string, line: string | null) =>
+  const signLine = (name: string, line: SignRefusal | null) =>
     setSignLines((lines) => {
       const next = new Map(lines);
       if (line === null) next.delete(name);
@@ -170,25 +169,17 @@ function Tools({
       next.delete(name);
       return next;
     });
-    // Cancel ended it: the row is back to Sign in, with no failure to say
-    if (cancelled.current.delete(name)) return;
-    if (answer !== null && answer !== "mcp.save_declined")
-      signLine(name, refusalOf(lang, answer).words);
+    // a cancelled sign-in is answered Done by the host, so it says no failure
+    if (answer !== null && answer !== "mcp.save_declined") signLine(name, answer);
   };
-  const cancelSignIn = (name: string) => {
-    if (signing.has(name)) cancelled.current.add(name);
-    void commands.cancelSignIn(name).catch(() => {});
-  };
+  const cancelSignIn = (name: string) => void commands.cancelSignIn(name).catch(() => {});
   const signOut = async (name: string) => {
     signLine(name, null);
     const answer: ToolsAnswer | McpErrorCode = await commands
       .signOut(name)
       .catch(() => "mcp.secret_store_failed" as const);
     if (answer !== null)
-      signLine(
-        name,
-        refusalOf(lang, answer === "mcp.save_declined" ? "command.invalid" : answer).words,
-      );
+      signLine(name, answer === "mcp.save_declined" ? "command.invalid" : answer);
   };
   // a suggested tool's Add: the save, then, for a tool that asks for one, the browser sign-in on its row; a program's,
   // its install and save by id, the card saying Added where it stays
@@ -366,7 +357,7 @@ function Tools({
                   lang={lang}
                   server={server}
                   state={signInOf(server, signing.has(server.name))}
-                  line={signLines.get(server.name) ?? null}
+                  refusal={signLines.get(server.name) ?? null}
                   onSignIn={() => void signIn(server.name)}
                   onCancel={() => cancelSignIn(server.name)}
                   onSignOut={() => void signOut(server.name)}

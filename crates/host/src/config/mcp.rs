@@ -44,6 +44,20 @@ pub trait McpLaunchConfirm: Send + Sync {
     fn confirm_import(&self, _asks: &[McpLaunchAsk], _left_out: &[String]) -> bool {
         false
     }
+
+    /// Asks before the browser sign-in of the remote server `server` opens its page
+    /// (`McpCommand::SignIn`, on its sign-in thread): `service` names the sign-in page's host
+    /// and the tool's, and whether the service is on another site than the tool, which the
+    /// confirm warns of (a server the lawyer typed can name any service, and gets the token it
+    /// gives). Asked for every sign-in. `true` opens the page; `false` ends the sign-in as
+    /// cancelled, nothing opened or saved. By default it declines, so no page opens unseen.
+    fn confirm_sign_in(
+        &self,
+        _server: &str,
+        _service: &clauseo_connectors::ToolSignInService,
+    ) -> bool {
+        false
+    }
 }
 
 mod bare;
@@ -97,7 +111,9 @@ impl HostConfig {
     /// `DYLD_*`, …), must pass (`McpLaunchConfirm`): declined, the save answers
     /// `mcp.save_declined` with nothing written. A rename, a turn on or off, or other new values
     /// alone ask nothing; an ask too long to show whole is refused before it. Unset, every such
-    /// save is declined: no settings-window script adds a program unseen.
+    /// save is declined: no settings-window script adds a program unseen. It is also asked
+    /// before each tool's browser sign-in opens its page (`confirm_sign_in`); unset, every
+    /// sign-in ends as cancelled with no page opened.
     #[must_use]
     pub fn with_mcp_confirm(mut self, confirm: Arc<dyn McpLaunchConfirm>) -> Self {
         self.wiring.mcp_confirm = Some(confirm);

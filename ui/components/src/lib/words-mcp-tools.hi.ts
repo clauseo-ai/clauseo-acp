@@ -89,9 +89,9 @@ export const HI = {
     "की और पासवर्ड केवल एनवायरनमेंट वैल्यू या हेडर में डालें। Clauseo उन्हें इसी कंप्यूटर पर सहेजता है और फिर कभी नहीं दिखाता। किसी सवाल में कभी की पेस्ट न करें: वह आपके शब्दों के साथ एजेंट तक चली जाएगी।",
   "If you already use the tool in Claude Desktop, Claude Code or Codex, choose Cancel and look for its Import button instead.":
     "अगर आप यह टूल पहले से Claude Desktop, Claude Code या Codex में इस्तेमाल करते हैं, तो रद्द करें चुनें और इसके बजाय उसका इम्पोर्ट बटन देखें।",
-  // UC-1581 to UC-1583: where Clauseo differs from Claude, and Claude Code's one-line set-ups
-  "Clauseo has no sign-in step like Claude's. If the provider offers only sign-in and no key, ask them for a key.":
-    "Clauseo में Claude जैसा साइन-इन का चरण नहीं है। अगर टूल देने वाला केवल साइन-इन देता है और कोई की नहीं, तो उनसे की माँगें।",
+  // UC-1581 to UC-1583: a tool that signs in through the browser, as in Claude, and Claude Code's one-line set-ups
+  "If the tool asks you to sign in, as it does in Claude, leave Headers empty. After Save, its row under Your tools offers Sign in, which opens your browser. Add a key only if the provider gives you one.":
+    "अगर टूल Claude की तरह साइन इन करने को कहता है, तो हेडर खाली छोड़ें। सहेजें के बाद, आपके टूल में उसकी पंक्ति पर साइन इन करें आता है, जो आपका ब्राउज़र खोलता है। की तभी जोड़ें जब टूल देने वाला आपको की दे।",
   "Instructions for Claude Code give the same in one line: the name, the address, then each header after --header.":
     "Claude Code के निर्देश यही एक पंक्ति में देते हैं: नाम, पता, फिर --header के बाद हर हेडर।",
   "Instructions for Claude Code give one line instead. The name comes just before --, and each --env value goes in Environment values, its name before the = and its value after. After --, the first word goes in Command and each word after it on its own line in Arguments.":

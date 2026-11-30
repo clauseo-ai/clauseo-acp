@@ -97,6 +97,16 @@ struct Code {
     challenge: String,
 }
 
+/// How the fake's token endpoint treats refreshes.
+enum Refreshing {
+    /// Every token answer carries a refresh token, and a refresh with one is answered.
+    Usual,
+    /// No token answer carries a refresh token.
+    NoToken,
+    /// Every refresh is answered with this status and OAuth error code.
+    Refused(u16, String),
+}
+
 struct State {
     requests: Vec<RecordedRequest>,
     prm: Value,
@@ -105,6 +115,8 @@ struct State {
     other_state_back: bool,
     issue_secret: bool,
     access_ttl: Duration,
+    /// How refreshes go.
+    refreshing: Refreshing,
     clients: HashMap<String, Client>,
     codes: HashMap<String, Code>,
     /// Access token to when it ends.
@@ -137,6 +149,7 @@ impl State {
             other_state_back: false,
             issue_secret: false,
             access_ttl: Duration::from_secs(3600),
+            refreshing: Refreshing::Usual,
             clients: HashMap::new(),
             codes: HashMap::new(),
             access: HashMap::new(),
@@ -254,6 +267,24 @@ impl FakeTool {
     /// Every refresh token it issued stops working (`invalid_grant`).
     pub fn refuse_refresh(&self) {
         self.lock().refresh.clear();
+    }
+
+    /// Every refresh from now on is answered `status` with the OAuth error `code` (`None`: as
+    /// usual again), the refresh token kept.
+    pub fn set_refresh_error(&self, error: Option<(u16, &str)>) {
+        self.lock().refreshing = match error {
+            Some((status, code)) => Refreshing::Refused(status, code.to_owned()),
+            None => Refreshing::Usual,
+        };
+    }
+
+    /// Whether its token answers carry a refresh token (on at start; on again as usual).
+    pub fn set_issue_refresh(&self, on: bool) {
+        self.lock().refreshing = if on {
+            Refreshing::Usual
+        } else {
+            Refreshing::NoToken
+        };
     }
 
     /// Whether `token` is an access token it issued that has not ended.
@@ -487,6 +518,9 @@ fn token(shared: &Shared, request: &RecordedRequest) -> Response {
             issue(shared, &mut state, &client_id)
         }
         Some("refresh_token") => {
+            if let Refreshing::Refused(status, code) = &state.refreshing {
+                return oauth_error(*status, code);
+            }
             let owner = one("refresh_token").and_then(|token| state.refresh.remove(token));
             if owner.as_deref() != Some(client_id.as_str()) {
                 return oauth_error(400, "invalid_grant");
@@ -499,21 +533,20 @@ fn token(shared: &Shared, request: &RecordedRequest) -> Response {
 
 fn issue(shared: &Shared, state: &mut State, client_id: &str) -> Response {
     let access = random_token("fake_at_");
-    let refresh = random_token("fake_rt_");
     let end = shared.clock.now() + state.access_ttl;
     state.access.insert(access.clone(), end);
-    state.refresh.insert(refresh.clone(), client_id.to_owned());
-    Response::json(
-        200,
-        &json!({
-            "access_token": access,
-            "token_type": "Bearer",
-            "expires_in": state.access_ttl.as_secs(),
-            "refresh_token": refresh,
-            "scope": "tools.read",
-        }),
-    )
-    .with("Cache-Control", "no-store")
+    let mut answer = json!({
+        "access_token": access,
+        "token_type": "Bearer",
+        "expires_in": state.access_ttl.as_secs(),
+        "scope": "tools.read",
+    });
+    if !matches!(state.refreshing, Refreshing::NoToken) {
+        let refresh = random_token("fake_rt_");
+        state.refresh.insert(refresh.clone(), client_id.to_owned());
+        answer["refresh_token"] = json!(refresh);
+    }
+    Response::json(200, &answer).with("Cache-Control", "no-store")
 }
 
 fn one<'a>(pairs: &'a [(String, String)], name: &str) -> Option<&'a str> {

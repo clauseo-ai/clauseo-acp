@@ -138,7 +138,7 @@ export const MCP_TOOLS: Entry[] = [
   ),
   entry(
     "UC-1581",
-    "Clauseo has no sign-in step like Claude's. If the provider offers only sign-in and no key, ask them for a key.",
+    "If the tool asks you to sign in, as it does in Claude, leave Headers empty. After Save, its row under Your tools offers Sign in, which opens your browser. Add a key only if the provider gives you one.",
     "help",
   ),
   entry(

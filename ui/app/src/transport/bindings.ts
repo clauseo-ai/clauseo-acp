@@ -5174,7 +5174,13 @@ export type McpInstall =
 { failed: {
 	/**  Why. */
 	code: ErrorCode,
-} };
+} } | 
+/**
+ *  The lawyer's server for it is saved, but a session's launch found no install this build
+ *  starts (an app update pinned a new version or another Python, or the folder is gone), so
+ *  the tool was left out: the app shows Reinstall, which sends `AddSuggestedProgram` again.
+ */
+"missing";
 
 /**  One variable or header of a [`McpServerEdit`]. */
 export type McpSecretEdit = {

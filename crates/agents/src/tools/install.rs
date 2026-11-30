@@ -39,6 +39,9 @@ pub(crate) struct Setup {
     pub(crate) registry: String,
     /// The install proxy, given to npm and pip in their own variables.
     pub(crate) proxy: Option<String>,
+    /// The variables every step starts from ([`super::env::kept`]): the launcher clears the
+    /// inherited environment, so a step gets these and its own, nothing else.
+    pub(crate) env: BTreeMap<OsString, OsString>,
 }
 
 impl Setup {
@@ -96,6 +99,7 @@ impl Setup {
                 .clone()
                 .unwrap_or_else(|| crate::snapshot::NPM_REGISTRY.to_owned()),
             proxy: config.install.proxy.clone(),
+            env: super::env::kept(&config.signin.base_env, os),
         })
     }
 
@@ -124,14 +128,31 @@ pub(crate) fn install(
     cancel: &ToolCancel,
 ) -> Result<(), ToolFailure> {
     let folder = install_folder(setup, pins);
-    if receipt_holds(setup, pins, &folder) {
-        return Ok(());
+    if !receipt_holds(setup, pins, &folder) {
+        let result = steps(setup, pins, &folder, runner, cancel);
+        if result.is_err() {
+            drop(write::remove_any(&folder));
+            return result;
+        }
     }
-    let result = steps(setup, pins, &folder, runner, cancel);
-    if result.is_err() {
-        drop(write::remove_any(&folder));
+    remove_stale(setup, pins);
+    Ok(())
+}
+
+/// Removes the tool's installs for other pins (`<id>/<old hash>/`, an app update's leftovers),
+/// keeping this one and the tool's data folder. Best effort: what stays is never launched.
+fn remove_stale(setup: &Setup, pins: &ToolPins) {
+    let root = tool_root(&setup.data_dir, pins.id);
+    let Ok(entries) = std::fs::read_dir(&root) else {
+        return;
+    };
+    let keep = [pins.lock_hash(), "data".to_owned()];
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        if !keep.iter().any(|kept| name.to_str() == Some(kept.as_str())) {
+            drop(write::remove_any(&entry.path()));
+        }
     }
-    result
 }
 
 fn steps(
@@ -232,7 +253,6 @@ pub(crate) fn plan(
                 ]
                 .map(OsString::from),
             );
-            args.push(format!("--registry={}", setup.registry).into());
             for (flag, path) in [
                 ("--cache", agents.join("npm-cache").join("tools")),
                 ("--userconfig", agents.join("npmrc-tools")),
@@ -241,7 +261,9 @@ pub(crate) fn plan(
                 args.push(flag.into());
                 args.push(os_str(&path));
             }
-            let mut env = BTreeMap::new();
+            let mut env = setup.env.clone();
+            // The registry by variable, never on a command line, as the proxy.
+            env.insert("npm_config_registry".into(), setup.registry.clone().into());
             if let Some(proxy) = &setup.proxy {
                 env.insert("npm_config_https_proxy".into(), proxy.into());
                 env.insert("npm_config_proxy".into(), proxy.into());
@@ -276,7 +298,9 @@ pub(crate) fn plan(
             .map(OsString::from)
             .to_vec();
             pip.push(os_str(&folder.join("requirements.txt")));
-            let mut env = BTreeMap::new();
+            let mut venv_env = setup.env.clone();
+            venv_env.insert("PYTHONNOUSERSITE".into(), "1".into());
+            let mut env = venv_env.clone();
             env.insert("PIP_CONFIG_FILE".into(), dev_null(setup.os).into());
             if let Some(proxy) = &setup.proxy {
                 env.insert("PIP_PROXY".into(), proxy.into());
@@ -286,7 +310,7 @@ pub(crate) fn plan(
                     what: "the venv",
                     program: program.clone(),
                     args: vec!["-I".into(), "-m".into(), "venv".into(), os_str(&venv)],
-                    env: BTreeMap::new(),
+                    env: venv_env,
                     cwd: folder.to_path_buf(),
                     limit: VENV_LIMIT,
                 },

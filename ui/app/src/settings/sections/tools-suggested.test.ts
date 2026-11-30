@@ -67,7 +67,7 @@ test("first start never offers a program, even one marked for it; Settings does,
   expect(web).toEqual([]);
 });
 
-test("a program's state on its card: added, installing (the host's word or this card's add), failed, else idle", () => {
+test("a program's state on its card: installing (the host's word or this card's add), failed, missing, added, else idle", () => {
   const p = PROGRAMS[0]!;
   expect(programState(p, false)).toEqual({ kind: "idle" });
   expect(programState(p, true)).toEqual({ kind: "installing" });
@@ -78,9 +78,25 @@ test("a program's state on its card: added, installing (the host's word or this 
     kind: "failed",
     code: "mcp.runtime_missing",
   });
+  // a reinstall of an added tool shows its install, its failure, or that it is missing
   expect(programState({ ...p, added: "sg-eli", install: "installing" }, false)).toEqual({
+    kind: "installing",
+  });
+  expect(programState({ ...p, added: "sg-eli" }, true)).toEqual({ kind: "installing" });
+  expect(
+    programState(
+      { ...p, added: "sg-eli", install: { failed: { code: "mcp.install_failed" } } },
+      false,
+    ),
+  ).toEqual({ kind: "failed", code: "mcp.install_failed" });
+  expect(programState({ ...p, added: "sg-eli", install: "missing" }, false)).toEqual({
+    kind: "missing",
+  });
+  expect(programState({ ...p, added: "sg-eli", install: "idle" }, false)).toEqual({
     kind: "added",
   });
+  // missing with no server is no Reinstall
+  expect(programState({ ...p, install: "missing" }, false)).toEqual({ kind: "idle" });
 });
 
 test("a web tool's save keeps its address", () => {

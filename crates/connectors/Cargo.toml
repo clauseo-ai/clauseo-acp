@@ -27,6 +27,8 @@ serde_json = { workspace = true, features = ["raw_value"] }
 thiserror = { workspace = true }
 tracing = { workspace = true }
 url = { workspace = true }
+# A tool's sign-in compares registrable domains (tool_sign_in/site.rs).
+psl = { workspace = true }
 # rustls with the platform verifier; the provider is rustls's `ring`, set in `http.rs`.
 ureq = { workspace = true, features = [
   "rustls-no-provider",

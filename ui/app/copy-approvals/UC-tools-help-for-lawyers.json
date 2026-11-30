@@ -1,14 +1,14 @@
 {
   "UC-1581": {
-    "en": "Clauseo has no sign-in step like Claude's. If the provider offers only sign-in and no key, ask them for a key.",
-    "hi": "Clauseo में Claude जैसा साइन-इन का चरण नहीं है। अगर टूल देने वाला केवल साइन-इन देता है और कोई की नहीं, तो उनसे की माँगें।",
+    "en": "If the tool asks you to sign in, as it does in Claude, leave Headers empty. After Save, its row under Your tools offers Sign in, which opens your browser. Add a key only if the provider gives you one.",
+    "hi": "अगर टूल Claude की तरह साइन इन करने को कहता है, तो हेडर खाली छोड़ें। सहेजें के बाद, आपके टूल में उसकी पंक्ति पर साइन इन करें आता है, जो आपका ब्राउज़र खोलता है। की तभी जोड़ें जब टूल देने वाला आपको की दे।",
     "hi_status": "provisional",
-    "hi_at": "2026-11-29",
+    "hi_at": "2026-11-30",
     "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
     "status": "provisional",
-    "at": "2026-11-29",
+    "at": "2026-11-30",
     "by": "tools help thread (for Rohan’s review)",
-    "note": "Settings › Tools help, Address part: where Clauseo differs from Claude's custom connector, which can sign in through the browser; Clauseo's form takes a key in Headers only"
+    "note": "Settings › Tools help, Address part: a tool that signs in through the browser, as Claude's custom connector does, is saved with no key, and its row then offers Sign in (review fix: the line said Clauseo had no sign-in step)"
   },
   "UC-1582": {
     "en": "Instructions for Claude Code give the same in one line: the name, the address, then each header after --header.",

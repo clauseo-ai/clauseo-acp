@@ -9,7 +9,9 @@
 // says so and who made it; its Add installs it first: the card says "Installing…" with Cancel while the host installs
 // (the suggestion's `install`, or this card's add not yet answered), then Added, which it keeps (the card stays), or the
 // failure's line; a cancelled install says nothing. Companies House opens its key field first, the key going to the host
-// for its variable, and the field names Companies House, who gives the key and gets it.
+// for its variable, and the field names Companies House, who gives the key and gets it. An added program a launch found
+// no install of (the suggestion's `install` is `missing`: an app update needs it installed again) says so with
+// Reinstall, which installs it again keeping its saved server and key; a failed reinstall offers Reinstall again.
 import { SuggestedToolCard, SuggestedTools } from "@clauseo/components/clauseo/suggested-tools.tsx";
 import type { Region } from "@clauseo/components/clauseo/suggested-order.ts";
 import type { Lang } from "@clauseo/components/lib/display.ts";
@@ -72,7 +74,7 @@ export function Suggested({
   return (
     <div data-testid="tools-suggested">
       <Group
-        title={sg(lang, "Suggested")}
+        title={sg(lang, "Suggested tools")}
         note={sg(
           lang,
           programs
@@ -190,8 +192,24 @@ function ToolCard({
       {cw(lang, "Add")}
     </Button>
   );
+  const reinstallAction = (
+    <Button
+      kind="tone"
+      size="small"
+      disabled={busy}
+      aria-busy={busy}
+      aria-label={labelled(sg(lang, "Reinstall"))}
+      data-testid="suggested-reinstall"
+      onClick={() => void send(null)}
+    >
+      {sg(lang, "Reinstall")}
+    </Button>
+  );
   let action;
-  if (state?.kind === "added")
+  // an added program's own failure or missing install: Reinstall, never a second Add
+  if (state?.kind === "missing" || (state?.kind === "failed" && tool.added !== undefined))
+    action = reinstallAction;
+  else if (state?.kind === "added")
     action = (
       <Done className="fl-research-added" testId="suggested-added">
         <Say>{sg(lang, "Added")}</Say>
@@ -224,7 +242,11 @@ function ToolCard({
           ? sg(lang, "Runs on this computer. Made by {maker}, a community project.", { maker })
           : sg(lang, "What your agent asks it, such as searches, goes to {maker}.", { maker })
       }
-      {...(state?.kind === "installing" ? { status: sg(lang, "Installing…") } : {})}
+      {...(state?.kind === "installing"
+        ? { status: sg(lang, "Installing…") }
+        : state?.kind === "missing"
+          ? { status: sg(lang, "Needs installing again before your agent can use it.") }
+          : {})}
       action={action}
     >
       {keyOpen && state?.kind !== "installing" && state?.kind !== "added" && (
@@ -251,7 +273,7 @@ function ToolCard({
             secret
             name={KEY}
             lang="en"
-            label={cw(lang, "API key")}
+            label={sg(lang, "Key from {maker}", { maker: keyFrom })}
             note={sg(lang, "Kept on this computer and sent only to {maker}.", { maker: keyFrom })}
             invalid={empty}
             error={sg(lang, "Paste the key from {maker} first.", { maker: keyFrom })}

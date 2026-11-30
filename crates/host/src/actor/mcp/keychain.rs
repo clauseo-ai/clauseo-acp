@@ -14,8 +14,9 @@
 //!   that matches a new one in any case is never deleted.
 //! - A remote server's browser sign-in (`sign_in`, its item `<server>/oauth`) is kept by an edit
 //!   that keeps its URL, and moved with a rename; a new URL drops it, and its item is deleted.
-//!   That item is deleted through `ToolSignIn::forget` when it is wired ([`delete`]), under the
-//!   lock its refresh takes.
+//!   With `ToolSignIn` wired, that item is copied ([`run_with`]) and deleted ([`delete`]) under
+//!   the lock its refresh takes, so a rename never copies a refresh token that a refresh under
+//!   way is replacing.
 //! - No value is logged, printed or put in an error: errors are the store's, which name the
 //!   keychain's error kind only.
 
@@ -206,9 +207,31 @@ fn twice(kind: McpValueKind, server: &str) -> Error {
 /// Runs `steps` in order. On the first failure every account already written is put back and
 /// the failure returned; otherwise what each held before, for [`put_back`].
 pub(crate) fn run(store: &dyn SecretStore, steps: Vec<Step>) -> Result<Undo, StoreError> {
+    run_with(store, None, steps)
+}
+
+/// As [`run`], a copy of a sign-in's item made under both servers' locks when `sign_in` is
+/// wired (`ToolSignIn::with_items_locked`).
+pub(crate) fn run_with(
+    store: &dyn SecretStore,
+    sign_in: Option<&ToolSignIn>,
+    steps: Vec<Step>,
+) -> Result<Undo, StoreError> {
     let mut undo = Undo::default();
     for step in steps {
-        if let Err(error) = one(store, step, &mut undo) {
+        let servers = match &step {
+            Step::Copy { from, to } => oauth_server(from)
+                .zip(oauth_server(to))
+                .map(|(from, to)| [from.to_owned(), to.to_owned()]),
+            Step::Set { .. } => None,
+        };
+        let done = match (sign_in, servers) {
+            (Some(sign_in), Some([from, to])) => {
+                sign_in.with_items_locked(&[&from, &to], || one(store, step, &mut undo))
+            }
+            (_, _) => one(store, step, &mut undo),
+        };
+        if let Err(error) = done {
             put_back(store, undo);
             return Err(error);
         }
@@ -253,15 +276,20 @@ pub(crate) fn put_back(store: &dyn SecretStore, undo: Undo) {
     }
 }
 
+/// The server whose sign-in's item is at `account` (`<server>/oauth`), if it is one.
+fn oauth_server(account: &str) -> Option<&str> {
+    account
+        .strip_suffix("/oauth")
+        .filter(|server| !server.contains('/') && oauth_account(server) == account)
+}
+
 /// Deletes each account; a failure is logged by count and the rest go on. A sign-in's item
 /// goes through `sign_in` when wired ([`ToolSignIn::forget`], under its lock).
 pub(crate) fn delete(store: &dyn SecretStore, sign_in: Option<&ToolSignIn>, accounts: &[String]) {
     let failed = accounts
         .iter()
         .filter(|account| {
-            let server = account
-                .strip_suffix("/oauth")
-                .filter(|server| !server.contains('/') && oauth_account(server) == **account);
+            let server = oauth_server(account);
             match (sign_in, server) {
                 (Some(sign_in), Some(server)) => sign_in.forget(store, server).is_err(),
                 _ => store.delete(account).is_err(),
@@ -273,5 +301,62 @@ pub(crate) fn delete(store: &dyn SecretStore, sign_in: Option<&ToolSignIn>, acco
             failed,
             "keychain values no MCP server names any more could not be deleted"
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use clauseo_connectors::{MemoryStore, ToolSignInConfig};
+
+    use super::*;
+
+    /// A keychain double that notes, at each read of `docs/oauth`, whether `docs`'s sign-in
+    /// lock was held.
+    struct Noting {
+        store: MemoryStore,
+        sign_in: ToolSignIn,
+        locked: std::sync::Mutex<Vec<bool>>,
+    }
+
+    impl SecretStore for Noting {
+        fn get(&self, account: &str) -> Result<Option<Vec<u8>>, StoreError> {
+            if account == "docs/oauth" {
+                let held = self.sign_in.item_locked("docs");
+                self.locked.lock().unwrap().push(held);
+            }
+            self.store.get(account)
+        }
+        fn set(&self, account: &str, secret: &[u8]) -> Result<(), StoreError> {
+            self.store.set(account, secret)
+        }
+        fn delete(&self, account: &str) -> Result<(), StoreError> {
+            self.store.delete(account)
+        }
+    }
+
+    /// A rename's copy of a sign-in's item reads it under the server's lock, the one a refresh
+    /// holds, so it never races one.
+    #[test]
+    fn a_renamed_sign_in_is_copied_under_the_server_s_lock() {
+        let sign_in = ToolSignIn::new(ToolSignInConfig::new(
+            "Clauseo/0.0.0-test".to_owned(),
+            clauseo_connectors::ProxyChoice::Direct,
+        ));
+        let store = Arc::new(Noting {
+            store: MemoryStore::new(),
+            sign_in: sign_in.clone(),
+            locked: std::sync::Mutex::new(Vec::new()),
+        });
+        store.store.put("docs/oauth", b"{}");
+        let steps = vec![Step::Copy {
+            from: oauth_account("docs"),
+            to: oauth_account("notes"),
+        }];
+        run_with(store.as_ref(), Some(&sign_in), steps).unwrap();
+        assert_eq!(store.store.peek("notes/oauth").as_deref(), Some(&b"{}"[..]));
+        assert_eq!(*store.locked.lock().unwrap(), [true]);
+        assert!(!sign_in.item_locked("docs") && !sign_in.item_locked("notes"));
     }
 }

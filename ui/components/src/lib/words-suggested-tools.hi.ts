@@ -3,8 +3,8 @@
 // words-suggested-tools.ts imports this file's type alone. Names of tools and makers stay in Latin script.
 
 export const HI = {
-  // UC-1600, UC-1601: Settings › Tools' first group, and its line
-  Suggested: "सुझाए गए टूल",
+  // UC-1600, UC-1601: Settings › Tools' first group, and its line; first start's step is headed so too
+  "Suggested tools": "सुझाए गए टूल",
   "Tools for legal work, run online by their makers.":
     "कानूनी काम के टूल, जिन्हें उनके निर्माता ऑनलाइन चलाते हैं।",
   // UC-1602 to UC-1606: the groups, by whose law a tool covers
@@ -41,12 +41,13 @@ export const HI = {
     "इसी कंप्यूटर पर रखी जाती है और केवल {maker} को भेजी जाती है।",
   "Paste the key from {maker} first.": "पहले {maker} से मिली की पेस्ट करें।",
   // UC-1622, UC-1623: a tool's browser sign-in on its row, waiting and done
-  "Finish signing in in your browser.": "अपने ब्राउज़र में साइन इन पूरा करें।",
+  "Finish signing in, in your browser.": "अपने ब्राउज़र में साइन इन पूरा करें।",
   "Signed in": "साइन इन है",
   // UC-1624: a card whose tool name the lawyer already uses for another tool
   "You already have a tool named {name}. Rename or remove it to add this one.":
     "आपके पास {name} नाम का एक टूल पहले से है। इसे जोड़ने के लिए उसका नाम बदलें या उसे हटाएँ।",
-  // UC-1625 to UC-1628: Clauseo's card's action (not added, then added), and its panel
+  // UC-1625 to UC-1628: Clauseo's card's action (not added, then added; read aloud with the card's name), and its
+  // panel, under the proper name of Clauseo's own case-law service
   "Set up": "सेट अप करें",
   Manage: "प्रबंधित करें",
   "Clauseo connectors": "Clauseo कनेक्टर",
@@ -56,8 +57,8 @@ export const HI = {
     "Clauseo का भारतीय केस लॉ Indian Kanoon द्वारा संचालित है।",
   // UC-1630: the lawyer's own list, under Suggested
   "Your tools": "आपके टूल",
-  // UC-1631 to UC-1633: first start's step, its heading and its lead; {name} is the plan in play
-  "Tools for your research": "आपकी रिसर्च के लिए टूल",
+  // UC-1632, UC-1633: first start's step's lead, under its heading ("Suggested tools", UC-1600); {name} is the plan
+  // in play
   "{name} can search these for you. Add any now, or later in Settings › Tools.":
     "{name} आपके लिए इनमें खोज सकता है। कोई भी अभी जोड़ें, या बाद में सेटिंग्स › टूल में।",
   "Claude or ChatGPT can search these for you. Add any now, or later in Settings › Tools.":
@@ -96,4 +97,11 @@ export const HI = {
   // UC-1651: Suggested's line once it holds a tool that runs on this computer
   "Tools for legal work. Most run online by their makers; some run on this computer.":
     "कानूनी काम के टूल। ज़्यादातर को उनके निर्माता ऑनलाइन चलाते हैं; कुछ इसी कंप्यूटर पर चलते हैं।",
+  // UC-1652: a key tool's key field, named by who gives the key ({maker}), in place of "API key"
+  "Key from {maker}": "{maker} से मिली की",
+  // UC-1653, UC-1654: an added program tool a launch found no install of (an update needs it installed again): its
+  // line, and the button that installs it again
+  "Needs installing again before your agent can use it.":
+    "आपका एजेंट इसे इस्तेमाल कर सके, इसके लिए इसे फिर से इंस्टॉल करना होगा।",
+  Reinstall: "फिर से इंस्टॉल करें",
 } as const;

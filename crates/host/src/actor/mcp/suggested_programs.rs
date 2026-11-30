@@ -13,6 +13,9 @@
 //!   `clauseo-tool:<tool>` ([`crate::config::program_tools::reference`]), which the host
 //!   resolves at each launch to the install the receipt names, so an app update that moves
 //!   Node or Python never leaves a dangling path in the settings.
+//! - **Missing.** A saved server whose install a launch did not find (an app update pinned a
+//!   new version or another Python) shows `install: missing`, with Reinstall; never on an
+//!   entry with no server.
 //! - **Its variables**: the fixed ones below, as plain values in the entry (the values are no
 //!   secrets, and one is empty, which no keychain edit can carry), and the lawyer's key in
 //!   `key_env`, in the keychain as Settings › Tools keeps every typed value.
@@ -209,20 +212,34 @@ pub(crate) fn shown(
     PROGRAMS
         .iter()
         .filter(move |program| program.runtime.offered(here))
-        .map(move |program| McpSuggestion {
-            id: program.id,
-            name: program.name.to_owned(),
-            region: Some(program.region),
-            url: None,
-            access: McpSuggestionAccess::Program {
-                key_env: program.key_env.map(str::to_owned),
-            },
-            key_page: program.key_page.map(str::to_owned),
-            cost: McpSuggestionCost::Free,
-            first_start: false,
-            added: program.added(servers),
-            install: installs.get(&program.id).copied().unwrap_or_default(),
+        .map(move |program| {
+            let added = program.added(servers);
+            let install = installs.get(&program.id).copied().unwrap_or_default();
+            // Missing says Reinstall, which keeps the saved server: only with one.
+            let install = if install == McpInstall::Missing && added.is_none() {
+                McpInstall::Idle
+            } else {
+                install
+            };
+            suggestion(program, added, install)
         })
+}
+
+fn suggestion(program: &Program, added: Option<String>, install: McpInstall) -> McpSuggestion {
+    McpSuggestion {
+        id: program.id,
+        name: program.name.to_owned(),
+        region: Some(program.region),
+        url: None,
+        access: McpSuggestionAccess::Program {
+            key_env: program.key_env.map(str::to_owned),
+        },
+        key_page: program.key_page.map(str::to_owned),
+        cost: McpSuggestionCost::Free,
+        first_start: false,
+        added,
+        install,
+    }
 }
 
 impl Program {

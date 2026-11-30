@@ -1,14 +1,14 @@
 {
   "UC-1600": {
-    "en": "Suggested",
+    "en": "Suggested tools",
     "hi": "सुझाए गए टूल",
     "hi_status": "provisional",
-    "hi_at": "2026-11-29",
+    "hi_at": "2026-11-30",
     "hi_by": "suggested tools thread (provisional; Hindi-speaking lawyer to review)",
     "status": "provisional",
-    "at": "2026-11-29",
+    "at": "2026-11-30",
     "by": "suggested tools thread (for Rohan’s review)",
-    "note": "Settings › Tools: the first group's head, the tools Clauseo suggests"
+    "note": "Settings › Tools: the first group's head, the tools Clauseo suggests; first start's step is headed so too (the feature's one name; UC-1631, the step's own heading, retired)"
   },
   "UC-1601": {
     "en": "Tools for legal work, run online by their makers.",
@@ -242,13 +242,13 @@
     "note": "Settings › Tools, Suggested: a key tool's card, Save with the key field empty"
   },
   "UC-1622": {
-    "en": "Finish signing in in your browser.",
+    "en": "Finish signing in, in your browser.",
     "hi": "अपने ब्राउज़र में साइन इन पूरा करें।",
     "hi_status": "provisional",
-    "hi_at": "2026-11-29",
+    "hi_at": "2026-11-30",
     "hi_by": "suggested tools thread (provisional; Hindi-speaking lawyer to review)",
     "status": "provisional",
-    "at": "2026-11-29",
+    "at": "2026-11-30",
     "by": "suggested tools thread (for Rohan’s review)",
     "note": "Settings › Tools: a tool's row while its browser sign-in waits, with Cancel"
   },
@@ -283,7 +283,7 @@
     "status": "provisional",
     "at": "2026-11-29",
     "by": "suggested tools thread (for Rohan’s review)",
-    "note": "Settings › Tools, Suggested: Clauseo's card's action while the connector is not added; opens its panel"
+    "note": "Settings › Tools, Suggested: Clauseo's card's action while the connector is not added; opens its panel; read aloud with the card's name (\"Manage Indian case law, by Clauseo\")"
   },
   "UC-1626": {
     "en": "Manage",
@@ -294,7 +294,7 @@
     "status": "provisional",
     "at": "2026-11-29",
     "by": "suggested tools thread (for Rohan’s review)",
-    "note": "Settings › Tools, Suggested: Clauseo's card's action once added; opens its panel"
+    "note": "Settings › Tools, Suggested: Clauseo's card's action once added; opens its panel; read aloud with the card's name (\"Manage Indian case law, by Clauseo\")"
   },
   "UC-1627": {
     "en": "Clauseo connectors",
@@ -305,7 +305,7 @@
     "status": "provisional",
     "at": "2026-11-29",
     "by": "suggested tools thread (for Rohan’s review)",
-    "note": "Settings › Tools: the Clauseo connectors panel's head (what Settings › Connectors was)"
+    "note": "Settings › Tools: the panel's head, the proper name of Clauseo's own paid case-law service (what Settings › Connectors was), opened by the \"Indian case law, by Clauseo\" card; never a word for other tools"
   },
   "UC-1628": {
     "en": "Back to tools",
@@ -339,17 +339,6 @@
     "at": "2026-11-29",
     "by": "suggested tools thread (for Rohan’s review)",
     "note": "Settings › Tools: the head of the lawyer's own list, under Suggested"
-  },
-  "UC-1631": {
-    "en": "Tools for your research",
-    "hi": "आपकी रिसर्च के लिए टूल",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-30",
-    "hi_by": "suggested tools thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-30",
-    "by": "suggested tools thread (for Rohan’s review)",
-    "note": "First start: the suggested tools step's heading, after the sign-in and the permissions step"
   },
   "UC-1632": {
     "en": "{name} can search these for you. Add any now, or later in Settings › Tools.",
@@ -593,9 +582,42 @@
     "by": "suggested tools thread (for Rohan’s review)",
     "note": "Settings › Tools: Suggested's line under its head, once it lists a tool that runs on this computer (else UC-1601)"
   },
+  "UC-1652": {
+    "en": "Key from {maker}",
+    "hi": "{maker} से मिली की",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "suggested tools thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "suggested tools thread (for Rohan’s review)",
+    "note": "Settings › Tools, Suggested: a key tool's key field, named by who gives the key (the maker, or the service a program sends it to), in place of \"API key\""
+  },
+  "UC-1653": {
+    "en": "Needs installing again before your agent can use it.",
+    "hi": "आपका एजेंट इसे इस्तेमाल कर सके, इसके लिए इसे फिर से इंस्टॉल करना होगा।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "suggested tools thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "suggested tools thread (for Rohan’s review)",
+    "note": "Settings › Tools, Suggested: an added program tool's card when a session found no install of it (an app update needs it installed again), beside Reinstall"
+  },
+  "UC-1654": {
+    "en": "Reinstall",
+    "hi": "फिर से इंस्टॉल करें",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "suggested tools thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "suggested tools thread (for Rohan’s review)",
+    "note": "Settings › Tools, Suggested: the button on an added program tool's card that installs it again (its install missing, or its reinstall failed), keeping its saved server and key"
+  },
   "U3-err-mcp.install_failed": {
-    "en": "This tool didn't install, so nothing was added. Try again.",
-    "hi": "यह टूल इंस्टॉल नहीं हुआ, इसलिए कुछ भी नहीं जोड़ा गया। फिर से कोशिश करें।",
+    "en": "This tool didn't install. Try again.",
+    "hi": "यह टूल इंस्टॉल नहीं हुआ। फिर से कोशिश करें।",
     "hi_status": "provisional",
     "hi_at": "2026-11-30",
     "hi_by": "suggested tools thread (provisional; Hindi-speaking lawyer to review)",
@@ -605,8 +627,8 @@
     "note": "mcp.install_failed: a suggested program tool's install didn't finish (Settings › Tools, its card)"
   },
   "U3-err-mcp.runtime_missing": {
-    "en": "This tool needs a part of Clauseo that isn't set up on this computer yet, so nothing was added. Try again once Clauseo finishes setting up.",
-    "hi": "इस टूल को Clauseo के एक ऐसे हिस्से की ज़रूरत है जो इस कंप्यूटर पर अभी सेट अप नहीं हुआ है, इसलिए कुछ भी नहीं जोड़ा गया। Clauseo का सेट अप पूरा होने के बाद फिर से कोशिश करें।",
+    "en": "This tool needs a part of Clauseo that isn't set up on this computer yet. Try again once Clauseo finishes setting up.",
+    "hi": "इस टूल को Clauseo के एक ऐसे हिस्से की ज़रूरत है जो इस कंप्यूटर पर अभी सेट अप नहीं हुआ है। Clauseo का सेट अप पूरा होने के बाद फिर से कोशिश करें।",
     "hi_status": "provisional",
     "hi_at": "2026-11-30",
     "hi_by": "suggested tools thread (provisional; Hindi-speaking lawyer to review)",

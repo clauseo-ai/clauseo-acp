@@ -78,7 +78,7 @@ export class FakeTools implements ToolsCommands {
   private readonly installs = new Map<McpSuggestionId, McpInstall>();
   /** Keeps the next sign-in waiting in the browser until releaseSignIn or cancelSignIn. */
   holdSignIn = false;
-  private letSignInGo: ((answer: ToolsAnswer) => void) | null = null;
+  private letSignInGo: ((answer: ToolsAnswer | "cancelled") => void) | null = null;
   /** The next command's refusal, whatever it carries; cleared once used. */
   refuseNext: McpErrorCode | null = null;
   /** Keeps the next import in flight until releaseImport. */
@@ -297,10 +297,11 @@ export class FakeTools implements ToolsCommands {
     if (!this.view.servers.some((s) => s.name === name)) return "mcp.server_unknown";
     if (this.holdSignIn) {
       this.signed(name, "waiting");
-      const answer = await new Promise<ToolsAnswer>((go) => (this.letSignInGo = go));
+      const answer = await new Promise<ToolsAnswer | "cancelled">((go) => (this.letSignInGo = go));
+      // cancelled: answered Done, as the host's is, and the tool waits for a sign-in again
       if (answer !== null) {
         this.signed(name, "needed");
-        return answer;
+        return answer === "cancelled" ? null : answer;
       }
     }
     this.signed(name, "signed_in");
@@ -316,9 +317,9 @@ export class FakeTools implements ToolsCommands {
 
   cancelSignIn(name: string): Promise<ToolsAnswer> {
     this.signs.push({ command: "cancel_sign_in", name });
-    // the waiting sign-in ends as the host's does when cancelled: it failed, and the tool waits for a sign-in again
+    // the waiting sign-in ends as the host's does when cancelled (actor/mcp/sign_in.rs): answered Done, saving nothing
     this.holdSignIn = false;
-    this.letSignInGo?.("mcp.sign_in_failed");
+    this.letSignInGo?.("cancelled");
     this.letSignInGo = null;
     return Promise.resolve(null);
   }
@@ -377,7 +378,8 @@ export class FakeTools implements ToolsCommands {
       typeof tool.access === "object" && "program" in tool.access
         ? (tool.access.program.key_env ?? null)
         : null;
-    if ((keyEnv === null) !== (key === null)) return "command.invalid";
+    // as the host: a key with a first add of a tool that takes one, and only then (a reinstall keeps the saved key)
+    if ((keyEnv !== null && tool.added === undefined) !== (key !== null)) return "command.invalid";
     if (this.installs.get(id) === "installing") return "command.invalid";
     const refusal = this.refused();
     if (refusal === "mcp.install_failed" || refusal === "mcp.runtime_missing") {
@@ -400,7 +402,8 @@ export class FakeTools implements ToolsCommands {
       this.changed();
       return ended;
     }
-    this.installs.delete(id);
+    // installed: idle, whatever the view said before (a reinstall of one missing)
+    this.installs.set(id, "idle");
     if (tool.added !== undefined) {
       this.changed();
       return null;

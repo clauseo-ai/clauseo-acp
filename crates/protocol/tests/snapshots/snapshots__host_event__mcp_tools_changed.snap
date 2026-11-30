@@ -149,6 +149,18 @@ expression: "HostEvent::McpToolsChanged(super::mcp::tools_view())"
         "install": "idle"
       },
       {
+        "id": "eur_lex",
+        "name": "eur-lex",
+        "region": "european_union",
+        "access": {
+          "program": {}
+        },
+        "cost": "free",
+        "first_start": false,
+        "added": "eur-lex",
+        "install": "missing"
+      },
+      {
         "id": "sg_eli",
         "name": "sg-eli",
         "region": "singapore",
