@@ -105,7 +105,7 @@ import { FirstMark } from "./first-mark.tsx";
 import { ProtectionContext } from "./protection/context.ts";
 import { useRoomProtection } from "./protection/use-room-protection.tsx";
 import { useSacNote } from "./sac/use-sac-note.ts";
-import { useLibraryPlace } from "../library/room-place.tsx";
+import { useRoomPlaces } from "./home/home-place.ts";
 import { OpenLibraryContext } from "../library/open-library.ts";
 import { RoomViewsContext, useRoomViewsOf } from "./views/beside.ts";
 import { ViewTab } from "./views/view-tab.tsx";
@@ -420,15 +420,18 @@ function RoomFrame({
   // the desktop's own word on macOS's full screen: a notched Mac's full-screen window is shorter than its screen
   const hostFullScreen = useHostFullScreen(transport);
   const notice = <RoomNotices transport={transport} threads={threads} matters={view.matters} />;
-  // Skills and connectors: its rail row, and the place in the centre (the wall hidden) while open
+  // Skills and connectors, and Home (home-place.tsx): their rail rows, and the place in the centre (the wall hidden)
   const names = useMemo(() => new Map(view.matters.map((m) => [m.matter, m.name])), [view.matters]);
-  const library = useLibraryPlace({
-    transport,
-    names,
-    plan: kindOf(talks.agent, talks.agents),
-    here: open !== null && !scratch ? open.matter : null,
-    onShow: () => setRailOpen(false),
-  });
+  const library = useRoomPlaces(
+    {
+      transport,
+      names,
+      plan: kindOf(talks.agent, talks.agents),
+      here: open !== null && !scratch ? open.matter : null,
+      onShow: () => setRailOpen(false),
+    },
+    { transport, matters, conversations, threads, view, onNewMatter: openNewMatter },
+  );
   const title =
     open !== null
       ? scratch

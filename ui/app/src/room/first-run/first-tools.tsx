@@ -44,21 +44,31 @@ import { ToolsHold } from "./first-tools-hold.tsx";
 import { putAwayOf } from "./first-tools-put-away.ts";
 
 /** The step, where the window hears the tools view; nothing where it can't. `name` is the plan in play, or null while
- * both are offered. */
-export function FirstTools({ transport, name }: { transport: HostTransport; name: string | null }) {
+ * both are offered. On Home (`home`) it stands whatever first start put away, with no Not now. */
+export function FirstTools({
+  transport,
+  name,
+  home = false,
+}: {
+  transport: HostTransport;
+  name: string | null;
+  home?: boolean;
+}) {
   const commands = toolsCommandsOf(transport);
   if (commands === null) return null;
-  return <Step transport={transport} commands={commands} name={name} />;
+  return <Step transport={transport} commands={commands} name={name} home={home} />;
 }
 
 function Step({
   transport,
   commands,
   name,
+  home,
 }: {
   transport: HostTransport;
   commands: ToolsCommands;
   name: string | null;
+  home: boolean;
 }) {
   const { lang } = useDisplay();
   const w = useFirstLaunchWords();
@@ -73,7 +83,7 @@ function Step({
   // put away on an earlier start: never drawn; put away now: its one line
   const [record] = useState(() => putAwayOf(transport));
   const [away, setAway] = useState<"no" | "now" | "before">(() =>
-    record.away() ? "before" : "no",
+    !home && record.away() ? "before" : "no",
   );
   if (away === "before") return null;
   // the host's list not in yet (the view before the host's first, which carries `suggested`): the place stays held
@@ -134,19 +144,21 @@ function Step({
           }))}
         />
       </HeadingLevel>
-      <div className="fl-research-later">
-        <Button
-          kind="quiet"
-          size="small"
-          data-testid="first-tools-later"
-          onClick={() => {
-            record.putAway();
-            setAway("now");
-          }}
-        >
-          {added.length > 0 ? sg(lang, "Done") : w("Not now")}
-        </Button>
-      </div>
+      {!home && (
+        <div className="fl-research-later">
+          <Button
+            kind="quiet"
+            size="small"
+            data-testid="first-tools-later"
+            onClick={() => {
+              record.putAway();
+              setAway("now");
+            }}
+          >
+            {added.length > 0 ? sg(lang, "Done") : w("Not now")}
+          </Button>
+        </div>
+      )}
     </section>
   );
 }

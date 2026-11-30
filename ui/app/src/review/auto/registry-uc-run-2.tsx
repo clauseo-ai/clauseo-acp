@@ -1,7 +1,7 @@
 // Run 2's copy review entries (UC-1700 to UC-1729, UC-run-2-fixes.json): the strings of the fixes after Rohan's second
 // test run. Rename in a conversation's actions (UC-1700) and its field's name (UC-1701): the real room over
 // FakeTransport at a wide window, the matter open with two conversations, the open one's actions opened (and Rename
-// pressed). Hindi provisional.
+// pressed). Home's two lists (UC-1702, UC-1703): the same room with Home's row pressed. Hindi provisional.
 import type { MatterSummary } from "../../transport/protocol.ts";
 import { FakeTransport } from "../../transport/fake-transport.ts";
 import { fakeNext, railStates } from "../../room/fake-next.ts";
@@ -58,6 +58,20 @@ const ENTRIES: Entry[] = [
     screen: "matters/conversation-rename",
     ...WIDE,
     render: () => <RoomClicking host={host} clicks={[ACTIONS, RENAME]} />,
+  },
+  {
+    id: "UC-1702",
+    words: matterWords("Recent matters"),
+    screen: "home",
+    ...WIDE,
+    render: () => <RoomClicking host={host} clicks={['[data-testid="home-entry"]']} />,
+  },
+  {
+    id: "UC-1703",
+    words: matterWords("Recent conversations"),
+    screen: "home",
+    ...WIDE,
+    render: () => <RoomClicking host={host} clicks={['[data-testid="home-entry"]']} />,
   },
 ];
 

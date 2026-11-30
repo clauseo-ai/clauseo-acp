@@ -1,0 +1,48 @@
+/* Home (home.tsx): one column at the first screen's measure, in the room's centre, every value a token. The two ways in
+   first, then each list under a quiet head, its rows as the rail's are drawn, then the suggested tools. Loaded with its
+   chunk; it references the room's sheets for the tokens and the type utilities. */
+@reference "../../styles/index.css";
+@layer components {
+  .home {
+    display: grid;
+    gap: var(--s8);
+    width: 100%;
+    max-width: calc(var(--measure) + 2 * var(--s6));
+    margin: 0 auto;
+    padding: var(--s10) var(--s6);
+    overflow-y: auto;
+  }
+  .home-acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+  }
+  .home-list {
+    display: grid;
+    gap: var(--s2);
+  }
+  .home-head {
+    @apply text-small font-ui text-quiet;
+  }
+  .home-row {
+    width: 100%;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--s3);
+    text-align: left;
+    padding: var(--s1-5) var(--s2);
+    border-radius: var(--r-small);
+    @apply text-ui text-primary is-hover:bg-hover is-active:bg-press;
+  }
+  .home-row-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .home-row-note {
+    flex: none;
+    @apply text-small text-muted;
+  }
+}
