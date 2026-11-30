@@ -54,11 +54,35 @@ fn an_empty_path_is_refused() {
 }
 
 #[test]
-fn an_absolute_path_or_a_drive_is_refused() {
+fn a_full_path_inside_the_work_folder_is_read_as_the_part_after_it() {
+    let (_dir, work) = work("full");
+    let canonical = dunce::canonicalize(&work).unwrap();
+    for folder in [&work, &canonical] {
+        let full = folder.join("views/chronology.html");
+        let page = read(folder, full.to_str().unwrap()).unwrap();
+        assert_eq!(page.name, "views/chronology.html");
+        assert_eq!(page.html, "<h1>Dates</h1>");
+        // the folder as given and with its links followed both stand for it
+        assert_eq!(read(&work, full.to_str().unwrap()).unwrap().name, page.name);
+    }
+}
+
+#[test]
+fn a_full_path_that_climbs_out_of_the_work_folder_is_refused() {
+    let (dir, work) = work("full-parent");
+    write::write_file(&dir.path().join("elsewhere/a.html"), b"<p>x</p>").unwrap();
+    let escape = format!("{}/../elsewhere/a.html", work.display());
+    assert_eq!(refusal(&work, &escape), PARENT);
+    let back_in = format!("{}/views/../views/chronology.html", work.display());
+    assert_eq!(refusal(&work, &back_in), PARENT);
+    let beside = dir.path().join("elsewhere/a.html");
+    assert_eq!(refusal(&work, beside.to_str().unwrap()), NOT_RELATIVE);
+}
+
+#[test]
+fn an_absolute_path_outside_or_a_drive_is_refused() {
     let (_dir, work) = work("absolute");
-    let full = work.join("views/chronology.html");
     for path in [
-        full.to_str().unwrap(),
         "/etc/hosts.html",
         "\\views\\a.html",
         "C:\\views\\a.html",

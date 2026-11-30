@@ -1,5 +1,6 @@
 //! Reading the page a `show_view` call names, off the host thread. The path is relative to the
-//! session's work folder and must stay in it, links followed; the file is a regular `.html` or
+//! session's work folder, or a full path inside it (taken as the part after the folder, as the
+//! folder is given or with its links followed), and must stay in it, links followed; the file is a regular `.html` or
 //! `.htm` file of one link (no second name) of at most [`MAX_PAGE_BYTES`] of UTF-8. Each refusal
 //! is a fixed English text the agent reads, so it can fix the call.
 //!
@@ -16,9 +17,9 @@ use super::MAX_PAGE_BYTES;
 /// The path was empty.
 pub(crate) const EMPTY: &str = "Give the page's path inside your work folder, like \
      views/chronology.html.";
-/// The path was absolute, or named a drive.
-pub(crate) const NOT_RELATIVE: &str = "The path must be relative to your work folder, like \
-     views/chronology.html, not a full path.";
+/// The path was a full path outside the work folder, or named a drive.
+pub(crate) const NOT_RELATIVE: &str = "The path must be inside your work folder: give it from the \
+     folder, like views/chronology.html, or as a full path inside it.";
 /// The path held `..`.
 pub(crate) const PARENT: &str = "The path must stay inside your work folder: leave out `..`.";
 /// The path was over [`MAX_PATH_BYTES`].
@@ -68,12 +69,16 @@ pub(crate) fn read(work: &Path, path: &str) -> Result<Page, &'static str> {
 /// [`read`], running `between` after the path is checked and before the file is opened: the
 /// window an agent could swap a link in (tests).
 fn read_with(work: &Path, path: &str, between: impl FnOnce()) -> Result<Page, &'static str> {
-    let parts = parts(path)?;
+    if path.len() > MAX_PATH_BYTES {
+        return Err(TOO_LONG);
+    }
+    let root = dunce::canonicalize(work).map_err(|_gone| UNREADABLE)?;
+    let inside = within(&[work, &root], path);
+    let parts = parts(inside.as_deref().unwrap_or(path))?;
     let name = parts.join("/").to_lowercase();
     if !is_page_name(&name) {
         return Err(NOT_HTML);
     }
-    let root = dunce::canonicalize(work).map_err(|_gone| UNREADABLE)?;
     let joined = parts
         .iter()
         .fold(root.clone(), |path, part| path.join(part));
@@ -89,6 +94,21 @@ fn read_with(work: &Path, path: &str, between: impl FnOnce()) -> Result<Page, &'
     let file = open::open_inside(&root, &resolved)?;
     let html = read_capped(file)?;
     Ok(Page { name, html })
+}
+
+/// A full `path` inside one of `folders` (the work folder as given, then with its links
+/// followed), as the part after the folder: its parts as they came, so a `..` among them is
+/// still refused. None for any other path, which the rules then take as it is.
+fn within(folders: &[&Path], path: &str) -> Option<String> {
+    let full = Path::new(path);
+    if !full.is_absolute() {
+        return None;
+    }
+    folders.iter().find_map(|folder| {
+        let rest = full.strip_prefix(folder).ok()?;
+        let parts: Option<Vec<&str>> = rest.iter().map(|part| part.to_str()).collect();
+        Some(parts?.join("/"))
+    })
 }
 
 /// The path's parts: `/` and `\` both separate them, and empty and `.` parts drop out.
