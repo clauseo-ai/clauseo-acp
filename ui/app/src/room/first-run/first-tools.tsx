@@ -3,8 +3,9 @@
 // tools the host marks for first start, as Settings › Tools' Suggested draws them (suggested-tools.tsx, in its order: the lawyer's country first),
 // with Clauseo's own case-law card where the connectors state lists it. Add sends `suggested_tool`'s `add`, which names
 // the tool by id only, the one MCP command the main window may send: an open tool then says Added; a sign-in tool opens
-// the browser, says "Finish signing in, in your browser." with Cancel, then "Signed in", or the refusal's line with Sign
-// in again (none after mcp.sign_in_unsupported, which another try can only meet again). A tool that takes a key is never offered here (Settings types its key). Clauseo's card opens Settings at its
+// the browser, says "Finish signing in, in your browser." with Cancel (and, once it has waited a while, Open sign-in
+// again, which starts it over: sign-in-again.tsx), then "Signed in", or the refusal's line with Sign in again (none
+// after mcp.sign_in_unsupported, which another try can only meet again). A tool that takes a key is never offered here (Settings types its key). Clauseo's card opens Settings at its
 // panel; this window never signs in to the connector or pays. Nothing here blocks the folder's buttons. Not now (Done once
 // a tool is added) folds the step to one line, focus on it, and puts it away for good (first-tools-put-away.ts). Loaded
 // in its own chunk with its own sheet as the first screen draws it (first-screen.tsx); until the host's list is in, the
@@ -22,6 +23,7 @@ import { sg } from "@clauseo/components/lib/words-suggested-tools.ts";
 import { ui } from "@clauseo/components/lib/words-ui.ts";
 import { Button } from "@clauseo/components/ui/button.tsx";
 import { ClauseoCard } from "../../settings/sections/clauseo-card.tsx";
+import { SignInAgain } from "../../settings/sections/sign-in-again.tsx";
 import {
   toolsCommandsOf,
   type McpSuggestion,
@@ -198,14 +200,22 @@ function ToolCard({
   const [busy, setBusy] = useState(false);
   // the last answer: its line under the card (none for Done, which a cancelled sign-in is answered too)
   const [answer, setAnswer] = useState<ToolsAnswer>(null);
+  // the card's latest send: a sign-in started over (Open sign-in again) cancels the waiting one, whose Done then
+  // speaks for nothing
+  const [start, setStart] = useState(0);
+  const latest = useRef(0);
   const line = cardLine(lang, tool, answer);
   const server = view.servers.find((s) => s.name === tool.added);
   const signIn = server?.sign_in ?? "not_used";
-  const run = async (send: () => Promise<ToolsAnswer>) => {
-    if (busy) return;
+  const run = async (send: () => Promise<ToolsAnswer>, again = false) => {
+    if (busy && !again) return;
+    latest.current += 1;
+    const mine = latest.current;
+    setStart(mine);
     setBusy(true);
     setAnswer(null);
     const answered = await send().catch(() => "command.invalid" as const);
+    if (latest.current !== mine) return;
     setBusy(false);
     setAnswer(answered);
   };
@@ -276,9 +286,18 @@ function ToolCard({
       action={action}
     >
       {signIn === "waiting" && tool.added !== undefined && (
-        <p className="fl-research-note" role="status" data-testid="suggested-waiting">
-          <Say>{sg(lang, "Finish signing in, in your browser.")}</Say>
-        </p>
+        <>
+          <p className="fl-research-note" role="status" data-testid="suggested-waiting">
+            <Say>{sg(lang, "Finish signing in, in your browser.")}</Say>
+          </p>
+          <SignInAgain
+            key={start}
+            lang={lang}
+            name={facts.name}
+            noteClass="fl-research-note"
+            onAgain={() => void run(() => commands.signInSuggested(tool.id), true)}
+          />
+        </>
       )}
       {line !== null && (
         <p className="fl-research-note" role="status" data-testid="suggested-refused">

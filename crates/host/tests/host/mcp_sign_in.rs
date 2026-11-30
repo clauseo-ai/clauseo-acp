@@ -2,9 +2,9 @@
 //! crate's fake tool server and an opener stand-in that plays the browser: `SignIn` to
 //! `SignedIn`, the session's `Authorization: Bearer`, `CancelSignIn`, `SignOut` and
 //! `RemoveServer` forgetting the token, a refused refresh leaving the server out and showing
-//! `Needed`, the save's probe, and the refusals. No token reaches a log. The confirm before the
-//! page opens, a rename, a sign-in that ends once replaced, and a lost sign-out are in
-//! [`ends`].
+//! `Needed`, a sign-in started over while one waits, the save's probe, and the refusals. No
+//! token reaches a log. The confirm before the page opens, a rename, a sign-in that ends once
+//! replaced, and a lost sign-out are in [`ends`].
 //!
 //! The test installs the log file, the process's global subscriber: nextest runs each test in
 //! a process of its own.
@@ -47,6 +47,9 @@ pub(crate) enum Browser {
     Waits,
     /// Goes through the first page opened, as `SignsIn`, and waits on every later one.
     SignsInFirst,
+    /// Waits on the first page opened (a maker's sign-up lost its request), and goes through
+    /// every later one, as `SignsIn`.
+    SignsInLater,
 }
 
 /// The opener stand-in: each page goes to `opened`; with [`Browser::SignsIn`] it is also
@@ -71,6 +74,7 @@ impl ConnectorOpener for Pages {
             Browser::SignsIn => true,
             Browser::Waits => false,
             Browser::SignsInFirst => first,
+            Browser::SignsInLater => !first,
         };
         if drives {
             let fake = Arc::clone(&self.fake);
@@ -281,6 +285,44 @@ fn mcp_cancel_sign_in_stops_a_waiting_sign_in() {
     view_until(&mut sub, |view| state(view) == Some(McpSignIn::Needed));
     assert!(saved_token(&rig.store).is_none());
     assert_eq!(rig.fake.requests_to("/token"), []);
+    host.shutdown();
+}
+
+/// A sign-in started over while one waits (Open sign-in again, after a maker's sign-up lost the
+/// first request): the waiting one answers `Done` and saves nothing, and the new one opens a
+/// page of its own, with a new `state` and PKCE challenge, and signs in. No Cancel first.
+#[test]
+fn mcp_a_sign_in_started_over_ends_the_waiting_one_and_signs_in_afresh() {
+    let dir = Dir::new("mcp_sign_in_again", &[]);
+    let (host, rig) = start(&dir, Browser::SignsInLater, "mcp-sign-in-again");
+    let mut sub = subscribe(&host);
+    let handle = host.handle.clone();
+    let first = std::thread::spawn(move || {
+        let envelope = CommandEnvelope {
+            command_id: command_id(),
+            command: sign_in(),
+        };
+        wait("the first sign-in", handle.dispatch(envelope))
+    });
+    view_until(&mut sub, |view| state(view) == Some(McpSignIn::Waiting));
+    let lost = rig.opened.recv_timeout(Duration::from_secs(30)).unwrap();
+    host.ok(sign_in());
+    first.join().unwrap().unwrap();
+    view_until(&mut sub, |view| state(view) == Some(McpSignIn::SignedIn));
+    let again = rig.opened.recv_timeout(Duration::from_secs(30)).unwrap();
+    let param = |url: &str, key: &str| {
+        Url::parse(url)
+            .unwrap()
+            .query_pairs()
+            .find(|(name, _)| name == key)
+            .map(|(_, value)| value.into_owned())
+    };
+    for key in ["state", "code_challenge"] {
+        assert!(param(&again, key).is_some(), "{key}");
+        assert_ne!(param(&lost, key), param(&again, key), "{key}");
+    }
+    assert!(saved_token(&rig.store).is_some());
+    assert_eq!(rig.fake.requests_to("/token").len(), 1);
     host.shutdown();
 }
 

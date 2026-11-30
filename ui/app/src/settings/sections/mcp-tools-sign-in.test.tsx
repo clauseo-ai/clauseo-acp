@@ -2,12 +2,14 @@
 // A tool's browser sign-in on its row in Settings › Tools (mcp-tools-sign-in.tsx) over the fake host (tools-fake.ts):
 // a service that takes no new app (mcp.sign_in_unsupported) says so and offers no Sign in to be refused again; the
 // host's answer to a sign-in is what the row says, a Cancel pressed before it included (the host answers a cancelled
-// one Done); and Clauseo's card's action is read aloud with the card's name.
+// one Done); a sign-in that has waited a while offers to start it over, and one that timed out offers Sign in; and
+// Clauseo's card's action is read aloud with the card's name.
 import { afterEach, expect, test, vi } from "vitest";
 import { act } from "react";
 import { stubFonts } from "../../room/thread/testing.ts";
 import type { ConnectorsState } from "../../transport/protocol.ts";
 import { mount, type Rig } from "./mcp-tools-rig.tsx";
+import { SIGN_IN_AGAIN_AFTER_MS } from "./sign-in-wait.ts";
 import { FakeTools, remote, SUGGESTED } from "./tools-fake.ts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -19,6 +21,7 @@ let rig: Rig | null = null;
 afterEach(async () => {
   await rig?.unmount();
   rig = null;
+  vi.useRealTimers();
 });
 
 const COURTS = "https://mcp.courtlistener.com/";
@@ -74,6 +77,56 @@ test("a sign-in that failed as Cancel was pressed says its failure: the row says
     "The sign-in didn't finish. Try again.",
   );
   expect(inRow(rig, "tools-sign-in")?.textContent).toBe("Sign in");
+});
+
+test("a sign-in that has waited 30 s offers to open it again, which starts it over without Cancel", async () => {
+  const fake = fakeNeeding();
+  fake.holdSignIn = true;
+  rig = await mount(fake);
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  await rig.click(inRow(rig, "tools-sign-in"));
+  const r = rig;
+  const wait = async (ms: number) => act(async () => vi.advanceTimersByTime(ms));
+  await wait(SIGN_IN_AGAIN_AFTER_MS - 1);
+  expect(inRow(r, "sign-in-again")).toBeNull();
+  await wait(1);
+  expect(inRow(r, "sign-in-again-line")?.textContent).toBe(
+    "Signing up first, or closed the page? When you're ready, press Open sign-in again.",
+  );
+  const again = inRow(r, "sign-in-again");
+  expect(again?.textContent).toBe("Open sign-in again");
+  expect(again?.getAttribute("aria-label")).toBe("Open sign-in again courtlistener");
+  await r.click(again);
+  // a new sign-in, no Cancel: the host cancels the waiting one, whose Done leaves the row waiting with no failure
+  expect(fake.signs).toEqual([
+    { command: "sign_in", name: "courtlistener" },
+    { command: "sign_in", name: "courtlistener" },
+  ]);
+  expect(inRow(r, "tools-sign")?.dataset["signIn"]).toBe("waiting");
+  expect(inRow(r, "tools-signing-in")?.textContent).toBe("Finish signing in, in your browser.");
+  expect(inRow(r, "tools-sign-in-failed")).toBeNull();
+  // the new one waits its own 30 s before the offer comes back
+  expect(inRow(r, "sign-in-again")).toBeNull();
+  await wait(SIGN_IN_AGAIN_AFTER_MS);
+  expect(inRow(r, "sign-in-again")).not.toBeNull();
+  // the new one's answer is the row's
+  await act(async () => fake.releaseSignIn());
+  expect(inRow(r, "tools-signed-in")?.textContent).toBe("Signed in");
+  expect(inRow(r, "sign-in-again")).toBeNull();
+});
+
+test("a sign-in that times out says so and offers Sign in: the lawyer always has a next step", async () => {
+  const fake = fakeNeeding();
+  fake.holdSignIn = true;
+  rig = await mount(fake);
+  await rig.click(inRow(rig, "tools-sign-in"));
+  // the host gives up after five minutes in the browser (a closed page never comes back) and answers sign_in_failed
+  await act(async () => fake.releaseSignIn("mcp.sign_in_failed"));
+  expect(inRow(rig, "tools-sign-in-failed")?.textContent).toBe(
+    "The sign-in didn't finish. Try again.",
+  );
+  expect(inRow(rig, "tools-sign-in")?.textContent).toBe("Sign in");
+  expect(inRow(rig, "sign-in-again")).toBeNull();
 });
 
 const CASE_LAW = (status: "not_added" | "signed_in"): ConnectorsState => ({

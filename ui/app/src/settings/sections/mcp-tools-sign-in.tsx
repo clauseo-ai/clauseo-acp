@@ -1,5 +1,6 @@
 // A tool's browser sign-in on its row in Settings › Tools (UC-1622 on): where it stands, from the host's `sign_in` and
-// this window's own sign-in still waiting. Waiting: "Finish signing in, in your browser." with Cancel. Needed: Sign in.
+// this window's own sign-in still waiting. Waiting: "Finish signing in, in your browser." with Cancel, and once it has
+// waited a while Open sign-in again, which starts it over (sign-in-again.tsx, UC-1655, UC-1656). Needed: Sign in.
 // Signed in: a quiet "Signed in" and Sign out. A tool that takes no sign-in shows nothing. A refusal of the last
 // sign-in (mcp.sign_in_failed, mcp.sign_in_unsupported) says its line under it; after mcp.sign_in_unsupported the row
 // offers no Sign in, since another try can only be refused again.
@@ -9,6 +10,7 @@ import { sg } from "@clauseo/components/lib/words-suggested-tools.ts";
 import { say, ui } from "@clauseo/components/lib/words-ui.ts";
 import { Button } from "@clauseo/components/ui/button.tsx";
 import { refusalOf } from "./mcp-tools-refusal.ts";
+import { SignInAgain } from "./sign-in-again.tsx";
 import type { McpErrorCode, McpServerView, McpSignIn } from "./tools-model.ts";
 
 /** A refusal of a row's sign-in or sign-out, by its code. */
@@ -19,7 +21,9 @@ export function SignIn({
   server,
   state,
   refusal,
+  start,
   onSignIn,
+  onAgain,
   onCancel,
   onSignOut,
 }: {
@@ -28,7 +32,11 @@ export function SignIn({
   state: McpSignIn;
   /** The last sign-in's (or sign-out's) refusal; null for none. */
   refusal: SignRefusal | null;
+  /** This window's last start of the sign-in (0 for none): Open sign-in again waits anew after each. */
+  start: number;
   onSignIn: () => void;
+  /** Starts a waiting sign-in over. */
+  onAgain: () => void;
   onCancel: () => void;
   onSignOut: () => void;
 }) {
@@ -52,6 +60,7 @@ export function SignIn({
           >
             {ui(lang, "Cancel")}
           </Button>
+          <SignInAgain key={start} lang={lang} name={name} noteClass="set-note" onAgain={onAgain} />
         </>
       )}
       {state === "needed" && !unsupported && (

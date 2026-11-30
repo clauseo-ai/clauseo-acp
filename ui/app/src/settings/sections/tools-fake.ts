@@ -78,7 +78,7 @@ export class FakeTools implements ToolsCommands {
   private readonly installs = new Map<McpSuggestionId, McpInstall>();
   /** Keeps the next sign-in waiting in the browser until releaseSignIn or cancelSignIn. */
   holdSignIn = false;
-  private letSignInGo: ((answer: ToolsAnswer | "cancelled") => void) | null = null;
+  private letSignInGo: ((answer: ToolsAnswer | "cancelled" | "started_over") => void) | null = null;
   /** The next command's refusal, whatever it carries; cleared once used. */
   refuseNext: McpErrorCode | null = null;
   /** Keeps the next import in flight until releaseImport. */
@@ -296,8 +296,14 @@ export class FakeTools implements ToolsCommands {
     if (refusal !== null) return refusal;
     if (!this.view.servers.some((s) => s.name === name)) return "mcp.server_unknown";
     if (this.holdSignIn) {
+      // a sign-in started over: the host cancels the waiting one, answered Done, and the tool keeps waiting
+      const earlier = this.letSignInGo;
       this.signed(name, "waiting");
-      const answer = await new Promise<ToolsAnswer | "cancelled">((go) => (this.letSignInGo = go));
+      const answer = await new Promise<ToolsAnswer | "cancelled" | "started_over">((go) => {
+        this.letSignInGo = go;
+        earlier?.("started_over");
+      });
+      if (answer === "started_over") return null;
       // cancelled: answered Done, as the host's is, and the tool waits for a sign-in again
       if (answer !== null) {
         this.signed(name, "needed");

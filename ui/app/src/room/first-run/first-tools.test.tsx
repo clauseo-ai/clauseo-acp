@@ -6,8 +6,9 @@
 // nothing in the step holds Open the folder. The room over a
 // FakeTransport, with Settings › Tools' fake (tools-fake.ts) or the host's own commands over the app feed.
 // @vitest-environment happy-dom
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { act } from "react";
+import { SIGN_IN_AGAIN_AFTER_MS } from "../../settings/sections/sign-in-wait.ts";
 import { FakeTools, SUGGESTED } from "../../settings/sections/tools-fake.ts";
 import type { ConnectorsState, McpSuggestion, McpToolsView } from "../../transport/protocol.ts";
 import { forgetToolsPutAway } from "./first-tools-put-away.ts";
@@ -46,6 +47,7 @@ const CONNECTORS: ConnectorsState = {
 afterEach(() => {
   localStorage.clear();
   forgetToolsPutAway();
+  vi.useRealTimers();
 });
 
 const fakeTools = (suggested: McpSuggestion[] = SUGGESTED) =>
@@ -142,6 +144,35 @@ test("a sign-in tool that finishes in the browser says Signed in", async () => {
   tools.holdSignIn = true;
   await mountFirstRun({ matters: [], first: SIGNED_OUT, tools });
   await press(inCard("vaquill_us", "suggested-add"));
+  await act(async () => tools.releaseSignIn());
+  await settle();
+  expect(inCard("vaquill_us", "suggested-signed-in")?.textContent).toBe("Signed in");
+});
+
+test("a sign-in that has waited 30 s offers to open it again, which starts it over without Cancel", async () => {
+  const tools = fakeTools();
+  tools.holdSignIn = true;
+  await mountFirstRun({ matters: [], first: SIGNED_OUT, tools });
+  // the step's own short waits still run; the sign-in's 30 s pass when the test says
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"], shouldAdvanceTime: true });
+  await press(inCard("vaquill_us", "suggested-add"));
+  expect(inCard("vaquill_us", "sign-in-again")).toBeNull();
+  await act(async () => vi.advanceTimersByTime(SIGN_IN_AGAIN_AFTER_MS));
+  expect(inCard("vaquill_us", "sign-in-again-line")?.textContent).toBe(
+    "Signing up first, or closed the page? When you're ready, press Open sign-in again.",
+  );
+  expect(inCard("vaquill_us", "sign-in-again")?.getAttribute("aria-label")).toBe(
+    "Open sign-in again Vaquill",
+  );
+  await press(inCard("vaquill_us", "sign-in-again"));
+  // suggested_tool's sign_in, no cancel: the add's sign-in, cancelled by the host, answers Done and says nothing
+  expect(tools.suggestedSent).toEqual([
+    { command: "add", id: "vaquill_us" },
+    { command: "sign_in", id: "vaquill_us" },
+  ]);
+  expect(inCard("vaquill_us", "suggested-waiting")).not.toBeNull();
+  expect(inCard("vaquill_us", "suggested-refused")).toBeNull();
+  expect(inCard("vaquill_us", "sign-in-again")).toBeNull();
   await act(async () => tools.releaseSignIn());
   await settle();
   expect(inCard("vaquill_us", "suggested-signed-in")?.textContent).toBe("Signed in");

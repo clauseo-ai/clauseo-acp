@@ -615,6 +615,28 @@
     "by": "suggested tools thread (for Rohan’s review)",
     "note": "Settings › Tools, Suggested: the button on an added program tool's card that installs it again (its install missing, or its reinstall failed), keeping its saved server and key"
   },
+  "UC-1655": {
+    "en": "Signing up first, or closed the page? When you're ready, press Open sign-in again.",
+    "hi": "पहले साइन अप कर रहे हैं, या पेज बंद कर दिया? तैयार होने पर साइन इन फिर से खोलें दबाएँ।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "suggested tools thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "suggested tools thread (for Rohan’s review)",
+    "note": "Settings › Tools' row and first start's card: a tool's browser sign-in that has waited 30 s, under \"Finish signing in, in your browser.\" (a maker's sign-up can swallow the sign-in)"
+  },
+  "UC-1656": {
+    "en": "Open sign-in again",
+    "hi": "साइन इन फिर से खोलें",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "suggested tools thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "suggested tools thread (for Rohan’s review)",
+    "note": "Settings › Tools' row and first start's card: the button beside UC-1655, which starts the sign-in over without Cancel first"
+  },
   "U3-err-mcp.install_failed": {
     "en": "This tool didn't install. Try again.",
     "hi": "यह टूल इंस्टॉल नहीं हुआ। फिर से कोशिश करें।",

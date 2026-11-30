@@ -43,6 +43,11 @@ export const HI = {
   // UC-1622, UC-1623: a tool's browser sign-in on its row, waiting and done
   "Finish signing in, in your browser.": "अपने ब्राउज़र में साइन इन पूरा करें।",
   "Signed in": "साइन इन है",
+  // UC-1655, UC-1656: a sign-in that has waited a while (a maker's sign-up can swallow it, or the page was closed): its
+  // line, and the button that starts the sign-in over
+  "Signing up first, or closed the page? When you're ready, press Open sign-in again.":
+    "पहले साइन अप कर रहे हैं, या पेज बंद कर दिया? तैयार होने पर साइन इन फिर से खोलें दबाएँ।",
+  "Open sign-in again": "साइन इन फिर से खोलें",
   // UC-1624: a card whose tool name the lawyer already uses for another tool
   "You already have a tool named {name}. Rename or remove it to add this one.":
     "आपके पास {name} नाम का एक टूल पहले से है। इसे जोड़ने के लिए उसका नाम बदलें या उसे हटाएँ।",

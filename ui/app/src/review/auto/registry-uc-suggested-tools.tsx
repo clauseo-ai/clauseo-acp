@@ -1,4 +1,4 @@
-// Suggested tools' copy review entries (UC-1600 to UC-1630, UC-1639 to UC-1654, UC-suggested-legal-tools.json): each new string of
+// Suggested tools' copy review entries (UC-1600 to UC-1630, UC-1639 to UC-1656, UC-suggested-legal-tools.json): each new string of
 // Settings › Tools' Suggested, its rows' sign-in and Clauseo connectors' panel in the real settings window over the
 // fake host, open at Tools in the scene that shows it (settings/sections/tools-scenes.ts), and About's credit; then the
 // programs that run on this computer. The two sign-in error codes and the two install ones take their U3-err entries
@@ -111,6 +111,12 @@ const ENTRIES: Entry[] = [
   entry("UC-1652", "Key from {maker}", "suggested-key"),
   entry("UC-1653", "Needs installing again before your agent can use it.", "program-missing"),
   entry("UC-1654", "Reinstall", "program-missing"),
+  entry(
+    "UC-1655",
+    "Signing up first, or closed the page? When you're ready, press Open sign-in again.",
+    "sign-in-again",
+  ),
+  entry("UC-1656", "Open sign-in again", "sign-in-again"),
 ];
 
 export default ENTRIES;

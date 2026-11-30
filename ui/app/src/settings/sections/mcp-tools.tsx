@@ -112,8 +112,9 @@ function Tools({
   }));
   if (panel.visit !== asked.visit)
     setPanel({ visit: asked.visit, open: asked.open === "connectors", pressed: false });
-  // the sign-ins this window has out, and the last refusal of each tool's, by name
-  const [signing, setSigning] = useState<ReadonlySet<string>>(() => new Set());
+  // the sign-ins this window has out, each tool's by its latest start, and the last refusal of each tool's, by name
+  const [signing, setSigning] = useState<ReadonlyMap<string, number>>(() => new Map());
+  const starts = useRef(0);
   const [signLines, setSignLines] = useState<ReadonlyMap<string, SignRefusal>>(() => new Map());
   const [open, setOpen] = useState<Open>(null);
   const [removing, setRemoving] = useState<string | null>(null);
@@ -159,13 +160,21 @@ function Tools({
       else next.set(name, line);
       return next;
     });
-  const signIn = async (name: string) => {
-    if (signing.has(name)) return;
+  // a sign-in, or one waiting started over (Open sign-in again): the host cancels the waiting one, which answers Done,
+  // and opens a new page; only the latest start's answer speaks for the row
+  const latest = useRef(new Map<string, number>());
+  const signIn = async (name: string, again = false) => {
+    if (signing.has(name) && !again) return;
+    starts.current += 1;
+    const start = starts.current;
+    latest.current.set(name, start);
     signLine(name, null);
-    setSigning((s) => new Set(s).add(name));
+    setSigning((s) => new Map(s).set(name, start));
     const answer = await commands.signIn(name).catch(() => "mcp.sign_in_failed" as const);
+    if (latest.current.get(name) !== start) return;
+    latest.current.delete(name);
     setSigning((s) => {
-      const next = new Set(s);
+      const next = new Map(s);
       next.delete(name);
       return next;
     });
@@ -358,7 +367,9 @@ function Tools({
                   server={server}
                   state={signInOf(server, signing.has(server.name))}
                   refusal={signLines.get(server.name) ?? null}
+                  start={signing.get(server.name) ?? 0}
                   onSignIn={() => void signIn(server.name)}
+                  onAgain={() => void signIn(server.name, true)}
                   onCancel={() => cancelSignIn(server.name)}
                   onSignOut={() => void signOut(server.name)}
                 />

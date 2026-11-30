@@ -29,6 +29,8 @@ export type ToolsScene = {
   holdImport?: boolean;
   /** Keeps a sign-in waiting in the browser. */
   holdSignIn?: boolean;
+  /** A waiting sign-in offers Open sign-in again at once, not after its wait (sign-in-wait.ts). */
+  signInAgain?: boolean;
   /** Keeps a program's install running. */
   holdInstall?: boolean;
   /** The connectors' state the window's feed starts with: Clauseo's card shows while it lists the connector. */
@@ -315,6 +317,7 @@ export const TOOLS_SCENES = {
     steps: [addOf("lex_uk")],
   },
   "sign-in": { view: SIGNING },
+  "sign-in-again": { view: SIGNING, signInAgain: true },
   "sign-in-failed": {
     view: SIGNING,
     refuse: "mcp.sign_in_failed",

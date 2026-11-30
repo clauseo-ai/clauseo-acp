@@ -5,6 +5,7 @@
 import type { Lang } from "@clauseo/components/lib/display.ts";
 import { useEffect, useRef, useState } from "react";
 import { SettingsOver } from "../../review/states-settings.tsx";
+import { SIGN_IN_AGAIN_AFTER_MS, SignInAgainAfter } from "./sign-in-wait.ts";
 import { FakeTools } from "./tools-fake.ts";
 import { TOOLS_SCENES, type ToolsPage, type ToolsScene, type ToolsStep } from "./tools-scenes.ts";
 
@@ -66,11 +67,13 @@ export function ToolsSceneOver({ page, lang }: { page: ToolsPage; lang: Lang }) 
     void run(scene.steps ?? []);
   }, [scene]);
   return (
-    <SettingsOver
-      section="tools"
-      lang={lang}
-      mcpTools={tools}
-      {...(scene.connectors === undefined ? {} : { connectors: scene.connectors })}
-    />
+    <SignInAgainAfter value={scene.signInAgain === true ? 0 : SIGN_IN_AGAIN_AFTER_MS}>
+      <SettingsOver
+        section="tools"
+        lang={lang}
+        mcpTools={tools}
+        {...(scene.connectors === undefined ? {} : { connectors: scene.connectors })}
+      />
+    </SignInAgainAfter>
   );
 }
