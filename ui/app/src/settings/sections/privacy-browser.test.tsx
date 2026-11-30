@@ -200,6 +200,19 @@ test("why the host last found the browser not ready shows in plain words, per pl
   }
 });
 
+test("a firm's policy that keeps the browser off speaks over an earlier download's failure", async () => {
+  // a download failed; then a policy held the next one, which sends no new download state
+  const { el, transport } = await mount({ failed: { code: "network", message: "offline" } });
+  expect(browserRow(el)?.textContent).toBe(
+    `BrowserClauseo's own browser didn't download. ${AGAIN}`,
+  );
+  await act(async () => transport.appEvent(reason("browser_blocked_by_policy")));
+  await act(async () => settled());
+  expect(browserRow(el)?.textContent).toBe(
+    "BrowserA Chrome or Edge policy on this computer doesn't let apps control the browser, so Clauseo can't use one for you.Try again",
+  );
+});
+
 test("Try again sends recheck_browser_policy once, waits while the read runs, and a clean read says the next conversation has it", async () => {
   const { el, transport } = await mount(null, {
     also: [reason("browser_policy_unreadable")],

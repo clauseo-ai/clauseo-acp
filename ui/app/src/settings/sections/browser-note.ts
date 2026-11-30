@@ -1,8 +1,8 @@
 // What Settings › Privacy's Browser row says under its switch (run 2), the one place the app says why the agent can't
 // browse: from the window's browser state (store/browser-state.ts) and the platform. In order: the download of
-// Clauseo's own browser on a Mac (its share, its check, or why it failed; the first use waits for it), then why the
-// host last found the browser not ready (`browser_availability`: not installed, the firm's policy, a policy Clauseo
-// couldn't read, Windows' per-user Chrome), then, after this window's Try again found nothing blocking, that the next
+// Clauseo's own browser on a Mac (its share or its check; the first use waits for it), then the firm's policy as the
+// host last found it (`browser_availability`: blocked, a policy Clauseo couldn't read, Windows' per-user Chrome), then
+// why the last download failed, then the browser not installed, then, after this window's Try again found nothing blocking, that the next
 // conversation has it. `retry`: the row offers Try again, which re-reads the firm's policy; `checking`: one runs. Null:
 // the row's own helper. The words are words-settings.ts keys; the English of the reasons' lines was approved before for
 // the room's tool line (UET-45, UET-47, UET-50, UC-550, UC-552, UC-553), retired in run 2.
@@ -40,20 +40,8 @@ export function browserNote(state: BrowserState, platform: Platform): BrowserNot
       share(bytes, total),
     );
   }
-  if (install !== null && install !== "done" && install.failed.code !== "cancelled")
-    return note(
-      install.failed.code === "disk_space"
-        ? "Not enough space on this computer for Clauseo's own browser. Clauseo tries again when it next starts."
-        : "Clauseo's own browser didn't download. Clauseo tries again when it next starts.",
-    );
   const windows = platform === "windows";
   switch (reason) {
-    case "browser_not_installed":
-      return note(
-        windows
-          ? "Install Google Chrome or Microsoft Edge, then start a new conversation."
-          : "Clauseo's own browser isn't ready. Clauseo tries again when it next starts.",
-      );
     case "browser_blocked_by_policy":
       return note(
         windows
@@ -83,6 +71,19 @@ export function browserNote(state: BrowserState, platform: Platform): BrowserNot
     default:
       break;
   }
+  // an earlier download's failure, once no policy keeps the browser off (a held download sends no new state)
+  if (install !== null && install !== "done" && install.failed.code !== "cancelled")
+    return note(
+      install.failed.code === "disk_space"
+        ? "Not enough space on this computer for Clauseo's own browser. Clauseo tries again when it next starts."
+        : "Clauseo's own browser didn't download. Clauseo tries again when it next starts.",
+    );
+  if (reason === "browser_not_installed")
+    return note(
+      windows
+        ? "Install Google Chrome or Microsoft Edge, then start a new conversation."
+        : "Clauseo's own browser isn't ready. Clauseo tries again when it next starts.",
+    );
   if (state.pressed && state.policy === "clear")
     return note("The browser comes with your next conversation.");
   return null;
