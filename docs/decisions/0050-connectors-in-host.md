@@ -334,7 +334,9 @@ conditional as version 2).
 
 The composed instructions hold a `{connectors}` token (D6) that the host fills with the
 connectors paragraph (66 words, in profile assets) in sessions with our entry. A session without
-it gets `connectors-none.txt` instead ("You have no case-law database in this app"), so the two
+it gets `connectors-none.txt` instead (at first "You have no case-law database in this app"; since
+30 Nov "You have no case-law database from Clauseo in this session: use any research tools the
+lawyer added, then the open web"), so the two
 never meet (`profile/src/instructions.rs`, `connectors_part`; `actor/turn/profile_loads.rs`).
 
 ### Decisions as applied

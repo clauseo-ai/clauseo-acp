@@ -53,8 +53,9 @@ const CODEX_AGENTS_MAX: usize = 250;
 /// The paper reader's prompt, its folder filled.
 const PAPER_READER_MAX: usize = 200;
 /// The researcher's prompt, every arm: 650, then 850 for the rules on depth within its line,
-/// every research tool, verifying before reporting and a wrong premise (30 Nov, 804 words).
-const RESEARCHER_MAX: usize = 850;
+/// every research tool, verifying before reporting and a wrong premise (30 Nov, 804 words), then
+/// 1000 with the skill's report form in place of its own list (30 Nov, 963 words).
+const RESEARCHER_MAX: usize = 1000;
 
 /// A macOS data folder whose path holds spaces.
 const DATA: &str = "/Users/Ann Mary/Library/Application Support/Clauseo";

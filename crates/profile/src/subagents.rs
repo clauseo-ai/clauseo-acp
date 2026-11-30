@@ -118,8 +118,7 @@ const RESEARCHER_DESCRIPTION: &str = "Researches one line of a legal research qu
 /// (depth within the line, every research tool, verifying before reporting, contrary authority,
 /// later history, who in a judgment says what, a provision's provisos, a second route before
 /// "nothing found", a wrong premise), then the rules on whose names may go into a search and on
-/// the reply, whose form the lead's brief sets (the `legal-research` skill's "What a helper
-/// reports").
+/// the reply, whose form is the skill's ([`helper_reports`], appended by [`researcher_prompt`]).
 const RESEARCHER_RULES: &str = include_str!("../assets/agents/researcher.md");
 
 /// The researcher prompt's last sentence.
@@ -200,14 +199,32 @@ pub fn legal_evidence_and_citations() -> &'static str {
     legal[start..end].trim()
 }
 
+/// The `legal-research` skill's source, for [`helper_reports`].
+const RESEARCH_SKILL: &str = include_str!("../assets/skills/legal-research/SKILL.md");
+
+/// The `legal-research` skill's "What a helper reports" section, heading included, verbatim: the
+/// one home of the report form, which a Codex lead copies into each brief and Claude's researcher
+/// gets in its prompt ([`researcher_prompt`]).
+pub fn helper_reports() -> &'static str {
+    let start = RESEARCH_SKILL
+        .find("## What a helper reports")
+        .unwrap_or(RESEARCH_SKILL.len());
+    let end = RESEARCH_SKILL[start..]
+        .find("\n## ")
+        .map_or(RESEARCH_SKILL.len(), |at| start + at);
+    RESEARCH_SKILL[start..end].trim()
+}
+
 /// The researcher's prompt for `arm`: the legal part's Evidence and Citations sections, a blank
-/// line, then its own rules, the arm's budget and [`WORK_FAST`].
+/// line, then its own rules, the arm's budget and [`WORK_FAST`], a blank line and the skill's
+/// report form ([`helper_reports`]).
 pub fn researcher_prompt(arm: ResearcherArm) -> String {
     format!(
-        "{}\n\n{}{}{WORK_FAST}",
+        "{}\n\n{}{}{WORK_FAST}\n\n{}",
         legal_evidence_and_citations(),
         RESEARCHER_RULES.trim(),
-        arm.budget()
+        arm.budget(),
+        helper_reports()
     )
 }
 

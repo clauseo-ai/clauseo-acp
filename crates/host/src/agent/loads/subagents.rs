@@ -20,9 +20,11 @@
 //!
 //! **Each helper runs on the model its definition names** on Anthropic's own login
 //! ([`helper_model_env`]): the paper reader on Haiku, the researcher on the lead's own model
-//! (`inherit`, clauseo-v2's research helper). Haiku is the default for a helper whose definition
-//! names none, and the force variable is off, so a definition's model counts (Claude Code 2.1.x:
-//! the lead's per-call `model`, then the definition's unless `inherit`, then the default). The
+//! (`inherit`, clauseo-v2's research helper). Haiku is the default only for a helper whose
+//! definition names no model, and the force variable is off, so a definition's model counts.
+//! Claude Code 2.1.x picks, in order: the lead's per-call `model`; else the definition's model,
+//! where `inherit` means the lead's own model; else, with no model in the definition, the
+//! default (Haiku here). The
 //! force once put every helper on Haiku because one question launched nine helpers of Claude
 //! Code's own web-fetch type, each on the lead's Opus; those types are off now (above). A cloud
 //! login gets neither variable, for the reason above; it has no helpers to run anyway.

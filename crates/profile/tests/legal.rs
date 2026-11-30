@@ -370,17 +370,15 @@ fn the_rendered_frontmatter_is_name_and_description_alone() {
         assert!(text.starts_with(&frontmatter::render(skill.name(), &front.description)));
         assert!(!text.contains("metadata:"));
         // R24 gave the research skill's case-law line conditional wording (version 2), then
-        // the brief's "and citations" (version 3), then no browser in its tools (version 4),
-        // then splitting research across helpers and any research tool (version 5, 30 Nov),
-        // then which model each helper runs on (version 6, 30 Nov), then no number of helpers
-        // (version 7).
-        // then one provision is one line (version 9).
-        // then research never goes to the paper reader (version 10).
+        // the brief's "and citations" (version 3), then no browser in its tools (version 4).
+        // On 30 Nov: splitting research across helpers and any research tool (5), which model
+        // each helper runs on (6), no number of helpers (7), a helper never starts helpers (8),
+        // one provision is one line (9), research never goes to the paper reader (10), and the
+        // report form's one home is the skill (11).
         // The matter brief's check before its read (D-044) is its version 2. The drafting skill's
         // clean edit when the lawyer asks for no tracked changes (23 Nov) is its version 2.
-        // then a helper never starts helpers (version 8).
         let version = match skill.name() {
-            "legal-research" => "10",
+            "legal-research" => "11",
             "matter-brief" | "legal-drafting" => "2",
             _ => "1",
         };

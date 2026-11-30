@@ -153,9 +153,16 @@ fn the_researcher_prompt_carries_the_legal_evidence_rules() {
         ] {
             assert!(prompt.contains(rule), "{rule}");
         }
-        assert!(prompt.contains("Your final reply is your findings, as your brief asks for them:"));
+        assert!(prompt.contains(
+            "Your final reply is your findings, in the form \"What a helper reports\" below gives"
+        ));
+        // The report form has one home, the skill: the prompt ends with its section, verbatim.
+        let reports = clauseo_profile::subagents::helper_reports();
+        assert!(reports.starts_with("## What a helper reports\n\nReport as numbered claims"));
+        assert!(reports.ends_with("list the rest by name and citation."));
+        assert!(prompt.ends_with(&format!("not one after another.\n\n{reports}")));
+        assert_eq!(prompt.matches("VERIFIED").count(), 1);
         assert!(!prompt.contains(WORK_FOLDER) && !prompt.contains("research/"));
-        assert!(prompt.ends_with("not one after another."));
         assert_eq!(prompt.contains(" Budget: "), arm == ResearcherArm::Rh3);
     }
     assert_eq!(
