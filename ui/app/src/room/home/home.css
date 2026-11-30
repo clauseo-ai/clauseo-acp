@@ -41,8 +41,14 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  /* a conversation's matter: cut with "…" like the title, never past half the row, so the title keeps its room */
   .home-row-note {
-    flex: none;
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 50%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     @apply text-small text-muted;
   }
 }

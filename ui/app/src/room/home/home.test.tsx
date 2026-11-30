@@ -83,6 +83,10 @@ test("Home's row opens the start screen in the centre: its two ways in, the rece
     "Export credit termsKapoor Exports",
     "Bail conditionsSharma v. State of Delhi",
   ]);
+  // each matter's name in the row's note, which a long name cuts with "…" too (css.test.ts)
+  expect(
+    h!.all("home-conversation").map((r) => r.querySelector(".home-row-note")?.textContent),
+  ).toEqual(["Kapoor Exports", "Sharma v. State of Delhi"]);
 });
 
 test("a conversation opened from Home leaves it for that conversation", async () => {
