@@ -292,6 +292,14 @@ impl HostConfig {
         self
     }
 
+    /// The Chrome for Testing download's pin (default: this release's, `browser::pin`), for tests
+    /// whose fake tools write their own zip.
+    #[cfg(feature = "test-support")]
+    pub fn with_browser_pin(mut self, pin: crate::browser::pin::Pinned) -> Self {
+        self.wiring.browser_pin = Some(pin);
+        self
+    }
+
     /// What the firm's Chrome, Edge and Chromium `RemoteDebuggingAllowed` says, for tests that
     /// pass a fake (default under `test-support`: nothing set; in production, this machine's
     /// registry, managed preferences or policy folders).
@@ -311,8 +319,8 @@ impl HostConfig {
         self
     }
 
-    /// The host keeps its own Chrome for Testing current by itself on a Mac (the desktop's, run 2):
-    /// it downloads or updates it at its start and when the browser's switch turns on, with no
+    /// The host keeps its own Chrome for Testing on a Mac by itself (the desktop's, run 2): it
+    /// downloads the pinned build once it serves and when the browser's switch turns on, with no
     /// `InstallBrowser`. Default off.
     pub fn with_browser_auto_install(mut self, on: bool) -> Self {
         self.wiring.browser_auto_install = on;

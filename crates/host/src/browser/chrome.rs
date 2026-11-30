@@ -6,13 +6,12 @@
 //! [`windows_installed`]. Nothing found is kept: every launch looks again, so a browser installed
 //! while Clauseo runs is there for the next conversation.
 //!
-//! On macOS only Chrome for Testing that Clauseo downloaded into
-//! `<app data>/browsers/chrome-<version>/` (`super::install`, which the host keeps current from
-//! its start), the highest version first and none below [`MIN_CFT_VERSION`], with the binary
-//! where the Chrome for Testing zip puts it; otherwise none. Never the lawyer's own Google
-//! Chrome, Edge, Brave or Chromium (decision record 0029, run 2): an installed Chrome updates and
-//! tidies its own bundle as it starts, and macOS charged that to Clauseo, which started it, as
-//! "Clauseo wants to manage apps".
+//! On macOS only the Chrome for Testing this release pins (`super::pin`), which Clauseo
+//! downloaded into `<app data>/browsers/chrome-<version>/` (`super::install`, from the host's
+//! start), with the binary where the Chrome for Testing zip puts it; otherwise none. Never the
+//! lawyer's own Google Chrome, Edge, Brave or Chromium (decision record 0029, run 2): an
+//! installed Chrome updates and tidies its own bundle as it starts, and macOS charged that to
+//! Clauseo, which started it, as "Clauseo wants to manage apps".
 //!
 //! On Windows, in this order, and only from Program Files:
 //! 1. Microsoft Edge (`%ProgramFiles(x86)%`, then `%ProgramFiles%`, with
@@ -61,11 +60,6 @@ pub const MAC_BUNDLE_IDS: [(&str, &str); 1] = [(
 
 /// The largest `Info.plist` read for a bundle's id; a larger one is no browser's.
 const MAX_INFO_PLIST: u64 = 1024 * 1024;
-
-/// The lowest Chrome for Testing version the host takes, and downloads: Stable on 2026-11-30
-/// (158.0.8127.88) by its major. A copy below it is passed over, and a version list whose Stable
-/// is below it is refused. The one home of the pin; raise it on purpose, with a release.
-pub const MIN_CFT_VERSION: &str = "158.0.0.0";
 
 /// The folder under the app data folder that holds Chrome for Testing downloads.
 pub const BROWSERS_DIR: &str = "browsers";
@@ -350,40 +344,22 @@ fn windows_installed_with(roots: &ChromeRoots, edge_allowed: bool) -> WindowsBro
     }
 }
 
-/// The highest-versioned Chrome for Testing under `<app data>/browsers/` whose binary is there.
-/// A version folder must be a real folder (a link is passed over, by `file_type`, which does not
-/// follow it), and the binary, links resolved, must still sit under the browsers folder, so a
-/// link planted in the folder cannot pick another program. The folder must be outside what an
-/// agent can write (record 0029).
+/// The pinned Chrome for Testing, `<app data>/browsers/chrome-<CFT_VERSION>/`, when its binary is
+/// there; any other version is passed over. The folder must be a real folder (a link is passed
+/// over: `symlink_metadata` does not follow it), and the binary, links resolved, must still sit
+/// under the browsers folder, so a link planted in the folder cannot pick another program. The
+/// folder must be outside what an agent can write (record 0029).
 fn chrome_for_testing(roots: &ChromeRoots) -> Option<PathBuf> {
     let binary = roots.platform.cft_binary()?;
     let browsers = roots.app_data.join(BROWSERS_DIR);
     let real_browsers = dunce::canonicalize(&browsers).ok()?;
-    let mut found: Vec<(Vec<u64>, PathBuf)> = std::fs::read_dir(&browsers)
-        .ok()?
-        .flatten()
-        .filter_map(|entry| {
-            if !entry.file_type().ok()?.is_dir() {
-                return None;
-            }
-            let name = entry.file_name();
-            let version = version(name.to_str()?.strip_prefix(CFT_PREFIX)?)?;
-            if !at_least_minimum(&version) {
-                return None;
-            }
-            let path = entry.path().join(&binary);
-            let inside =
-                dunce::canonicalize(&path).is_ok_and(|real| real.starts_with(&real_browsers));
-            (inside && usable(roots.platform, &path)).then_some((version, path))
-        })
-        .collect();
-    found.sort();
-    found.pop().map(|(_, path)| path)
-}
-
-/// Whether a Chrome for Testing version is at least [`MIN_CFT_VERSION`].
-pub(crate) fn at_least_minimum(found: &[u64]) -> bool {
-    version(MIN_CFT_VERSION).is_some_and(|minimum| found >= minimum.as_slice())
+    let folder = browsers.join(format!("{CFT_PREFIX}{}", super::pin::CFT_VERSION));
+    if !std::fs::symlink_metadata(&folder).ok()?.is_dir() {
+        return None;
+    }
+    let path = folder.join(&binary);
+    let inside = dunce::canonicalize(&path).is_ok_and(|real| real.starts_with(&real_browsers));
+    (inside && usable(roots.platform, &path)).then_some(path)
 }
 
 /// A dotted version, such as `131.0.6778.85`, as numbers to compare; `None` when it is not one.

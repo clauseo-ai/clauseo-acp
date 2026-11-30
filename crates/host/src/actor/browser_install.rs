@@ -18,10 +18,9 @@
 //! - On a Mac, where the host takes no browser but its own copy (`browser::chrome`, run 2), the
 //!   download starts by itself while the browser's switch is on ([`keep_current`], wired by the
 //!   desktop): once the host serves (not before: start-up waits for a running download), so
-//!   a copy missing, below the pin or older than Stable is replaced before the lawyer first
-//!   needs it (a Stable already in place costs one read of the version list), and when the
-//!   switch turns on. A session started while it runs has no
-//!   browser; the next one has.
+//!   the pinned build (`browser::pin`) is in place before the lawyer first needs it (one
+//!   already there costs no network at all), and when the switch turns on. A session started
+//!   while it runs has no browser; the next one has.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -153,10 +152,16 @@ fn begin(actor: &mut Actor) -> Result<(), Error> {
         return Ok(());
     }
     let (platform, app_data) = place(actor);
+    let pin = actor.wiring.browser_pin.clone().or_else(|| {
+        platform
+            .cft_name()
+            .and_then(crate::browser::pin::for_platform)
+    });
     let job = Job {
         platform,
         app_data,
         random: uuid::Uuid::now_v7().simple().to_string(),
+        pin,
     };
     let cancel = Cancel::new();
     let tools = Arc::clone(&actor.browser_install.tools);

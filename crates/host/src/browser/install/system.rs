@@ -1,4 +1,4 @@
-//! The production tools ([`SystemTools`]): curl for the version list and the zip, ditto (macOS)
+//! The production tools ([`SystemTools`]): curl for the zip, ditto (macOS)
 //! or tar (Windows) to unpack, the OS's signature check, and the free space on the disk.
 //!
 //! Each tool is an absolute path, never a `PATH` lookup: `/usr/bin/curl`, `/usr/bin/ditto` and
@@ -30,8 +30,8 @@ use crate::browser::chrome::Platform;
 
 /// The flags every curl gets: HTTPS only, redirects included, TLS 1.2 or later, an HTTP error
 /// fails, no redirect followed (one fails as curl's exit 47, `host_refused`: HTTPS to Google's
-/// host is the integrity check, so a redirect elsewhere must not replace it; neither URL
-/// redirects today), at most 400 MiB, 30 s to connect, and a transfer slower than 1 byte a
+/// host with the pinned hash is the integrity check, so a redirect elsewhere must not replace it;
+/// the zip's address does not redirect today), at most 400 MiB, 30 s to connect, and a transfer slower than 1 byte a
 /// second for 60 s is ended.
 pub const CURL_FLAGS: [&str; 17] = [
     "--proto",
@@ -62,9 +62,6 @@ pub const CURL_REDIRECTED: i32 = 47;
 /// How often a running tool is looked at: cancel, and the download's progress.
 const TICK: Duration = Duration::from_millis(250);
 
-/// The most the version list may be.
-const MAX_VERSIONS_BYTES: usize = 1024 * 1024;
-
 /// The most of a tool's stderr kept, for the log and for `codesign -dv`.
 const MAX_STDERR_BYTES: usize = 64 * 1024;
 
@@ -78,21 +75,6 @@ pub struct SystemTools;
 impl InstallTools for SystemTools {
     fn free_bytes(&self, folder: &Path) -> std::io::Result<u64> {
         free_bytes(folder)
-    }
-
-    fn fetch_versions(&self, url: &str, work: &Path, cancel: &Cancel) -> Result<Vec<u8>, Failure> {
-        let curl = tool("curl")?;
-        let ran = run_tool(
-            &curl,
-            curl_args([url]),
-            work,
-            cancel,
-            MAX_VERSIONS_BYTES,
-            &mut || {},
-        )
-        .map_err(|stop| stop.failure(BrowserInstallFailure::Network))?;
-        curl_result(&ran)?;
-        Ok(ran.stdout)
     }
 
     fn download(
@@ -318,7 +300,6 @@ fn free_bytes(folder: &Path) -> std::io::Result<u64> {
 /// What a finished tool left.
 struct Ran {
     code: Option<i32>,
-    stdout: Vec<u8>,
     stderr: String,
 }
 
@@ -409,9 +390,8 @@ async fn supervise(
         }
     };
     match outcome {
-        Ok((report, stdout)) => Ok(Ran {
+        Ok((report, _stdout)) => Ok(Ran {
             code: report.code(),
-            stdout,
             stderr: errors.into_inner(),
         }),
         Err(stop) => {

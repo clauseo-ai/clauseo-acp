@@ -1,10 +1,11 @@
-//! What the download's tests share: a zip builder, a version list, and fake tools.
+//! What the download's tests share: a zip builder, a pin of a fake's zip, and fake tools.
 
 use std::path::Path;
 use std::sync::Mutex;
 
 use super::super::{Cancel, Failure, InstallTools};
 use crate::browser::chrome::Platform;
+use crate::browser::pin::Pinned;
 use crate::write;
 
 /// The version every test downloads.
@@ -94,34 +95,14 @@ pub(super) fn zip(entries: &[ZipEntry<'_>]) -> Vec<u8> {
     out
 }
 
-/// A version list whose Stable is `version`, with `url` as the `mac-arm64` chrome zip.
-pub(super) fn versions(version: &str, url: &str) -> Vec<u8> {
-    serde_json::json!({
-        "timestamp": "2026-11-02T00:00:00.000Z",
-        "channels": {
-            "Stable": {
-                "channel": "Stable",
-                "version": version,
-                "revision": "1",
-                "downloads": {
-                    "chrome": [
-                        {"platform": "linux64", "url": "https://example.com/linux.zip"},
-                        {"platform": "mac-arm64", "url": url},
-                    ],
-                },
-            },
-        },
-    })
-    .to_string()
-    .into_bytes()
-}
-
-/// Google's URL for `version`'s `mac-arm64` zip.
-pub(super) fn google_url(version: &str) -> String {
-    format!(
-        "https://storage.googleapis.com/chrome-for-testing-public/{version}/mac-arm64/\
-         chrome-mac-arm64.zip"
-    )
+/// The pin of `zip` as [`VERSION`]: its size and SHA-256, so the fake's zip passes the check.
+pub(super) fn pin_of(zip: &[u8]) -> Pinned {
+    Pinned {
+        version: VERSION.to_owned(),
+        url: crate::browser::pin::zip_url("mac-arm64"),
+        size: u64::try_from(zip.len()).unwrap(),
+        sha256: clauseo_profile::skills::manifest::sha256_hex(zip),
+    }
 }
 
 /// What the fake unpack makes, under the unpack folder.
@@ -142,10 +123,9 @@ pub(super) enum Length {
     Missing,
 }
 
-/// Fake tools: a fixed free space, version list, zip, `Content-Length`, unpack and signature.
+/// Fake tools: a fixed free space, zip, `Content-Length`, unpack and signature.
 pub(super) struct Fake {
     pub(super) free: u64,
-    pub(super) versions: Vec<u8>,
     pub(super) zip: Vec<u8>,
     /// The `Content-Length` the download reports.
     pub(super) length: Length,
@@ -158,11 +138,10 @@ pub(super) struct Fake {
 }
 
 impl Fake {
-    /// A download that works: Stable is [`VERSION`], the zip holds the Mac browser.
+    /// A download that works: the zip holds the Mac browser, pinned as [`VERSION`].
     pub(super) fn working() -> Self {
         Self {
             free: u64::MAX,
-            versions: versions(VERSION, &google_url(VERSION)),
             zip: zip(&[file(MAC_BINARY, b"chrome")]),
             length: Length::Right,
             made: vec![Made::File(MAC_BINARY), Made::File(MAC_INFO)],
@@ -184,17 +163,6 @@ impl Fake {
 impl InstallTools for Fake {
     fn free_bytes(&self, _folder: &Path) -> std::io::Result<u64> {
         Ok(self.free)
-    }
-
-    fn fetch_versions(
-        &self,
-        _url: &str,
-        _work: &Path,
-        cancel: &Cancel,
-    ) -> Result<Vec<u8>, Failure> {
-        self.call("fetch_versions");
-        cancel.check()?;
-        Ok(self.versions.clone())
     }
 
     fn download(

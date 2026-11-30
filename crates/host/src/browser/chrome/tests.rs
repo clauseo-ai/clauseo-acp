@@ -75,6 +75,8 @@ const WIN_EDGE: &str = "Microsoft/Edge/Application/msedge.exe";
 const CFT_MAC_ARM: &str =
     "chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing";
 const CFT_WIN: &str = "chrome-win64/chrome.exe";
+/// The pinned copy's folder under `browsers/`.
+const PINNED: &str = "chrome-158.0.8127.88";
 /// Where a per-user Chrome installs itself under `%LOCALAPPDATA%`, as a fixture's `local`.
 const LOCAL: &str = "local";
 
@@ -90,27 +92,31 @@ fn mac_takes_clauseos_chrome_for_testing_and_never_the_lawyers_own_browsers() {
         touch(&home, app);
     }
     assert_eq!(find(&roots(dir.path(), Platform::MacArm64)), None);
-    let cft = touch(
-        dir.path(),
-        &format!("app/browsers/chrome-158.0.1/{CFT_MAC_ARM}"),
-    );
+    let cft = touch(dir.path(), &format!("app/browsers/{PINNED}/{CFT_MAC_ARM}"));
     assert_eq!(find(&roots(dir.path(), Platform::MacArm64)), Some(cft));
 }
 
-/// A copy below `MIN_CFT_VERSION` is passed over: the host downloads a current one in its place.
+/// Only the pinned version is taken (`super::super::pin`): an older copy, a newer one, or one
+/// that is no version, is passed over; the host downloads the pinned one in their place.
 #[test]
-fn mac_passes_over_a_chrome_for_testing_below_the_minimum() {
-    let dir = TempDir::new("chrome-mac-minimum");
-    touch(
-        dir.path(),
-        &format!("app/browsers/chrome-157.0.7000.1/{CFT_MAC_ARM}"),
-    );
+fn mac_takes_only_the_pinned_version() {
+    let dir = TempDir::new("chrome-mac-pinned");
+    for other in [
+        "chrome-157.0.7000.1",
+        "chrome-159.0.6778.85",
+        "chrome-latest",
+    ] {
+        touch(dir.path(), &format!("app/browsers/{other}/{CFT_MAC_ARM}"));
+    }
     assert_eq!(find(&roots(dir.path(), Platform::MacArm64)), None);
-    let current = touch(
-        dir.path(),
-        &format!("app/browsers/chrome-158.0.8127.88/{CFT_MAC_ARM}"),
-    );
-    assert_eq!(find(&roots(dir.path(), Platform::MacArm64)), Some(current));
+    let pinned = touch(dir.path(), &format!("app/browsers/{PINNED}/{CFT_MAC_ARM}"));
+    assert_eq!(find(&roots(dir.path(), Platform::MacArm64)), Some(pinned));
+}
+
+/// The fixtures' folder name is the pin's: a test that fails when they part.
+#[test]
+fn the_fixtures_name_the_pinned_version() {
+    assert_eq!(PINNED, format!("chrome-{}", super::super::pin::CFT_VERSION));
 }
 
 #[test]
@@ -219,10 +225,7 @@ fn windows_edge_is_never_looked_for_on_mac() {
 #[test]
 fn a_chrome_for_testing_needs_its_own_bundle_id() {
     let dir = TempDir::new("chrome-mac-bundle-id");
-    let cft = touch(
-        dir.path(),
-        &format!("app/browsers/chrome-158.0.1/{CFT_MAC_ARM}"),
-    );
+    let cft = touch(dir.path(), &format!("app/browsers/{PINNED}/{CFT_MAC_ARM}"));
     let bundle = cft.ancestors().nth(3).unwrap().to_owned();
     info_plist(&bundle, "com.example.notchrome");
     assert_eq!(find(&roots(dir.path(), Platform::MacArm64)), None);
@@ -238,7 +241,7 @@ fn a_linked_chrome_for_testing_bundle_is_passed_over() {
     let real = touch(&dir.path().join("elsewhere"), CFT_MAC_ARM);
     let folder = dir
         .path()
-        .join("app/browsers/chrome-158.0.1/chrome-mac-arm64");
+        .join(format!("app/browsers/{PINNED}/chrome-mac-arm64"));
     write::create_dir_all(&folder).unwrap();
     write::symlink(
         real.ancestors().nth(3).unwrap(),
@@ -249,41 +252,17 @@ fn a_linked_chrome_for_testing_bundle_is_passed_over() {
 }
 
 #[test]
-fn chrome_for_testing_highest_version_wins() {
-    const CFT_WIN: &str = CFT_MAC_ARM;
-    let dir = TempDir::new("chrome-cft-version");
-    touch(
-        dir.path(),
-        &format!("app/browsers/chrome-99.0.9999.1/{CFT_WIN}"),
-    );
-    let newest = touch(
-        dir.path(),
-        &format!("app/browsers/chrome-159.0.6778.85/{CFT_WIN}"),
-    );
-    touch(
-        dir.path(),
-        &format!("app/browsers/chrome-158.9.1/{CFT_WIN}"),
-    );
-    // A higher version without its binary, and folders that are no version, are passed over.
-    write::create_dir_all(&dir.path().join("app/browsers/chrome-200.0.0.0")).unwrap();
-    touch(dir.path(), &format!("app/browsers/chrome-latest/{CFT_WIN}"));
-    touch(dir.path(), &format!("app/browsers/other-300.0/{CFT_WIN}"));
-    assert_eq!(find(&roots(dir.path(), Platform::MacArm64)), Some(newest));
-}
-
-#[test]
 fn chrome_for_testing_layout_per_platform() {
     let dir = TempDir::new("chrome-cft-layout");
-    let arm = touch(
-        dir.path(),
-        &format!("app/browsers/chrome-158.0.1/{CFT_MAC_ARM}"),
-    );
+    let arm = touch(dir.path(), &format!("app/browsers/{PINNED}/{CFT_MAC_ARM}"));
     assert_eq!(find(&roots(dir.path(), Platform::MacArm64)), Some(arm));
     // The arm64 zip's layout is not the x64 one.
     assert_eq!(find(&roots(dir.path(), Platform::MacX64)), None);
     let x64 = touch(
         dir.path(),
-        "app/browsers/chrome-158.0.1/chrome-mac-x64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+        &format!(
+            "app/browsers/{PINNED}/chrome-mac-x64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+        ),
     );
     assert_eq!(find(&roots(dir.path(), Platform::MacX64)), Some(x64));
 }
@@ -293,10 +272,7 @@ fn chrome_for_testing_layout_per_platform() {
 #[test]
 fn windows_ignores_chrome_for_testing() {
     let dir = TempDir::new("chrome-win-cft");
-    touch(
-        dir.path(),
-        &format!("app/browsers/chrome-158.0.1/{CFT_WIN}"),
-    );
+    touch(dir.path(), &format!("app/browsers/{PINNED}/{CFT_WIN}"));
     for platform in [Platform::WindowsX64, Platform::WindowsArm64] {
         assert_eq!(find(&roots(dir.path(), platform)), None, "{platform:?}");
         assert_eq!(platform.cft_name(), None, "{platform:?}: no download");
@@ -357,10 +333,7 @@ fn versions_compare_by_number() {
 #[test]
 fn windows_edge_beats_program_files_chrome_and_ignores_the_rest() {
     let dir = TempDir::new("chrome-win-edge-first");
-    touch(
-        dir.path(),
-        &format!("app/browsers/chrome-158.0.1/{CFT_WIN}"),
-    );
+    touch(dir.path(), &format!("app/browsers/{PINNED}/{CFT_WIN}"));
     touch(&dir.path().join(LOCAL), WIN_CHROME);
     let chrome = touch(&dir.path().join("pf86"), WIN_CHROME);
     assert_eq!(
@@ -379,10 +352,7 @@ fn windows_edge_beats_program_files_chrome_and_ignores_the_rest() {
 fn a_link_in_the_browsers_folder_is_passed_over() {
     const CFT_WIN: &str = CFT_MAC_ARM;
     let dir = TempDir::new("chrome-cft-links");
-    let real = touch(
-        dir.path(),
-        &format!("app/browsers/chrome-158.0.1/{CFT_WIN}"),
-    );
+    let real = touch(dir.path(), &format!("app/browsers/{PINNED}/{CFT_WIN}"));
     let elsewhere = touch(dir.path(), &format!("outside/chrome-999.0/{CFT_WIN}"));
     write::symlink(
         &dir.path().join("outside/chrome-999.0"),

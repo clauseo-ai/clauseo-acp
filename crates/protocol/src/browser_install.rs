@@ -44,15 +44,16 @@ open_unit_enum! {
         /// The network failed: curl could not connect, the server answered an error, or the
         /// transfer stalled (slower than 1 byte a second for 60 s).
         Network,
-        /// The zip's size did not match its `Content-Length`, the response had none, or it was
-        /// larger than the 400 MiB cap.
+        /// The zip's size did not match its `Content-Length` or the pin's size, the response had
+        /// none, or it was larger than the 400 MiB cap.
         SizeMismatch,
         /// Less than about 1 GB is free in the app data folder.
         DiskSpace,
-        /// The version list named a URL or version the host does not accept: not `https`, not
-        /// Google's host, or a path that does not match the version and platform.
+        /// The download is not the build this release pins: its SHA-256 differs from the pin's,
+        /// or the server redirected it elsewhere.
         HostRefused,
-        /// Chrome's code signature did not check out (only while the host requires it).
+        /// Chrome's code signature did not check out (only while the host requires it: never on
+        /// a Mac, whose build Google signs ad hoc; the pin's hash is the gate there).
         Signature,
         /// The zip did not unpack, held an entry that would land outside its folder or lacked
         /// the browser, or a folder in the app data folder could not be written.

@@ -1043,18 +1043,21 @@ export type BrowserInstallFailure =
  */
 "network" | 
 /**
- *  The zip's size did not match its `Content-Length`, the response had none, or it was
- *  larger than the 400 MiB cap.
+ *  The zip's size did not match its `Content-Length` or the pin's size, the response had
+ *  none, or it was larger than the 400 MiB cap.
  */
 "size_mismatch" | 
 /**  Less than about 1 GB is free in the app data folder. */
 "disk_space" | 
 /**
- *  The version list named a URL or version the host does not accept: not `https`, not
- *  Google's host, or a path that does not match the version and platform.
+ *  The download is not the build this release pins: its SHA-256 differs from the pin's,
+ *  or the server redirected it elsewhere.
  */
 "host_refused" | 
-/**  Chrome's code signature did not check out (only while the host requires it). */
+/**
+ *  Chrome's code signature did not check out (only while the host requires it: never on
+ *  a Mac, whose build Google signs ad hoc; the pin's hash is the gate there).
+ */
 "signature" | 
 /**
  *  The zip did not unpack, held an entry that would land outside its folder or lacked

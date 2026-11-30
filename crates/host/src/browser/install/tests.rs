@@ -8,29 +8,33 @@ use std::path::{Path, PathBuf};
 use clauseo_protocol::{BrowserInstallFailure, BrowserInstallState, Count};
 
 use super::system::{content_length, curl_exit};
-use super::{Cancel, Failure, Job, archive, check_signature, manifest, run};
+use super::{Cancel, Failure, Job, archive, check_signature, run};
 use crate::browser::chrome::{self, ChromeRoots, Platform};
 use crate::pipeline::tests::support::TempDir;
 use crate::write;
-use support::{Fake, Length, MAC_BINARY, Made, VERSION, ZipEntry, file, google_url, versions, zip};
+use support::{Fake, Length, MAC_BINARY, Made, VERSION, ZipEntry, file, pin_of, zip};
 
-/// A job for `platform` with the app data folder under `dir`.
+/// A job for `platform` with the app data folder under `dir`; [`run_with`] pins the fake's zip.
 fn job(dir: &Path, platform: Platform) -> Job {
     Job {
         platform,
         app_data: dir.join("app"),
         random: "r".to_owned(),
+        pin: None,
     }
 }
 
-/// Runs `job` with `tools`, returning its result and the states it reported.
+/// Runs `job` with `tools`, returning its result and the states it reported. A job with no pin
+/// gets the pin of `tools`' zip.
 fn run_with(
     job: &Job,
     tools: &Fake,
     cancel: &Cancel,
 ) -> (Result<PathBuf, Failure>, Vec<BrowserInstallState>) {
+    let mut job = job.clone();
+    job.pin = job.pin.or_else(|| Some(pin_of(&tools.zip)));
     let mut states = Vec::new();
-    let result = run(job, tools, cancel, &mut |state| states.push(state));
+    let result = run(&job, tools, cancel, &mut |state| states.push(state));
     (result, states)
 }
 
@@ -80,10 +84,7 @@ fn a_download_reports_progress_then_unpacking_and_find_finds_it() {
             BrowserInstallState::Unpacking,
         ]
     );
-    assert_eq!(
-        tools.calls(),
-        ["fetch_versions", "download", "unpack", "verify_signature"]
-    );
+    assert_eq!(tools.calls(), ["download", "unpack", "verify_signature"]);
     let browsers_dir = dir.path().join("app").join("browsers");
     assert_eq!(folder, browsers_dir.join(format!("chrome-{VERSION}")));
     assert_eq!(browsers(dir.path()), [format!("chrome-{VERSION}")]);
@@ -132,10 +133,10 @@ fn a_cancel_during_the_download_leaves_no_folder() {
         ..Fake::working()
     };
     fails_with("cft-cancel", &tools, BrowserInstallFailure::Cancelled);
-    assert_eq!(tools.calls(), ["fetch_versions", "download"]);
+    assert_eq!(tools.calls(), ["download"]);
 }
 
-/// A cancel set before the download starts stops it before the version list is read.
+/// A cancel set before the download starts stops it before anything downloads.
 #[test]
 fn a_cancel_before_the_start_downloads_nothing() {
     let dir = TempDir::new("cft-cancel-first");
@@ -161,63 +162,7 @@ fn a_size_mismatch_or_a_missing_length_is_refused() {
         ..Fake::working()
     };
     fails_with("cft-no-length", &none, BrowserInstallFailure::SizeMismatch);
-    assert_eq!(none.calls(), ["fetch_versions", "download"]);
-}
-
-/// A version list naming another host's URL, or a version that is not dotted digits, is
-/// refused before anything downloads.
-#[test]
-fn a_refused_url_or_version_downloads_nothing() {
-    let other_host = Fake {
-        versions: versions(VERSION, "https://example.com/chrome-mac-arm64.zip"),
-        ..Fake::working()
-    };
-    fails_with("cft-host", &other_host, BrowserInstallFailure::HostRefused);
-    assert_eq!(other_host.calls(), ["fetch_versions"]);
-    let climbing = Fake {
-        versions: versions("../131", &google_url("../131")),
-        ..Fake::working()
-    };
-    fails_with("cft-version", &climbing, BrowserInstallFailure::HostRefused);
-    let not_json = Fake {
-        versions: b"<html>".to_vec(),
-        ..Fake::working()
-    };
-    fails_with("cft-json", &not_json, BrowserInstallFailure::HostRefused);
-}
-
-/// Each way a zip URL can differ from Google's is refused, and says which.
-#[test]
-fn zip_urls_must_be_exactly_googles() {
-    let refused = |url: &str| {
-        let failure = manifest::check_zip_url(url, VERSION, "mac-arm64").unwrap_err();
-        assert_eq!(failure.code, BrowserInstallFailure::HostRefused);
-        failure.message
-    };
-    let good = google_url(VERSION);
-    manifest::check_zip_url(&good, VERSION, "mac-arm64").unwrap();
-    assert!(refused(&good.replace("https://", "http://")).contains("not https"));
-    assert!(refused(&good.replace("storage.googleapis.com", "evil.example")).contains("host"));
-    assert!(refused(&good.replace(".com/", ".com:8443/")).contains("host"));
-    assert!(refused(&good.replace("https://", "https://user@")).contains("host"));
-    assert!(refused(&good.replace(VERSION, "131.0.1.1")).contains("version"));
-    assert!(refused(&format!("{good}?x=1")).contains("path"));
-    assert!(refused(&good.replace("mac-arm64.zip", "mac-x64.zip")).contains("path"));
-    assert!(refused(&good.replace("/mac-arm64/", "/mac-arm64/../")).contains("path"));
-}
-
-/// Versions are dotted digits of bounded length; the version list's own URL is Google's.
-#[test]
-fn versions_and_the_list_url_are_checked() {
-    for version in ["131.0.6778.85", "1"] {
-        manifest::check_version(version).unwrap();
-    }
-    for version in ["", "131.0.x", "../1", "1/2", "131.0 .1", &"1.".repeat(40)] {
-        assert!(manifest::check_version(version).is_err(), "{version:?}");
-    }
-    manifest::check_versions_url(super::VERSIONS_URL).unwrap();
-    assert!(manifest::check_versions_url("http://googlechromelabs.github.io/x.json").is_err());
-    assert!(manifest::check_versions_url("https://googlechromelabs.github.io.evil/x").is_err());
+    assert_eq!(none.calls(), ["download"]);
 }
 
 /// A zip entry that climbs out with `..` is refused before the unpack tool runs, and nothing
@@ -233,7 +178,7 @@ fn a_climbing_zip_entry_is_refused_before_unpacking() {
     };
     let failure = fails_with("cft-dotdot", &tools, BrowserInstallFailure::Unpack);
     assert!(failure.message.contains(".."), "{}", failure.message);
-    assert_eq!(tools.calls(), ["fetch_versions", "download"]);
+    assert_eq!(tools.calls(), ["download"]);
 }
 
 /// Every name the zip check refuses, and one it takes.
@@ -365,23 +310,10 @@ fn a_failed_signature_fails_only_when_required() {
     result.unwrap();
 }
 
-/// A version list whose Stable is below the pin (`chrome::MIN_CFT_VERSION`) is refused before any
-/// download, so the host never takes an older browser.
+/// The pinned copy already in place from an earlier start: the run calls no tool at all (no
+/// network) and answers the copy there.
 #[test]
-fn a_stable_below_the_minimum_is_refused_before_any_download() {
-    let old = "157.0.7000.1";
-    let tools = Fake {
-        versions: support::versions(old, &support::google_url(old)),
-        ..Fake::working()
-    };
-    fails_with("cft-below-min", &tools, BrowserInstallFailure::HostRefused);
-    assert!(!tools.calls().contains(&"download"), "{:?}", tools.calls());
-}
-
-/// Stable already in place from an earlier start: the run reads the version list, downloads
-/// nothing, and answers the copy there.
-#[test]
-fn stable_already_in_place_downloads_nothing() {
+fn the_pinned_copy_in_place_downloads_nothing() {
     let dir = TempDir::new("cft-current");
     let job = job(dir.path(), Platform::MacArm64);
     let (first, _) = run_with(&job, &Fake::working(), &Cancel::new());
@@ -390,16 +322,58 @@ fn stable_already_in_place_downloads_nothing() {
     let (second, states) = run_with(&job, &again, &Cancel::new());
     assert_eq!(second.unwrap(), first);
     assert_eq!(states, []);
-    assert!(!again.calls().contains(&"download"), "{:?}", again.calls());
+    assert_eq!(again.calls(), Vec::<&str>::new());
 }
 
-/// After an update the two newest copies stay (a session started before it may still run the
-/// older one) and the rest go; a folder that is no version stays.
+/// A zip whose SHA-256 differs from the pin's is refused (`host_refused`), before it unpacks,
+/// and nothing is left; one of the pin's size but other bytes is the hash's to catch.
 #[test]
-fn an_update_keeps_the_two_newest_copies() {
+fn a_zip_that_is_not_the_pinned_one_is_refused() {
+    let dir = TempDir::new("cft-hash");
+    let tools = Fake::working();
+    let mut other = tools.zip.clone();
+    if let Some(last) = other.last_mut() {
+        *last ^= 1;
+    }
+    let mut pinned = job(dir.path(), Platform::MacArm64);
+    pinned.pin = Some(pin_of(&other));
+    let (result, _) = run_with(&pinned, &tools, &Cancel::new());
+    let failure = result.unwrap_err();
+    assert_eq!(
+        failure.code,
+        BrowserInstallFailure::HostRefused,
+        "{failure:?}"
+    );
+    assert!(failure.message.contains("SHA-256"), "{}", failure.message);
+    assert_eq!(tools.calls(), ["download"]);
+    assert_eq!(browsers(dir.path()), Vec::<String>::new());
+}
+
+/// A zip whose size differs from the pin's is refused (`size_mismatch`), though it matched its
+/// own `Content-Length`.
+#[test]
+fn a_zip_of_another_size_than_the_pin_is_refused() {
+    let dir = TempDir::new("cft-pin-size");
+    let tools = Fake::working();
+    let mut pinned = job(dir.path(), Platform::MacArm64);
+    let mut pin = pin_of(&tools.zip);
+    pin.size += 1;
+    pinned.pin = Some(pin);
+    let (result, _) = run_with(&pinned, &tools, &Cancel::new());
+    assert_eq!(
+        result.unwrap_err().code,
+        BrowserInstallFailure::SizeMismatch
+    );
+    assert_eq!(browsers(dir.path()), Vec::<String>::new());
+}
+
+/// Every other copy goes once the pinned one is in place: no session of this host runs any but
+/// the pinned (`chrome::find` takes no other); a folder that is no version stays.
+#[test]
+fn only_the_pinned_copy_stays() {
     let dir = TempDir::new("cft-prune");
     let folder = dir.path().join("app").join("browsers");
-    for old in ["chrome-158.0.1.1", "chrome-158.0.2.1", "chrome-latest"] {
+    for old in ["chrome-157.0.1.1", "chrome-159.0.2.1", "chrome-latest"] {
         write::create_dir_all(&folder.join(old)).unwrap();
     }
     let (result, _) = run_with(
@@ -410,11 +384,7 @@ fn an_update_keeps_the_two_newest_copies() {
     result.unwrap();
     assert_eq!(
         browsers(dir.path()),
-        [
-            "chrome-158.0.2.1",
-            &format!("chrome-{VERSION}"),
-            "chrome-latest"
-        ]
+        [&format!("chrome-{VERSION}"), "chrome-latest"]
     );
 }
 
@@ -492,7 +462,8 @@ fn curl_exits_map_to_codes() {
     }
 }
 
-/// A real download from Google with the system tools, on macOS only. By hand:
+/// A real download of the pinned build from Google with the system tools, its size and hash
+/// checked against the pin, on macOS only. By hand:
 /// `cargo test -p clauseo-host --lib real_download -- --ignored --nocapture`.
 #[test]
 #[ignore = "downloads about 200 MB from Google; run by hand on macOS"]
@@ -502,6 +473,9 @@ fn real_download() {
         platform: Platform::current(),
         app_data: dir.path().to_owned(),
         random: "real".to_owned(),
+        pin: Platform::current()
+            .cft_name()
+            .and_then(crate::browser::pin::for_platform),
     };
     let mut states = Vec::new();
     let result = run(&job, &super::SystemTools, &Cancel::new(), &mut |state| {

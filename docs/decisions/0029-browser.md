@@ -1463,21 +1463,38 @@ lawyer's own Chrome, or any browser of theirs, on a Mac, only its own Chrome for
 has no updater.
 
 **Which Chrome.** On a Mac `chrome::find` looks only at step 3, `<app data>/browsers/`, and takes
-a copy only at or above `chrome::MIN_CFT_VERSION` (158.0.0.0, its one home), with its own bundle
+only the pinned version's copy (`browser::pin`, below), with its own bundle
 id (`com.google.chrome.for.testing`). Google Chrome, Edge, Brave and the rest are never taken,
 wherever they are installed. Windows and Linux are unchanged.
+
+**One pinned build** (amended 2026-11-30, Rohan's decision). Each Clauseo release pins one
+Chrome for Testing build: its version, and each Mac zip's size and SHA-256, in
+`crates/host/src/browser/pin.rs`, the pin's one home (as Node's is in
+`crates/agents/src/snapshot/embedded.rs`; the repo has no pins file for runtime downloads). On a
+Mac `chrome::find` takes only `browsers/chrome-<pinned version>/`, and the download fetches only
+the pinned zip: one whose size differs from the pin's is `size_mismatch`, one whose SHA-256
+differs is `host_refused`, before anything unpacks. The hash is the gate; the signature check
+stays logged. Google's version list and its moving Stable play no part any more, so steps 3 of
+the flow above (the list, its URL and version checks) no longer run. `pin/tests.rs` fails when
+the machines the download serves and the pinned zips part, or a pin is malformed.
+
+**Updating Chrome is a step in each release.** Pick Stable from Google's version list, fetch
+both Mac zips from the pinned address for it, hash each (`shasum -a 256`) and note its size, and
+write the three into `pin.rs` (its module doc has the steps). A Mac with an older copy downloads
+the new build at its next start. Pinned 2026-11-30: 158.0.8127.88, `mac-arm64` 200,337,306
+bytes, `mac-x64` 213,548,436 bytes (their SHA-256 in `pin.rs`).
 
 **Download by default.** The desktop wires `HostConfig::with_browser_auto_install` on macOS. With
 it, and the browser's switch on, the host starts the download above by itself once it serves
 (not during start-up, which waits for a running download), and again when the switch turns on.
-No `InstallBrowser` is needed. A run first reads Google's version list: Stable below the minimum
-is `host_refused` before anything downloads; Stable already in `browsers/chrome-<version>/` costs
-that one read and downloads nothing. So every start keeps the copy at Google's Stable (the update
-path), checked as above. After a run the two newest copies stay (`install::KEPT_COPIES`: one a
-session started before the update may still run) and older ones go. Sizes on 2026-11-30, Stable
-158.0.8127.88: the zip is 200,337,306 bytes for `mac-arm64` and 213,548,436 for `mac-x64`; the
-unpacked arm64 copy is 377 MB. The first use waits for it: a session started before `Done` has
-no browser (`BrowserNotInstalled`), and the next one has it.
+No `InstallBrowser` is needed. The pinned copy already in place costs nothing: no tool runs, no
+network. Once the pinned copy is in place every other `chrome-<version>` folder goes. None is in
+use: `chrome::find` takes no other version and sessions end with the host, so another copy is
+one an earlier release used (a Chrome a crashed host left running from it is the exception, as
+in "cleanup finished, not Chrome dead"). Whether removing such a bundle can itself ask for
+"manage apps" was not checked; it happens once per Chrome bump. The unpacked arm64 copy is 377
+MB. The first use waits for it: a session started before `Done` has no browser
+(`BrowserNotInstalled`), and the next one has it.
 
 **Where it shows.** Settings › Privacy's Browser row, while the switch is on and not locked: the
 share downloaded, the check, or the failure (out of space, or any other way), and that Clauseo
@@ -1490,7 +1507,7 @@ set` and `flags=0x20002(adhoc,linker-signed)`, and `codesign --verify --deep --s
 has no resources but signature indicates they must be present"). So `SIGNATURE_REQUIRED_MAC`
 stays false: required, it would refuse every download and leave a Mac with no browser. The
 integrity checks stay HTTPS to Google's host with no redirect, the URL's exact form, the size
-check, the minimum version, and the unpack walk. `mac-x64` was not checked.
+check, the pinned SHA-256 (since the pin), and the unpack walk. `mac-x64` was not checked.
 
 #### Slots and limits (`host/src/browser/limits.rs`)
 

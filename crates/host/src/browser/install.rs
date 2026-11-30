@@ -1,25 +1,25 @@
-//! The Chrome for Testing download (S27, decision record 0029): after the lawyer agreed
-//! (`HostCommand::InstallBrowser`), the host downloads Chrome for Testing once into
-//! `<app data>/browsers/chrome-<version>/`, where [`super::chrome`] finds it at the next session.
+//! The Chrome for Testing download (S27, decision record 0029): on a Mac the host downloads the
+//! one build this release pins ([`super::pin`]) into `<app data>/browsers/chrome-<version>/`,
+//! where [`super::chrome`] finds it at the next session.
 //!
 //! It runs on a thread of its own (`actor/browser_install.rs`), one at a time, and reports each
 //! [`BrowserInstallState`] as it goes. In order:
-//! 1. The machine: macOS (arm64, x64) only; elsewhere `unsupported`. Never on Windows, where the
-//!    guard's piped browser cannot start from the per-user folder it would sit in
-//!    (`super::chrome`), whatever the app asks.
+//! 1. The machine: macOS (arm64, x64) only, each with its pin ([`Job::pin`]); elsewhere
+//!    `unsupported`. Never on Windows, where the guard's piped browser cannot start from the
+//!    per-user folder it would sit in (`super::chrome`), whatever the app asks.
 //! 2. The disk: about 1 GB free in `<app data>/browsers` ([`MIN_FREE_BYTES`]), else `disk_space`.
-//! 3. The version list ([`VERSIONS_URL`]), and from it Stable's `chrome` zip for this platform
-//!    ([`manifest`]): a version of dotted digits and the one URL Google's layout gives it, else
-//!    `host_refused`, all before any download.
-//! 4. The zip, into `browsers/.partial-<version>-<random>/chrome.zip`, with progress; its size
-//!    must equal the response's `Content-Length`, else `size_mismatch`.
+//! 3. The pinned copy already in place: nothing downloads, and the other copies go
+//!    ([`remove_unpinned`]).
+//! 4. The pinned zip, into `browsers/.partial-<version>-<random>/chrome.zip`, with progress; its
+//!    size must equal the response's `Content-Length` and the pin's size, else `size_mismatch`;
+//!    its SHA-256 must equal the pin's, else `host_refused`. The hash is the gate.
 //! 5. Unpacking: every entry name in the zip's directory is checked first ([`archive`]), then the
 //!    system tool unpacks into `.partial-…/chrome/`, then the result is walked: every entry must
 //!    sit inside, and no link may lead out. Else `unpack`.
 //! 6. The code signature, checked and logged; it fails the download only while
-//!    [`signature_required`] says so.
-//! 7. `chrome/` is renamed to `browsers/chrome-<version>/`, walked again there, and the rest of
-//!    `.partial-…` removed.
+//!    [`signature_required`] says so (never today: Google signs the Mac's build ad hoc).
+//! 7. `chrome/` is renamed to `browsers/chrome-<version>/`, walked again there, the rest of
+//!    `.partial-…` removed, and the other copies go.
 //!
 //! Every way out but the last removes `.partial-…`, and a cancel (the lawyer's, or the host
 //! stopping) ends the running tool at once. The tools themselves sit behind [`InstallTools`]:
@@ -31,21 +31,18 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use clauseo_protocol::{BrowserInstallFailure, BrowserInstallState, Count};
 
-use super::chrome::{
-    BROWSERS_DIR, CFT_PREFIX, MIN_CFT_VERSION, Platform, at_least_minimum, version,
-};
+use sha2::{Digest as _, Sha256};
+
+use super::chrome::{BROWSERS_DIR, CFT_PREFIX, Platform, version};
+use super::pin::Pinned;
 use crate::write;
 
 pub mod archive;
-pub mod manifest;
 pub mod system;
 #[cfg(windows)]
 mod windows;
 
 pub use system::SystemTools;
-
-/// The version list the download starts from, the source agent-browser's own `install` uses.
-pub const VERSIONS_URL: &str = "https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions-with-downloads.json";
 
 /// The free space the download needs in the app data folder: the zip (about 200 MB) and what it
 /// unpacks to (about 400 MB), side by side, with room to spare.
@@ -149,10 +146,6 @@ pub trait InstallTools: Send + Sync {
     /// The bytes free to this user on the volume that holds `folder`.
     fn free_bytes(&self, folder: &Path) -> std::io::Result<u64>;
 
-    /// The body of `url`, the version list (at most 1 MiB). `work` is a folder the call may
-    /// use as its working folder.
-    fn fetch_versions(&self, url: &str, work: &Path, cancel: &Cancel) -> Result<Vec<u8>, Failure>;
-
     /// Downloads `url` into the new file `zip`, calling `progress(bytes, total)` as it goes, at
     /// most about four times a second. Returns the response's `Content-Length`, `None` without
     /// one; the caller compares it with the file.
@@ -186,6 +179,9 @@ pub struct Job {
     pub app_data: PathBuf,
     /// The working folder's random part, `.partial-<version>-<random>`.
     pub random: String,
+    /// What to fetch and match: the pin for this machine (`super::pin::for_platform`), `None`
+    /// where there is none.
+    pub pin: Option<Pinned>,
 }
 
 /// Runs the download, reporting `Downloading` and `Unpacking` to `report`, and returns the folder
@@ -196,9 +192,10 @@ pub fn run(
     cancel: &Cancel,
     report: &mut dyn FnMut(BrowserInstallState),
 ) -> Result<PathBuf, Failure> {
-    let platform = job
+    let pin = job
         .platform
         .cft_name()
+        .and(job.pin.as_ref())
         .ok_or_else(|| Failure::new(BrowserInstallFailure::Unsupported, unsupported(job)))?;
     let browsers = job.app_data.join(BROWSERS_DIR);
     write::create_dir_all(&job.app_data)
@@ -222,75 +219,54 @@ pub fn run(
         }
     }
     cancel.check()?;
-    manifest::check_versions_url(VERSIONS_URL)?;
-    let body = tools.fetch_versions(VERSIONS_URL, &browsers, cancel)?;
-    let download = manifest::stable_download(&body, platform)?;
-    // Stable below the pin is refused: the host takes nothing older (chrome::MIN_CFT_VERSION)
-    if !version(&download.version).is_some_and(|found| at_least_minimum(&found)) {
-        return Err(Failure::new(
-            BrowserInstallFailure::HostRefused,
-            format!(
-                "Stable {} is below the minimum {MIN_CFT_VERSION}",
-                download.version
-            ),
-        ));
-    }
-    // Stable already in place, from an earlier start: nothing to fetch, the older copies go
-    let current = browsers.join(format!("{CFT_PREFIX}{}", download.version));
+    // The pinned copy already in place, from an earlier start: nothing to fetch
+    let current = browsers.join(format!("{CFT_PREFIX}{}", pin.version));
     if job
         .platform
         .cft_binary()
         .is_some_and(|binary| is_real_file(&current.join(binary)))
     {
-        keep_newest(&browsers);
+        remove_unpinned(&browsers, &pin.version);
         return Ok(current);
     }
     cancel.check()?;
-    let partial = browsers.join(format!(
-        "{PARTIAL_PREFIX}{}-{}",
-        download.version, job.random
-    ));
+    let partial = browsers.join(format!("{PARTIAL_PREFIX}{}-{}", pin.version, job.random));
     write::create_private_dir(&partial)
         .map_err(|error| Failure::io("making the working folder", &error))?;
-    let done = in_partial(job, tools, cancel, report, &download, &partial);
+    let done = in_partial(job, tools, cancel, report, pin, &partial);
     // Whatever is left of the working folder goes, after success too (the zip).
     if let Err(error) = write::remove_tree(&partial) {
         tracing::warn!(error = %crate::log_file::Cause(&error), "a working folder was not removed");
     }
     if done.is_ok() {
-        keep_newest(&browsers);
+        remove_unpinned(&browsers, &pin.version);
     }
     done
 }
-
-/// How many Chrome for Testing copies stay in `browsers/`: the newest, and the one before it,
-/// which a session started before the update may still run.
-pub const KEPT_COPIES: usize = 2;
 
 /// Whether `path` is a regular file, not a link.
 fn is_real_file(path: &Path) -> bool {
     std::fs::symlink_metadata(path).is_ok_and(|meta| meta.is_file())
 }
 
-/// Removes every `chrome-<version>` folder in `browsers` but the [`KEPT_COPIES`] newest by
-/// version; a link or anything that is no version is left alone. A removal that fails is logged.
-fn keep_newest(browsers: &Path) {
+/// Removes every `chrome-<version>` folder in `browsers` but the pinned `keep`'s. No session of
+/// this host runs any other: `super::chrome` takes only the pinned version, and sessions end with
+/// the host, so an older copy is one an earlier release used. A link, or a name that is no
+/// version, is left alone; a removal that fails is logged.
+fn remove_unpinned(browsers: &Path, keep: &str) {
     let Ok(entries) = std::fs::read_dir(browsers) else {
         return;
     };
-    let mut copies: Vec<(Vec<u64>, std::path::PathBuf)> = entries
-        .flatten()
-        .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
-        .filter_map(|entry| {
-            let name = entry.file_name();
-            let found = version(name.to_str()?.strip_prefix(CFT_PREFIX)?)?;
-            Some((found, entry.path()))
-        })
-        .collect();
-    copies.sort();
-    let old = copies.len().saturating_sub(KEPT_COPIES);
-    for (_, path) in copies.into_iter().take(old) {
-        if let Err(error) = write::remove_tree(&path) {
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let Some(found) = name.to_str().and_then(|name| name.strip_prefix(CFT_PREFIX)) else {
+            continue;
+        };
+        let folder = entry.file_type().is_ok_and(|kind| kind.is_dir());
+        if !folder || found == keep || version(found).is_none() {
+            continue;
+        }
+        if let Err(error) = write::remove_tree(&entry.path()) {
             tracing::warn!(error = %crate::log_file::Cause(&error), "an older browser was not removed");
         }
     }
@@ -302,7 +278,7 @@ fn in_partial(
     tools: &dyn InstallTools,
     cancel: &Cancel,
     report: &mut dyn FnMut(BrowserInstallState),
-    download: &manifest::Download,
+    pin: &Pinned,
     partial: &Path,
 ) -> Result<PathBuf, Failure> {
     let zip = partial.join(ZIP_NAME);
@@ -312,8 +288,9 @@ fn in_partial(
             total: Count::clamped(total),
         });
     };
-    let length = tools.download(&download.url, &zip, cancel, &mut progress)?;
+    let length = tools.download(&pin.url, &zip, cancel, &mut progress)?;
     check_size(&zip, length)?;
+    check_pin(&zip, pin)?;
     cancel.check()?;
     report(BrowserInstallState::Unpacking);
     archive::check_zip(&zip)?;
@@ -334,7 +311,7 @@ fn in_partial(
     cancel.check()?;
     check_signature(signature_required(job.platform), signed)?;
     let browsers = partial.parent().unwrap_or(partial);
-    let target = browsers.join(format!("{CFT_PREFIX}{}", download.version));
+    let target = browsers.join(format!("{CFT_PREFIX}{}", pin.version));
     // A folder of the same version that `chrome::find` passed over (its binary gone), or
     // anything else at that name, is replaced; a link there is removed, never followed.
     let old = match std::fs::symlink_metadata(&target) {
@@ -373,6 +350,46 @@ fn check_size(zip: &Path, length: Option<u64>) -> Result<(), Failure> {
             BrowserInstallFailure::SizeMismatch,
             "the response had no Content-Length",
         )),
+    }
+}
+
+/// The zip against the pin: its size, then its SHA-256, read in 1 MiB pieces.
+fn check_pin(zip: &Path, pin: &Pinned) -> Result<(), Failure> {
+    use std::io::Read as _;
+    let size = std::fs::symlink_metadata(zip)
+        .map_err(|error| Failure::io("reading the zip's size", &error))?
+        .len();
+    if size != pin.size {
+        return Err(Failure::new(
+            BrowserInstallFailure::SizeMismatch,
+            format!("the zip is {size} bytes, the pin {}", pin.size),
+        ));
+    }
+    let mut file =
+        std::fs::File::open(zip).map_err(|error| Failure::io("opening the zip", &error))?;
+    let mut hasher = Sha256::new();
+    let mut piece = vec![0_u8; 1024 * 1024];
+    loop {
+        let read = file
+            .read(&mut piece)
+            .map_err(|error| Failure::io("reading the zip", &error))?;
+        if read == 0 {
+            break;
+        }
+        hasher.update(piece.get(..read).unwrap_or_default());
+    }
+    let mut found = String::with_capacity(64);
+    for byte in hasher.finalize() {
+        use std::fmt::Write as _;
+        let _infallible = write!(found, "{byte:02x}");
+    }
+    if found == pin.sha256 {
+        Ok(())
+    } else {
+        Err(Failure::new(
+            BrowserInstallFailure::HostRefused,
+            format!("the zip's SHA-256 is {found}, the pin {}", pin.sha256),
+        ))
     }
 }
 

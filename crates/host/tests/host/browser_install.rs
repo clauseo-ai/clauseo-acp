@@ -9,6 +9,7 @@ use std::time::Duration;
 
 use clauseo_host::browser::chrome::{self, ChromeRoots, Platform};
 use clauseo_host::browser::install::{Cancel, Failure, InstallTools};
+use clauseo_host::browser::pin::Pinned;
 use clauseo_host::{AppSubscription, HostConfig};
 use clauseo_protocol::{
     BrowserInstallFailure, BrowserInstallState, CommandOutcome, Count, HostCommand, HostEvent,
@@ -41,8 +42,20 @@ const EMPTY_ZIP: [u8; 22] = [
     0x50, 0x4b, 0x05, 0x06, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 ];
 
-/// Fake tools: Stable is `158.0.8127.88`; the download either finishes at once or, when
-/// `block` is set, says it started and runs until released (then finishes) or cancelled.
+/// The pin of [`EMPTY_ZIP`] as `158.0.8127.88`, the pinned version's name, so the fake's zip
+/// passes the size and hash check.
+pub(super) fn pinned() -> Pinned {
+    Pinned {
+        version: clauseo_host::browser::pin::CFT_VERSION.to_owned(),
+        url: clauseo_host::browser::pin::zip_url("mac-arm64"),
+        size: u64::try_from(EMPTY_ZIP.len()).unwrap(),
+        sha256: clauseo_profile::skills::manifest::sha256_hex(&EMPTY_ZIP),
+    }
+}
+
+/// Fake tools: the zip is [`EMPTY_ZIP`], pinned by [`pinned`]; the download either finishes at
+/// once or, when `block` is set, says it started and runs until released (then finishes) or
+/// cancelled.
 pub(super) struct Fake {
     block: bool,
     started: Mutex<mpsc::Sender<()>>,
@@ -74,24 +87,6 @@ impl Fake {
 impl InstallTools for Fake {
     fn free_bytes(&self, _folder: &Path) -> std::io::Result<u64> {
         Ok(u64::MAX)
-    }
-
-    fn fetch_versions(
-        &self,
-        _url: &str,
-        _work: &Path,
-        _cancel: &Cancel,
-    ) -> Result<Vec<u8>, Failure> {
-        let version = "158.0.8127.88";
-        let url = format!(
-            "https://storage.googleapis.com/chrome-for-testing-public/{version}/mac-arm64/\
-             chrome-mac-arm64.zip"
-        );
-        let list = serde_json::json!({"channels": {"Stable": {
-            "version": version,
-            "downloads": {"chrome": [{"platform": "mac-arm64", "url": url}]},
-        }}});
-        Ok(list.to_string().into_bytes())
     }
 
     fn download(
@@ -158,6 +153,7 @@ fn start(dir: &Dir, tools: Arc<Fake>) -> Running {
     dir.start_with(0, move |config: HostConfig| {
         config
             .with_browser_install_tools(tools)
+            .with_browser_pin(pinned())
             .with_chrome_roots(found)
     })
 }
@@ -283,10 +279,6 @@ impl InstallTools for SlowCancel {
         self.inner.free_bytes(folder)
     }
 
-    fn fetch_versions(&self, url: &str, work: &Path, cancel: &Cancel) -> Result<Vec<u8>, Failure> {
-        self.inner.fetch_versions(url, work, cancel)
-    }
-
     fn download(
         &self,
         url: &str,
@@ -342,6 +334,7 @@ fn an_install_right_after_a_cancel_starts_once_the_cancelled_one_ends() {
     let host = dir.start_with(0, move |config: HostConfig| {
         config
             .with_browser_install_tools(tools)
+            .with_browser_pin(pinned())
             .with_chrome_roots(found)
     });
     let mut sub = subscribe(&host);
@@ -451,6 +444,7 @@ fn on_a_mac_the_host_fetches_its_own_copy_at_start_while_the_browser_is_on() {
     let host = dir.start_with(0, move |config: HostConfig| {
         config
             .with_browser_install_tools(tools)
+            .with_browser_pin(pinned())
             .with_chrome_roots(found)
             .with_browser_auto_install(true)
     });
@@ -471,6 +465,7 @@ fn on_a_mac_the_host_fetches_its_own_copy_at_start_while_the_browser_is_on() {
     let host = off.start_with(0, move |config: HostConfig| {
         config
             .with_browser_install_tools(tools)
+            .with_browser_pin(pinned())
             .with_chrome_roots(found)
             .with_browser_auto_install(true)
     });

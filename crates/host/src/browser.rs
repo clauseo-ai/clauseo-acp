@@ -10,6 +10,7 @@ pub mod chrome;
 pub mod deny_hosts;
 pub mod install;
 pub mod limits;
+pub mod pin;
 pub(crate) mod rd_policy;
 pub mod seed_sites;
 pub(crate) mod session;

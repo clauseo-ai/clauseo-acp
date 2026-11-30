@@ -55,6 +55,9 @@ pub(crate) struct LaunchWiring {
     pub(crate) inherited_env: Option<Vec<(OsString, OsString)>>,
     /// The Chrome for Testing download's tools; `None` is `SystemTools` (curl, ditto, tar).
     pub(crate) install_tools: Option<Arc<dyn InstallTools>>,
+    /// The download's pin in place of this release's (`browser::pin`), for tests whose fake
+    /// tools write their own zip; `None` is the release's pin for the machine.
+    pub(crate) browser_pin: Option<crate::browser::pin::Pinned>,
     /// Whether the host keeps its own Chrome for Testing current by itself on a Mac: at its start
     /// and when the browser's switch turns on (`actor/browser_install.rs`). Off unless the
     /// desktop turns it on, so no test reaches the network.
@@ -137,6 +140,7 @@ impl Default for LaunchWiring {
             browser_socket_root: None,
             inherited_env: None,
             install_tools: None,
+            browser_pin: None,
             browser_auto_install: false,
             sign_in: SignIn::default(),
             pack_read_hook: None,

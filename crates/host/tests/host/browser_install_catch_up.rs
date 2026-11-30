@@ -77,6 +77,7 @@ fn a_lagged_subscriber_hears_how_the_download_ended() {
     let host = dir.start_with(0, move |config: HostConfig| {
         config
             .with_browser_install_tools(tools)
+            .with_browser_pin(super::pinned())
             .with_chrome_roots(found)
             .with_app_subscription_capacity(1)
     });
@@ -116,6 +117,7 @@ fn a_new_subscriber_hears_where_the_download_stands() {
     let host = dir.start_with(0, move |config: HostConfig| {
         config
             .with_browser_install_tools(tools)
+            .with_browser_pin(super::pinned())
             .with_chrome_roots(found)
     });
     let mut before = subscribe(&host);
