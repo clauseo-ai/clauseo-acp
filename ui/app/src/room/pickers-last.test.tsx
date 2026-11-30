@@ -167,3 +167,35 @@ test("a last pick the plan no longer offers gives way to where a new session sta
   expect(said("effort")).toBe("High");
   expect(h.host.querySelector(".room-status")?.textContent ?? "").not.toContain("gone");
 });
+
+test("an effort changed alone in a new conversation keeps the plan's last model, and both go", async () => {
+  localStorage.setItem(
+    LAST_PICKS_KEY,
+    JSON.stringify({ claude: { model: "sonnet", effort: "medium" } }),
+  );
+  h = await draft([claude]);
+  expect(said("model")).toBe("Sonnet");
+  await pick("effort", "Low");
+  expect(said("model")).toBe("Sonnet");
+  expect(said("effort")).toBe("Low");
+  await ask("What does clause nine say about notice?");
+  expect(h.sent("create_thread")).toEqual([
+    { matter: THE_MATTER.matter, agent: "claude-acp", config: { model: "sonnet", effort: "low" } },
+  ]);
+});
+
+test("a model changed alone in a new conversation takes its effort over the last one, and both go", async () => {
+  localStorage.setItem(
+    LAST_PICKS_KEY,
+    JSON.stringify({ claude: { model: "sonnet", effort: "low" } }),
+  );
+  h = await draft([claude]);
+  await pick("model", "Opus");
+  // Opus takes the Low shown: kept
+  expect(said("model")).toBe("Opus");
+  expect(said("effort")).toBe("Low");
+  await ask("Then the indemnity");
+  expect(h.sent("create_thread")).toEqual([
+    { matter: THE_MATTER.matter, agent: "claude-acp", config: { model: "opus", effort: "low" } },
+  ]);
+});

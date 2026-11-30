@@ -185,10 +185,19 @@ test("each plan's last picks are kept on their own, a model's with its effort, a
   rememberPicks("claude", { effort: "low" }, storage);
   expect(lastPicks("claude", storage)).toEqual({ model: "sonnet", effort: "low" });
   expect(lastPicks("codex", storage)).toEqual({ model: "gpt-6-luna", reasoning_effort: "low" });
-  // the draft's own pick first; the matter's remembered picks next, which the host applies; else the last
+  // the draft's own laid over the last (an effort alone keeps the last model); under the matter's remembered picks,
+  // which the host applies, the draft's own alone
   const last = lastPicks("claude", storage);
   expect(draftPicksOf("claude", { model: "haiku" }, undefined, storage)).toEqual({
     model: "haiku",
+    effort: "low",
+  });
+  expect(draftPicksOf("claude", { effort: "medium" }, undefined, storage)).toEqual({
+    model: "sonnet",
+    effort: "medium",
+  });
+  expect(draftPicksOf("claude", { effort: "medium" }, { model: "opus" }, storage)).toEqual({
+    effort: "medium",
   });
   expect(draftPicksOf("claude", undefined, { model: "opus" }, storage)).toBeUndefined();
   expect(draftPicksOf("claude", undefined, undefined, storage)).toEqual(last);

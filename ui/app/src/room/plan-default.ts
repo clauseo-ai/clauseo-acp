@@ -98,19 +98,21 @@ export function rememberPicks(
   }
 }
 
-/** The picks a new conversation (or a switch to `kind`'s plan) goes with: the lawyer's own made there; else, while its
- * matter remembers none for the plan (`agent_prefs`, which the host applies itself), the last the lawyer picked for the
- * plan anywhere, which the draft then shows and sends as its own. A model the plan no longer offers is passed over
- * where they are read (pickers.ts's draftShown). */
+/** The picks a new conversation (or a switch to `kind`'s plan) goes with: while its matter remembers none for the plan
+ * (`agent_prefs`, which the host applies itself, under the draft's own), the last the lawyer picked for the plan
+ * anywhere with the lawyer's own made there laid over them, so an effort changed alone keeps the last model; the draft
+ * then shows and sends them as its own. A model the plan no longer offers is passed over where they are read
+ * (pickers.ts's draftShown). */
 export function draftPicksOf(
   kind: AgentKind,
   picked: ConfigPicks | undefined,
   remembered: ConfigPicks | undefined,
   storage: Store | null = local(),
 ): ConfigPicks | undefined {
-  if (picked !== undefined) return picked;
-  if (remembered !== undefined) return undefined;
-  return lastPicks(kind, storage);
+  if (remembered !== undefined) return picked;
+  const last = lastPicks(kind, storage);
+  if (picked === undefined || last === undefined) return picked ?? last;
+  return { ...last, ...picked };
 }
 
 /** The plans signed in, by kind; null while no sign-in state has been heard (a host without the setup wire, or
