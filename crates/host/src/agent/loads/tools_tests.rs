@@ -387,10 +387,10 @@ fn every_claude_launch_keeps_the_advisor_tool_off() {
 }
 
 /// The helper variables: Claude Code's own agent types, its web-fetch agent and its fork off on
-/// every login, with no cap on how many helpers run at once, and on Anthropic's own login only, Haiku as the
-/// default helper model with the force off, so each definition's model counts (the researcher's
-/// `inherit`). Each wins over a hook's own value; a cloud login gets neither helper-model
-/// variable, and the adapter's own environment never has them.
+/// every login, with no cap on how many helpers run at once, and on Anthropic's own login only,
+/// Haiku as the default helper model with the force off, so each definition's model counts (the
+/// researcher's `inherit`). Each wins over a hook's own value; a cloud login gets neither
+/// helper-model variable, and the adapter's own environment never has them.
 #[test]
 fn helpers_default_to_haiku_on_anthropics_login_and_their_definitions_count() {
     let every_login = [

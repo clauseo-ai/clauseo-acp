@@ -1,6 +1,7 @@
 //! What a Codex launch sets for the helpers Codex starts: their depth in `CODEX_CONFIG`
-//! (`LAUNCH_HELPER_DEPTH`), no model, effort or cap on how many run at once, and Clauseo's `AGENTS.md` in Codex's home (`write_home_agents`), which asks Codex for
-//! helpers on research and on a long matter.
+//! (`LAUNCH_HELPER_DEPTH`), no model, effort or cap on how many run at once, and Clauseo's
+//! `AGENTS.md` in Codex's home (`write_home_agents`), which asks Codex for helpers on research
+//! and on a long matter.
 
 use std::collections::BTreeMap;
 

@@ -20,7 +20,8 @@ pub(super) fn scratch(test: &str) -> PathBuf {
 }
 
 /// The JSON object of each of `clauseo_limits::CODEX_OVERRIDES`, written out, and the helpers'
-/// depth (`LAUNCH_HELPER_DEPTH`), with no helper model, effort or cap on how many run at once: a key the limits crate adds fails here until the nesting is checked.
+/// depth (`LAUNCH_HELPER_DEPTH`), with no helper model, effort or cap on how many run at once:
+/// a key the limits crate adds fails here until the nesting is checked.
 fn switches() -> Value {
     json!({
         "agents": {"max_depth": 1},
