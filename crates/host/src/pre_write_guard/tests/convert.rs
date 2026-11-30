@@ -20,7 +20,12 @@ const CONVERTED: &str = "Clauseo doesn't let the agent read a Word document by c
 /// The guard's stderr for the `Bash` command `command`, under Codex's hook (no arguments) and
 /// Claude Code's (`--matter`), which must agree, with stetdoc on `PATH` or not.
 fn check(fx: &Fixture, command: &str, stetdoc: bool) -> String {
-    let hook = fx.hook("Bash", &json!({"command": command})).to_string();
+    check_tool(fx, "Bash", command, stetdoc)
+}
+
+/// [`check`] for the shell tool `tool`.
+fn check_tool(fx: &Fixture, tool: &str, command: &str, stetdoc: bool) -> String {
+    let hook = fx.hook(tool, &json!({"command": command})).to_string();
     let matter = fx.path("m");
     let answers: Vec<String> = [vec![], vec!["--matter", matter.as_str()]]
         .into_iter()
@@ -60,6 +65,19 @@ fn reading_a_word_document_by_converting_it_is_refused_while_stetdoc_is_on_path(
         "pandoc -f docx < Free.docx",
         "pandoc Free.docx 2> err.docx",
         "textutil -convert txt -stdout Free.docx > free.txt",
+        // any output but a document's is a read: a terminal, a file with no extension or a text
+        // format's
+        // unix-paths-ok: a command line the guard reads as words, never a path it opens
+        "pandoc Free.docx -t plain > /dev/stdout",
+        "pandoc Free.docx -t plain > notes && cat notes",
+        "pandoc Free.docx -o notes",
+        "pandoc Free.docx > out.rst",
+        "pandoc Free.docx > out.org",
+        "pandoc Free.docx -o out.tex",
+        // a name spelled with quotes or escapes is the program all the same
+        "pan''doc Free.docx",
+        "p\\andoc Free.docx",
+        "\"text\"util -convert txt Free.docx",
     ];
     // Every command that goes the wrong way, so one failing case never hides another.
     let let_through: Vec<&str> = read
@@ -93,6 +111,28 @@ fn reading_a_word_document_by_converting_it_is_refused_while_stetdoc_is_on_path(
         .filter(|command| !check(&fx, command, true).is_empty())
         .collect();
     assert_eq!(refused, Vec::<&str>::new());
+}
+
+/// PowerShell's spellings: a backtick inside the name, and a `2>` target with a 7-only escape,
+/// whose Windows PowerShell 5.1 spelling is still the error stream's, not standard output's (so
+/// standard output, unredirected, is read).
+#[test]
+fn powershell_spellings_of_a_conversion_are_refused() {
+    let fx = Fixture::new("convert-powershell");
+    let let_through: Vec<&str> = ["pan`doc Free.docx", "pandoc Free.docx 2> log`e.docx"]
+        .into_iter()
+        .filter(|command| check_tool(&fx, "PowerShell", command, true) != CONVERTED)
+        .collect();
+    assert_eq!(let_through, Vec::<&str>::new());
+    assert_eq!(
+        check_tool(
+            &fx,
+            "PowerShell",
+            "pandoc memo.md -t docx -o Advice.docx",
+            true
+        ),
+        ""
+    );
 }
 
 /// A folder of the fixture holding the files `names`, each a program (executable on Unix).

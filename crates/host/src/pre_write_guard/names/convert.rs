@@ -10,11 +10,12 @@
 //!   or to standard output. To `doc`, `docx`, `odt` or `wordml` it makes a document for the
 //!   lawyer, and `-info` only reads the file's facts: both go on.
 //! - `pandoc` with a `.docx` input (a word that is not an option, nor the value of `-o`,
-//!   `--output` or `--reference-doc`) and its output read as text: written to standard output
-//!   that is not redirected to a file, or to a text file (`.txt`, `.md`, `.markdown`, `.html`,
-//!   `.htm`, `.json`) by `-o` or by a redirection. To a `.pdf`, `.odt` or another document it
-//!   goes on, and so does a new document made from Markdown (the instructions' own
-//!   `pandoc "<file>.md" -o "<Name>.docx"`, or `pandoc memo.md -t docx > Advice.docx`).
+//!   `--output` or `--reference-doc`) and its output anywhere but a document: standard output,
+//!   `/dev/stdout`, or a file (by `-o` or by a redirection) whose extension is not a document
+//!   format's ([`PANDOC_DOCUMENTS`]: `notes`, `out.rst`, `out.tex` are reads). To a `.pdf`,
+//!   `.odt` or another document it goes on, and so does a new document made from Markdown (the
+//!   instructions' own `pandoc "<file>.md" -o "<Name>.docx"`, or `pandoc memo.md -t docx >
+//!   Advice.docx`).
 
 use super::program_name;
 use crate::pre_write_guard::shell::command_words;
@@ -23,8 +24,10 @@ use crate::pre_write_guard::words::{Role, Segment};
 /// The formats `textutil` converts a document to for the lawyer, not to read it.
 const TEXTUTIL_DOCUMENTS: [&str; 4] = ["doc", "docx", "odt", "wordml"];
 
-/// The extensions of a `pandoc` output that is read as text.
-const PANDOC_TEXT: [&str; 6] = [".txt", ".md", ".markdown", ".html", ".htm", ".json"];
+/// The extensions of a `pandoc` output that is a document for the lawyer, not text to read.
+const PANDOC_DOCUMENTS: [&str; 8] = [
+    ".docx", ".doc", ".odt", ".pdf", ".rtf", ".epub", ".pptx", ".dotx",
+];
 
 /// The `pandoc` options whose value is a file that is not its input.
 const PANDOC_FILE_OPTIONS: [&str; 3] = ["-o", "--output", "--reference-doc"];
@@ -47,21 +50,32 @@ struct Args<'a> {
 impl<'a> Args<'a> {
     fn of(words: &'a [String], roles: &[Role]) -> Self {
         let (mut args, mut stdout) = (Vec::new(), None);
+        // Whether the last target was standard output's: a target right after a target is the
+        // same one as Windows PowerShell 5.1 spells it (`words.rs`), of the same stream.
+        let mut last: Option<bool> = None;
         for (at, word) in words.iter().enumerate() {
-            match roles.get(at).copied().unwrap_or_default() {
+            let role = roles.get(at).copied().unwrap_or_default();
+            match role {
                 Role::Arg => args.push(word.as_str()),
                 Role::Target => {
-                    let stream = at
-                        .checked_sub(1)
-                        .filter(|before| roles.get(*before) == Some(&Role::Stream))
-                        .and_then(|before| words.get(before));
-                    let of_stdout = stream.is_none_or(|stream| stream == "1" || stream == "*");
+                    let before = at.checked_sub(1).and_then(|before| roles.get(before));
+                    let of_stdout = match (before, last) {
+                        (Some(Role::Target), Some(same)) => same,
+                        (Some(Role::Stream), _) => {
+                            let stream = at.checked_sub(1).and_then(|before| words.get(before));
+                            stream.is_some_and(|stream| stream == "1" || stream == "*")
+                        }
+                        _ => true,
+                    };
                     if of_stdout && !word.starts_with('&') {
                         stdout = Some(word.as_str());
                     }
+                    last = Some(of_stdout);
+                    continue;
                 }
                 Role::Stream | Role::Alt => {}
             }
+            last = None;
         }
         Self { args, stdout }
     }
@@ -121,11 +135,11 @@ fn pandoc_reads(args: &[&str], stdout: Option<&str>) -> bool {
     }
     // `-o -` writes standard output, as no `-o` does.
     let file = output.filter(|file| *file != "-").or(stdout);
-    let as_text = file.is_none_or(|file| {
+    let document = file.is_some_and(|file| {
         let file = file.to_ascii_lowercase();
-        PANDOC_TEXT
+        PANDOC_DOCUMENTS
             .iter()
             .any(|extension| file.ends_with(extension))
     });
-    input && as_text
+    input && !document
 }

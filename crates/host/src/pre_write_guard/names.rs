@@ -497,11 +497,14 @@ fn raw_text(command: &str, escape: Escape) -> String {
 }
 
 /// Whether the shell command `text` reads a Word document by converting it, in any of its simple
-/// commands ([`convert::reads_word`]). A command whose text names no converter is not read
-/// again: the guard runs before every tool.
+/// commands ([`convert::reads_word`]). A command whose text names no converter and holds no
+/// quote, escape or `$` (which could spell one: `pan''doc`, `p\andoc`, PowerShell's ``pan`doc``)
+/// is not read again: the guard runs before every tool.
 pub(super) fn converts_word(text: &str, escape: Escape) -> bool {
     let lower = text.to_ascii_lowercase();
-    if !convert::CONVERTERS.iter().any(|name| lower.contains(name)) {
+    // PowerShell's typographic quotes count as quotes too (`words/powershell.rs`)
+    let spelled = text.contains(['\'', '"', '\\', '`', '$', '‘', '’', '“', '”']);
+    if !spelled && !convert::CONVERTERS.iter().any(|name| lower.contains(name)) {
         return false;
     }
     let mut segments = Segments::new(MAX_WORDS);
