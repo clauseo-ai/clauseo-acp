@@ -178,3 +178,42 @@ test("a name the host would refuse (a bidi control, a line separator) sends noth
   }
   expect(h.sent("rename_thread")).toEqual([]);
 });
+
+test("two quick renames both refused put the old name back, and an untitled conversation still takes its first words", async () => {
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  const untitled: ThreadSummary = {
+    thread: T2,
+    matter: THE_MATTER.matter,
+    agent: "claude-acp",
+    status: "idle",
+  };
+  const answers: (() => void)[] = [];
+  let refuse = true;
+  h = await mountRoom({
+    threads: [thread(T1, "Lease notice"), untitled],
+    dispatch: (command: HostCommand) =>
+      command.rename_thread !== undefined && refuse
+        ? new Promise((_done, refused) =>
+            answers.push(() =>
+              refused({ code: "command.invalid", message: "refused", retryable: false }),
+            ),
+          )
+        : defaultOutcome(command),
+  });
+  await startRename("New conversation");
+  await typeAnd("Indemnity", "Enter");
+  await startRename("Indemnity");
+  await typeAnd("Indemnity, clause 14", "Enter");
+  expect(titles()[0]).toBe("Indemnity, clause 14");
+  // the host refuses both, in order
+  for (const refuseOne of answers.splice(0)) await act(async () => refuseOne());
+  await h.settle();
+  expect(titles()[0]).toBe("New conversation");
+  refuse = false;
+  await h.type("What does clause nine say about notice?");
+  await h.key({ key: "Enter", keyCode: 13 });
+  await h.settle();
+  await vi.waitFor(() =>
+    expect(h!.sent("rename_thread").at(-1)).toMatchObject({ thread: T2, placeholder: true }),
+  );
+});

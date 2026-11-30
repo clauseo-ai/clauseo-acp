@@ -37,6 +37,13 @@ export type MatterState = {
   typed: Map<ThreadId, string>;
   /** A rename the host refused, by thread: the code, said on the row until the next rename of it. */
   renameRefused: Map<ThreadId, string>;
+  /** The renames the host hasn't answered yet, by thread: the latest attempt's number, and what a refusal of it puts
+   * back (whether the thread was renamed, and its title, before the first of them, or after the last one the host
+   * took). An earlier attempt's answer never speaks for a later one. */
+  renaming: Map<
+    ThreadId,
+    { attempt: number; base: { renamed: boolean; title: string | undefined } }
+  >;
   /** H13: threads this room retried, with the thread and the time of the question they came from. */
   retried: Map<ThreadId, { from: ThreadId; at: Timestamp }>;
   /** Threads this room made (create_thread, retry_from): a list read that started before one was made still keeps it. */
@@ -67,6 +74,7 @@ export const freshState = (matter: MatterId): MatterState => ({
   renamed: new Set(),
   typed: new Map(),
   renameRefused: new Map(),
+  renaming: new Map(),
   retried: new Map(),
   made: new Set(),
   unsent: new Set(),

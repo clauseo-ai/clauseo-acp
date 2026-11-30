@@ -288,30 +288,47 @@ export class Conversations {
     const thread = m === null ? null : threadOf(m, key);
     const was = thread === null ? undefined : m?.threads.get(thread);
     if (m === null || thread === null || was === undefined) return;
-    // a thread not renamed before keeps its first-words title to come, should the host refuse this one
-    const before = m.renamed.has(thread);
+    // what a refusal puts back: from before the first rename still unanswered, so a thread not renamed before keeps
+    // its first-words title to come and its old name, however many quick renames the host refuses
+    const pending = m.renaming.get(thread);
+    const base = pending?.base ?? { renamed: m.renamed.has(thread), title: was.title };
+    const attempt = (pending?.attempt ?? 0) + 1;
+    m.renaming.set(thread, { attempt, base });
     m.renamed.add(thread);
     m.typed.set(thread, title);
     m.renameRefused.delete(thread);
     m.threads.set(thread, { ...was, title });
     this.#emit();
     const command = { rename_thread: { thread, title } };
-    this.#transport
-      .dispatch({ command_id: crypto.randomUUID(), command })
-      .catch((error: unknown) => {
+    this.#transport.dispatch({ command_id: crypto.randomUUID(), command }).then(
+      () => {
+        const now = m.renaming.get(thread);
+        if (now === undefined) return;
+        // the latest one taken: nothing left to put back; an earlier one taken: a later refusal comes back to it
+        if (now.attempt === attempt) m.renaming.delete(thread);
+        else now.base = { renamed: true, title };
+      },
+      (error: unknown) => {
         const code = toHostError(error).code;
         console.warn(`rename_thread failed: ${JSON.stringify(code)}`);
-        if (m.typed.get(thread) !== title) return;
+        const now = m.renaming.get(thread);
+        // a later rename speaks for the row
+        if (now?.attempt !== attempt) return;
+        m.renaming.delete(thread);
         m.typed.delete(thread);
-        if (!before) m.renamed.delete(thread);
+        if (!now.base.renamed) m.renamed.delete(thread);
         m.renameRefused.set(thread, code);
-        const now = m.threads.get(thread);
-        if (now !== undefined) {
-          const { title: _typed, ...rest } = now;
-          m.threads.set(thread, was.title === undefined ? rest : { ...rest, title: was.title });
+        const shown = m.threads.get(thread);
+        if (shown !== undefined) {
+          const { title: _typed, ...rest } = shown;
+          m.threads.set(
+            thread,
+            now.base.title === undefined ? rest : { ...rest, title: now.base.title },
+          );
         }
         if (m === this.#current) this.#emit();
-      });
+      },
+    );
   }
 
   #rename(m: MatterState, thread: ThreadId, title: string): void {
