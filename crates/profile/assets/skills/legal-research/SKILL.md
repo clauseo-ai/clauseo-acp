@@ -3,7 +3,7 @@ name: legal-research
 description: Use before answering a legal research question, in India or elsewhere, such as the law on a point, which forum and within what time, what a statute or a regulator's rules say, whether a judgment is still good law, or a list of authorities. Says when to split the research across helpers working in parallel, what each helper is told and reports, and how to check what comes back. Also covers searching broadly before reading deeply, checking every element of a legal test, later judgments that cite a case, official sources and pinning every quote to a page you read. Not for editing or drafting the lawyer's papers or quick questions about them.
 metadata:
   clauseo:
-    version: 5
+    version: 6
     author: Clauseo
     tools: [web_search, web_fetch]
     tier: builtin
@@ -41,6 +41,21 @@ Otherwise, when the question has two or more independent lines, split it across 
 - Name starting authorities only when you are confident they are on point. Otherwise let the helper search on its own: independent searches are the point.
 - If this session has no helpers, work the lines yourself, one after another, each line's first searches in one message.
 
+## Which model each helper runs on
+
+Choose by whether a helper's output can be checked and what a miss costs, never by the size of the task.
+
+- Judgment runs on the lawyer's model: a research line, what the law is, which authority controls, that nothing on point exists, what a court held where that is contested, how the law applies to the facts. Every line you send out is judgment, however small.
+- Checkable work may run on the mid-size model: confirming listed claims, quotes or provisions against their sources, copying text verbatim, looking up a status. Every item it returns can be checked, and a mid-size model does it about as well as the largest; its misses are fine print (a proviso, which amendment did what, a majority against a separate opinion, a count stated rather than computed).
+- A task that mixes the two is split in two, or goes whole to the lawyer's model. In doubt, use the lawyer's model: a needless one costs usage, while judgment given to a smaller model comes back as a lead that reads like an answer.
+- Never run a helper on a model larger than the lawyer's, and never change a helper's effort: the lawyer's choice of model and effort is their cost control. At low or medium effort a helper stops sooner, so its "not found" means not found by that helper; a material one is work, not a finding.
+- Reading the matter's papers in batches has its own helper and model, set by your instructions for long matters; this section does not change them.
+
+How you set it:
+
+- Claude: the `researcher` runs on the lawyer's model unless the call names another. For judgment, leave `model` out. For checkable work, set `model` to `sonnet` when the lawyer's model is larger than Sonnet, and leave it out otherwise; never a smaller tier. Never set `effort`.
+- Codex: `spawn_agent` lists the model overrides this account has, each with a short description. For judgment, leave `model` out, so the helper inherits the lawyer's model. For checkable work, set `model` to the fast go-to model in that list, the one below the most capable, when the lawyer's model is larger than it, and leave it out otherwise; never the model described as for easier tasks. Never set `reasoning_effort`.
+
 ## What a helper reports
 
 Report as numbered claims, dense, for another lawyer to check:
@@ -59,7 +74,7 @@ A helper's claim is a lead until you check it.
 
 - Put the claims together by line. Where two helpers disagree, the primary text decides.
 - Before you rely on a holding, a quote, a section's text or a deadline, open its primary source and find the words, several sources in one message. A claim you cannot confirm is dropped or stated as unverified.
-- When many claims need checking, start one checking helper with a numbered list, each item the source, the exact words to find and the paragraph claimed. It reports each item as confirmed, different (with the right text) or not found. Checking is mechanical; deciding what the law is stays with you.
+- When many claims need checking, start one checking helper (checkable work, see "Which model each helper runs on") with a numbered list, each item the source, the exact words to find and the paragraph claimed. It reports each item as confirmed, different (with the right text) or not found. Checking is mechanical; deciding what the law is stays with you.
 - A material gap, or "not found" from a helper, is work rather than a finding: start a follow-up helper on a different route (other vocabulary, another source family, the official site), or say plainly what stays uncovered.
 - Then run the coverage check below and write the answer yourself: weigh the authorities, resolve the tension between them, and cite what you checked. A helper's conclusion is an input to your judgment, never a substitute for it.
 

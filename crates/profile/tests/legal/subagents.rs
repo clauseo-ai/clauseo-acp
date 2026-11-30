@@ -352,3 +352,44 @@ fn a_missing_library_means_textutil_or_stetdoc_and_never_an_install() {
         assert!(!shell.contains(library), "{library}: {shell}");
     }
 }
+
+/// The `legal-research` skill's model guidance agrees with the researcher it steers: the
+/// researcher's definition runs on the lead's model (`inherit`) and names no effort, so the skill
+/// may say a helper runs on the lawyer's model unless the call names another, and that its effort
+/// is never set. It names models by tier only, through Claude Code's alias for the mid-size tier,
+/// never a pinned id that a new model would outdate, and never the paper reader's tier for
+/// checking; for Codex, by the tiers `spawn_agent` describes in its own list of overrides.
+#[test]
+fn the_skill_picks_helper_models_by_tier_as_the_researcher_allows() {
+    let research = super::skill_mds()
+        .into_iter()
+        .find(|(name, _)| *name == "legal-research")
+        .unwrap()
+        .1;
+    let start = research
+        .find("## Which model each helper runs on\n")
+        .unwrap();
+    let end = research[start + 3..].find("\n## ").unwrap() + start + 3;
+    let section = &research[start..end];
+    let arm = RESEARCHER_ARM.unwrap();
+    assert_eq!((arm.model(), arm.effort()), ("inherit", None));
+    for line in [
+        "the `researcher` runs on the lawyer's model unless the call names another.",
+        "For judgment, leave `model` out.",
+        "set `model` to `sonnet` when the lawyer's model is larger than Sonnet",
+        "Never set `effort`.",
+        "Never run a helper on a model larger than the lawyer's",
+        "Never set `reasoning_effort`.",
+        "For judgment, leave `model` out, so the helper inherits the lawyer's model.",
+        "never the model described as for easier tasks.",
+    ] {
+        assert!(section.contains(line), "{line}");
+    }
+    assert!(
+        !section.contains(PAPER_READER_MODEL),
+        "no checking on the paper reader's tier"
+    );
+    for id in ["claude-", "gpt-", "opus", "fable", "-5", "-6"] {
+        assert!(!research.contains(id), "{id}");
+    }
+}
