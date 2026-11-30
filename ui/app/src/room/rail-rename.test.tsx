@@ -9,6 +9,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { errorWords } from "@clauseo/components/lib/words-errors.ts";
 import { header, reset, THREAD, upsert, uuid } from "../testing/stream-script.ts";
 import type { HostCommand, ThreadId, ThreadSummary } from "../transport/protocol.ts";
+import { MAX_TITLE_CHARS } from "./conversation-title.ts";
 import { defaultOutcome, mountRoom, THE_MATTER, type Harness } from "./thread/harness.ts";
 
 let h: Harness | null = null;
@@ -150,4 +151,14 @@ test("a refused rename says why on the row, and an untitled conversation still t
   await vi.waitFor(() =>
     expect(h!.sent("rename_thread").at(-1)).toMatchObject({ thread: T2, placeholder: true }),
   );
+});
+
+test("a name past the host's limit is cut to MAX_TITLE_CHARS characters, counted as characters", async () => {
+  h = await mountRoom({ threads: THREADS });
+  // 201 emoji: 402 UTF-16 units, 201 characters
+  await startRename();
+  await typeAnd("😀".repeat(MAX_TITLE_CHARS + 1), "Enter");
+  const sent = h.sent("rename_thread").at(-1)?.title ?? "";
+  expect(Array.from(sent)).toHaveLength(MAX_TITLE_CHARS);
+  expect(titles()[0]).toBe(sent);
 });

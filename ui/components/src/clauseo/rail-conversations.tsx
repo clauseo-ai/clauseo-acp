@@ -54,14 +54,12 @@ export type ConversationRowProps = {
   replace?: ReactNode;
   /** Optional: done. Only the open conversation stays in the list once done: it ends in the tick, named Done. */
   done?: boolean | undefined;
-  /** Optional: Rename, in its actions (the open one's): the name the lawyer typed, trimmed and changed. */
+  /** Optional: Rename, in its actions (the open one's): the name the lawyer typed, trimmed and changed; the room holds
+   * it to the host's title rules (conversation-title.ts). */
   onRename?: ((title: string) => void) | undefined;
   /** Optional: why the host refused the last rename, in the language: said under the row until the next one. */
   renameRefused?: string | undefined;
 };
-
-/** The most characters a title holds (the host's MAX_TITLE_CHARS). */
-const TITLE_MAX = 200;
 
 /** The field that stands in a row's place while it is renamed: its title, all selected. */
 function RenameField({
@@ -93,7 +91,6 @@ function RenameField({
       className="room-conv room-conv-rename"
       aria-label={w.m("Conversation name")}
       defaultValue={title}
-      maxLength={TITLE_MAX}
       lang={langOfText(title)}
       data-testid="conversation-rename-field"
       ref={(node) => {

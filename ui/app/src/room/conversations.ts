@@ -259,7 +259,16 @@ export class Conversations {
   /** Rename: the conversation `key` takes the name the lawyer typed, at once, and the host keeps it (`rename_thread`,
    * not a placeholder, so neither its first words nor the agent's title replace it). A refusal puts the old name
    * back. */
-  rename = (key: string, title: string): void => {
+  rename = (key: string, typed: string): void => {
+    // the host's title rules, loaded with the first question's (conversation-title.ts): the name cut to
+    // MAX_TITLE_CHARS characters, counted as characters; one it would refuse (nothing that shows) keeps the old name
+    void late(import("./conversation-title.ts")).then(({ isTitle, MAX_TITLE_CHARS }) => {
+      const title = Array.from(typed).slice(0, MAX_TITLE_CHARS).join("").trim();
+      if (isTitle(title)) this.#renameTo(key, title);
+    });
+  };
+
+  #renameTo(key: string, title: string): void {
     const m = this.#current;
     const thread = m === null ? null : threadOf(m, key);
     const was = thread === null ? undefined : m?.threads.get(thread);
@@ -288,7 +297,7 @@ export class Conversations {
         }
         if (m === this.#current) this.#emit();
       });
-  };
+  }
 
   #rename(m: MatterState, thread: ThreadId, title: string): void {
     const command = { rename_thread: { thread, title, placeholder: true } };
