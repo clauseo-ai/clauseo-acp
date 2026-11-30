@@ -201,7 +201,8 @@ fn a_version_that_fails_or_is_empty_is_an_error_from_stetdoc() {
 
 #[test]
 fn the_stetdoc_line_is_in_the_instructions_only_when_stetdoc_was_found() {
-    let line = "Run `stetdoc skills get core` first. Read: `view --find`. Edit `--in-place`: \
+    let line = "Read and edit Word files only with stetdoc, never by converting them. Run \
+                `stetdoc skills get core` first. Read: `view --find`. Edit `--in-place`: \
                 `replace`, `comment`, `edit --ops`. `lookup` finds terms. Make a new document \
                 clean: write Markdown in `{work_folder}`, run \
                 `pandoc \"{work_folder}/<file>.md\" -o \"<Name>.docx\"` into the matter, then \
@@ -218,13 +219,18 @@ fn the_stetdoc_line_is_in_the_instructions_only_when_stetdoc_was_found() {
     let with = launch.compose_for("", true);
     let without = launch.compose_for("", false);
     assert!(
-        with.contains(&format!("never by converting them. {line} Edit with")),
+        with.contains(&format!(
+            "read it before you answer. {line} Edit Word files"
+        )),
         "{with}"
     );
     assert!(
-        without.contains("never by converting them. Edit with"),
+        without.contains("read it before you answer. Edit Word files with stetdoc"),
         "{without}"
     );
+    // Without a working stetdoc, nothing forbids reading a Word file another way (run 3).
+    assert!(with.contains("never by converting"), "{with}");
+    assert!(!without.contains("converting"), "{without}");
     assert_eq!(launch.compose(""), without);
     for text in [&with, &without] {
         assert!(!text.contains(STETDOC), "{text}");

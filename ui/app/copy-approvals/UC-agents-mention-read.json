@@ -1,11 +1,11 @@
 {
   "UC-711": {
-    "en": "When the lawyer mentions a paper with @, read it before you answer. Read and edit Word files only with `stetdoc` in your shell, never by converting them.",
+    "en": "When the lawyer mentions a paper with @, read it before you answer.",
     "hi": null,
     "hi_status": "later",
     "status": "provisional",
     "at": "2026-11-30",
-    "by": "run 3 fixes (provisional, 30 Nov; Haiku read a .docx with textutil for a question with no @)",
+    "by": "run 3 fixes (provisional, 30 Nov; the Word-file rule moved into the stetdoc line, which the agent gets only when stetdoc was found)",
     "note": "Model-facing: both agents' instructions on every OS (crates/profile/assets/instructions/tools.txt). English alone: the agent answers in the lawyer's language."
   }
 }

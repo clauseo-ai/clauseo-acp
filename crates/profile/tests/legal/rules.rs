@@ -155,9 +155,7 @@ fn each_agent_makes_a_new_document_clean_with_pandoc() {
 #[test]
 fn both_agents_read_a_mentioned_paper_in_the_reviewed_words() {
     use clauseo_profile::instructions::TOOLS;
-    const LINE: &str = "When the lawyer mentions a paper with @, read it before you answer. Read \
-                        and edit Word files only with `stetdoc` in your shell, never by \
-                        converting them.";
+    const LINE: &str = "When the lawyer mentions a paper with @, read it before you answer.";
     assert_eq!(TOOLS.matches(LINE).count(), 1);
     let root = std::env::temp_dir().join("rules-mention-read");
     for stetdoc in [false, true] {

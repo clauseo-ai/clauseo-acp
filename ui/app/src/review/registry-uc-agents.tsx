@@ -24,7 +24,7 @@ const REFUSAL = instructionWords(
 
 const MENTION = instructionWords(
   "tools.txt",
-  "When the lawyer mentions a paper with @, read it before you answer. Read and edit Word files only with `stetdoc` in your shell, never by converting them.",
+  "When the lawyer mentions a paper with @, read it before you answer.",
 );
 
 const CLEAN_EDIT = instructionWords(
