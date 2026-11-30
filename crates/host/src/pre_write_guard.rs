@@ -140,6 +140,11 @@
 //!
 //! And Codex's own home, when its hook names it with [`CODEX_HOME_FLAG`]: see `codex.rs`.
 //!
+//! One refusal steers rather than guards (run 3): while stetdoc is on the hook's `PATH`, a shell
+//! command that reads a Word document by converting it (`textutil -convert txt`, `pandoc` to
+//! text) is refused with a reason that sends the agent to stetdoc (`names/convert.rs`). The
+//! lawyer is not told of it.
+//!
 //! A refusal is exit code 2 with the reason on stderr, which Claude Code and Codex both take as a
 //! block, and, with [`RECORD_FLAG`] and a file and [`RECORD_ID_FLAG`] with the file's identity
 //! (Codex's hook), one line in that file for the host to show the lawyer (`record.rs`); stdout
@@ -253,18 +258,44 @@ const MAX_INPUT: u64 = 16 * 1024 * 1024;
 /// With `--ask-all` after the folder (forced ask, `agent/forced_ask.rs`), a tool it does not
 /// refuse that is not one of `ask::LOCAL_READS` gets Claude Code's `ask` decision on
 /// `output` (`ask.rs`); otherwise `output` stays empty.
+/// A shell command that reads a Word document by converting it is refused while stetdoc is on
+/// `PATH` ([`stetdoc_on_path`], `names/convert.rs`).
 pub fn run(args: &[OsString], input: impl Read, output: impl Write, errors: impl Write) -> i32 {
     let on = timings::wanted(std::env::var_os(timings::ENV).as_deref());
-    run_timed(args, input, (output, errors), on)
+    run_with(args, input, (output, errors), (on, stetdoc_on_path()))
 }
 
-/// [`run`], with the phase timings ([`timings`]) on or off; when on, their line follows any
-/// other line on `errors`.
-fn run_timed(
+/// Whether a `stetdoc` program is on the hook's `PATH`: the host puts stetdoc's folder first on
+/// the session's `PATH` (`agent/shell_path.rs`), and the agent runs its hooks with its own
+/// environment.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the guard runs as the agent's hook, apart from xtask and the desktop, and asks only \
+              whether stetdoc is on the PATH it was given"
+)]
+fn stetdoc_on_path() -> bool {
+    let name = if cfg!(windows) {
+        "stetdoc.exe"
+    } else {
+        "stetdoc"
+    };
+    std::env::var_os("PATH")
+        .is_some_and(|path| std::env::split_paths(&path).any(|folder| folder.join(name).is_file()))
+}
+
+/// [`run_with`] with no stetdoc on `PATH`, for the tests.
+#[cfg(test)]
+fn run_timed(args: &[OsString], input: impl Read, out: (impl Write, impl Write), on: bool) -> i32 {
+    run_with(args, input, out, (on, false))
+}
+
+/// [`run`], with the phase timings ([`timings`]) on or off (when on, their line follows any
+/// other line on `errors`), and whether stetdoc is on `PATH`.
+fn run_with(
     args: &[OsString],
     input: impl Read,
     (mut output, mut errors): (impl Write, impl Write),
-    on: bool,
+    (on, stetdoc): (bool, bool),
 ) -> i32 {
     timings::start(on);
     let mut bytes = Vec::new();
@@ -272,7 +303,12 @@ fn run_timed(
         Ok(_) => {
             timings::mark("read");
             let home = codex_home_arg(args);
-            refusal(&bytes, matter_arg(args).as_deref(), home.as_deref())
+            refusal(
+                &bytes,
+                matter_arg(args).as_deref(),
+                home.as_deref(),
+                stetdoc,
+            )
         }
         Err(_) => Err(Ignored::Unreadable),
     };
@@ -340,11 +376,14 @@ fn matter_arg(args: &[OsString]) -> Option<PathBuf> {
 /// argument or without), a patch target in
 /// the matter's `.codex` folder, or under Codex's hook (no `matter`) a `Bash` word with a
 /// `.codex` part, else the first target that lies in the matter folder and is held open.
+/// With `stetdoc` on `PATH`, a shell command that reads a Word document by converting it, when
+/// nothing else refuses it ([`names::converts_word`]).
 /// [`Ignored`] when the input cannot be read or has a shape the guard does not know.
 fn refusal(
     bytes: &[u8],
     matter: Option<&Path>,
     codex_home: Option<&Path>,
+    stetdoc: bool,
 ) -> Result<Option<Refusal>, Ignored> {
     if bytes.iter().all(u8::is_ascii_whitespace) {
         return Err(Ignored::Empty);
@@ -392,6 +431,12 @@ fn refusal(
         timings::mark("targets");
         if let Some(refusal) = judge(&targets, &place) {
             return Ok(Some(refusal));
+        }
+        if let Targets::Shell { text, escape, .. } = &targets
+            && stetdoc
+            && names::converts_word(text, *escape)
+        {
+            return Ok(Some(Refusal::WordConverted));
         }
     }
     Ok(None)

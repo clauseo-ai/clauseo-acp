@@ -552,6 +552,7 @@ mod backstop;
 mod batch;
 mod codex;
 mod codex_home;
+mod convert;
 mod devanagari;
 mod fixtures;
 mod gaps;

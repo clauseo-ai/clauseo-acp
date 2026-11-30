@@ -155,8 +155,9 @@ fn each_agent_makes_a_new_document_clean_with_pandoc() {
 #[test]
 fn both_agents_read_a_mentioned_paper_in_the_reviewed_words() {
     use clauseo_profile::instructions::TOOLS;
-    const LINE: &str = "When the lawyer mentions a paper with @, read it before you answer; for a \
-                        Word document, use stetdoc.";
+    const LINE: &str = "When the lawyer mentions a paper with @, read it before you answer. Read \
+                        and edit Word files only with `stetdoc` in your shell, never by \
+                        converting them.";
     assert_eq!(TOOLS.matches(LINE).count(), 1);
     let root = std::env::temp_dir().join("rules-mention-read");
     for stetdoc in [false, true] {
@@ -176,7 +177,7 @@ fn both_agents_read_a_mentioned_paper_in_the_reviewed_words() {
         std::fs::read_to_string(ui.join("copy-approvals/UC-agents-mention-read.json")).unwrap();
     let approvals: serde_json::Value = serde_json::from_str(&approvals).unwrap();
     assert_eq!(approvals["UC-711"]["en"], LINE);
-    assert_eq!(approvals["UC-711"]["status"], "approved");
+    assert_eq!(approvals["UC-711"]["status"], "provisional");
     assert!(approvals["UC-711"]["hi"].is_null());
 }
 
@@ -222,8 +223,9 @@ fn both_agents_make_a_clean_edit_when_asked_for_no_tracked_changes() {
 fn claude_lists_and_reads_files_with_its_own_tools() {
     use clauseo_profile::instructions::{CLAUDE_FILES, SCALE_CLAUDE};
     const LINE: &str = "To list, search or read files in the matter folder or your notes folder, \
-                        use the Glob, Grep and Read tools. Do not use PowerShell or Bash commands \
-                        for listing, searching or reading files.";
+                        use the Glob, Grep and Read tools, and stetdoc for Word files. Do not use \
+                        PowerShell or Bash commands for listing, searching or reading other \
+                        files.";
     assert_eq!(CLAUDE_FILES.trim(), LINE);
     for shell_read in ["`cat`", "`sed -n`", "with your shell", "one grep or script"] {
         assert!(!SCALE_CLAUDE.contains(shell_read), "{shell_read}");

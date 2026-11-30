@@ -24,7 +24,7 @@ const REFUSAL = instructionWords(
 
 const MENTION = instructionWords(
   "tools.txt",
-  "When the lawyer mentions a paper with @, read it before you answer; for a Word document, use stetdoc.",
+  "When the lawyer mentions a paper with @, read it before you answer. Read and edit Word files only with `stetdoc` in your shell, never by converting them.",
 );
 
 const CLEAN_EDIT = instructionWords(
@@ -34,7 +34,7 @@ const CLEAN_EDIT = instructionWords(
 
 const CLAUDE_FILES = instructionWords(
   "claude-files.txt",
-  "To list, search or read files in the matter folder or your notes folder, use the Glob, Grep and Read tools. Do not use PowerShell or Bash commands for listing, searching or reading files.",
+  "To list, search or read files in the matter folder or your notes folder, use the Glob, Grep and Read tools, and stetdoc for Word files. Do not use PowerShell or Bash commands for listing, searching or reading other files.",
 );
 
 /** Codex's AGENTS.md: a file of its own (codex-agents.md), which the host writes to Codex's home. */

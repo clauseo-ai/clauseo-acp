@@ -27,7 +27,7 @@ const HELD_OPEN_TAIL: &str = " is open in Word or another program on this comput
 
 /// The reasons of the refusals other than [`Refusal::HeldOpen`], as [`Refusal::reason`] gives
 /// them.
-const FIXED_REASONS: [&str; 4] = [
+const FIXED_REASONS: [&str; 5] = [
     "Clauseo doesn't let the agent change the .codex folder in a matter: files there change \
      what the agent loads and runs.",
     "Clauseo doesn't let the agent touch Codex's own folder (CODEX_HOME): files there change \
@@ -37,6 +37,8 @@ const FIXED_REASONS: [&str; 4] = [
      command you need directly.",
     "Clauseo can't read this command: it is nested too deep or is too long. Split it into \
      smaller commands.",
+    "Clauseo doesn't let the agent read a Word document by converting it: read it with stetdoc \
+     (stetdoc skills get core first, then stetdoc view, with --find to search it).",
 ];
 
 /// Whether `text`, a blocked step's result, is Claude Code's guard hook that could not answer:
@@ -120,6 +122,9 @@ pub(super) enum Refusal {
     CodexHome,
     /// A shell command runs `stetdoc mcp` or `stetdoc init`.
     StetdocServe,
+    /// A shell command reads a Word document by converting it, and stetdoc is on `PATH`
+    /// (`names/convert.rs`).
+    WordConverted,
     /// A shell command nests `$(…)` too deep, or holds too much nested text, to be read
     /// (`words::MAX_NESTING`, `words::MAX_NESTED_BYTES`).
     Unread,
@@ -128,13 +133,14 @@ pub(super) enum Refusal {
 impl Refusal {
     /// What the agent is told.
     pub(super) fn reason(&self) -> String {
-        let [codex_folder, codex_home, stetdoc, unread] = FIXED_REASONS;
+        let [codex_folder, codex_home, stetdoc, unread, converted] = FIXED_REASONS;
         match self {
             Self::HeldOpen(path) => format!("{path}{HELD_OPEN_TAIL}"),
             Self::CodexFolder => codex_folder.to_owned(),
             Self::CodexHome => codex_home.to_owned(),
             Self::StetdocServe => stetdoc.to_owned(),
             Self::Unread => unread.to_owned(),
+            Self::WordConverted => converted.to_owned(),
         }
     }
 }

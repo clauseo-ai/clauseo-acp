@@ -4,6 +4,7 @@
 //! and serving forms ([`stetdoc()`]).
 
 mod allow;
+mod convert;
 mod patterns;
 mod spelling;
 mod stetdoc;
@@ -493,6 +494,17 @@ fn raw_text(command: &str, escape: Escape) -> String {
         }
     }
     text
+}
+
+/// Whether the shell command `text` reads a Word document by converting it, in any of its simple
+/// commands ([`convert::reads_word`]).
+pub(super) fn converts_word(text: &str, escape: Escape) -> bool {
+    let mut segments = Segments::new(MAX_WORDS);
+    shell_segments(text, escape, &mut segments);
+    segments
+        .iter()
+        .filter(|segment| segment.command)
+        .any(|segment| convert::reads_word(&segment.words))
 }
 
 /// Why the shell command `text` (as one line, `line`) is refused, if it is, with `found` the

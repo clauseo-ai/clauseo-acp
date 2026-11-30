@@ -218,13 +218,11 @@ fn the_stetdoc_line_is_in_the_instructions_only_when_stetdoc_was_found() {
     let with = launch.compose_for("", true);
     let without = launch.compose_for("", false);
     assert!(
-        with.contains(&format!(
-            "for a Word document, use stetdoc. {line} Edit Word files"
-        )),
+        with.contains(&format!("never by converting them. {line} Edit with")),
         "{with}"
     );
     assert!(
-        without.contains("for a Word document, use stetdoc. Edit Word files"),
+        without.contains("never by converting them. Edit with"),
         "{without}"
     );
     assert_eq!(launch.compose(""), without);
