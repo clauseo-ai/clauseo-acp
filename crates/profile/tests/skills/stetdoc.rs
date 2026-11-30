@@ -201,8 +201,8 @@ fn a_version_that_fails_or_is_empty_is_an_error_from_stetdoc() {
 
 #[test]
 fn the_stetdoc_line_is_in_the_instructions_only_when_stetdoc_was_found() {
-    let line = "Run `stetdoc skills get core` first. Read: `view --find`. Edit: `replace`, \
-                `comment`, `edit --ops`, `check`. `lookup` finds terms. Make a new document \
+    let line = "Run `stetdoc skills get core` first. Read: `view --find`. Edit `--in-place`: \
+                `replace`, `comment`, `edit --ops`. `lookup` finds terms. Make a new document \
                 clean: write Markdown in `{work_folder}`, run \
                 `pandoc \"{work_folder}/<file>.md\" -o \"<Name>.docx\"` into the matter, then \
                 delete the Markdown. Never pipe into pandoc. Headings and numbered paragraphs \
