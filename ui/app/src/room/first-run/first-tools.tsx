@@ -306,6 +306,7 @@ function ToolCard({
             key={start}
             lang={lang}
             name={facts.name}
+            since={server?.sign_in_since}
             noteClass="fl-research-note"
             onAgain={() => void run(() => commands.signInSuggested(tool.id), true)}
           />

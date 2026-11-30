@@ -225,6 +225,11 @@ pub struct McpServerView {
     /// Its browser sign-in, for a remote server.
     #[serde(default)]
     pub sign_in: McpSignIn,
+    /// When the sign-in now waiting in the browser started, on the host's clock; left out unless
+    /// `sign_in` is `Waiting`. Every window counts its wait from it, so a window opened or
+    /// remounted later waits only what is left before it offers to open the sign-in again.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sign_in_since: Option<crate::Timestamp>,
 }
 
 /// Where a server's browser sign-in (OAuth) stands.

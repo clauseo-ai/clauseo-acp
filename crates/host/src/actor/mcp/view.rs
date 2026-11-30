@@ -91,6 +91,7 @@ pub(crate) fn server_view(actor: &Actor, name: &str, server: &McpServerLaunch) -
             headers: Vec::new(),
             enabled: server.enabled,
             sign_in: McpSignIn::NotUsed,
+            sign_in_since: None,
         },
         McpTransport::Remote {
             url,
@@ -106,6 +107,7 @@ pub(crate) fn server_view(actor: &Actor, name: &str, server: &McpServerLaunch) -
             headers: names(headers, false),
             enabled: server.enabled,
             sign_in: super::sign_in::state(actor, name, *sign_in),
+            sign_in_since: super::sign_in::since(actor, name),
         },
     }
 }

@@ -60,7 +60,14 @@ export function SignIn({
           >
             {ui(lang, "Cancel")}
           </Button>
-          <SignInAgain key={start} lang={lang} name={name} noteClass="set-note" onAgain={onAgain} />
+          <SignInAgain
+            key={start}
+            lang={lang}
+            name={name}
+            since={server.sign_in_since}
+            noteClass="set-note"
+            onAgain={onAgain}
+          />
         </>
       )}
       {state === "needed" && !unsupported && (

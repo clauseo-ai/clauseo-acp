@@ -32,7 +32,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use clauseo_connectors::{CancelFlag, SecretStore, StoreError, ToolSignIn, ToolSignInError};
-use clauseo_protocol::{ErrorCode, McpSignIn};
+use clauseo_protocol::{ErrorCode, McpSignIn, Timestamp};
 use clauseo_settings::{McpRefusal, McpServerLaunch, McpTransport, SystemFiles};
 
 use super::super::Actor;
@@ -48,8 +48,8 @@ use thread::{Command, spawn};
 /// The sign-ins the actor holds.
 #[derive(Default)]
 pub(crate) struct SignIns {
-    /// The sign-in waiting for each server: its number and its cancel flag.
-    waiting: BTreeMap<String, (u64, CancelFlag)>,
+    /// The sign-in waiting for each server: its number, its cancel flag and when it started.
+    waiting: BTreeMap<String, (u64, CancelFlag, Timestamp)>,
     /// Whether each flagged server has a usable sign-in saved, as last learned.
     known: BTreeMap<String, bool>,
     /// The last sign-in number given when each server was last reset (signed out, removed,
@@ -105,6 +105,16 @@ pub(crate) fn state(actor: &Actor, name: &str, asks: bool) -> McpSignIn {
     }
 }
 
+/// When `name`'s waiting sign-in started, while one waits.
+pub(crate) fn since(actor: &Actor, name: &str) -> Option<Timestamp> {
+    actor
+        .mcp
+        .sign_ins
+        .waiting
+        .get(name)
+        .map(|(_, _, started)| *started)
+}
+
 /// The start's read of each flagged server's sign-in, off the actor; nothing runs when none is
 /// flagged.
 pub(super) fn start(actor: &mut Actor) {
@@ -150,13 +160,14 @@ pub(super) fn sign_in(actor: &mut Actor, ctx: CommandCtx, name: &str) -> Result<
     if !asks(&server) {
         flag(actor, name, server)?;
     }
+    let started = actor.clock.now().wall;
     let sign_ins = &mut actor.mcp.sign_ins;
     sign_ins.next += 1;
     let number = sign_ins.next;
     let cancel = CancelFlag::new();
-    if let Some((_, earlier)) = sign_ins
+    if let Some((_, earlier, _)) = sign_ins
         .waiting
-        .insert(name.to_owned(), (number, cancel.clone()))
+        .insert(name.to_owned(), (number, cancel.clone(), started))
     {
         earlier.cancel();
     }
@@ -410,7 +421,7 @@ fn ended(actor: &mut Actor, ctx: CommandCtx, name: &str, number: u64, result: Re
     if sign_ins
         .waiting
         .get(name)
-        .is_some_and(|(waiting, _)| *waiting == number)
+        .is_some_and(|(waiting, _, _)| *waiting == number)
     {
         sign_ins.waiting.remove(name);
     }
@@ -498,7 +509,7 @@ fn asks(server: &McpServerLaunch) -> bool {
 
 /// The waiting sign-in of `name` cancelled and dropped from the view.
 fn stop_waiting(actor: &mut Actor, name: &str) {
-    if let Some((_, cancel)) = actor.mcp.sign_ins.waiting.remove(name) {
+    if let Some((_, cancel, _)) = actor.mcp.sign_ins.waiting.remove(name) {
         cancel.cancel();
     }
 }

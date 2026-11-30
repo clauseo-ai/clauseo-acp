@@ -83,7 +83,7 @@ test("a sign-in that has waited 30 s offers to open it again, which starts it ov
   const fake = fakeNeeding();
   fake.holdSignIn = true;
   rig = await mount(fake);
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
   await rig.click(inRow(rig, "tools-sign-in"));
   const r = rig;
   const wait = async (ms: number) => act(async () => vi.advanceTimersByTime(ms));
@@ -113,6 +113,40 @@ test("a sign-in that has waited 30 s offers to open it again, which starts it ov
   await act(async () => fake.releaseSignIn());
   expect(inRow(r, "tools-signed-in")?.textContent).toBe("Signed in");
   expect(inRow(r, "sign-in-again")).toBeNull();
+});
+
+/** A row whose sign-in has waited `waited` ms when the window opens, as the host's view says (`sign_in_since`). */
+const fakeWaited = (waited: number) => {
+  const fake = new FakeTools({
+    control: "lawyer",
+    servers: [
+      remote("courtlistener", COURTS, { sign_in: "waiting", sign_in_since: Date.now() - waited }),
+    ],
+    suggested: SUGGESTED,
+  });
+  fake.holdSignIn = true;
+  return fake;
+};
+
+test("Settings opened on a sign-in that has waited 31 s offers to open it again at once: the wait counts from its start", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+  rig = await mount(fakeWaited(SIGN_IN_AGAIN_AFTER_MS + 1_000));
+  // the next tick, not 30 s on
+  await act(async () => vi.advanceTimersByTime(0));
+  expect(inRow(rig, "sign-in-again")).not.toBeNull();
+});
+
+test("the row mounted again 20 s into the wait offers it 10 s later, not 30", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+  const fake = fakeWaited(0);
+  rig = await mount(fake);
+  const wait = async (ms: number) => act(async () => vi.advanceTimersByTime(ms));
+  await wait(20_000);
+  await rig.unmount();
+  rig = await mount(fake);
+  expect(inRow(rig, "sign-in-again")).toBeNull();
+  await wait(SIGN_IN_AGAIN_AFTER_MS - 20_000);
+  expect(inRow(rig, "sign-in-again")).not.toBeNull();
 });
 
 test("a sign-in that times out says so and offers Sign in: the lawyer always has a next step", async () => {

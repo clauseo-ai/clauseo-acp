@@ -224,6 +224,14 @@ fn state(view: &McpToolsView) -> Option<McpSignIn> {
         .map(|server| server.sign_in)
 }
 
+/// When `docs`'s waiting sign-in started.
+fn since(view: &McpToolsView) -> Option<clauseo_protocol::Timestamp> {
+    view.servers
+        .iter()
+        .find(|server| server.name == DOCS)
+        .and_then(|server| server.sign_in_since)
+}
+
 /// The access token the keychain double holds for `docs`.
 fn saved_token(store: &MemoryStore) -> Option<String> {
     let item: Value = serde_json::from_slice(&store.peek(&oauth_account(DOCS))?).unwrap();
@@ -261,8 +269,10 @@ fn mcp_sign_in_signs_in_and_the_session_sends_the_token() {
     assert!(!log.contains(&token), "the log holds the token");
 }
 
-/// A sign-in waiting in the browser shows `Waiting`; `CancelSignIn` answers `Done`, the
-/// `SignIn` then answers `Done` too, nothing is saved and the view shows `Needed`.
+/// A sign-in waiting in the browser shows `Waiting`, with when it started on the host's clock
+/// (`sign_in_since`, which every window counts its wait from); `CancelSignIn` answers `Done`,
+/// the `SignIn` then answers `Done` too, nothing is saved and the view shows `Needed`, with no
+/// start.
 #[test]
 fn mcp_cancel_sign_in_stops_a_waiting_sign_in() {
     let dir = Dir::new("mcp_sign_in_cancel", &[]);
@@ -276,13 +286,18 @@ fn mcp_cancel_sign_in_stops_a_waiting_sign_in() {
         };
         wait("the sign-in", handle.dispatch(envelope))
     });
-    view_until(&mut sub, |view| state(view) == Some(McpSignIn::Waiting));
+    let seen = view_until(&mut sub, |view| state(view) == Some(McpSignIn::Waiting));
+    {
+        use clauseo_host::Clock as _;
+        assert_eq!(since(&seen), Some(host.clock.now().wall));
+    }
     rig.opened.recv_timeout(Duration::from_secs(30)).unwrap();
     host.ok(mcp(McpCommand::CancelSignIn {
         name: DOCS.to_owned(),
     }));
     waiting.join().unwrap().unwrap();
-    view_until(&mut sub, |view| state(view) == Some(McpSignIn::Needed));
+    let ended = view_until(&mut sub, |view| state(view) == Some(McpSignIn::Needed));
+    assert_eq!(since(&ended), None);
     assert!(saved_token(&rig.store).is_none());
     assert_eq!(rig.fake.requests_to("/token"), []);
     host.shutdown();

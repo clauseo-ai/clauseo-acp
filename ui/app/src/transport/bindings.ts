@@ -5366,6 +5366,12 @@ export type McpServerView = {
 	enabled: boolean,
 	/**  Its browser sign-in, for a remote server. */
 	sign_in?: McpSignIn,
+	/**
+	 *  When the sign-in now waiting in the browser started, on the host's clock; left out unless
+	 *  `sign_in` is `Waiting`. Every window counts its wait from it, so a window opened or
+	 *  remounted later waits only what is left before it offers to open the sign-in again.
+	 */
+	sign_in_since?: Timestamp,
 };
 
 /**  Where a server's browser sign-in (OAuth) stands. */

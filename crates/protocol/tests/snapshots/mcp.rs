@@ -43,6 +43,7 @@ pub(super) fn tools_view() -> McpToolsView {
                 headers: Vec::new(),
                 enabled: true,
                 sign_in: McpSignIn::NotUsed,
+                sign_in_since: None,
             },
             McpServerView {
                 name: "linear".to_owned(),
@@ -57,6 +58,7 @@ pub(super) fn tools_view() -> McpToolsView {
                 }],
                 enabled: false,
                 sign_in: McpSignIn::NotUsed,
+                sign_in_since: None,
             },
             McpServerView {
                 name: "courtlistener".to_owned(),
@@ -68,6 +70,7 @@ pub(super) fn tools_view() -> McpToolsView {
                 headers: Vec::new(),
                 enabled: true,
                 sign_in: McpSignIn::SignedIn,
+                sign_in_since: None,
             },
         ],
         importable: vec![

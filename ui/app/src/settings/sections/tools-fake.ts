@@ -286,7 +286,13 @@ export class FakeTools implements ToolsCommands {
   }
 
   private signed(name: string, sign_in: McpSignIn): void {
-    this.view.servers = this.view.servers.map((s) => (s.name === name ? { ...s, sign_in } : s));
+    // a waiting sign-in carries when it started, as the host's does (`sign_in_since`)
+    const since = sign_in === "waiting" ? { sign_in_since: Date.now() } : {};
+    this.view.servers = this.view.servers.map((s) => {
+      if (s.name !== name) return s;
+      const { sign_in_since: _gone, ...rest } = s;
+      return { ...rest, sign_in, ...since };
+    });
     this.changed();
   }
 
