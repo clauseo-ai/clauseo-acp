@@ -418,6 +418,10 @@ export function startFrame(win: Window & typeof globalThis, fontsCss: string): v
       el?.style.setProperty("height", "auto", "important");
       el?.style.setProperty("min-height", "0", "important");
     }
+    // nor ever scroll: the box is as tall as the content, and while it grows to a new height the frame is shorter for a
+    // moment. A scrollbar then would take its width, the text would wrap anew to another height, and the box and the
+    // conversation with it would go up and down as each report undid the last
+    doc.documentElement?.style.setProperty("overflow", "hidden", "important");
     const sizes = new win.ResizeObserver(() => tellHeight());
     sizes.observe(doc.documentElement);
     if (doc.body !== null) sizes.observe(doc.body);

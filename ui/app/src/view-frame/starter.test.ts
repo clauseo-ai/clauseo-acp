@@ -285,3 +285,9 @@ test("a page pinned to the frame's height (html, body 100%) is measured by its c
   expect(document.documentElement.style.getPropertyValue("height")).toBe("auto");
   expect(document.documentElement.style.getPropertyPriority("height")).toBe("important");
 });
+
+test("the written page never scrolls: no inner scrollbar to take its width while the box grows", () => {
+  // a scrollbar would rewrap the text to another height, and each height report would undo the last
+  expect(document.documentElement.style.getPropertyValue("overflow")).toBe("hidden");
+  expect(document.documentElement.style.getPropertyPriority("overflow")).toBe("important");
+});
