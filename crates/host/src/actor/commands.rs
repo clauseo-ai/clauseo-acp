@@ -211,6 +211,7 @@ pub(crate) fn finish_command(
     result: Result<CommandOutcome, Error>,
 ) {
     actor.claims.remove(&id);
+    actor.seeded.remove(&id);
     let Some(pending) = actor.commands.remove(&id) else {
         return;
     };

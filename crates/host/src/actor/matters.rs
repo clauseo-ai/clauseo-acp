@@ -190,9 +190,12 @@ pub(super) fn begin_matter(
             check,
         }
     } else {
+        // a `Sample` create's command carries the sample's papers; any other none
+        let seeded = matches!(tag, MatterTag::Create(id) if actor.seeded.remove(&id));
         MatterJob::Create {
             new: new.clone(),
             check,
+            seed: if seeded { crate::sample::PAPERS } else { &[] },
         }
     };
     let counted = !matches!(tag, MatterTag::Scratch);
@@ -230,7 +233,12 @@ pub(super) fn create_matter(
     source: MatterSource,
     details: Details,
 ) {
-    let waits = matches!(source, MatterSource::DefaultLocation);
+    let waits = matches!(source, MatterSource::DefaultLocation | MatterSource::Sample);
+    // the sample's papers go into its new folder before its first version (`begin_matter`);
+    // marked by command, so a create held for the Documents lookup keeps it
+    if source == MatterSource::Sample {
+        actor.seeded.insert(ctx.id);
+    }
     if waits && super::documents::hold_create(actor, ctx, name, &details) {
         return;
     }
@@ -288,6 +296,7 @@ pub(super) fn begin_create(
 
 /// A `CreateMatter` refused before its matter's worker started.
 pub(super) fn not_begun(actor: &mut Actor, id: CommandId, error: Error) {
+    actor.seeded.remove(&id);
     made::not_created(None, &error, "check");
     actor.finish_command(id, Err(error));
 }
@@ -298,7 +307,9 @@ fn matter_folder(actor: &Actor, source: &MatterSource) -> Result<(PathBuf, bool)
     match source {
         MatterSource::NewFolder { folder } => Ok((registered(actor, *folder)?, false)),
         MatterSource::ExistingFolder { folder } => Ok((registered(actor, *folder)?, true)),
-        MatterSource::DefaultLocation => Ok((default_location(actor)?, false)),
+        MatterSource::DefaultLocation | MatterSource::Sample => {
+            Ok((default_location(actor)?, false))
+        }
     }
 }
 

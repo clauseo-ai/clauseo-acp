@@ -3,7 +3,7 @@
 //! (in the loop) create the Scratch matter on the first start (`scratch.rs`) and reconcile
 //! every thread.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 use std::sync::{Arc, mpsc};
 
@@ -140,6 +140,7 @@ pub(super) async fn open(
         commands: BTreeMap::new(),
         folders: BTreeMap::new(),
         claims: BTreeMap::new(),
+        seeded: BTreeSet::new(),
         folder_states: BTreeMap::new(),
         folder_supports: BTreeMap::new(),
         scans: super::scan::Scans::default(),

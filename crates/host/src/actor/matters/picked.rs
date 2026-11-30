@@ -75,7 +75,7 @@ pub(crate) fn place(actor: &Actor, source: &MatterSource) -> Result<PlaceCheck, 
                 Ok(parent)
             }))
         }
-        MatterSource::DefaultLocation => {
+        MatterSource::DefaultLocation | MatterSource::Sample => {
             let location = super::default_location(actor)?;
             Ok(Box::new(move || Ok(nearest_existing(&location))))
         }

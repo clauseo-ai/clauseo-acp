@@ -131,9 +131,9 @@ impl HostCommand {
                 client: _,
                 next_date: _,
             } => match source {
-                MatterSource::NewFolder { folder: _ } | MatterSource::DefaultLocation => {
-                    check_folder_name(name)
-                }
+                MatterSource::NewFolder { folder: _ }
+                | MatterSource::DefaultLocation
+                | MatterSource::Sample => check_folder_name(name),
                 MatterSource::ExistingFolder { folder: _ } => Ok(()),
             },
             // Its delivery, picks and agent are checked by their types as they decode.

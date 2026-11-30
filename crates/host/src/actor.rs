@@ -6,7 +6,7 @@
 //! timer fires and subscription asks. It awaits nothing else: anything that waits runs as a
 //! spawned task that posts its result back. Replies go out over `futures` oneshots.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::future::Future;
 use std::path::PathBuf;
 use std::sync::{Arc, mpsc};
@@ -209,6 +209,9 @@ pub(crate) struct Actor {
     /// Folders a command is making a matter of (a create, an import, a relocate), by command,
     /// until it is answered: the registry check counts them as the matters they will be.
     pub(crate) claims: BTreeMap<CommandId, (MatterId, PathBuf)>,
+    /// The `CreateMatter`s of `MatterSource::Sample` not begun yet, whose new folder takes the
+    /// sample's papers (`sample.rs`) before its first version.
+    pub(crate) seeded: BTreeSet<CommandId>,
     /// Each matter's folder state as the last `ListMatters` read it, for the rows sent to app
     /// subscribers (`app_lists.rs`): in memory only, never logged. A matter with none reads
     /// `found`; a relocate and a forget drop its entry.

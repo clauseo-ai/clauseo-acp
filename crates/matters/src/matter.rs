@@ -56,6 +56,24 @@ impl Matter {
     /// refused tree, or on Windows a path too deep to start programs in, as import does
     /// ([`refuse::check_protected`]; `matter.folder_in_matters_root` for the data folder).
     pub fn create(settings: Settings, new: NewMatter) -> Result<Self, Error> {
+        Self::create_seeded(settings, new, &[])
+    }
+
+    /// [`Matter::create`], with `seed`'s files (each a plain file name and its bytes) written
+    /// into the new folder before the root checkpoint, so the matter's first version holds
+    /// them: the sample matter's papers. A name that isn't one plain file name is refused
+    /// before anything is made; a failed write removes the folder as any failed create does.
+    pub fn create_seeded(
+        settings: Settings,
+        new: NewMatter,
+        seed: &[(&str, &[u8])],
+    ) -> Result<Self, Error> {
+        if let Some((name, _)) = seed.iter().find(|(name, _)| !plain_file_name(name)) {
+            return Err(Error::history(
+                "create",
+                format!("{name:?} is not a plain file name"),
+            ));
+        }
         refuse_marker(new.marker)?;
         refuse::check_protected(&new.folder, &settings)?;
         let home = matter_home(&settings, new.id);
@@ -71,13 +89,20 @@ impl Matter {
         write::create_dir(&new.folder).map_err(|err| Error::io("create", &new.folder, err))?;
         let folder = new.folder.clone();
         let fresh = Fresh::CREATED;
-        let made = Self::make(settings, new, fresh, None, &mut |_| {});
+        let made = seed_files(&folder, seed)
+            .and_then(|()| Self::make(settings, new, fresh, None, &mut |_| {}));
         match made {
             Ok(Made::Done(matter, _)) => Ok(*matter),
             Ok(Made::Cancelled) => Err(Error::history("create", "cancelled without a cancel flag")),
             Err(err) => {
                 discard::undo_make(&home, &folder, fresh);
-                if let Err(cleanup) = write::remove_dir(&folder) {
+                // the folder is this create's own: a seeded one goes with what was written in it
+                let removed = if seed.is_empty() {
+                    write::remove_dir(&folder)
+                } else {
+                    write::remove_dir_all(&folder)
+                };
+                if let Err(cleanup) = removed {
                     tracing::warn!(error = %cleanup, "the new matter folder was left behind");
                 }
                 Err(err)
@@ -558,6 +583,23 @@ impl Matter {
 enum Made {
     Done(Box<Matter>, ImportSummary),
     Cancelled,
+}
+
+/// Whether `name` is one plain file name: not empty, not `.` or `..`, no separator.
+fn plain_file_name(name: &str) -> bool {
+    !name.is_empty() && name != "." && name != ".." && !name.contains(['/', '\\'])
+}
+
+/// Writes each of `seed`'s files into the new, empty `folder` (`create_new`: never over one).
+fn seed_files(folder: &Path, seed: &[(&str, &[u8])]) -> Result<(), Error> {
+    for (name, bytes) in seed {
+        let path = folder.join(name);
+        let mut file = write::create_new(&path).map_err(|err| Error::io("seed", &path, err))?;
+        std::io::Write::write_all(&mut file, bytes).map_err(|err| Error::io("seed", &path, err))?;
+        file.sync_all()
+            .map_err(|err| Error::io("seed", &path, err))?;
+    }
+    Ok(())
 }
 
 /// What the root checkpoint `root` versioned, from the cache it wrote.

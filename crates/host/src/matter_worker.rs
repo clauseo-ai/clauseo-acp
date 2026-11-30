@@ -120,9 +120,14 @@ fn trash(data_dir: &Path) -> Arc<dyn clauseo_matters::Trash> {
 /// One job for a matter thread.
 #[derive(Debug)]
 pub(crate) enum MatterJob {
-    /// `Matter::create`; the worker keeps the matter. Its folder check uses `check`, the
-    /// actor's source.
-    Create { new: NewMatter, check: CheckSource },
+    /// `Matter::create_seeded`; the worker keeps the matter. `seed` is the files its new
+    /// folder takes before its first version: the sample matter's papers (`sample.rs`) for a
+    /// `MatterSource::Sample`, else none. Its folder check uses `check`, the actor's source.
+    Create {
+        new: NewMatter,
+        check: CheckSource,
+        seed: &'static [(&'static str, &'static [u8])],
+    },
     /// `Matter::import` with a no-op progress callback; `cancel` is set by shutdown.
     /// Before it, the place check (`check_place`) and then the registry: a folder that is,
     /// holds or sits inside one of `registry`'s folders is refused (`check_registry`:
@@ -410,10 +415,10 @@ impl<T: Send + 'static> Drop for MatterWorker<T> {
 )]
 fn handle(settings: &Settings, slot: &mut Slot, job: MatterJob) -> MatterReply {
     match job {
-        MatterJob::Create { new, check } => {
+        MatterJob::Create { new, check, seed } => {
             let (root, id, folder) = (new.checkpoint, new.id, new.folder.clone());
             MatterReply::Created(
-                Matter::create(settings.clone(), new)
+                Matter::create_seeded(settings.clone(), new, seed)
                     .map_err(Error::from)
                     .and_then(|matter| {
                         let commit = root_commit(&matter, root)?;

@@ -296,8 +296,8 @@ pub(super) fn picked_source(bridge: &Bridge, source: &MatterSource) -> Result<()
         MatterSource::NewFolder { folder } | MatterSource::ExistingFolder { folder } => {
             picked(bridge, *folder)
         }
-        // The host's own default location: no folder ref, nothing to check.
-        MatterSource::DefaultLocation => Ok(()),
+        // The host's own default location, the sample's too: no folder ref, nothing to check.
+        MatterSource::DefaultLocation | MatterSource::Sample => Ok(()),
     }
 }
 

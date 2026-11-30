@@ -547,6 +547,9 @@ mod revisions;
 #[path = "host/revisions_real.rs"]
 mod revisions_real;
 #[cfg(test)]
+#[path = "host/sample_matter.rs"]
+mod sample_matter;
+#[cfg(test)]
 #[path = "host/search.rs"]
 mod search;
 #[cfg(test)]

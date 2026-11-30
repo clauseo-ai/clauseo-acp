@@ -84,8 +84,8 @@ pub struct CommandEnvelope {
 pub enum HostCommand {
     /// Make a matter from a folder.
     CreateMatter {
-        /// The matter's name; for [`MatterSource::NewFolder`] and
-        /// [`MatterSource::DefaultLocation`] also the new folder's name.
+        /// The matter's name; for [`MatterSource::NewFolder`], [`MatterSource::DefaultLocation`]
+        /// and [`MatterSource::Sample`] also the new folder's name.
         name: Title,
         /// Where its folder comes from.
         source: MatterSource,

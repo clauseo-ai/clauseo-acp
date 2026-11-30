@@ -142,7 +142,7 @@ pub(super) fn hold_query(
         query,
         HostQuery::GetDefaultLocation
             | HostQuery::FolderSupport {
-                source: MatterSource::DefaultLocation
+                source: MatterSource::DefaultLocation | MatterSource::Sample
             }
     );
     if !needs || !holds(actor) {

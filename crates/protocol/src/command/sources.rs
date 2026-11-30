@@ -39,6 +39,12 @@ pub enum MatterSource {
     /// is picked. The name follows [`MatterSource::NewFolder`]'s folder-name rules.
     /// JSON: the plain string `"default_location"`.
     DefaultLocation,
+    /// As [`MatterSource::DefaultLocation`], with Clauseo's sample matter's papers (a made-up
+    /// insurance claim dispute, each paper marked as a specimen) written into the new folder
+    /// before its first version: first start's "Try the sample matter". The lawyer's own copy;
+    /// nothing points back at the papers the app carries.
+    /// JSON: the plain string `"sample"`.
+    Sample,
 }
 
 /// Why account limits are refreshed, as `RefreshLimits` asks for it: a window got focus, or a

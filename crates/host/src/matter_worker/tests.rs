@@ -96,6 +96,7 @@ fn create_then_checkpoints_on_the_matter_thread() {
                     checkpoint: root_checkpoint,
                 },
                 check: CheckSource::Windows,
+                seed: &[],
             },
             1,
         )
@@ -208,6 +209,7 @@ fn a_listing_says_where_the_folder_lives_from_the_matter_thread() {
             checkpoint: CheckpointId::new(v7(1)).unwrap(),
         },
         check: CheckSource::Windows,
+        seed: &[],
     };
     worker.send(create, 1).unwrap();
     let (created, _) = rx.recv().unwrap();
@@ -311,6 +313,7 @@ fn the_first_open_spends_the_relink_whatever_it_finds() {
         MatterJob::Create {
             new,
             check: CheckSource::Windows,
+            seed: &[],
         },
         0,
     )
@@ -431,7 +434,15 @@ fn the_worker_open_sweeps_temps_and_puts_back_backups_on_windows_alone() {
         checkpoint: CheckpointId::new(v7(1)).unwrap(),
     };
     let check = CheckSource::Windows;
-    made.send(MatterJob::Create { new, check }, 0).unwrap();
+    made.send(
+        MatterJob::Create {
+            new,
+            check,
+            seed: &[],
+        },
+        0,
+    )
+    .unwrap();
     assert!(matches!(
         replies.recv().unwrap(),
         MatterReply::Created(Ok(_))

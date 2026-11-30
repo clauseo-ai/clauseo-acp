@@ -279,6 +279,7 @@ pub mod pre_write_guard;
 mod principal;
 mod rate;
 mod revisions;
+mod sample;
 mod search;
 mod sent;
 mod shell_writes;

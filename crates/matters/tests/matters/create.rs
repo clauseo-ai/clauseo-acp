@@ -277,3 +277,36 @@ fn discard_undoes_a_create_and_refuses_an_opened_matter() {
     assert!(opened.home().exists());
     assert!(opened.exists(".clauseo/matter.json"));
 }
+
+#[test]
+fn create_seeded_puts_its_files_in_the_first_version() {
+    let fx = Fixture::new("create-seeded");
+    let seed: &[(&str, &[u8])] = &[("01 Note.docx", b"note"), ("02 Letter.pdf", b"letter")];
+    let matter = Matter::create_seeded(fx.settings(), fx.new_matter(), seed).unwrap();
+    assert_eq!(
+        names(&fx.folder),
+        set(&[".clauseo", "01 Note.docx", "02 Letter.pdf"])
+    );
+    assert_eq!(fx.read("02 Letter.pdf"), b"letter");
+    // the root version holds them: no change to find between it and the folder
+    let root = matter.last_checkpoint().unwrap();
+    let mut held: Vec<String> = matter
+        .files_at(root)
+        .unwrap()
+        .into_iter()
+        .map(|file| file.path.as_str().to_owned())
+        .collect();
+    held.sort();
+    assert_eq!(held, ["01 Note.docx", "02 Letter.pdf"]);
+}
+
+#[test]
+fn create_seeded_refuses_a_name_that_is_not_one_file_and_makes_nothing() {
+    for bad in ["../away.pdf", "sub/inner.pdf", "", ".."] {
+        let fx = Fixture::new("create-seeded-bad");
+        let seed: &[(&str, &[u8])] = &[(bad, b"x")];
+        let err = Matter::create_seeded(fx.settings(), fx.new_matter(), seed).unwrap_err();
+        assert!(matches!(err, Error::History { .. }), "{bad:?}: {err:?}");
+        assert!(!fx.folder.exists(), "{bad:?} made the folder");
+    }
+}

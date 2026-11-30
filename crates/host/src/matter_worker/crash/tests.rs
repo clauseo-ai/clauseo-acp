@@ -131,6 +131,7 @@ impl Worker {
                 checkpoint: id(1),
             },
             check: CheckSource::Windows,
+            seed: &[],
         });
         assert!(matches!(reply, MatterReply::Created(Ok(_))), "{reply:?}");
     }

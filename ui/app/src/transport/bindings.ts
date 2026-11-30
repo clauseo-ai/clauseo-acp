@@ -3214,8 +3214,8 @@ export type HostCommand =
 /**  Make a matter from a folder. */
 ({ create_matter: {
 	/**
-	 *  The matter's name; for [`MatterSource::NewFolder`] and
-	 *  [`MatterSource::DefaultLocation`] also the new folder's name.
+	 *  The matter's name; for [`MatterSource::NewFolder`], [`MatterSource::DefaultLocation`]
+	 *  and [`MatterSource::Sample`] also the new folder's name.
 	 */
 	name: Title,
 	/**  Where its folder comes from. */
@@ -4957,7 +4957,15 @@ export type MatterSource =
  *  is picked. The name follows [`MatterSource::NewFolder`]'s folder-name rules.
  *  JSON: the plain string `"default_location"`.
  */
-"default_location";
+"default_location" | 
+/**
+ *  As [`MatterSource::DefaultLocation`], with Clauseo's sample matter's papers (a made-up
+ *  insurance claim dispute, each paper marked as a specimen) written into the new folder
+ *  before its first version: first start's "Try the sample matter". The lawyer's own copy;
+ *  nothing points back at the papers the app carries.
+ *  JSON: the plain string `"sample"`.
+ */
+"sample";
 
 /**
  *  What a matter is doing, over all its threads, for its row in the rail. Computed by the
