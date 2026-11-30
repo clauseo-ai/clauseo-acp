@@ -429,9 +429,9 @@ fn refusals(client: &mut Client, work: &Path, data: &Path) {
     write::write(&work.join("views/notes.txt"), b"plain");
     write::write(&work.join("views/big.html"), &vec![b'a'; 1_572_865]);
     write::write(&work.join("views/latin.html"), b"<p>\xe9t\xe9</p>");
-    let absolute = work.join("views/chronology.html");
+    // a full path is fine inside the work folder (the page rules' tests), never outside it
     let mut cases = vec![
-        (absolute.to_str().unwrap(), "relative to your work folder"),
+        (outside.to_str().unwrap(), "must be inside your work folder"),
         ("../chronology.html", "leave out `..`"),
         ("views/notes.txt", "an .html or .htm file"),
         ("views/big.html", "over 1.5 MB"),

@@ -1,12 +1,12 @@
 //! Reading the page a `show_view` call names, off the host thread. The path is relative to the
 //! session's work folder, or a full path inside it (taken as the part after the folder, as the
-//! folder is given or with its links followed), and must stay in it, links followed; the file is a regular `.html` or
-//! `.htm` file of one link (no second name) of at most [`MAX_PAGE_BYTES`] of UTF-8. Each refusal
-//! is a fixed English text the agent reads, so it can fix the call.
+//! folder is given or with its links followed), and must stay in it, links followed; the file is a
+//! regular `.html` or `.htm` file of one link (no second name) of at most [`MAX_PAGE_BYTES`] of
+//! UTF-8. Each refusal is a fixed English text the agent reads, so it can fix the call.
 //!
-//! The path is checked first, its links resolved; then the checked path is opened following no
-//! link at all (`open.rs`), and the open file itself is checked, so a link an agent swaps in
-//! between is never followed, and a pipe named like a page never blocks the read.
+//! The path is checked first, its links resolved; then the checked path is opened following no link
+//! at all (`open.rs`), and the open file itself is checked, so a link an agent swaps in between is
+//! never followed, and a pipe named like a page never blocks the read.
 
 use std::fs::File;
 use std::io::{self, Read as _};
