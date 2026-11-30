@@ -146,16 +146,27 @@ const GESTURE_MS = 1_000;
 
 /** The content's height: the root's box and the body's whole content (its scrollHeight, so a page that pins
  * html and body to the frame's height is still measured by what it holds). Not the root's scrollHeight, which never
- * falls below the frame's own height, so a view could only grow. Between 1 and the height limit. */
+ * falls below the frame's own height, so a view could only grow. A page wider than the frame scrolls sideways
+ * (frameOverflow): a scrollbar that takes room under it adds its height, so the box holds it and the last line both.
+ * Between 1 and the height limit. */
 export function contentHeight(doc: Document, win: Window): number {
   const body = doc.body;
+  const root = doc.documentElement;
   const h = Math.max(
-    doc.documentElement.getBoundingClientRect().height,
+    root.getBoundingClientRect().height,
     body === null ? 0 : body.scrollHeight,
     body === null ? 0 : body.getBoundingClientRect().bottom + win.scrollY,
   );
-  return Math.min(LIMITS.heightMax, Math.max(1, Math.ceil(h)));
+  const wide = root.scrollWidth > root.clientWidth;
+  const bar = wide ? Math.max(0, win.innerHeight - root.clientHeight) : 0;
+  return Math.min(LIMITS.heightMax, Math.max(1, Math.ceil(h + (Number.isFinite(bar) ? bar : 0))));
 }
+
+/** The written page's root overflow: never up and down, as the box is as tall as the content and a scrollbar there
+ * would take its width, rewrap the text and send the box and the conversation up and down as each height report
+ * undid the last; sideways as it needs, as a scrollbar there takes height, never width, so a wide table, a `pre` or a
+ * fixed-width page keeps its right side in reach. */
+export const FRAME_OVERFLOW = { "overflow-x": "auto", "overflow-y": "hidden" } as const;
 
 /** Starts the frame in `win`. `fontsCss`: Clauseo's @font-face rules (fonts.css). */
 export function startFrame(win: Window & typeof globalThis, fontsCss: string): void {
@@ -418,10 +429,9 @@ export function startFrame(win: Window & typeof globalThis, fontsCss: string): v
       el?.style.setProperty("height", "auto", "important");
       el?.style.setProperty("min-height", "0", "important");
     }
-    // nor ever scroll: the box is as tall as the content, and while it grows to a new height the frame is shorter for a
-    // moment. A scrollbar then would take its width, the text would wrap anew to another height, and the box and the
-    // conversation with it would go up and down as each report undid the last
-    doc.documentElement?.style.setProperty("overflow", "hidden", "important");
+    // nor ever scroll up and down, while a wide one scrolls sideways (FRAME_OVERFLOW)
+    for (const [property, value] of Object.entries(FRAME_OVERFLOW))
+      doc.documentElement?.style.setProperty(property, value, "important");
     const sizes = new win.ResizeObserver(() => tellHeight());
     sizes.observe(doc.documentElement);
     if (doc.body !== null) sizes.observe(doc.body);

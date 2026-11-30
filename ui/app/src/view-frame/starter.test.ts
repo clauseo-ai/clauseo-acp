@@ -286,8 +286,30 @@ test("a page pinned to the frame's height (html, body 100%) is measured by its c
   expect(document.documentElement.style.getPropertyPriority("height")).toBe("important");
 });
 
-test("the written page never scrolls: no inner scrollbar to take its width while the box grows", () => {
-  // a scrollbar would rewrap the text to another height, and each height report would undo the last
-  expect(document.documentElement.style.getPropertyValue("overflow")).toBe("hidden");
-  expect(document.documentElement.style.getPropertyPriority("overflow")).toBe("important");
+test("the written page never scrolls up and down, and a wide one scrolls sideways", () => {
+  // a vertical scrollbar would rewrap the text to another height, and each height report would undo the last; a
+  // sideways one takes height, never width, and keeps a wide table's right side in reach
+  const style = document.documentElement.style;
+  expect(style.getPropertyValue("overflow-y")).toBe("hidden");
+  expect(style.getPropertyPriority("overflow-y")).toBe("important");
+  expect(style.getPropertyValue("overflow-x")).toBe("auto");
+  expect(style.getPropertyPriority("overflow-x")).toBe("important");
+});
+
+test("a wide page's sideways scrollbar is added to its height, so the box holds it and the last line both", () => {
+  const page = (scrollWidth: number) =>
+    ({
+      documentElement: {
+        getBoundingClientRect: () => ({ height: 300 }),
+        scrollWidth,
+        clientWidth: 600,
+        clientHeight: 285,
+      },
+      body: { scrollHeight: 300, getBoundingClientRect: () => ({ bottom: 300 }) },
+    }) as unknown as Document;
+  const frame = { scrollY: 0, innerHeight: 300 } as Window;
+  // as wide as the frame: no scrollbar, its own height
+  expect(contentHeight(page(600), frame)).toBe(300);
+  // a table 900 px wide in a 600 px frame: its scrollbar's 15 px under it
+  expect(contentHeight(page(900), frame)).toBe(315);
 });
