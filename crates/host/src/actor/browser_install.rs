@@ -64,6 +64,9 @@ pub(crate) struct BrowserInstall {
     /// An `InstallBrowser` came while the running download was cancelled but not yet ended: a
     /// new download starts once the cancelled one's last state is in.
     restart: bool,
+    /// The last download was held by the firm's policy: a later clean read starts one
+    /// ([`after_clean_read`]).
+    held: bool,
 }
 
 /// A running download.
@@ -81,6 +84,7 @@ impl BrowserInstall {
             running: None,
             latest: None,
             restart: false,
+            held: false,
         }
     }
 
@@ -219,6 +223,7 @@ fn begin(actor: &mut Actor) -> Result<(), Error> {
     actor.browser_install.running = Some(Running { cancel, thread });
     // The last download's end is no longer where things stand.
     actor.browser_install.latest = None;
+    actor.browser_install.held = false;
     Ok(())
 }
 
@@ -302,8 +307,17 @@ pub(super) fn on_state(actor: &mut Actor, state: BrowserInstallState) {
 /// The thread found the firm's policy keeps the browser off and downloaded nothing: the
 /// browser's availability says why (Settings' row), and the download has ended.
 pub(super) fn on_held(actor: &mut Actor, reason: ToolsUnavailableReason) {
+    actor.browser_install.held = true;
     super::browser_policy::set_availability(actor, Some(reason));
     ended(actor);
+}
+
+/// A read of the firm's policy found nothing keeping the browser off: a download the policy
+/// held starts now ([`keep_current`]), not at the next start of Clauseo.
+pub(super) fn after_clean_read(actor: &mut Actor) {
+    if std::mem::take(&mut actor.browser_install.held) {
+        keep_current(actor);
+    }
 }
 
 /// The running download posted its last word: its thread is joined, and a restart asked for

@@ -177,6 +177,9 @@ fn settle(actor: &mut Actor, found: Option<ToolsUnavailableReason>) {
     if let (BrowserPolicyState::Blocked, Some(reason)) = (state, found) {
         super::header_tools::policy_blocked(actor, reason);
     }
+    if matches!(state, BrowserPolicyState::Clear) {
+        super::browser_install::after_clean_read(actor);
+    }
 }
 
 /// The state for a read's verdict. A false names the browsers it blocks on Windows

@@ -3,13 +3,14 @@
 //! keeps the browser off means no download, and on a block no copy; the firm's proxy routes it.
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use clauseo_host::HostConfig;
 use clauseo_protocol::{
     BrowserInstallFailure, BrowserInstallState, HostCommand, ToolsPatch, ToolsUnavailableReason,
 };
-use clauseo_settings::chromium_policy::Found;
+use clauseo_settings::chromium_policy::{Found, RemoteDebugging, RemoteDebuggingPolicy};
 
 use super::{Fake, browsers, pinned, roots, states, subscribe};
 use crate::support::Dir;
@@ -143,6 +144,61 @@ fn an_unreadable_policy_downloads_nothing_and_keeps_the_copy() {
             clauseo_host::browser::pin::CFT_VERSION
         )]
     );
+}
+
+/// A firm's policy that says false until IT lifts it (`lifted`), then nothing.
+#[derive(Debug, Default)]
+struct Lifts {
+    lifted: AtomicBool,
+}
+
+impl RemoteDebuggingPolicy for Lifts {
+    fn read(&self) -> RemoteDebugging {
+        let found = if self.lifted.load(Ordering::SeqCst) {
+            Found::Absent
+        } else {
+            Found::Disallowed
+        };
+        crate::browser_policy::Says(found).read()
+    }
+}
+
+/// The policy held the download; IT lifts it and the lawyer presses Try again: the clean
+/// re-read starts the download then, not at Clauseo's next start.
+#[test]
+fn a_lifted_policy_starts_the_held_download_on_the_clean_reread() {
+    let dir = Dir::new("browser_install_lifted", &[]);
+    let (tools, handles) = Fake::new(false);
+    let found_roots = roots(&dir);
+    let policy = Arc::new(Lifts::default());
+    let read = Arc::clone(&policy);
+    let host = dir.start_with(0, move |config: HostConfig| {
+        config
+            .with_browser_install_tools(tools)
+            .with_browser_pin(pinned())
+            .with_chrome_roots(found_roots)
+            .with_remote_debugging_policy(read)
+            .with_browser_auto_install(true)
+    });
+    let mut sub = subscribe(&host);
+    assert_eq!(
+        availability(&mut sub),
+        Some(ToolsUnavailableReason::BrowserBlockedByPolicy)
+    );
+    assert!(
+        handles
+            .starts
+            .recv_timeout(Duration::from_millis(300))
+            .is_err(),
+        "a download started under the block"
+    );
+    policy.lifted.store(true, Ordering::SeqCst);
+    host.ok(HostCommand::RecheckBrowserPolicy {});
+    handles
+        .starts
+        .recv_timeout(Duration::from_secs(30))
+        .expect("no download after the clean re-read");
+    host.shutdown();
 }
 
 /// The firm's `network.upstream_proxy` routes the host's own download, as it does the block
