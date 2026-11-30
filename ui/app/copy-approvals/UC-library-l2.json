@@ -302,9 +302,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-30",
     "hi_by": "run 3 design thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-11-30",
-    "by": "run 3 design thread (for Rohan’s review)",
+    "by": "Rohan (review page, 2026-11-30)",
     "note": "the Web browser's row and detail while the lens is Every matter, its switch greyed; Open Settings beside it in the detail opens Settings › Privacy (library/scope-model.ts). Skills and connectors, library L2. New; replaces nothing. Words are provisional"
   },
   "UC-1330": {
@@ -379,9 +379,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-30",
     "hi_by": "run 3 design thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-11-30",
-    "by": "run 3 design thread (for Rohan’s review)",
+    "by": "Rohan (review page, 2026-11-30)",
     "note": "The Web browser's row and detail when it is turned off itself (tools.browser off in Settings › Privacy, its enabled false): off in every matter, its switch greyed; Open Settings in the detail opens Privacy (library/scope-model.ts ownOffLine). Orchestrator r7666 item 1, stage D's D5 (#1360) enabled. Skills and connectors, library L2. New; replaces nothing. Words are provisional"
   },
   "UC-1338": {

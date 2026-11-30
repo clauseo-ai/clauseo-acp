@@ -813,9 +813,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-30",
     "hi_by": "run 3 design thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-11-30",
-    "by": "run 3 design thread (for Rohan’s review)"
+    "by": "Rohan (review page, 2026-11-30)"
   },
   "UD1-96": {
     "en": "needs a download of about {mb} MB",

@@ -170,9 +170,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-30",
     "hi_by": "run 3 design thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-11-30",
-    "by": "run 3 design thread (for Rohan’s review)",
+    "by": "Rohan (review page, 2026-11-30)",
     "note": "The unsafe-site list's notice, its Allow confirm, and Settings' allowed sites (ADR 0053)"
   },
   "UBL-18": {
@@ -192,9 +192,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-30",
     "hi_by": "run 3 design thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-11-30",
-    "by": "run 3 design thread (for Rohan’s review)",
+    "by": "Rohan (review page, 2026-11-30)",
     "note": "Settings › Web and views (Privacy until run 3): the group's head, renamed from Allowed sites so it says what the list holds"
   },
   "UBL-20": {
@@ -203,9 +203,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-30",
     "hi_by": "run 3 design thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-11-30",
-    "by": "run 3 design thread (for Rohan’s review)",
+    "by": "Rohan (review page, 2026-11-30)",
     "note": "Settings › Web and views: the group's note, saying in plain words what the unsafe-site list is (run 3: Rohan didn't understand the old one)"
   },
   "UBL-21": {
@@ -214,9 +214,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-30",
     "hi_by": "run 3 design thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-11-30",
-    "by": "run 3 design thread (for Rohan’s review)",
+    "by": "Rohan (review page, 2026-11-30)",
     "note": "Settings › Web and views: the group with no site in it"
   },
   "UBL-22": {

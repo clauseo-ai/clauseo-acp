@@ -3,9 +3,9 @@
     "en": "Your message wasn't sent, because Clauseo is still finishing work it started in the background. Your message and your pick are kept. Wait for it to finish, then send again.",
     "hi": "आपका संदेश नहीं भेजा गया, क्योंकि Clauseo पृष्ठभूमि में शुरू किया हुआ काम अभी पूरा कर रहा है। आपका संदेश और आपकी पसंद सहेजे गए हैं। उसके पूरा होने तक रुकें, फिर दोबारा भेजें।",
     "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-11-30",
-    "by": "run 3 design thread (for Rohan’s review)",
+    "by": "Rohan (review page, 2026-11-30)",
     "note": "thread.background_work (host #1349, retryable), with nothing running in the conversation: the composer's line when a message naming another agent (the held plan, SendPrompt.agent) is refused because the conversation's agent may still be working in the background (a command left running, a call in flight, output waiting, an agent starting). {name} is the conversation's agent (Claude, ChatGPT, an agent's own name, else \"the agent\"). Refused before the message is logged: the words stay in the box and the held agent stays held. The host has no command that stops background work, so the line says to wait. With an answer running: U3-err-thread.background_work.running. Registered under its code's id (registry.tsx's ERRORS). Orchestrator r7611. New",
     "hi_at": "2026-11-30",
     "hi_by": "run 3 design thread (provisional; Hindi-speaking lawyer to review)"
