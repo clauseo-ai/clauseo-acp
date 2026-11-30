@@ -40,8 +40,9 @@
 //!   (`validate.rs`): deserialised, serialised again, and every value the scenario wrote is still
 //!   there. A method the SDK does not know must be marked raw.
 //! - `write_file`, `delete_file` and `move_file` change files only under the current session's
-//!   `cwd`, with relative paths and no `..`. `spawn_child` writes its `pid_file` relative to the
-//!   process folder (the agent's working directory), not the session `cwd`, also with no `..`.
+//!   `cwd`, with relative paths and no `..`. `spawn_child` writes its `pid_file`, and
+//!   `save_params` the params it saves, relative to the process folder (the agent's working
+//!   directory), not the session `cwd`, also with no `..`.
 //!   `transcript_user` appends only to the current session's transcript under
 //!   `CLAUDE_CONFIG_DIR/projects`, as Claude Code does.
 //! - Only `main` exits the process.

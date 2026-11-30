@@ -19,7 +19,13 @@ fn each_tools_key_is_a_boolean() {
         one("tools.connectors", json!(false)),
         Ok(Leaf::Connectors(false))
     );
-    for key in ["tools.web_search", "tools.browser", "tools.connectors"] {
+    assert_eq!(one("tools.views", json!(false)), Ok(Leaf::Views(false)));
+    for key in [
+        "tools.web_search",
+        "tools.browser",
+        "tools.connectors",
+        "tools.views",
+    ] {
         for value in [json!("yes"), json!(1), json!(null), json!({})] {
             assert!(
                 matches!(&one(key, value.clone()).unwrap_err()[..], [WarningKind::InvalidValue { key: k, .. }] if k == key),
@@ -38,6 +44,7 @@ fn refuse_locks_each_security_key_off() {
         settings.tools.web_search = true;
         settings.tools.browser = true;
         settings.tools.connectors = true;
+        settings.tools.views = true;
         settings.privacy.counts = true;
         settings.privacy.crash_reports = true;
         settings.update.mode = UpdateMode::Notify;
@@ -70,6 +77,12 @@ fn refuse_locks_each_security_key_off() {
     assert!(refuse("tools.connectors", &mut settings));
     assert!(!settings.tools.connectors);
     assert!(settings.tools.web_search && settings.tools.browser);
+
+    // The views switch defaults to on too, so it locks off, alone.
+    let mut settings = on();
+    assert!(refuse("tools.views", &mut settings));
+    assert!(!settings.tools.views);
+    assert!(settings.tools.web_search && settings.tools.connectors);
 
     // The privacy keys lock off too (0036): counts defaults to on.
     let mut settings = on();
@@ -118,6 +131,7 @@ fn refuse_locks_each_security_key_off() {
     let mut settings = on();
     assert!(refuse("tools.", &mut settings));
     assert!(!settings.tools.web_search && !settings.tools.browser && !settings.tools.connectors);
+    assert!(!settings.tools.views);
     assert_eq!(settings.mcp.servers.len(), 1);
 
     // Any other key, a prefix of no security key, or a prefix without its dot names nothing. A

@@ -139,6 +139,12 @@ export const HI = {
   "checked your case-law credits {n} times": null,
   "got a payment link for case-law credits": null,
   "got {n} payment links for case-law credits": null,
+  // the agent's show_view step (tool-names.ts, showViewOf): Clauseo checks the page and shows it as an interactive
+  // view, done and tried, and the folded line's part for it (UC-1687 to UC-1690; provisional Hindi)
+  "Checked the view.": "व्यू जाँचा।",
+  "Tried to check the view.": "व्यू जाँचने की कोशिश की।",
+  "checked the view": "व्यू जाँचा",
+  "checked the view {n} times": "व्यू {n} बार जाँचा",
   // issue 13 (UC-1100 to UC-1114; provisional; hi: later): a step named by what ran. A tool by its readable name
   // ("Indian Kanoon: search judgments"), a skill by its name, a command by the agent's own words for it, a helper
   // asked with no task given

@@ -1,16 +1,17 @@
-//! The launch-prep thread's claims for a session ([`claim`]): its browser, egress proxy and
-//! case-law relay, and the `PATH` its shells get, which needs the browser's answer.
+//! The launch-prep thread's claims for a session ([`claim`]): its browser, egress proxy,
+//! case-law relay and view relay, and the `PATH` its shells get, which needs the browser's answer.
 
 use std::path::Path;
 
 use super::{Claims, RunFolders, straggler};
 
-/// The session's egress proxy, browser claims and case-law relay (`claims`), made on the
-/// launch-prep thread. `slot`: whether a browser slot is there after the prep's slot wait.
+/// The session's egress proxy, browser claims, case-law relay and view relay (`claims`), made on
+/// the launch-prep thread. `slot`: whether a browser slot is there after the prep's slot wait.
 pub(super) fn claim(run: &mut RunFolders, data: &Path, claims: Claims, slot: bool) {
     let Claims {
         browser,
         case_law,
+        views,
         egress,
         held,
         path,
@@ -34,6 +35,7 @@ pub(super) fn claim(run: &mut RunFolders, data: &Path, claims: Claims, slot: boo
     (run.egress, run.egress_refused) = egress.open(run.key, offered);
     super::egress::write_secret(run);
     run.case_law = case_law.open(run);
+    run.views = views.open(run);
     let parts = straggler::Parts {
         browser: run.browser_session.clone(),
         case_law: run.case_law.clone(),

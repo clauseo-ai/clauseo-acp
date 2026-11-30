@@ -166,7 +166,8 @@ criterion = { workspace = true }
 # The egress tests' straggler (`tests/host/egress.rs`): the test becomes the agent's orphans'
 # reaper (Linux's child subreaper) and reaps one by pid when it is done with it.
 [target.'cfg(unix)'.dev-dependencies]
-nix = { workspace = true, features = ["process"] }
+# `fs`: the view page tests make a named pipe (`write::make_fifo`).
+nix = { workspace = true, features = ["process", "fs"] }
 
 # The host's Windows folder-check tests give a folder a protected DACL (`windows::test_dacl`).
 [target.'cfg(windows)'.dev-dependencies]

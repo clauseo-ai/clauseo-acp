@@ -22,6 +22,7 @@ pub(super) fn view(effective: &Effective) -> ToolsSettingsView {
     ToolsSettingsView {
         web_search: tools.web_search,
         browser: tools.browser,
+        views: tools.views,
     }
 }
 
@@ -60,10 +61,12 @@ fn patch_in(patch: &ToolsPatch) -> settings::ToolsPatch {
         web_search,
         browser,
         connectors,
+        views,
     } = patch;
     settings::ToolsPatch {
         web_search: *web_search,
         browser: *browser,
         connectors: *connectors,
+        views: *views,
     }
 }

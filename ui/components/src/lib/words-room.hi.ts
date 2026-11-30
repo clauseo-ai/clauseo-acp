@@ -41,6 +41,12 @@ export const HI = {
   "Papers and the helper": "दस्तावेज़ और सहायक",
   "Helper: {task}": "सहायक: {task}",
   "Close the helper": "सहायक बंद करें",
+  // an interactive view put beside the conversation (Open beside), a tab of the same pane (room-pane.tsx; 30 Nov;
+  // provisional): its tab, its close, and the row of tabs' name with the view, with or without a helper
+  "View: {title}": "व्यू: {title}",
+  "Close the view": "व्यू बंद करें",
+  "Papers and the view": "दस्तावेज़ और व्यू",
+  "Papers, the helper and the view": "दस्तावेज़, सहायक और व्यू",
 } as const;
 
 /** The room's own strings, for the tests' banned-words screen. */

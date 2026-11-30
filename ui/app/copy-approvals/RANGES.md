@@ -88,6 +88,16 @@ Granted by the orchestrator on 24 Nov, when the first block ran out; one sub-ran
 | frontend fixes (UC-frontend-fixes-29nov.json)   | UC-1551 to UC-1569 | 2026-11-29 |
 | Suggested tools (UC-suggested-legal-tools.json) | UC-1600 to UC-1669 | 2026-11-29 |
 
+### Interactive views: UC-1670 to UC-1699
+
+The 1500 block was taken in use past what its row says, and suggested tools (the combined onboarding PR) hold
+UC-1600 to UC-1669, so interactive views (UC-interactive-views.json) take the next block, UC-1670 to UC-1699, handed
+out 2026-11-29 and moved there 2026-11-30.
+
+| Part                                                                            | UC ids             | Handed out |
+| ------------------------------------------------------------------------------- | ------------------ | ---------- |
+| interactive views: the thread's line, beside, expanded, kit, Settings, the step | UC-1670 to UC-1699 | 2026-11-29 |
+
 ## Other prefixes: closed to new ids
 
 **Every new lawyer-facing string takes a UC id from its thread's block, whatever screen it's on.**

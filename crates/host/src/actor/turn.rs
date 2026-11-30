@@ -54,6 +54,7 @@ mod together;
 mod undo;
 pub(crate) mod undo_preview;
 mod updates;
+pub(crate) mod views;
 pub(crate) mod wide;
 mod withheld;
 mod writer;
@@ -368,6 +369,8 @@ enum Then {
         key: clauseo_acp::PendingKey,
         response: ElicitationResponse,
     },
+    /// An interactive view's commit (`views.rs`): answer its `show_view` call.
+    ViewShown(Box<views::Committing>),
 }
 
 /// What a matter job of a turn (a checkpoint, an undo) continues with.
@@ -493,6 +496,12 @@ pub(crate) fn committed(actor: &mut Actor, tag: TurnTag, outcome: Result<(), &Fa
         }
         (Then::Queue(after), outcome) => queue::committed(actor, thread, after, outcome.is_ok()),
         (Then::Switched(turn), outcome) => switch::committed(actor, thread, turn, outcome),
+        (Then::ViewShown(committing), outcome) => {
+            if let Err(failed) = outcome {
+                failure::on_store_failure(actor, thread, failed);
+            }
+            views::committed(*committing, outcome);
+        }
         (Then::Undone, Ok(())) => undo::on_logged(actor, thread),
         (Then::Undone, Err(_)) => undo::on_failed(actor, thread),
         (Then::Permission { agent, key, option }, Ok(())) => {

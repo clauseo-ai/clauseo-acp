@@ -4,11 +4,13 @@
 //! identity, opened without following a link and only once the walk has vouched for its path.
 //! Also an open file's attributes and reparse tag, for the papers scan (`revisions/marks.rs`),
 //! and its link count and identity, for the guard's record (`write::open_append_record`), and
-//! Windows' link policy for a share (`agent/network_matter/reads.rs`), from the registry.
+//! Windows' link policy for a share (`agent/network_matter/reads.rs`), from the registry; and
+//! an open file's final path, for a view's page (`views/page/open.rs`).
 #![expect(
     unsafe_code,
     reason = "FFI to QueryDosDeviceW, FindFirstFileW, GetShortPathNameW, file identity, an \
-              open file's attributes, reparse tag, link count and record identity, and RegGetValueW"
+              open file's attributes, reparse tag, link count, record identity and final path, \
+              and RegGetValueW"
 )]
 
 use std::os::windows::ffi::OsStrExt as _;
@@ -22,6 +24,10 @@ use windows::Win32::Storage::FileSystem::{
     FileRemoteProtocolInfo, FileStandardInfo, FindClose, FindFirstFileW,
     GetFileInformationByHandle, GetFileInformationByHandleEx, GetShortPathNameW,
     GetVolumeInformationByHandleW, OPEN_EXISTING, QueryDosDeviceW, WIN32_FIND_DATAW,
+};
+use windows::Win32::Storage::FileSystem::{
+    FILE_NAME_NORMALIZED, GETFINALPATHNAMEBYHANDLE_FLAGS, GetFinalPathNameByHandleW,
+    VOLUME_NAME_DOS,
 };
 use windows::core::{HSTRING, PCWSTR};
 
@@ -85,6 +91,31 @@ pub(crate) fn attribute_tag(file: &std::fs::File) -> std::io::Result<(u32, u32)>
     }
     .map_err(|error| std::io::Error::from_raw_os_error(error.code().0 & 0xFFFF))?;
     Ok((info.FileAttributes, info.ReparseTag))
+}
+
+/// The open `file`'s final path (`GetFinalPathNameByHandleW`, normalized, its `\\?\` prefix
+/// taken off where it can be): where the handle really is, whatever links led to it.
+pub(crate) fn final_path(file: &std::fs::File) -> std::io::Result<std::path::PathBuf> {
+    use std::os::windows::ffi::OsStringExt as _;
+    use std::os::windows::io::AsRawHandle as _;
+    let flags = GETFINALPATHNAMEBYHANDLE_FLAGS(FILE_NAME_NORMALIZED.0 | VOLUME_NAME_DOS.0);
+    let mut buffer = vec![0u16; 512];
+    loop {
+        // SAFETY: `file` keeps its handle open for the call, and `buffer` is a writable slice
+        // of the length the call is given.
+        let length =
+            unsafe { GetFinalPathNameByHandleW(HANDLE(file.as_raw_handle()), &mut buffer, flags) };
+        let length = usize::try_from(length).unwrap_or(0);
+        if length == 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+        if length < buffer.len() {
+            buffer.truncate(length);
+            let path = std::path::PathBuf::from(std::ffi::OsString::from_wide(&buffer));
+            return Ok(dunce::simplified(&path).to_path_buf());
+        }
+        buffer.resize(length.saturating_add(1), 0);
+    }
 }
 
 /// How many links (names) the open `file` has (`FileStandardInfo`'s `NumberOfLinks`): a hard

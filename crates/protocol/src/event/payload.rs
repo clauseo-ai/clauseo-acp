@@ -1,8 +1,8 @@
 //! Every event payload struct, each the payload of the `DomainEvent` variant of the same name.
 //! One file per subject: `thread.rs` (the thread and its agent session), `turn.rs` (a turn,
 //! from the lawyer's message to its end), `helper.rs` (a helper's start, words and end),
-//! `tool.rs` (tool calls, web searches and pages, permissions and elicitations) and `matter.rs`
-//! (the matter-level events). The value types
+//! `tool.rs` (tool calls, web searches and pages, permissions and elicitations), `view.rs` (an
+//! interactive view the agent showed) and `matter.rs` (the matter-level events). The value types
 //! they hold live by topic outside `event`: `content.rs`, `tool.rs`, `session.rs`, `turn.rs`,
 //! `approval.rs`, `matter.rs` and `limits.rs`.
 
@@ -11,6 +11,7 @@ mod matter;
 mod thread;
 mod tool;
 mod turn;
+mod view;
 
 pub use helper::{HelperEnded, HelperStarted, HelperText};
 pub use matter::{
@@ -32,3 +33,4 @@ pub use turn::{
     StepUndone, TextAppended, TurnEnded, TurnFailed, TurnQueued, TurnStarted, TurnStoppedAtLimit,
     UserMessage,
 };
+pub use view::{InteractiveViewShown, ViewChecked};

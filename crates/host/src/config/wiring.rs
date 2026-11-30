@@ -112,6 +112,12 @@ pub(crate) struct LaunchWiring {
     /// The program tools' installer and launches (`HostConfig::with_program_tools`); `None`:
     /// an add is `mcp.runtime_missing`, and a saved program tool starts in no session.
     pub(crate) program_tools: Option<Arc<dyn super::program_tools::ProgramTools>>,
+    /// The interactive views' check (`HostConfig::with_view_checker`); `NoViewChecker` checks
+    /// nothing.
+    pub(crate) view_checker: Arc<dyn crate::views::ViewChecker>,
+    /// Hears each view relay a launch opens, for tests (`HostConfig::with_view_relay_tap`).
+    #[cfg(feature = "test-support")]
+    pub(crate) view_tap: Option<crate::views::ViewRelayTap>,
 }
 
 impl Default for LaunchWiring {
@@ -147,6 +153,9 @@ impl Default for LaunchWiring {
             blocklist: None,
             stetdoc: None,
             skill_server: None,
+            view_checker: Arc::new(crate::views::NoViewChecker),
+            #[cfg(feature = "test-support")]
+            view_tap: None,
         }
     }
 }

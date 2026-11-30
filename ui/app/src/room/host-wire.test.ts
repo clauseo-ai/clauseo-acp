@@ -29,7 +29,7 @@ import type { HostTransport } from "../transport/host-transport.ts";
 
 const VIEW: SettingsView = {
   ui: { theme: "dark", font_size: 18, language: "hi", lite: "on", motion: "reduce" },
-  tools: { web_search: true, browser: false },
+  tools: { web_search: true, browser: false, views: true },
   privacy: { counts: true, crash_reports: false, counts_started: false },
   locked: ["ui.theme", "matters.default_location"],
 };
@@ -102,7 +102,7 @@ test("get_settings maps every wire lite and motion to the room's, and keeps the 
       const host = wireSettingsHost(fakeSource(() => view).source);
       await expect(host.getSettings()).resolves.toEqual({
         ui: { theme: "dark", font_size: 18, language: "hi", lite, motion },
-        tools: { web_search: true, browser: false },
+        tools: { web_search: true, browser: false, views: true },
         privacy: VIEW.privacy,
         locked: ["ui.theme", "matters.default_location"],
       });
@@ -147,8 +147,8 @@ test("a settings_changed carries the tool switches to the listeners", async () =
   const host = wireSettingsHost(fake.source);
   const heard: unknown[] = [];
   host.onSettingsChanged((s) => heard.push(s.tools));
-  fake.emit({ ...VIEW, tools: { web_search: false, browser: true } });
-  expect(heard).toEqual([{ web_search: false, browser: true }]);
+  fake.emit({ ...VIEW, tools: { web_search: false, browser: true, views: true } });
+  expect(heard).toEqual([{ web_search: false, browser: true, views: true }]);
 });
 
 test("a refused tool switch rejects with the host's error", async () => {

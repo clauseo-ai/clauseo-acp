@@ -8,10 +8,10 @@
 use std::collections::{BTreeMap, HashMap};
 
 use clauseo_protocol::{
-    CheckpointId, ElicitationId, ElicitationState, ErrorCode, FileChange, HandoffId, HeaderEntry,
-    HelperId, MatterHeaderEntry, MatterId, MessageId, PermissionRequestId, PermissionState, Seq,
-    SkippedFile, StreamId, ThreadId, ThreadStatus, ToolCallId, TurnId, UserMessageStatus,
-    ViewEntry, utf16_len,
+    CheckpointId, CompactString, ElicitationId, ElicitationState, ErrorCode, FileChange, HandoffId,
+    HeaderEntry, HelperId, InteractiveViewId, MatterHeaderEntry, MatterId, MessageId,
+    PermissionRequestId, PermissionState, Seq, SkippedFile, StreamId, ThreadId, ThreadStatus,
+    ToolCallId, TurnId, UserMessageStatus, ViewEntry, utf16_len,
 };
 use serde::{Deserialize, Serialize};
 
@@ -182,6 +182,12 @@ impl ThreadState {
     pub fn queued_order(&self) -> Vec<MessageId> {
         crate::queued_order(self.entries.values())
     }
+
+    /// The latest version of the interactive view named `name` the thread shows, or 0 when it
+    /// shows none: the host gives the next one `+ 1`. A lookup, so asking costs nothing.
+    pub fn view_version(&self, name: &str) -> u32 {
+        self.index.view_versions.get(name).copied().unwrap_or(0)
+    }
 }
 
 /// A matter's folded state: its header and its Versions timeline.
@@ -269,6 +275,10 @@ pub(crate) struct Index {
     pub(crate) steps: HashMap<TurnId, Seq>,
     pub(crate) limit_stops: HashMap<TurnId, Seq>,
     pub(crate) handoffs: HashMap<HandoffId, Seq>,
+    /// Each interactive view version's entry.
+    pub(crate) views: HashMap<InteractiveViewId, Seq>,
+    /// The highest version of each interactive view's name.
+    pub(crate) view_versions: HashMap<CompactString, u32>,
     /// The prompt of each turn that has neither started nor ended (queued, launching, or waiting
     /// for the writer), by its prompt's order. A short list (the queue holds at most ten), so a
     /// scan beats hashing on the fold's hot path, where every turn adds and removes one.
@@ -337,6 +347,10 @@ impl Index {
                 ViewEntry::Handoff(handoff) => {
                     index.handoffs.insert(handoff.handoff, order);
                 }
+                ViewEntry::InteractiveView(view) => {
+                    index.views.insert(view.view, order);
+                    index.note_view_version(&view.name, view.version);
+                }
                 ViewEntry::Header(_)
                 | ViewEntry::AgentContent(_)
                 | ViewEntry::HelperText(_)
@@ -365,6 +379,12 @@ impl Index {
                 self.set_unstarted(user.turn, *order);
             }
         }
+    }
+
+    /// Records version `version` of the view `name`, keeping the highest.
+    pub(crate) fn note_view_version(&mut self, name: &CompactString, version: u32) {
+        let latest = self.view_versions.entry(name.clone()).or_insert(0);
+        *latest = (*latest).max(version);
     }
 
     /// The order of `turn`'s prompt while the turn has not started.

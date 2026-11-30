@@ -513,7 +513,8 @@ fn has_earlier_turns(actor: &Actor, thread: ThreadId) -> bool {
                 | ViewEntry::Marker(_)
                 | ViewEntry::MatterHeader(_)
                 | ViewEntry::Version(_)
-                | ViewEntry::Handoff(_) => false,
+                | ViewEntry::Handoff(_)
+                | ViewEntry::InteractiveView(_) => false,
             })
         })
 }

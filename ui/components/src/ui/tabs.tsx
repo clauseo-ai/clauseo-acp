@@ -33,18 +33,21 @@ export function TabsList<V extends string>({
   );
 }
 
-/** One section's content. */
+/** One section's content. `keepMounted`: it stays (hidden) while another tab is in front, so what it holds keeps its
+ * state, as an interactive view's frame does. */
 export function TabsPanel({
   value,
   className,
+  keepMounted = false,
   children,
 }: {
   value: string;
   className?: string;
+  keepMounted?: boolean;
   children: ReactNode;
 }) {
   return (
-    <BaseTabs.Panel value={value} className={className}>
+    <BaseTabs.Panel value={value} className={className} keepMounted={keepMounted}>
       {children}
     </BaseTabs.Panel>
   );

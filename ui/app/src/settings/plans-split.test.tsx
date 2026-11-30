@@ -132,7 +132,7 @@ test.each(STATES)(
 test("the firm's plans reach the settings window: roomSettingsOf carries SettingsView.plans", () => {
   const view = {
     ui: { theme: "system", font_size: 16, language: "en", lite: "automatic", motion: "system" },
-    tools: { web_search: true, browser: true },
+    tools: { web_search: true, browser: true, views: true },
     privacy: { counts: true, crash_reports: false, counts_started: true },
     locked: [],
     plans: { [CLAUDE]: { endpoint: "https://ai.example.in" } },

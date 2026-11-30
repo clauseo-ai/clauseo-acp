@@ -81,6 +81,7 @@ fn tool_defaults() -> ToolsSettingsView {
     ToolsSettingsView {
         web_search: true,
         browser: cfg!(any(target_os = "macos", windows)),
+        views: true,
     }
 }
 
@@ -274,6 +275,7 @@ fn a_tool_patch_reaches_every_app_subscriber_the_file_and_a_restart() {
         web_search: Some(false),
         browser: None,
         connectors: None,
+        views: None,
     };
     assert_eq!(
         host.dispatch_as(id, set_tools(patch.clone())).unwrap(),
@@ -284,6 +286,7 @@ fn a_tool_patch_reaches_every_app_subscriber_the_file_and_a_restart() {
         tools: ToolsSettingsView {
             web_search: false,
             browser: before.tools.browser,
+            views: true,
         },
         privacy: privacy_defaults(),
         locked: Vec::new(),
@@ -332,6 +335,7 @@ fn a_tool_patch_naming_a_locked_key_is_refused_whole() {
             web_search: Some(false),
             browser: Some(true),
             connectors: None,
+            views: None,
         }),
         ErrorCode::SettingsLocked,
     );
@@ -344,6 +348,7 @@ fn a_tool_patch_naming_a_locked_key_is_refused_whole() {
         ToolsSettingsView {
             web_search: true,
             browser: false,
+            views: true,
         }
     );
     assert_eq!(view.locked, ["tools.browser"]);
@@ -365,6 +370,7 @@ fn a_tool_patch_naming_a_locked_key_is_refused_whole() {
         ToolsSettingsView {
             web_search: false,
             browser: false,
+            views: true,
         }
     );
     assert_eq!(view.locked, ["tools.browser"]);

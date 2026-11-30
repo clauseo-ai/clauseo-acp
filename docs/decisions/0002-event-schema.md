@@ -118,6 +118,7 @@ An unknown kind has no row and no answer (`None`): its envelope's `stream` decid
 | `helper_ended` | helper, outcome, summary? | host, from acp; host on cancel | yes | T |
 | `web_search_recorded` | turn, tool_call, agent (`AgentId`), query (cap 1,000 chars), results (`WebResult`s, at most 50, may be empty), source? (`SearchSource`, default `web`, left out when `web`; R24), tool? (the connector's tool, cap 64 chars; R24) | acp | yes | T |
 | `page_visited` | turn, tool_call, url, title?, via (`PageVia`) | acp | yes | T |
+| `interactive_view_shown` | view (`InteractiveViewId`, new per version), turn, name (the page's path in the work folder, `/` separators, lower-cased), version (from 1), title (at most 120 characters), html (`BlobRef`, the page), checked (`ViewChecked`: checked or not_checked) | host, from the view relay | yes | T |
 | `permission_requested` | request, tool_call?, options, deliverable, about? (`PermissionAbout`), helper? | acp | yes | T |
 | `permission_resolved` | request, choice, by, held_open? (0021) | host | yes | T |
 | `permission_expired` | request, reason | host | yes | T |
@@ -255,6 +256,7 @@ An unknown kind has no row and no answer (`None`): its envelope's `stream` decid
 | `MatterHeader` | `matter_header:<matter id>` |
 | `Version` | `version:<checkpoint id>` |
 | `Handoff` | `handoff:<handoff id>` |
+| `InteractiveView` | `interactive_view:<interactive view id>` |
 
 The reducer writes a `Step` for a turn that started (its `turn_started` is in the stream), when
 that turn ends, and for a turn that ends `Failed` without starting (its agent's launch, its
@@ -375,6 +377,15 @@ entries, 16 to 17, #1314's 17 to 18 and #1310's 18 to 19): old snapshots are pas
 the bumps above. The handoff entry's `resumed` (copied from `context_handoff.resumed`) comes in
 the same stack and keeps 20: it is a missing field when false, so the shape is the same for every
 older handover.
+
+An interactive view (`interactive_view_shown`) folds into its own `InteractiveView` entry, one
+per version, ordered by the event's `seq`, with `shown_at` the envelope's `ts`; a second event
+with the same `view` is a duplicate and changes nothing. The page is always a blob, so the entry
+costs nothing inline. Each version stays where it was shown; the versions of one page share
+`name`, and a version whose turn's step was undone (`MarkerKind::StepUndone` for its turn) is
+undone, which the client works out. The kind, the entry and the state's index of views are new,
+so `REDUCER_SCHEMA_VERSION` goes from 20 to 21: a snapshot an older build wrote after reading
+the kind as unknown, and so without the entry, is passed over, as for the bumps above.
 
 A `Step` entry has no `undo_possible` field. The UI derives it from the step alone, as
 `checkpoint_after` exists and the step is not undone (`StepEntry::undo_possible` states the same
@@ -631,7 +642,7 @@ as the room left by the blocks before it allows, so a block past the limit comes
 | `ErrorCode` | open, `Unknown` | unit | |
 | `ContentBlock` | open, `Unsupported { kind, raw_from, raw }` | data | |
 | `DetachReason`, `SteerOutcome`, `Principal`, `ToolCallContent`, `ToolLocation`, `PermissionChoice`, `ElicitationRequest`, `ConfigOptionKind`, `ChangeKind`, `RestoreScope`, `NoticeKind` | open, `Unknown { kind }` | data | |
-| `ToolKind`, `ToolCallStatus`, `PermissionKind`, `StopReason`, `NoticeLevel`, `PackSkipReason`, `Deliverable`, `CheckpointKind`, `ExpiryReason`, `RenameSource`, `Delivery`, `SkippedFileReason`, `TextKind`, `RawFrom`, `ElicitationOutcome`, `PlanPriority`, `PlanStatus`, `ConfigCategory`, `CompactionStatus`, `LimitStopReason`, `MatterKind`, `PageVia`, `SearchSource`, `DoneBy`, `SnoozeBy`, `PermissionAbout`, `MatterHold`, `HelperOutcome`, `UnsentCause`, `HandoffStatus` | open, `Unknown` | unit | |
+| `ToolKind`, `ToolCallStatus`, `PermissionKind`, `StopReason`, `NoticeLevel`, `PackSkipReason`, `Deliverable`, `CheckpointKind`, `ExpiryReason`, `RenameSource`, `Delivery`, `SkippedFileReason`, `TextKind`, `RawFrom`, `ElicitationOutcome`, `PlanPriority`, `PlanStatus`, `ConfigCategory`, `CompactionStatus`, `LimitStopReason`, `MatterKind`, `PageVia`, `SearchSource`, `DoneBy`, `SnoozeBy`, `PermissionAbout`, `MatterHold`, `HelperOutcome`, `UnsentCause`, `HandoffStatus`, `ViewChecked` | open, `Unknown` | unit | |
 | `TextOrBlob` | closed | data | Inline text or a blob reference is how Clauseo stores a payload; a third form is a new storage format. |
 | `RawPayload` | closed | data | It is the data model of JSON and MessagePack themselves. |
 | `StreamId` | closed | data (one string) | A thread's or a matter's stream is the log's own keying; a new stream kind changes the store. |
@@ -757,7 +768,7 @@ A new variant of an open enum:
    `ALL` the macro writes.
 2. If `tests/events/unknown_variants.rs` checks the enum with `unit_enum`, its
    `(Variant, "wire_name")` case, in `ALL` order: that test asserts the cases follow `ALL`.
-3. If the enum is one of the 21 that `every_listed_variant_is_in_ui_states` (tests/ui_states.rs)
+3. If the enum is one of the 23 that `every_listed_variant_is_in_ui_states` (tests/ui_states.rs)
    lists, `ThreadStatus`, `ToolKind` and `ErrorCode` among them, a row naming `Type::Variant` in
    the second column of a table in sections 1 to 9 of `docs/ui-states.md`: that test. The same
    holds for a new variant of a closed enum on that list.

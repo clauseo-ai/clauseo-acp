@@ -65,6 +65,7 @@ enum StepBody {
     TranscriptUser(String),
     Stderr(StderrBody),
     SpawnChild(SpawnChildBody),
+    SaveParams(SaveParamsBody),
     Exit(ExitBody),
     Include(String),
 }
@@ -176,6 +177,13 @@ struct SpawnChildBody {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+struct SaveParamsBody {
+    of: String,
+    path: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct ExitBody {
     code: i64,
 }
@@ -232,6 +240,13 @@ pub(super) fn step(value: Value) -> Result<Body, String> {
             StepKind::SpawnChild {
                 pid_file: b.pid_file,
                 own_group: b.own_group,
+            },
+            false,
+        ),
+        StepBody::SaveParams(b) => (
+            StepKind::SaveParams {
+                of: b.of,
+                path: b.path,
             },
             false,
         ),

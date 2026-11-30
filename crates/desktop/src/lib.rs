@@ -7,7 +7,12 @@
 //!   `settings` on `open_settings` or, on the Mac, the app menu's "Settings…" on Cmd+,
 //!   (`menu.rs`, `settings_window.rs`, `docs/decisions/0028-settings-window.md`).
 //!   `settings` is made on open and destroyed on close; a window's destruction drops its stream,
-//!   and `main`'s destroys `settings`, so closing `main` still ends the app.
+//!   and `main`'s destroys `settings`, so closing `main` still ends the app. A third, hidden one,
+//!   `view-check`, lives for one interactive view's check (`view_check.rs`); no capability
+//!   grants it anything, and `main`'s destruction destroys it too.
+//! - The private address `clauseo-page` (`page_scheme.rs`) is registered on the builder: the
+//!   sealed frame interactive views are shown in, and the check window's pages. The host gets
+//!   the checker over it (`view_check::with_view_checker`).
 //! - Setup opens the window first, then starts the host on a thread of its own
 //!   (`host_start.rs`), so the webview never waits for the store; a command sent before the host
 //!   is ready waits for it, and after a failed start gets that start's error. That thread starts
@@ -126,7 +131,9 @@ mod mcp;
 mod menu;
 mod native_mark;
 mod navigation;
+mod no_webrtc;
 mod open;
+mod page_scheme;
 mod permissions;
 mod picked;
 mod pre_write_guard;
@@ -148,6 +155,7 @@ mod test_support;
 mod tests;
 mod ui_language;
 mod update;
+mod view_check;
 mod webview2;
 mod window_events;
 mod window_frame;
@@ -233,7 +241,7 @@ pub fn run() -> tauri::Result<()> {
     // The scoreboard's t0, before anything else the app does.
     #[cfg(feature = "e2e")]
     e2e::mark_start();
-    let builder = tauri::Builder::default().manage(host_log);
+    let builder = page_scheme::register(tauri::Builder::default().manage(host_log));
     // Where the quit stands (quit.rs), read by the run loop and the second start's callback.
     let exit = Arc::new(Exit::default());
     let launch_exit = Arc::clone(&exit);
@@ -466,6 +474,7 @@ fn start_host<R: Runtime>(
         let config = mcp::with_tool_sign_in(config, app.clone());
         let config =
             program_tools::with_program_tools(config, data_dir, registry, Arc::clone(&network));
+        let config = view_check::with_view_checker(&app, config);
         let config = match counts {
             Some(opened) => {
                 counts::start(&app, opened.clone());
@@ -597,6 +606,12 @@ fn open_main_window(app: &App) -> tauri::Result<()> {
     #[cfg(windows)]
     window_frame::quit_item::add(&window);
     counts::watch_renderer(&window);
+    // Off the main thread: the switch is set there, and this waits for its answer. The sealed
+    // frame is served to `main` only once it is off (`no_webrtc.rs`).
+    let sealed = window.clone();
+    drop(tauri::async_runtime::spawn(async move {
+        no_webrtc::turn_off(&sealed).await;
+    }));
     // Destroyed: the bridge drops main's stream, and the settings window goes too.
     settings_window::on_destroyed(&window, built);
     Ok(())

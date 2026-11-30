@@ -251,6 +251,7 @@ mod domain_event {
         HelperEnded => helper_ended: event("helper_ended");
         WebSearchRecorded => web_search_recorded: event("web_search_recorded");
         PageVisited => page_visited: event("page_visited");
+        InteractiveViewShown => interactive_view_shown: event("interactive_view_shown");
         PermissionRequested => permission_requested: event("permission_requested");
         PermissionResolved => permission_resolved: event("permission_resolved");
         PermissionExpired => permission_expired: event("permission_expired");
@@ -386,6 +387,7 @@ mod view_entry {
         MatterHeader => matter_header: entry("matter_header");
         Version => version: entry("version");
         Handoff => handoff: entry("handoff");
+        InteractiveView => interactive_view: entry("interactive_view");
     } }
 
     /// A header whose agent has named itself, as `AgentNamed` sets it. Its own snapshot, so the

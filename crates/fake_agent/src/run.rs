@@ -32,6 +32,8 @@ pub(crate) enum Stop {
 struct Label {
     id: Value,
     method: String,
+    /// The request's params as received (`save_params`).
+    params: Option<Value>,
 }
 
 /// The state of one run.
@@ -173,6 +175,16 @@ impl<R: BufRead, W: Write> Runner<'_, R, W> {
             StepKind::TranscriptUser(text) => self.transcript_user(at, text)?,
             StepKind::Stderr { line, repeat } => effects::stderr_step(line, *repeat)
                 .map_err(|e| Stop::Fail(at.clone(), format!("write to stderr failed: {e}")))?,
+            StepKind::SaveParams { of, path } => {
+                let params = self
+                    .labels
+                    .get(of)
+                    .map(|label| label.params.clone().unwrap_or(Value::Null))
+                    .ok_or_else(|| Stop::Fail(at.clone(), format!("save_params: no `{of}`")))?;
+                crate::write::write(path, params.to_string()).map_err(|e| {
+                    Stop::Fail(at.clone(), format!("save_params: write {path}: {e}"))
+                })?;
+            }
             StepKind::SpawnChild {
                 pid_file,
                 own_group,
@@ -300,7 +312,8 @@ impl<R: BufRead, W: Write> Runner<'_, R, W> {
             }
         }
         if let Some(label) = &expect.label {
-            self.labels.insert(label.clone(), Label { id, method });
+            self.labels
+                .insert(label.clone(), Label { id, method, params });
         }
     }
 

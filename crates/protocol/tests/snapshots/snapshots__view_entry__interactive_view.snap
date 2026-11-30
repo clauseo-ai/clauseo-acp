@@ -1,0 +1,21 @@
+---
+source: crates/protocol/tests/snapshots.rs
+expression: "entry(\"interactive_view\")"
+---
+{
+  "interactive_view": {
+    "order": 4,
+    "view": "01900000-0000-7000-8000-000000000015",
+    "turn": "01900000-0000-7000-8000-000000000003",
+    "name": "views/chronology.html",
+    "version": 2,
+    "title": "Chronology of the lease",
+    "html": {
+      "hash": "0707070707070707070707070707070707070707070707070707070707070707",
+      "size_bytes": 2048,
+      "preview": "preview"
+    },
+    "checked": "checked",
+    "shown_at": 1760000000000
+  }
+}

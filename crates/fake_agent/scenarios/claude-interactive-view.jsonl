@@ -1,0 +1,11 @@
+{"scenario":"claude-interactive-view","description":"A Claude turn that shows an interactive view: a show_view tool call, then perm-1 for an edit, which holds the turn open while the test calls show_view over the session's view relay as Claude's MCP client would; once perm-1 is answered allow-once, the call completes and the answer is two sentences (under claude-handshake)","on_stdin_close":"exit"}
+{"include":"claude-handshake.jsonl"}
+{"expect":{"method":"session/prompt","as":"p1","params":{"sessionId":"sess-1"}}}
+{"update":{"update":{"sessionUpdate":"tool_call","toolCallId":"t-view-1","title":"Show view: Chronology of the lease","name":"mcp__views__show_view","kind":"other","status":"in_progress"}}}
+{"update":{"update":{"sessionUpdate":"tool_call","toolCallId":"t-edit-1","title":"Edit notes.md","name":"Edit","kind":"edit","status":"pending","locations":[{"path":"{{cwd}}/notes.md"}]}}}
+{"note":"The test calls show_view over the relay while this waits, then answers it.","request":{"id":"perm-1","method":"session/request_permission","params":{"sessionId":"sess-1","toolCall":{"toolCallId":"t-edit-1","title":"Edit notes.md","kind":"edit","status":"pending"},"options":[{"optionId":"allow-once","name":"Allow once","kind":"allow_once"},{"optionId":"reject-once","name":"Reject","kind":"reject_once"}]}}}
+{"expect_response":{"id":"perm-1","result":{"outcome":{"outcome":"selected","optionId":"allow-once"}}}}
+{"update":{"update":{"sessionUpdate":"tool_call_update","toolCallId":"t-edit-1","status":"completed"}}}
+{"update":{"update":{"sessionUpdate":"tool_call_update","toolCallId":"t-view-1","status":"completed"}}}
+{"update":{"update":{"sessionUpdate":"agent_message_chunk","messageId":"m-answer-1","content":{"type":"text","text":"The lease's dates are laid out in the view above. The notice window closes on 30 June."}}}}
+{"respond":{"to":"p1","result":{"stopReason":"end_turn"}}}

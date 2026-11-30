@@ -465,15 +465,18 @@ two dependencies, `profile` and `tracing`.
 Added by the R21 follow-up. The lawyer's two switches, `tools.web_search` and `tools.browser`,
 change from the settings window as `ui` does. R24 (PR5) adds a third to the patch,
 `tools.connectors` (the lawyer's own off for data connectors); it reaches the app as
-`ConnectorsState.available` and `locked`, not in `ToolsSettingsView`.
+`ConnectorsState.available` and `locked`, not in `ToolsSettingsView`. Interactive views add a
+fourth, `tools.views` (on by default, a security key that an unreadable policy locks off),
+which `ToolsSettingsView` carries as `views`: with it off a session gets no `views` server, no
+`mcp__views__show_view` rule and an empty `{views}`.
 
 - **Command.** `HostCommand::SetToolSettings { patch: ToolsPatch }` sets the fields the patch
   names, each optional, and leaves the rest. Unknown fields are refused. It answers `Done`, and
   every app subscriber gets `SettingsChanged`. Only the settings window may send it: the main
   window refuses it (`command.invalid`), since the switches live in Settings and the main window
   only offers to open Settings (least privilege; the app thread's call).
-- **View.** `SettingsView.tools: ToolsSettingsView { web_search, browser }` carries the effective
-  values in `GetSettings` and `SettingsChanged`.
+- **View.** `SettingsView.tools: ToolsSettingsView { web_search, browser, views }` carries the
+  effective values in `GetSettings` and `SettingsChanged`.
 - **Lock.** `Effective::apply_tools_patch` refuses the whole patch with `settings.locked` when it
   names a tool key policy sets, and then writes nothing. Otherwise it writes the `tools` section
   of `settings.json` (write first, then memory), as `apply_ui_patch` writes `ui`.

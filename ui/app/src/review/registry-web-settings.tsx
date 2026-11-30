@@ -25,8 +25,8 @@ type State = {
   tip?: SettingsKey;
 };
 
-const ON: ToolsSettingsView = { web_search: true, browser: true };
-const OFF: ToolsSettingsView = { web_search: false, browser: false };
+const ON: ToolsSettingsView = { web_search: true, browser: true, views: true };
+const OFF: ToolsSettingsView = { web_search: false, browser: false, views: true };
 /** The anonymous counts on, after the first act, as the host sends them. */
 const COUNTS: PrivacySettings = { counts: true, crash_reports: false, counts_started: true };
 

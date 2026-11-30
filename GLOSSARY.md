@@ -60,4 +60,5 @@ the same thing. Lawyer-facing words are marked (UI).
 | Workspace | Only Anthropic's API workspace, as named in limit reasons (`LimitStopReason::WorkspaceCredits`, `WorkspaceSpendCap`); those logged names stay. Never a matter. | |
 | Principal | Who made a call; only `LocalDesktop` today. | user (for this) |
 | Blank app | The empty Tauri shell, kept as the control for memory and start-up budgets. | hello world |
+| Interactive view (UI) | A page the agent wrote and showed with `show_view`, sealed in the thread at its own height, beside in the papers pane or expanded; each `show_view` of the same path is its next version (`InteractiveViewEntry`, `DomainEvent::InteractiveViewShown`). "View" for short in the UI. | artifact, widget, canvas, interactive answer |
 | Lite mode | Reduced rendering for remote sessions, software rendering or reduced motion. | low-power mode |

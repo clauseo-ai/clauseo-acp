@@ -21,6 +21,7 @@ pub(super) fn folders() -> Folders<'static> {
         notes: "/data/agent-state/m/notes",
         connectors: "",
         browser: "",
+        views: "",
     }
 }
 /// No data folder deny rules (nor a matter): these tests are about the other keys.
@@ -40,6 +41,7 @@ fn keys(web_search: Switch, login: Login) -> ClaudeKeys<'static> {
         forced_ask: false,
         data: &NO_DENY,
         case_law: false,
+        views: false,
         browser: crate::agent::loads::profile::ClaudeBrowser::None,
         sandbox: None,
         matter: None,

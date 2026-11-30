@@ -42,6 +42,7 @@ use crate::clock::Clock;
 use crate::config::SessionKey;
 
 use conn::Flight;
+pub(crate) use handshake::{Line, read_line};
 
 /// How long a message waits for the upstream `initialize` before it is answered as unreachable:
 /// 20 s, well inside the minute an agent gives a tool call.

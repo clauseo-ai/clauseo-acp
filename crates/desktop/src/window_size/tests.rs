@@ -51,13 +51,14 @@ fn the_settings_window_fits_its_own_size_the_same_way() {
     ));
 }
 
-/// `settings` is never restored (it opens at its size, centred); `main` only in the e2e build.
+/// `settings` and the check window are never restored (`settings` opens at its size, centred; the
+/// check window is sized per check); `main` only in the e2e build.
 #[test]
-fn the_state_denylist_holds_settings_always_and_main_in_the_e2e_build() {
+fn the_state_denylist_holds_settings_and_the_check_always_and_main_in_the_e2e_build() {
     if cfg!(feature = "e2e") {
-        assert_eq!(state_denylist(), &["main", "settings"]);
+        assert_eq!(state_denylist(), &["main", "settings", "view-check"]);
     } else {
-        assert_eq!(state_denylist(), &["settings"]);
+        assert_eq!(state_denylist(), &["settings", "view-check"]);
     }
 }
 

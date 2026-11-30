@@ -36,7 +36,7 @@ import {
   yieldOf,
   type OwnAs,
 } from "./tool-names.ts";
-import { caseLawDone, skillDone, toolDone, usedDone } from "./tool-words.ts";
+import { caseLawDone, skillDone, toolDone, usedDone, viewDone } from "./tool-words.ts";
 import { skillOf } from "./skill-words.ts";
 import { helperOf, helperTaskOf } from "./helper-words.ts";
 import { leadRows } from "./helper-view.ts";
@@ -363,6 +363,9 @@ export function doneOf(lang: Lang, entry: ToolCallEntry): string {
   // a case-law tool says what it did, whatever kind the agent gave it (Claude's other, ChatGPT's execute)
   const law = caseLawDone(lang, entry.title, tried);
   if (law !== null) return law;
+  // the interactive view the agent showed: checked, then shown (views/)
+  const view = viewDone(lang, entry.title, tried);
+  if (view !== null) return view;
   // an MCP tool other than Clauseo's own, by its server and its name made readable, whatever kind the agent gave it
   const label = toolLabelOf(entry);
   if (mcpOf(entry.title, entry.raw_input?.inline) !== null) return usedDone(lang, label, tried);

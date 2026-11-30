@@ -1,5 +1,6 @@
-//! `tools.web_search`, `tools.browser` and `tools.connectors` (R24): the lawyer's switches, the
-//! firm's lock on each, and the fail-closed rule for every one of these security keys (R21).
+//! `tools.web_search`, `tools.browser`, `tools.connectors` (R24) and `tools.views`: the lawyer's
+//! switches, the firm's lock on each, and the fail-closed rule for every one of these security keys
+//! (R21).
 
 use super::Effective;
 use crate::error::Error;
@@ -8,7 +9,12 @@ use crate::schema::ToolsSettings;
 use crate::testing::{FakeSource, MemFiles, abs, abs_json, locations, policy, user};
 use crate::warning::{Origin, WarningKind};
 
-const TOOLS: [&str; 3] = ["tools.web_search", "tools.browser", "tools.connectors"];
+const TOOLS: [&str; 4] = [
+    "tools.web_search",
+    "tools.browser",
+    "tools.connectors",
+    "tools.views",
+];
 
 /// The value of the tools key `key`.
 fn tool(effective: &Effective, key: &str) -> bool {
@@ -17,6 +23,7 @@ fn tool(effective: &Effective, key: &str) -> bool {
         "tools.web_search" => tools.web_search,
         "tools.browser" => tools.browser,
         "tools.connectors" => tools.connectors,
+        "tools.views" => tools.views,
         other => panic!("{other}"),
     }
 }
@@ -24,7 +31,7 @@ fn tool(effective: &Effective, key: &str) -> bool {
 /// `settings.json` with both tools on and one MCP server on.
 fn all_on() -> MemFiles {
     user(&format!(
-        r#"{{"tools": {{"web_search": true, "browser": true, "connectors": true}},
+        r#"{{"tools": {{"web_search": true, "browser": true, "connectors": true, "views": true}},
             "mcp": {{"servers": {{"mine": {{"command": "{}", "enabled": true}}}}}}}}"#,
         abs_json("bin/mine")
     ))
@@ -114,6 +121,7 @@ fn an_unreadable_policy_source_locks_every_security_key_off_with_a_warning_each(
             "skills.extra",
             "tools.browser",
             "tools.connectors",
+            "tools.views",
             "tools.web_search",
             "update.mode"
         ]
@@ -146,6 +154,7 @@ fn an_unreadable_policy_source_locks_every_security_key_off_with_a_warning_each(
             "tools.web_search",
             "tools.browser",
             "tools.connectors",
+            "tools.views",
             "privacy.counts",
             "privacy.crash_reports",
             "update.mode",

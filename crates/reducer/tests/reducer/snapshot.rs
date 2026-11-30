@@ -142,6 +142,10 @@ fn every_entry_kind() -> Vec<Envelope> {
         .unwrap();
     let status = HandoffStatus::Delivered;
     log.push(HandoffSettled { handoff, status }).unwrap();
+    // An interactive view the agent showed, so the shape pins its entry.
+    let view = log.fresh().unwrap();
+    log.push(crate::views::shown(view, turn, "views/chronology.html", 1))
+        .unwrap();
     log.into_events()
 }
 
@@ -262,6 +266,7 @@ fn snapshot_bytes_round_trip() {
         "agent_text",
         "elicitation",
         "handoff",
+        "interactive_view",
         "limit_stop",
         "marker",
         "notice",

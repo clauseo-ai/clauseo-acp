@@ -1,6 +1,7 @@
 // A helper opened in the right-hand pane (H2 of the helpers design): its line in the answer (helper-card.tsx) puts it
 // there, beside the papers, as a tab of its own ("Papers | Helper: <task>", room-pane.tsx), rather than opening its
-// steps inside the answer. The room holds which helper the pane shows (useHelperPaneState), one at a time: another
+// steps inside the answer. The pane's third tab, an interactive view put beside, is views/beside.ts's; the tab in front
+// is held here for all three. The room holds which helper the pane shows (useHelperPaneState), one at a time: another
 // helper's press takes the tab, and the tab's close gives the pane back to the papers. The pane's tab is a slot the
 // thread fills through a portal (helper-pane-view.tsx), so the helper's steps and words render inside the thread's
 // own contexts (its store, its Markdown host, the matter's folder). A helper belongs to its conversation: opening
@@ -28,8 +29,8 @@ export type HelperShown = {
   readonly fold: boolean;
 };
 
-/** The pane's tabs: the papers, or the helper shown. */
-export type PaneTab = "papers" | "helper";
+/** The pane's tabs: the papers, the helper shown, or the interactive view put beside (views/beside.ts). */
+export type PaneTab = "papers" | "helper" | "view";
 
 export type HelperPane = {
   readonly shown: HelperShown | null;
@@ -74,7 +75,16 @@ export function useHelperPaneState(scope: string | null, reveal: () => void): He
     setTab("papers");
   }, []);
   return useMemo(
-    () => ({ shown, tab: shown === null ? "papers" : tab, setTab, show, close, slot, setSlot }),
+    () => ({
+      shown,
+      // the helper's tab only while one is shown; the view's, the room keeps to a view beside (views/beside.ts)
+      tab: shown === null && tab === "helper" ? "papers" : tab,
+      setTab,
+      show,
+      close,
+      slot,
+      setSlot,
+    }),
     [shown, tab, show, close, slot],
   );
 }

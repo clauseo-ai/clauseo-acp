@@ -21,7 +21,7 @@ use std::path::{Path, PathBuf};
 use clauseo_profile::RenderedSkill;
 use clauseo_profile::instructions::{LEGAL, word_count};
 use clauseo_profile::placeholders::{
-    BROWSER, CONNECTORS, IN_INSTRUCTIONS, MATTER_HISTORY, MATTER_NOTES, WORK_FOLDER,
+    BROWSER, CONNECTORS, IN_INSTRUCTIONS, MATTER_HISTORY, MATTER_NOTES, VIEWS, WORK_FOLDER,
 };
 use clauseo_profile::skills::builtin::{ASSETS, BUILTIN, RETIRED_BUILTINS, sources};
 use clauseo_profile::skills::frontmatter::{self, MetaValue};
@@ -213,6 +213,59 @@ fn only_codex_on_macos_is_told_which_commands_never_run() {
 /// R24's connectors paragraph (decision D6): at most 80 words, between the tools part and R22's
 /// legal part when the session got the `case-law` entry; otherwise the same place says there is
 /// no case-law database. The two never meet: the legal part and the skills say neither outright.
+/// `{views}` sits right after `{connectors}`: on, a blank line and the part naming `show_view`
+/// and the session's guide, its work folder and guide filled; off, nothing, so the text is what
+/// it was before views existed. The guide is no skill: no skill folder holds it.
+#[test]
+fn the_views_part_goes_only_where_the_host_puts_it() {
+    use clauseo_profile::instructions::{Instructions, views_part};
+    const ON: &str = "When an answer has structure the lawyer can work with (dated events, \
+                      deadlines, a comparison, parties and how they relate, figures), build an \
+                      interactive view: read G first, write the page into W/views/, then call \
+                      show_view. Keep your reply beside it to two \
+                      sentences.";
+    let text = ClauseoProfile::new(paths_under(Path::new("/data")), None).instructions();
+    assert_eq!(text.matches(VIEWS).count(), 1);
+    assert!(text.contains(&format!("{CONNECTORS}{VIEWS}\n\n## Identity")));
+    let fill = |text: &str, views: &str| {
+        use clauseo_profile::placeholders::VIEWS_GUIDE;
+        let tokens = [WORK_FOLDER, VIEWS_GUIDE];
+        let views = clauseo_profile::placeholders::fill(
+            views,
+            &tokens,
+            &[(WORK_FOLDER, "W"), (VIEWS_GUIDE, "G")],
+        )
+        .unwrap();
+        clauseo_profile::placeholders::fill(
+            text,
+            &IN_INSTRUCTIONS,
+            &[
+                (WORK_FOLDER, "W"),
+                (MATTER_NOTES, "M"),
+                (MATTER_HISTORY, "H"),
+                (CONNECTORS, ""),
+                (BROWSER, ""),
+                (VIEWS, &views),
+            ],
+        )
+        .unwrap()
+    };
+    let before = Instructions::tools()
+        .with_connectors()
+        .with_part(LEGAL)
+        .compose("");
+    assert_eq!(fill(&text, views_part(false)), fill(&before, ""));
+    let on = fill(&text, views_part(true));
+    assert!(on.contains(&format!("\n\n{ON}\n\n## Identity")), "{on}");
+    assert_eq!(views_part(false), "");
+    let skills = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/skills");
+    assert!(!skills.join("interactive-views").exists());
+    assert!(!BUILTIN.contains(&"interactive-views"));
+    assert!(RETIRED_BUILTINS.contains(&"interactive-views"));
+    let guide = clauseo_profile::instructions::VIEWS_GUIDE;
+    assert!(guide.starts_with("# Interactive views\n") && guide.contains("## Tokens you can use"));
+}
+
 #[test]
 fn the_connectors_paragraph_goes_only_where_the_host_puts_it() {
     use clauseo_profile::instructions::{
@@ -243,6 +296,7 @@ fn the_connectors_paragraph_goes_only_where_the_host_puts_it() {
                 (MATTER_HISTORY, "H"),
                 (CONNECTORS, part),
                 (BROWSER, ""),
+                (VIEWS, ""),
             ],
         )
         .unwrap()

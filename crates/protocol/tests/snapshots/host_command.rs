@@ -117,6 +117,7 @@ golden! { HostCommand::name_of {
             web_search: Some(false),
             browser: Some(true),
             connectors: Some(false),
+            views: Some(true),
         },
     };
     SetSkillPack => set_skill_pack: HostCommand::SetSkillPack {

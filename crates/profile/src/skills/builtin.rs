@@ -16,9 +16,11 @@ use crate::placeholders::IN_INSTRUCTIONS;
 pub const BUILTIN: [&str; 3] = ["legal-drafting", "legal-research", "matter-brief"];
 
 /// Built-in skills a past Clauseo shipped and this one does not: `write_skills` removes their
-/// files and manifest entries ([`super::retire`]). Empty at launch. A name goes here when it
-/// leaves [`BUILTIN`], and never names `stetdoc` or a current built-in (tested).
-pub const RETIRED_BUILTINS: [&str; 0] = [];
+/// files and manifest entries ([`super::retire`]). A name goes here when it leaves [`BUILTIN`],
+/// and never names `stetdoc` or a current built-in (tested). `interactive-views` was one before
+/// it became a guide the host writes only for a session with views on
+/// (`instructions::VIEWS_GUIDE`): an installed copy is removed.
+pub const RETIRED_BUILTINS: [&str; 1] = ["interactive-views"];
 
 /// Every source file of the three, as `(skill, path, text)`. A test checks that this list is
 /// exactly the files under `assets/skills/<name>/`.

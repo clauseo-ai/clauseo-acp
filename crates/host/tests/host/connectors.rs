@@ -104,6 +104,7 @@ fn the_tool_switches_mirror_the_settings_crate() {
     let wire_tools = serde_json::to_value(ToolsSettingsView {
         web_search: true,
         browser: cfg!(any(target_os = "macos", windows)),
+        views: true,
     })
     .unwrap();
     assert_eq!(settings_tools, wire_tools);
@@ -111,11 +112,13 @@ fn the_tool_switches_mirror_the_settings_crate() {
         web_search: Some(false),
         browser: Some(true),
         connectors: Some(false),
+        views: Some(true),
     };
     let wire_patch = ToolsPatch {
         web_search: Some(false),
         browser: Some(true),
         connectors: Some(false),
+        views: Some(true),
     };
     assert_eq!(
         serde_json::to_value(settings_patch).unwrap(),

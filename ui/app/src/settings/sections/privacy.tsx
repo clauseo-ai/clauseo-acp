@@ -22,13 +22,15 @@
 // settings_changed, and a flip is HostCommand::SetToolSettings { patch }, refused whole with settings.locked when it
 // names a locked key, then settings_changed. Only the settings window sends it (the main window's host refuses it),
 // and this pane is the only place that does. A change applies from the next conversation's start; one already open
-// keeps its tools. `locked` may list `tools.web_search` and `tools.browser`.
+// keeps its tools. `locked` may list `tools.web_search` and `tools.browser`. Under them, a group of its own: the switch
+// for interactive views in answers (`tools.views`), locked as the others are.
 import { fl } from "@clauseo/components/lib/words-first-launch.ts";
 import type { ReactNode } from "react";
 import { useSettingsWords } from "@clauseo/components/lib/words-settings.ts";
 import { ToolGlyph } from "@clauseo/components/icons/tool-glyph.tsx";
 import { tw } from "@clauseo/components/lib/words-tools.ts";
 import { toolsLine } from "@clauseo/components/lib/words-tools-line.ts";
+import { vw } from "@clauseo/components/lib/words-views.ts";
 import { InfoTip } from "@clauseo/components/ui/info-tip.tsx";
 import { SettingRow } from "@clauseo/components/ui/settings-row.tsx";
 import { PLAN_NAME } from "../../room/limits/plan-model.ts";
@@ -72,6 +74,12 @@ function WebsitesDest() {
   );
 }
 
+/** Each tool's glyph: web search, the browser, interactive views (`tools.views`). */
+const GLYPH = { web_search: "web", browser: "browser", views: "views" } as const satisfies Record<
+  keyof ToolsSettingsView,
+  string
+>;
+
 function ToolRow({
   ctx,
   tools,
@@ -96,11 +104,7 @@ function ToolRow({
         className="py-0"
         control="switch"
         icon={
-          <ToolGlyph
-            glyph={tool === "web_search" ? "web" : "browser"}
-            state={locked ? "locked" : on ? "on" : "off"}
-            size={16}
-          />
+          <ToolGlyph glyph={GLYPH[tool]} state={locked ? "locked" : on ? "on" : "off"} size={16} />
         }
         label={label}
         info={info}
@@ -185,6 +189,21 @@ export function Privacy({ ctx }: { ctx: SectionContext }) {
             tool="browser"
             label={w.s("Browser")}
             note={w.s("Claude and ChatGPT use it. Runs on this computer.")}
+          />
+        </Group>
+      )}
+      {/* interactive views in answers (tools.views), beside the browser: a group of its one switch, named by it */}
+      {tools !== undefined && (
+        <Group>
+          <ToolRow
+            ctx={ctx}
+            tools={tools}
+            tool="views"
+            label={vw(w.lang, "Interactive views in answers")}
+            note={`${vw(
+              w.lang,
+              "Chronologies, charts and tables you can sort, in the answer. Sealed off from the web.",
+            )} ${tw(w.lang, "Changes apply to new conversations.")}`}
           />
         </Group>
       )}

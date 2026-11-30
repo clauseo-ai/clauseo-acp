@@ -15,8 +15,8 @@ use std::fmt::{Debug, Display};
 use clauseo_protocol::{
     AgentChoiceId, AgentId, BlobHash, BlobRef, BlockedSiteId, CheckpointId, CommandId,
     CompactString, Count, DomainEvent, ElicitationId, Envelope, EventId, FileRefId, Finite,
-    FolderRefId, HandoffId, HelperId, MatterId, MatterPath, MessageId, PermissionRequestId,
-    RawPayload, Seq, StreamId, ThreadId, Timestamp, Title, ToolCallId, TurnId,
+    FolderRefId, HandoffId, HelperId, InteractiveViewId, MatterId, MatterPath, MessageId,
+    PermissionRequestId, RawPayload, Seq, StreamId, ThreadId, Timestamp, Title, ToolCallId, TurnId,
 };
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -84,6 +84,11 @@ pub fn checkpoint_id(n: u64) -> CheckpointId {
 /// A `HandoffId` from `v7(n)`.
 pub fn handoff_id(n: u64) -> HandoffId {
     HandoffId::new(v7(n)).unwrap()
+}
+
+/// An `InteractiveViewId` from `v7(n)`.
+pub fn interactive_view_id(n: u64) -> InteractiveViewId {
+    InteractiveViewId::new(v7(n)).unwrap()
 }
 
 /// A `PermissionRequestId` from `v7(n)`.

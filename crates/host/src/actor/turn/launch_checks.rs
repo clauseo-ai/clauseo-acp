@@ -178,6 +178,17 @@ pub(crate) struct RunFolders {
     /// before that, when the agent is stopped and again before the run folder is removed.
     /// Stage C's R17 adds its port to the session's `Loopback::Ports`.
     pub(crate) case_law: relay::CaseLaw,
+    /// `<root>/views-token`: the view relay's token file, written only when it opened, gone
+    /// with the run folder.
+    pub(crate) views_token: PathBuf,
+    /// `<root>/guides/interactive-views.md`: how to build a view, written beside the token file
+    /// when the view relay opened (`clauseo_profile::instructions::VIEWS_GUIDE`); the views part
+    /// names it.
+    pub(crate) views_guide: PathBuf,
+    /// The session's view relay ([`views`]), opened on the launch-prep thread when
+    /// `tools.views` is on and the hook offers a `views` entry; it stops when the last clone
+    /// drops, as the case-law relay does.
+    pub(crate) views: Option<Arc<views::ViewsRelay>>,
     /// The session's egress proxy ([`egress`]), opened on the launch-prep thread when the
     /// session can get the browser and its Chrome and claims were found; none otherwise, or
     /// when it did not open or its password file was not written (`NoProxy`). It closes when
@@ -223,6 +234,8 @@ impl RunFolders {
             agent_browser,
             skill_packs: root.join("skill-packs"),
             relay_token: relay::token_file(&root),
+            views_token: views::token_file(&root),
+            views_guide: views::guide_file(&root),
             proxy_secret: egress::secret_file(&root),
             notes: notes_dir(data, key.matter),
             root,
@@ -235,6 +248,7 @@ impl RunFolders {
             packs_written: None,
             data_deny: LaunchDeny::fixed(vec![data.to_owned()]),
             case_law: relay::CaseLaw::Absent,
+            views: None,
             egress: None,
             lease: Arc::default(),
             slot_waited: false,
@@ -543,6 +557,7 @@ use paths::Claims;
 pub(super) mod folder;
 pub(super) mod relay;
 mod straggler;
+pub(super) mod views;
 pub(crate) use straggler::HeldRuns;
 mod removal;
 use removal::discard;

@@ -21,6 +21,8 @@ const NOT_SHIPPED: Record<string, string> = {
   "app/src/gallery/gallery.css": "the dev-only gallery page (gallery.html), not built for release",
   "app/src/gallery/parts/parts.css": "the dev-only parts gallery (parts.html)",
   "app/src/review/review.css": "the dev-only copy review page (review.html)",
+  "app/src/view-frame/kit.css":
+    "an interactive view's own sheet: vite.view.config.ts builds it as dist/view/kit.css, which the sealed frame's page loads, never a window",
   "components/src/clauseo/parts.css":
     "every part's sheet gathered for the galleries and tests; a window imports its own",
   "components/src/clauseo/cards.css":

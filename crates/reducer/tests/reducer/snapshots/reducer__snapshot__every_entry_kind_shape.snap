@@ -4,11 +4,11 @@ description: "The snapshot shape changed: bump REDUCER_SCHEMA_VERSION (crates/re
 expression: "Snapshot::of(&every)"
 ---
 {
-  "reducer_schema": 20,
+  "reducer_schema": 21,
   "state": {
     "thread": {
       "thread": "01900000-0000-7000-8000-000c00000000",
-      "seq": 22,
+      "seq": 23,
       "header": {
         "order": 1,
         "thread": "01900000-0000-7000-8000-000c00000000",
@@ -294,6 +294,23 @@ expression: "Snapshot::of(&every)"
             "items_left_out": 2,
             "status": "delivered",
             "ts": 21000
+          }
+        },
+        {
+          "interactive_view": {
+            "order": 23,
+            "view": "01900000-0000-7000-8000-000c00000022",
+            "turn": "01900000-0000-7000-8000-000c00000002",
+            "name": "views/chronology.html",
+            "version": 1,
+            "title": "Chronology",
+            "html": {
+              "hash": "0303030303030303030303030303030303030303030303030303030303030303",
+              "size_bytes": 900,
+              "preview": "<!doctype"
+            },
+            "checked": "checked",
+            "shown_at": 23000
           }
         }
       ],

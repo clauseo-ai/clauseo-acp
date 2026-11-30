@@ -260,6 +260,7 @@ fn a_tool_switch_from_the_settings_window_reaches_both_windows() {
     let expected = ToolsSettingsView {
         web_search: !before.web_search,
         browser: before.browser,
+        views: before.views,
     };
     assert_eq!(settings(main.next_event()).tools, expected);
     assert_eq!(settings(settings_page.next_event()).tools, expected);

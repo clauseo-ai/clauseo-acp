@@ -312,6 +312,7 @@ fn an_unreadable_policy_source_locks_the_list_empty() {
             "skills.extra",
             "tools.browser",
             "tools.connectors",
+            "tools.views",
             "tools.web_search",
             "update.mode"
         ]

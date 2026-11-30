@@ -23,6 +23,7 @@ fn search_off_browser_on() -> ToolsPatch {
         web_search: Some(false),
         browser: Some(true),
         connectors: None,
+        views: None,
     }
 }
 
@@ -39,6 +40,7 @@ fn apply_tools_patch_writes_then_sets_memory_and_a_fresh_load_agrees() {
             web_search: false,
             browser: true,
             connectors: true,
+            views: true,
         }
     );
     assert_eq!(
@@ -130,6 +132,14 @@ fn each_locked_tool_key_is_reported_by_its_own_name() {
             },
             "tools.connectors",
         ),
+        (
+            r#"{"tools": {"views": false}}"#,
+            ToolsPatch {
+                views: Some(true),
+                ..ToolsPatch::default()
+            },
+            "tools.views",
+        ),
         // A policy value that does not type still locks its key (fail closed).
         (
             r#"{"tools": {"browser": "yes"}}"#,
@@ -178,6 +188,26 @@ fn the_connectors_switch_is_the_lawyers_to_turn_off() {
     );
     let again = Effective::load(&locations(), &files, &[]);
     assert!(!again.settings().tools.connectors);
+}
+
+/// The lawyer's own off for interactive views: written to `settings.json` and in memory.
+#[test]
+fn the_views_switch_is_the_lawyers_to_turn_off() {
+    let files = MemFiles::default();
+    let mut effective = Effective::load(&locations(), &files, &[]);
+    assert!(effective.settings().tools.views);
+    let off = ToolsPatch {
+        views: Some(false),
+        ..ToolsPatch::default()
+    };
+    effective.apply_tools_patch(&files, &off).unwrap();
+    assert!(!effective.settings().tools.views);
+    assert_eq!(
+        file_text(&files).unwrap(),
+        "{\n  \"tools\": {\n    \"views\": false\n  }\n}\n"
+    );
+    let again = Effective::load(&locations(), &files, &[]);
+    assert!(!again.settings().tools.views);
 }
 
 #[test]
@@ -279,6 +309,7 @@ fn a_patch_refuses_unknown_fields() {
             web_search: None,
             browser: Some(false),
             connectors: None,
+            views: None,
         }
     );
 }

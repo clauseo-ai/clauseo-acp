@@ -136,6 +136,14 @@ fn check_step<'a>(
         StepKind::SpawnChild { pid_file, .. } => {
             relative(pid_file, PROCESS_FOLDER).map_err(|m| at.load_error(m))?;
         }
+        StepKind::SaveParams { of, path } => {
+            relative(path, PROCESS_FOLDER).map_err(|m| at.load_error(m))?;
+            if !seen.labels.contains_key(of.as_str()) {
+                return Err(at.load_error(format!(
+                    "save_params.of `{of}` names no earlier expect label"
+                )));
+            }
+        }
         StepKind::SendLine(text) => {
             if text.contains(CWD) {
                 return Err(at.load_error(format!(

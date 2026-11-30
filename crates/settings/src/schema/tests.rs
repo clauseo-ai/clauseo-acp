@@ -197,3 +197,16 @@ fn a_remote_server_s_sign_in_flag_is_left_out_unless_set() {
     let local = entry(r#"{"command":"npx","sign_in":true}"#);
     assert!(matches!(local.transport, McpTransport::Local { .. }));
 }
+
+/// Interactive views ship off in a release build (decision record 0063: the macOS DNS gap is
+/// open) and on in test and dry builds and in development, where the build has no release mode.
+#[test]
+fn views_are_off_by_default_only_in_a_release_build() {
+    use super::views_default_for;
+    assert!(!views_default_for(Some("release")), "release");
+    assert!(views_default_for(Some("test")), "test");
+    assert!(views_default_for(Some("dry")), "dry");
+    assert!(views_default_for(None), "development and CI");
+    // this build has no release mode, so its default is on
+    assert!(super::ToolsSettings::default().views);
+}

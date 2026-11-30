@@ -67,5 +67,7 @@ mod unsent;
 mod unstarted;
 #[path = "reducer/view.rs"]
 mod view;
+#[path = "reducer/views.rs"]
+mod views;
 #[path = "reducer/web.rs"]
 mod web;

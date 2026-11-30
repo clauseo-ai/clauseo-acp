@@ -27,12 +27,12 @@ pub use payload::{
     AgentSwitched, CheckpointRecorded, CommandsAvailable, CompactionChanged, ConfigOptionsReplaced,
     ContentAppended, ContextHandoff, CopyOf, ElicitationExpired, ElicitationRequested,
     ElicitationResolved, Endpoint, FilesChanged, HandoffSettled, HandoffStatus, HelperEnded,
-    HelperStarted, HelperText, MatterCreated, MatterHold, MatterRelocated, ModeChanged, Notice,
-    OutsideEdits, PageVisited, PermissionExpired, PermissionRequested, PermissionResolved,
-    PlanReplaced, QueuedPromptEdited, SteerResolved, StepUndone, TextAppended, ThreadArchived,
-    ThreadCreated, ThreadDone, ThreadRenamed, ThreadSnoozed, ToolCallStarted, ToolCallUpdated,
-    TurnEnded, TurnFailed, TurnQueued, TurnStarted, TurnStoppedAtLimit, UsageUpdated, UserMessage,
-    VersionRestored, WebResult, WebSearchRecorded,
+    HelperStarted, HelperText, InteractiveViewShown, MatterCreated, MatterHold, MatterRelocated,
+    ModeChanged, Notice, OutsideEdits, PageVisited, PermissionExpired, PermissionRequested,
+    PermissionResolved, PlanReplaced, QueuedPromptEdited, SteerResolved, StepUndone, TextAppended,
+    ThreadArchived, ThreadCreated, ThreadDone, ThreadRenamed, ThreadSnoozed, ToolCallStarted,
+    ToolCallUpdated, TurnEnded, TurnFailed, TurnQueued, TurnStarted, TurnStoppedAtLimit,
+    UsageUpdated, UserMessage, VersionRestored, ViewChecked, WebResult, WebSearchRecorded,
 };
 
 /// `true` for the `matter` stream, `false` for `thread`; any other word does not compile.
@@ -250,6 +250,8 @@ domain_events! {
     WebSearchRecorded(Box<WebSearchRecorded>) = "web_search_recorded", thread;
     /// A page the agent opened (acp).
     PageVisited(PageVisited) = "page_visited", thread;
+    /// The agent showed the lawyer an interactive view (host, from the view relay).
+    InteractiveViewShown(Box<InteractiveViewShown>) = "interactive_view_shown", thread;
     /// The agent asked for permission (acp).
     PermissionRequested(PermissionRequested) = "permission_requested", thread;
     /// A permission request was answered (host).
@@ -314,6 +316,7 @@ macro_rules! from_unboxed {
 from_unboxed!(
     ContentAppended,
     ContextHandoff,
+    InteractiveViewShown,
     ToolCallStarted,
     ToolCallUpdated,
     WebSearchRecorded,

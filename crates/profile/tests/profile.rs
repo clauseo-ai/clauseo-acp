@@ -265,11 +265,15 @@ fn kind_specific_parts_go_only_to_their_kind() {
     );
     assert!(profile.codex_keys_without_index(None).is_empty());
     assert!(profile.skill_files(None).is_none());
-    // `browser` goes to Codex and Claude on every OS (`servers::browser_mcp`).
+    // `browser` goes to Codex and Claude on every OS (`servers::browser_mcp`), and so does
+    // `views` (`servers::views_mcp`).
     for (kind, want) in [
         (None, vec!["case-law"]),
-        (Some(AgentKind::Claude), vec!["browser", "case-law"]),
-        (Some(AgentKind::Codex), vec!["browser", "case-law"]),
+        (
+            Some(AgentKind::Claude),
+            vec!["browser", "case-law", "views"],
+        ),
+        (Some(AgentKind::Codex), vec!["browser", "case-law", "views"]),
     ] {
         let names: Vec<String> = profile.servers(kind).into_iter().map(|s| s.name).collect();
         assert_eq!(names, want, "{kind:?}");

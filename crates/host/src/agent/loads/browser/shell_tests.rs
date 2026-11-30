@@ -196,11 +196,13 @@ fn claude_gets_agent_browser_rules_only_with_the_browser() {
                 notes: "/n",
                 connectors: "",
                 browser: "",
+                views: "",
             },
             seed_sites: &[],
             forced_ask: false,
             data: &data,
             case_law: false,
+            views: false,
             browser: if browser {
                 crate::agent::loads::profile::ClaudeBrowser::Shell
             } else {

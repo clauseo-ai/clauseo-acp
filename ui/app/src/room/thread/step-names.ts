@@ -16,6 +16,7 @@ import { waitingWords, workingHelpers } from "./helper-view.ts";
 import { taskOf } from "./task-words.ts";
 import {
   caseLawOf,
+  showViewOf,
   codeModeOf,
   helperStartOf,
   helpersWaitOf,
@@ -256,6 +257,7 @@ const CASE_LAW_LIVE: Record<CaseLaw, StepLiveKey> = {
 export function titled(entry: ToolCallEntry, plain: string, lang: Lang): string {
   const law = caseLawOf(entry.title);
   if (law !== null) return stepLive(lang, CASE_LAW_LIVE[law]);
+  if (showViewOf(entry.title)) return stepLive(lang, "Checking the view.");
   const tool = toolNameOf(entry.title);
   if (tool !== undefined) return tool.as === null ? plain : stepLive(lang, TOOL_LIVE[tool.as]);
   const title = titleOf(entry.title);
@@ -281,6 +283,8 @@ export function doingOf(lang: Lang, entry: ToolCallEntry): string {
   // a case-law tool says what it does, whatever kind the agent gave it (Claude's other, ChatGPT's execute)
   const law = caseLawOf(entry.title);
   if (law !== null) return stepLive(lang, CASE_LAW_LIVE[law]);
+  // the interactive view the agent shows: Clauseo checks it first (views/)
+  if (showViewOf(entry.title)) return stepLive(lang, "Checking the view.");
   const p = placeOf(entry);
   const name = p.name;
   switch (kindOf(entry)) {

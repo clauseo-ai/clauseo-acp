@@ -7,7 +7,7 @@ use std::path::Path;
 use clauseo_profile::ClauseoProfile;
 use clauseo_profile::instructions::LEGAL;
 use clauseo_profile::placeholders::{
-    BROWSER, CONNECTORS, IN_INSTRUCTIONS, MATTER_HISTORY, MATTER_NOTES, WORK_FOLDER,
+    BROWSER, CONNECTORS, IN_INSTRUCTIONS, MATTER_HISTORY, MATTER_NOTES, VIEWS, WORK_FOLDER,
 };
 
 use super::{launch_profile, paths_under};
@@ -32,11 +32,12 @@ fn the_launch_instructions_hold_only_tokens_the_host_fills() {
                 (MATTER_HISTORY, "H"),
                 (CONNECTORS, ""),
                 (BROWSER, ""),
+                (VIEWS, ""),
             ],
         )
         .unwrap();
         assert!(!filled.contains("{work_folder}") && !filled.contains("{matter_notes}"));
-        assert!(!filled.contains(CONNECTORS));
+        assert!(!filled.contains(CONNECTORS) && !filled.contains(VIEWS));
     }
 }
 

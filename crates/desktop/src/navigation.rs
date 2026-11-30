@@ -4,10 +4,11 @@
 //! - Tauri 2.12.4 lets a webview go anywhere unless a handler says no (`plugin.rs`, `on_navigation`
 //!   defaults to `true`), and the CSP has no `navigate-to`. Page script could then send data out
 //!   with `location.href = "https://host/?data"` or `<meta http-equiv=refresh>`. [`guard`] gives
-//!   each window (`main` and `settings`) a navigation handler that asks [`allowed`], and refuses
-//!   the rest with one warning that names the scheme and host only, never the path or query.
+//!   each window (`main`, `settings` and the view check's) a navigation handler that asks
+//!   [`allowed`], and refuses the rest with one warning that names the scheme and host only,
+//!   never the path or query.
 //! - [`allowed`] takes:
-//!   - the origin Tauri serves the bundled pages from, [`APP_SCHEME`]`://`[`APP_HOST`]: both
+//!   - the origin Tauri serves the bundled pages from, [`APP_SCHEME`]`://`[`APP_HOST`]: the
 //!     windows set `use_https_scheme(true)`, so `https://tauri.localhost` on Windows and
 //!     `tauri://localhost` elsewhere (tauri `protocol/mod.rs`, `origin`). Any path, query or hash
 //!     within it: the settings window's `settings.html#section`, `index.html`. That origin serves
@@ -21,10 +22,17 @@
 //!     uses to load `devUrl` (`manager/mod.rs`, `get_app_url`). `tauri build`, which makes every
 //!     release, e2e and marks build, turns on `custom-protocol`, so those builds refuse
 //!     `localhost:<port>` whatever the config says.
+//!   - on the private address `clauseo-page` (`page_scheme.rs`), exactly two pages: the sealed
+//!     frame's `/frame` and a check's top page `/check/<32 hex digits>`, with no query or hash,
+//!     at `clauseo-page://localhost` (macOS, Linux) or `https://clauseo-page.localhost`
+//!     (Windows, whose windows all set `use_https_scheme(true)`). The frame is a navigation of
+//!     the app's `iframe`; the check window's page is its own top frame (`view_check.rs`).
+//!     Nothing else on that scheme is a page: a check's HTML and its report, the assets.
 //! - Same origin means the same scheme, host and port, and no user name or password in the URL.
 //!   `clauseo-file:` is refused: the page uses it as an `img` source only, never a page.
 //! - On Windows `WebView2` asks only for the top frame (`NavigationStarting`); frames' navigations
-//!   are held by the CSP's `frame-src 'self'` there.
+//!   are held by the CSP's `frame-src` there (the app's origin and `clauseo-page`'s; the sealed
+//!   frame's own policy has `frame-src 'none'`).
 //! - A URL the `url` crate cannot parse is let through by tauri-runtime-wry before this sees it;
 //!   a webview never navigates to one.
 //! - `window.open` stays refused by wry, since no window sets `on_new_window`.
@@ -53,6 +61,12 @@ const APP_HOST: &str = "tauri.localhost";
 #[cfg(not(any(windows, target_os = "android")))]
 const APP_HOST: &str = "localhost";
 
+/// The scheme and host of `clauseo-page`'s pages, with `use_https_scheme(true)`.
+#[cfg(any(windows, target_os = "android"))]
+const PAGE_ORIGIN: (&str, &str) = ("https", "clauseo-page.localhost");
+#[cfg(not(any(windows, target_os = "android")))]
+const PAGE_ORIGIN: (&str, &str) = (crate::page_scheme::SCHEME, "localhost");
+
 /// `builder` with a navigation handler that refuses whatever [`allowed`] refuses, and on Windows
 /// the browser arguments that resolve no host name (`browser_args::apply`).
 pub(crate) fn guard<'a, R: Runtime, M: Manager<R>>(
@@ -80,13 +94,20 @@ pub(crate) fn dev_url(configured: Option<&Url>) -> Option<&Url> {
     configured.filter(|_| tauri::is_dev())
 }
 
-/// Whether a window may navigate to `url`: the app's origin, an empty page, or `dev`'s origin.
+/// Whether a window may navigate to `url`: the app's origin, an empty page, one of
+/// `clauseo-page`'s two pages, or `dev`'s origin.
 pub(crate) fn allowed(url: &Url, dev: Option<&Url>) -> bool {
     if !url.username().is_empty() || url.password().is_some() {
         return false;
     }
     if url.scheme() == "about" {
         return matches!(url.path(), "blank" | "srcdoc");
+    }
+    if (url.scheme(), url.host_str()) == (PAGE_ORIGIN.0, Some(PAGE_ORIGIN.1)) {
+        return url.port().is_none()
+            && url.query().is_none()
+            && url.fragment().is_none()
+            && crate::page_scheme::route::is_navigable(url.path());
     }
     let app =
         url.scheme() == APP_SCHEME && url.host_str() == Some(APP_HOST) && url.port().is_none();

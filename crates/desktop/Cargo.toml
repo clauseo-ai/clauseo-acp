@@ -97,6 +97,11 @@ unicode-normalization = { workspace = true }
 dunce = { workspace = true }
 # The command ids the bridge mints for `answer_permission` and the focus refresh.
 uuid = { workspace = true, features = ["v7"] }
+# The private address's check tokens (src/page_scheme/checks.rs): 128 random bits from the OS.
+getrandom = { workspace = true }
+# The interactive view check's screenshots, scaled to the long edge the agent takes
+# (src/view_check/image.rs).
+png = { workspace = true }
 # The anonymous usage counts (src/counts.rs, 0036): opened here, handed to the host, ticked and sent.
 clauseo-counts = { path = "../counts" }
 # The counts' upload (src/counts/upload.rs): HTTPS over rustls with ring (the updater's provider,
@@ -131,7 +136,9 @@ rustls = { workspace = true, features = ["ring", "std", "tls12"] }
 # entries, WindowsProgramming for GetDriveTypeW's DRIVE_* values, Shell for the known folders,
 # NetworkManagement_WNet for WNetGetConnectionW, a network drive's server.
 # The renderer gone of crash reports (src/counts/crashes/win.rs): webview2-com's ProcessFailed
-# handler, at the version wry locks.
+# handler, at the version wry locks. The view check's snapshot (src/view_check/snapshot/windows.rs):
+# CapturePreview into a stream on global memory (Com_StructuredStorage's CreateStreamOnHGlobal),
+# read back through IStream (Com).
 [target.'cfg(windows)'.dependencies]
 webview2-com = { workspace = true }
 windows = { workspace = true, features = [
@@ -143,6 +150,7 @@ windows = { workspace = true, features = [
   "Win32_Graphics_GdiPlus",
   "Win32_NetworkManagement_WNet",
   "Win32_System_Com",
+  "Win32_System_Com_StructuredStorage",
   "Win32_System_LibraryLoader",
   "Win32_Storage_FileSystem",
   "Win32_System_Registry",
@@ -157,15 +165,50 @@ windows = { workspace = true, features = [
   "Win32_UI_WindowsAndMessaging",
 ] }
 
-# open_file's default app for a type on macOS (src/open/mac_app.rs): CFString and CFURL.
+# open_file's default app for a type on macOS (src/open/mac_app.rs): CFString and CFURL. The view
+# check's snapshot rectangle (src/view_check/snapshot/macos.rs): CFCGTypes for CGRect.
 [target.'cfg(target_os = "macos")'.dependencies]
-objc2-core-foundation = { workspace = true, features = ["CFString", "CFURL"] }
+objc2-core-foundation = { workspace = true, features = [
+  "CFString",
+  "CFURL",
+  "CFCGTypes",
+] }
 # The machine's total memory on macOS (src/machine_memory.rs): sysctlbyname("hw.memsize"). The
 # updater's install kind (src/update/install_kind.rs): access(2) on the .app's folder.
 libc = { workspace = true }
 # The permissions step's keychain check (src/permissions/mac.rs): Clauseo's items listed by their
 # attributes, then read with no dialog; keyring's macOS store already builds it.
 security-framework = { workspace = true }
+# The interactive view check's snapshot of its webview (src/view_check/snapshot/macos.rs):
+# WKWebView's takeSnapshotWithConfiguration:completionHandler:, the NSImage as PNG through
+# NSBitmapImageRep, and the completion block. WebRTC off in the windows that show views
+# (src/no_webrtc/macos.rs): the view's WKWebViewConfiguration and its WKPreferences. wry already
+# builds each crate.
+objc2 = { workspace = true }
+objc2-foundation = { workspace = true, features = [
+  "std",
+  "NSData",
+  "NSDictionary",
+  "NSError",
+  "NSString",
+] }
+objc2-app-kit = { workspace = true, features = [
+  "std",
+  "NSImage",
+  "NSImageRep",
+  "NSBitmapImageRep",
+] }
+objc2-web-kit = { workspace = true, features = [
+  "std",
+  "objc2-app-kit",
+  "objc2-core-foundation",
+  "block2",
+  "WKWebView",
+  "WKWebViewConfiguration",
+  "WKPreferences",
+  "WKSnapshotConfiguration",
+] }
+block2 = { workspace = true }
 
 # The quit on a signal (src/quit_signals.rs): SIGTERM, SIGINT and SIGHUP caught by handlers on
 # Tauri's runtime, never blocked (a blocked signal stays blocked in every child the app starts).

@@ -138,6 +138,38 @@ converted document. From there they can call any IPC command the page can reach.
   `dns-prefetch`/`preconnect` targets can still put a name of the page's choosing into a DNS
   query (and, for preconnect, a TLS handshake), with no WKWebView API to turn that off, to be
   closed before the Mac release
+- `built`: An interactive view is script the agent wrote, so it is treated as an attacker's page
+  from the start ([0063](decisions/0063-interactive-views.md)). It runs in a frame with
+  `sandbox="allow-scripts"` alone, an opaque origin, from the `clauseo-page` scheme
+  (`clauseo-page:`, Windows `https://clauseo-page.localhost`, never the `http` form), which
+  serves only fixed documents and the app's bundled files, never the page itself: the page
+  arrives by `postMessage`. The frame's own policy allows no connection, frame, worker, form or
+  outside image, style or font; the app's CSP allows only that scheme as a frame, and the
+  navigation guard only its `/frame` and `/check/<token>` pages. It cannot read the room
+  (another origin). WebKit shows every frame the window's message handlers and Tauri counts a
+  registered scheme as local, but each IPC call needs the per-launch invoke key: on macOS and
+  Linux only the main frame's scripts hold it; on Windows wry adds Tauri's scripts to frames
+  too, so the starter removes Tauri's and wry's globals before the page runs (a Windows e2e test
+  asserts it; not run yet). WebRTC, which no policy covers, is off in WebKit (`main` and the
+  check window; `/frame` is served only once it reads off), and on Windows held to proxied UDP,
+  with the starter removing its constructors. The four actions (open a paper of the wall, a web
+  link through `open_external` with its confirm every time, fill the composer, copy) need a
+  press of the lawyer's: a trusted event or the frame's transient activation in the frame, and
+  the room's own activation, the frame's focus, the window in front and 800 ms since the last,
+  in the room. The check runs the page first in the `view-check` window, which no capability
+  names; dropping that window ends its own web content process on macOS. The starter's cleaner
+  drops markup that would act as the page is parsed (`meta`, `link`, `base`, nested frames,
+  objects, form targets, `autofocus`, password fields); it protects nothing from the page's
+  script, which owns its DOM and can add any of them back. `ui/app/scripts/view-probe.swift`
+  runs a hostile page through the real policies in WebKit. Residual: a view can show misleading
+  words; it runs in the room's web content process, so a script the lawyer's press starts can
+  freeze the room while it loops, and a same-process side channel (the iLeakage and Spectre
+  class) is not ruled out, accepted for this release; and on macOS `<link rel=dns-prefetch>`,
+  which a page's script can add, is looked up even with WebKit's DNS prefetching switch off, so
+  a view can put a name of its choosing into a DNS query (refused navigations, preconnect and
+  prefetch made no lookup in a probe of mDNSResponder's log, 2026-11-30). That must be closed
+  before the Mac release; until then `tools.views` defaults to off in a release build
+  (`CLAUSEO_RELEASE_MODE=release`) and on in test and dry builds
 - `designed`: Markdown renders without raw HTML; DOMPurify only on the few HTML-string paths
 
 ## Agents

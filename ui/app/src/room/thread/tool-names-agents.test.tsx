@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// A tool Clauseo ships (the browser guard, the case-law connector), as each agent names its MCP call on the way to
+// A tool Clauseo ships (the browser guard, the case-law connector, interactive views' show_view), as each agent names its MCP call on the way to
 // the room. Claude (claude-agent-acp) sends the tool's name as the title, `mcp__<server>__<tool>`, with the kind `other`
 // and the tool's own input; ChatGPT (codex-acp 2.2.2, `McpToolReporter`) sends `mcp.<server>.<tool>`, with the kind
 // `execute` and the input `{server, tool, arguments}`. Either way the row says what the tool does in the room's words,
@@ -12,7 +12,8 @@ import { afterEach, expect, test } from "vitest";
 import { agentText, header, reset, toolCall, userMessage } from "../../testing/stream-script.ts";
 import type { ToolCallStatus, ToolKind, ViewEntry } from "../../transport/protocol.ts";
 import { mountRoom, type Harness } from "./harness.ts";
-import { caseLawOf, toolNameOf, type CaseLaw } from "./tool-names.ts";
+import { summaryOf } from "./step-summary.ts";
+import { caseLawOf, mcpOf, showViewOf, toolNameOf, type CaseLaw } from "./tool-names.ts";
 
 let h: Harness | null = null;
 afterEach(async () => {
@@ -51,7 +52,7 @@ const call = ({ title, kind, input }: Call, status: ToolCallStatus): ViewEntry =
  * words: running, done, tried. */
 const FAMILIES: [
   family: string,
-  as: "online" | CaseLaw,
+  as: "online" | "view" | CaseLaw,
   server: string,
   tool: string,
   args: object,
@@ -139,6 +140,16 @@ const FAMILIES: [
     "Got a payment link for case-law credits.",
     "Tried to get a payment link for case-law credits.",
   ],
+  [
+    "interactive views",
+    "view",
+    "views",
+    "show_view",
+    { path: "views/chronology.html", title: "Chronology" },
+    "Checking the view.",
+    "Checked the view.",
+    "Tried to check the view.",
+  ],
 ];
 
 const CASES = FAMILIES.flatMap(([family, as, server, tool, args, running, done, tried]) =>
@@ -157,6 +168,10 @@ test.each(CASES)(
   ({ c, as }) => {
     if (as === "online") {
       expect(toolNameOf(c.title)).toEqual({ as: "fetch" });
+      expect(caseLawOf(c.title)).toBeNull();
+    } else if (as === "view") {
+      expect(showViewOf(c.title)).toBe(true);
+      expect(mcpOf(c.title, JSON.stringify(c.input))).toBeNull();
       expect(caseLawOf(c.title)).toBeNull();
     } else expect(caseLawOf(c.title)).toBe(as);
   },
@@ -198,3 +213,22 @@ test.each(
     expect(shown()).not.toContain(c.title);
   },
 );
+
+test("only show_view is said as the view checked: another tool of the views server, or a look-alike, is not", () => {
+  for (const title of [
+    "mcp__views__show_views",
+    "mcp__views__hide_view",
+    "mcp__viewsx__show_view",
+    "show_view",
+  ])
+    expect(showViewOf(title), title).toBe(false);
+  expect(showViewOf("`mcp.views.show_view`")).toBe(true);
+});
+
+test("a folded group says the views checked by count, never the tool's name", () => {
+  const view = () => call(claude("views", "show_view", {}), "completed").tool_call!;
+  const calls = [view(), { ...view(), tool_call: "00000000-0000-7000-8000-000000000292" }];
+  expect(summaryOf("en", [calls[0]!])).toBe(steps("en", "Checked the view."));
+  expect(summaryOf("en", calls)).toBe("Checked the view 2 times.");
+  expect(summaryOf("en", calls)).not.toContain("show view");
+});

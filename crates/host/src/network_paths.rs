@@ -53,7 +53,7 @@ mod windows;
 pub(crate) use windows::TestDrive;
 #[cfg(windows)]
 pub(crate) use windows::{
-    attribute_tag, file_identity, link_count, link_policy, record_identity, short_path,
+    attribute_tag, file_identity, final_path, link_count, link_policy, record_identity, short_path,
 };
 #[cfg(all(windows, test))]
 pub(crate) use windows_names::drive_is_local;

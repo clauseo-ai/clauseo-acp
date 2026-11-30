@@ -1,7 +1,8 @@
 import { expect, test } from "vitest";
 import { FakeTransport } from "./transport/fake-transport.ts";
 import { NullTransport, internalError, type HostTransport } from "./transport/host-transport.ts";
-import { guessPlatform, hostDisplayInfo } from "./platform.ts";
+import tauriConf from "../../../crates/desktop/tauri.conf.json" with { type: "json" };
+import { guessPlatform, hostDisplayInfo, pageOrigin } from "./platform.ts";
 
 test("the host's report decides the platform; only a transport with no host guesses", async () => {
   expect((await hostDisplayInfo(new FakeTransport({ platform: "windows" }))).platform).toBe(
@@ -56,4 +57,14 @@ test("a desktop transport whose display_info fails rejects instead of guessing",
     displayInfo: () => Promise.reject(internalError("down")),
   } as unknown as HostTransport;
   await expect(hostDisplayInfo(failing)).rejects.toMatchObject({ code: "internal" });
+});
+
+test("a view's frame comes from an origin the app's CSP lets it frame, on every platform", () => {
+  const frames =
+    /(?:^|;)\s*frame-src ([^;]*)/.exec(tauriConf.app.security.csp)?.[1]?.split(/\s+/) ?? [];
+  expect(pageOrigin("windows")).toBe("https://clauseo-page.localhost");
+  expect(frames).toContain(pageOrigin("windows"));
+  // the scheme itself, as the CSP names it
+  expect(frames).toContain(`${new URL(pageOrigin("mac")).protocol}`);
+  expect(frames.some((source) => source.startsWith("http://"))).toBe(false);
 });

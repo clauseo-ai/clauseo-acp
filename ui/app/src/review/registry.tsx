@@ -17,6 +17,7 @@ import { U15_ROOM } from "./registry-u15-room.tsx";
 import { U17 } from "./registry-u17.tsx";
 import { LONG_QUESTION } from "./registry-long-question.tsx";
 import { WEB_SETTINGS } from "./registry-web-settings.tsx";
+import { UC_VIEWS } from "./registry-uc-views.tsx";
 import { U16A_RAIL } from "./registry-u16a-rail.tsx";
 import { U16A_FIND } from "./registry-u16a-find.tsx";
 import { ARCHIVED } from "./registry-archived.tsx";
@@ -399,6 +400,7 @@ export const REGISTRY: readonly Entry[] = [
   ...U17,
   ...LONG_QUESTION,
   ...WEB_SETTINGS,
+  ...UC_VIEWS,
   ...U16A_RAIL,
   ...U16A_FIND,
   ...ARCHIVED,

@@ -115,6 +115,12 @@ pub(crate) enum StepKind {
         line: String,
         repeat: u32,
     },
+    /// `save_params`: writes the params of the request labelled `of`, as compact JSON, to `path`
+    /// under the process folder, so a test can compare two launches' requests whole.
+    SaveParams {
+        of: String,
+        path: String,
+    },
     SpawnChild {
         pid_file: String,
         /// Unix: the child leads a process group of its own, as a command an agent starts in a

@@ -9,6 +9,7 @@ import { BaseSequencer, type TestSpecification } from "vitest/node";
 import tauriConf from "../../crates/desktop/tauri.conf.json" with { type: "json" };
 import { appVersion } from "./src/settings/app-version.ts";
 import { HOOK_TIMEOUT_MS, TEST_TIMEOUT_MS } from "./src/testing/timeouts.ts";
+import { buildViewAssets } from "./vite.view.config.ts";
 
 /** The directives the dev policy loosens, and what each gets, for a dev server on `port`. */
 function devAdditions(port: number): Record<string, string> {
@@ -190,7 +191,8 @@ function probeEntry(): Plugin {
  * popover only those and the line; UD2's first read's start only the first load and the small
  * chunks it shares with the list (isLazyShared), and its offer (D-015) the same; U17's tool result block only those
  * and the list; first start's suggested tools (room/first-run/first-tools.tsx) only the first load and the small chunks
- * it shares with the list (isLazyShared). The Hindi words (ui/components' words-hi.ts, every words
+ * it shares with the list (isLazyShared); an interactive view's chunk (room/views/views-chunk.ts, from an answer's row
+ * or its tab in the pane) only the first load. The Hindi words (ui/components' words-hi.ts, every words
  * file's .hi.ts) import only the first load's words registry: display.ts loads them before a Hindi display shows.
  * The dialogs that share the dialog primitives are
  * PRELOADED_CHUNKS, not here. vite-config.test.ts checks that, and that no chunk carries a preload list except the
@@ -212,6 +214,7 @@ export const BARE_CHUNKS = [
   "first-read-offer",
   "first-tools",
   "words-hi",
+  "views-chunk",
 ];
 
 /** The settings window's lazy chunks, bare as BARE_CHUNKS' are: Connectors' body (U15, settings/sections/connectors.tsx, which Tools' chunk imports for its Clauseo connectors panel), Plans' (UD2), the Safe workspace's (UC) and Tools' (settings/sections/mcp-tools.tsx, UC-169 on)
@@ -400,6 +403,8 @@ export default defineConfig(({ mode }) => {
             async buildApp(builder: ViteBuilder) {
               for (const name of ["client", "settings"])
                 await builder.build(builder.environments[name]!);
+              // then an interactive view's sealed frame's own scripts and sheet, into dist/view/
+              await buildViewAssets();
             },
           },
         }),

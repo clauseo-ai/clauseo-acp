@@ -48,6 +48,30 @@ pub fn connectors_part(with_case_law: bool) -> &'static str {
     if with_case_law { &WITH } else { &WITHOUT }
 }
 
+/// The interactive views part: what a session with `tools.views` on is told about `show_view`.
+/// It holds `{work_folder}` and `{views_guide}` ([`crate::placeholders::VIEWS_GUIDE`]), which
+/// the host fills before it puts the part in place of `{views}` through [`views_part`].
+pub const VIEWS: &str = include_str!("../assets/instructions/views.txt");
+
+/// How to build an interactive view, for the agent: no skill (a skill is installed and indexed
+/// for every session, `tools.views` on or off), but a guide the host writes into the session's
+/// run folder ([`VIEWS_GUIDE_PATH`]) only when the session gets the `views` entry, and which
+/// [`VIEWS`] names.
+pub const VIEWS_GUIDE: &str = include_str!("../assets/guides/interactive-views.md");
+
+/// Where the host writes [`VIEWS_GUIDE`] under a session's run folder: `guides/` then
+/// `interactive-views.md`, one part each.
+pub const VIEWS_GUIDE_PATH: [&str; 2] = ["guides", "interactive-views.md"];
+
+/// What the host fills `{views}` with: a blank line and [`VIEWS`] in a session with
+/// `tools.views` on (`on`), else nothing, so a session without views gets the instructions it got
+/// before they existed, byte for byte.
+pub fn views_part(on: bool) -> &'static str {
+    static ON: std::sync::LazyLock<String> =
+        std::sync::LazyLock::new(|| format!("\n\n{}", VIEWS.trim()));
+    if on { &ON } else { "" }
+}
+
 /// The browser part (the `agent-browser` shell command): what a session whose launch put the
 /// command on the agent's `PATH` is told. The host puts it in place of `{browser}` through
 /// [`browser_part`].
@@ -320,9 +344,13 @@ impl Instructions {
         Self { parts: vec![TOOLS] }
     }
 
-    /// The launch instructions: the tools part, `{connectors}` (R24), then R22's legal part.
+    /// The launch instructions: the tools part, `{connectors}` (R24), `{views}`, then R22's
+    /// legal part.
     pub fn launch() -> Self {
-        Self::tools().with_connectors().with_part(LEGAL)
+        Self::tools()
+            .with_connectors()
+            .with_views()
+            .with_part(LEGAL)
     }
 
     /// These parts with `{connectors}` after them, joined with no separator: the host fills
@@ -331,6 +359,14 @@ impl Instructions {
     #[must_use]
     pub fn with_connectors(mut self) -> Self {
         self.parts.push(crate::placeholders::CONNECTORS);
+        self
+    }
+
+    /// These parts with `{views}` after them, joined with no separator: the host fills it with
+    /// a blank line and the interactive views part, or with nothing ([`views_part`]).
+    #[must_use]
+    pub fn with_views(mut self) -> Self {
+        self.parts.push(crate::placeholders::VIEWS);
         self
     }
 
@@ -346,15 +382,16 @@ impl Instructions {
         self.compose_for(author, false)
     }
 
-    /// The parts, each trimmed, joined by one blank line (`{connectors}` by none), with
-    /// `{author}` filled by [`author_name`]`(author)` and `{stetdoc}` by
-    /// [`stetdoc_part`]`(stetdoc)`. `{work_folder}`, `{matter_notes}` and `{connectors}` stay
-    /// for the host.
+    /// The parts, each trimmed, joined by one blank line (`{connectors}` and `{views}` by none),
+    /// with `{author}` filled by [`author_name`]`(author)` and `{stetdoc}` by
+    /// [`stetdoc_part`]`(stetdoc)`. `{work_folder}`, `{matter_notes}`, `{connectors}` and
+    /// `{views}` stay for the host.
     pub fn compose_for(&self, author: &str, stetdoc: bool) -> String {
         let mut text = String::new();
         for part in &self.parts {
             let part = part.trim();
-            if !text.is_empty() && part != crate::placeholders::CONNECTORS {
+            let joined = [crate::placeholders::CONNECTORS, crate::placeholders::VIEWS];
+            if !text.is_empty() && !joined.contains(&part) {
                 text.push_str("\n\n");
             }
             text.push_str(part);

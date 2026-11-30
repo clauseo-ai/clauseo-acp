@@ -69,7 +69,7 @@ const UI: Settings["ui"] = {
   lite: "automatic",
   motion: "system",
 };
-const ON: ToolsSettingsView = { web_search: true, browser: true };
+const ON: ToolsSettingsView = { web_search: true, browser: true, views: true };
 const PLAN: AgentLimitsView = {
   plan: "Claude Max",
   billing: "plan",
@@ -217,7 +217,9 @@ test("without the tools from the host, no On the web group and no switch", async
 });
 
 test("with the tools, each switch shows its value, and a flip sends set_tool_settings with its key", async () => {
-  const { el, transport } = await mount({ tools: { web_search: false, browser: true } });
+  const { el, transport } = await mount({
+    tools: { web_search: false, browser: true, views: true },
+  });
   expect(pane(el).textContent).toContain("On the web");
   expect(pane(el).textContent).toContain("Changes apply to new conversations.");
   const search = switchNamed(el, "Web search");
@@ -253,7 +255,7 @@ const glyphOf = (row: Element | null | undefined) => {
 
 test("a locked key's switch is disabled, shows the host's value, gives the lock's reason for its note, and a press sends nothing", async () => {
   const { el, transport } = await mount({
-    tools: { web_search: false, browser: true },
+    tools: { web_search: false, browser: true, views: true },
     locked: ["tools.web_search"],
   });
   const search = switchNamed(el, "Web search");
@@ -282,8 +284,8 @@ test("the websites' row follows the plans' rows, and shows without the tools or 
   for (const tools of [
     undefined,
     ON,
-    { web_search: false, browser: true },
-    { web_search: true, browser: false },
+    { web_search: false, browser: true, views: true },
+    { web_search: true, browser: false, views: true },
   ]) {
     const { el } = await mount(tools === undefined ? {} : { tools });
     const row = el.querySelector('[data-testid="dest-websites"]');
@@ -301,7 +303,7 @@ test("the websites' row follows the plans' rows, and shows without the tools or 
 });
 
 test("each tool row leads with its glyph, hidden from assistive tech, the state drawn on it", async () => {
-  const { el } = await mount({ tools: { web_search: true, browser: false } });
+  const { el } = await mount({ tools: { web_search: true, browser: false, views: true } });
   const searchRow = switchNamed(el, "Web search")?.closest(".set-row");
   const browserRow = switchNamed(el, "Browser")?.closest(".set-row");
   expect(glyphOf(searchRow)).toBe("on");
@@ -329,7 +331,7 @@ test("a locked tool's glyph carries the lock", async () => {
 test("each tool row says one helper line at most, in every state", async () => {
   for (const state of [
     { tools: ON },
-    { tools: { web_search: false, browser: false } },
+    { tools: { web_search: false, browser: false, views: true } },
     { tools: ON, locked: ["tools.web_search", "tools.browser"] },
   ]) {
     const { el } = await mount(state);
@@ -359,14 +361,14 @@ test("the websites' visit sentence waits behind its info icon", async () => {
 });
 
 test("with both tools off, no websites' row", async () => {
-  const { el } = await mount({ tools: { web_search: false, browser: false } });
+  const { el } = await mount({ tools: { web_search: false, browser: false, views: true } });
   expect(el.querySelector('[data-testid="dest-websites"]')).toBeNull();
 });
 
 test.each([true, false])(
   "the Browser switch gives its helper whether on or off (%s), and never Not available yet",
   async (on) => {
-    const { el } = await mount({ tools: { web_search: true, browser: on } });
+    const { el } = await mount({ tools: { web_search: true, browser: on, views: true } });
     expect(pane(el).textContent).not.toContain(NO_CHECK);
     expect(switchNamed(el, "Browser")?.closest(".set-row")?.textContent).toBe(
       `Browser${BROWSER_NOTE}`,
@@ -405,11 +407,13 @@ test("the websites' row shows while either tool is on, on Windows as elsewhere",
   };
   for (const platform of ["windows", "mac"] as const) {
     // Web search on: the websites' row shows, browser or no
-    expect(await websites({ web_search: true, browser: true }, platform)).toBe(true);
-    expect(await websites({ web_search: true, browser: false }, platform)).toBe(true);
+    expect(await websites({ web_search: true, browser: true, views: true }, platform)).toBe(true);
+    expect(await websites({ web_search: true, browser: false, views: true }, platform)).toBe(true);
     // Web search off: the browser alone keeps the row
-    expect(await websites({ web_search: false, browser: true }, platform)).toBe(true);
-    expect(await websites({ web_search: false, browser: false }, platform)).toBe(false);
+    expect(await websites({ web_search: false, browser: true, views: true }, platform)).toBe(true);
+    expect(await websites({ web_search: false, browser: false, views: true }, platform)).toBe(
+      false,
+    );
   }
 });
 
@@ -509,7 +513,7 @@ test("the other window's change to the counts reaches the switch live", async ()
 });
 
 test("under What leaves this computer's rows, one line says what Clauseo fetches by itself when it starts", async () => {
-  for (const state of [{}, { tools: { web_search: false, browser: false } }]) {
+  for (const state of [{}, { tools: { web_search: false, browser: false, views: true } }]) {
     const { el } = await mount(state);
     const foot = el.querySelector('[data-testid="group-foot"]');
     expect(foot?.textContent).toBe(STARTS);
@@ -526,4 +530,41 @@ test("under What leaves this computer's rows, one line says what Clauseo fetches
     host = null;
     store = null;
   }
+});
+
+/** The tools, interactive views (`tools.views`) on or off. */
+const WITH_VIEWS = (views: boolean): ToolsSettingsView => ({ ...ON, views });
+const VIEWS = "Interactive views in answers";
+
+test("the interactive views' switch stands under the browser's, on by the host's word, and a flip sends set_tool_settings { views }", async () => {
+  const { el, transport } = await mount({ tools: WITH_VIEWS(true) });
+  const views = switchNamed(el, VIEWS);
+  expect(views?.getAttribute("aria-checked")).toBe("true");
+  const row = views?.closest(".set-row");
+  expect(row?.textContent).toContain(
+    "Chronologies, charts and tables you can sort, in the answer. Sealed off from the web.",
+  );
+  expect(row?.textContent).toContain("Changes apply to new conversations.");
+  expect(glyphOf(row)).toBe("on");
+  // after the browser's row, in the pane's order
+  const browser = switchNamed(el, "Browser")!;
+  expect(browser.compareDocumentPosition(views!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  await act(async () => views?.click());
+  await act(async () => settled());
+  expect(transport.only("next_command").map((c) => c.command)).toEqual([
+    { set_tool_settings: { patch: { views: false } } },
+  ]);
+});
+
+test("a firm's lock on tools.views shows the switch disabled with the lock's reason, and a press sends nothing", async () => {
+  const { el, transport } = await mount({ tools: WITH_VIEWS(false), locked: ["tools.views"] });
+  const views = switchNamed(el, VIEWS);
+  expect(views?.hasAttribute("data-disabled")).toBe(true);
+  expect(views?.getAttribute("aria-checked")).toBe("false");
+  const row = views?.closest(".set-row");
+  expect(row?.textContent).toBe(`${VIEWS}${LOCKED}`);
+  expect(glyphOf(row)).toBe("locked");
+  await act(async () => views?.click());
+  await act(async () => settled());
+  expect(transport.only("next_command")).toEqual([]);
 });

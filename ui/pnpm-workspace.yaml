@@ -11,6 +11,8 @@ catalog:
   "@typescript/native": "npm:typescript@7.0.2"
   # ui/app: the room's accessibility checks, its tests and window.__clauseoAxe (src/room/dev-hooks.ts)
   axe-core: "4.14.0"
+  # ui/app: an interactive view's charts (src/view-frame/d3.ts bundles it as the frame's d3.js, window.d3)
+  d3: "7.9.0"
   react: "19.2.8"
   react-dom: "19.2.8"
   vitest: "4.1.11"

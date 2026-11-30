@@ -99,13 +99,21 @@ pub(crate) fn primary_work_area<R: Runtime>(app: &AppHandle<R>) -> Option<(f64, 
 }
 
 /// The labels window-state leaves alone: `settings` in every build, which opens at
-/// [`SETTINGS_SIZE`] centred each time; and `main` in the e2e and marks builds, which open at
-/// [`WINDOW_SIZE`] whatever the lawyer's saved state says.
+/// [`SETTINGS_SIZE`] centred each time, and the view check's hidden window, sized per check;
+/// and `main` in the e2e and marks builds, which open at [`WINDOW_SIZE`] whatever the lawyer's
+/// saved state says.
 pub(crate) const fn state_denylist() -> &'static [&'static str] {
     if cfg!(feature = "e2e") {
-        &[crate::MAIN_WINDOW, crate::settings_window::SETTINGS_WINDOW]
+        &[
+            crate::MAIN_WINDOW,
+            crate::settings_window::SETTINGS_WINDOW,
+            crate::view_check::VIEW_CHECK_WINDOW,
+        ]
     } else {
-        &[crate::settings_window::SETTINGS_WINDOW]
+        &[
+            crate::settings_window::SETTINGS_WINDOW,
+            crate::view_check::VIEW_CHECK_WINDOW,
+        ]
     }
 }
 

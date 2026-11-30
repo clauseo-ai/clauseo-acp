@@ -1,6 +1,7 @@
 //! The MCP servers the profile adds: `browser`, agent-browser's MCP server behind S27's guard
 //! (Codex and Claude, [`browser_mcp`]), then `case-law`, the paid case-law
-//! connector through the host's relay (R24).
+//! connector through the host's relay (R24), then `views`, the interactive views' `show_view`
+//! through the host's view relay (Codex and Claude, [`views_mcp`]).
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -11,7 +12,7 @@ use crate::paths::ProfilePaths;
 use crate::placeholders::{
     BROWSER_DIR, BROWSER_EXECUTABLE, CDP_PORT, DAEMON_PORT, MATTER_DOWNLOADS,
     MATTER_FALLBACK_DOWNLOADS, PROXY_PORT, PROXY_SECRET_FILE, RELAY_PORT, RELAY_TOKEN_FILE,
-    SESSION_ID, SOCKET_DIR,
+    SESSION_ID, SOCKET_DIR, VIEWS_RELAY_PORT, VIEWS_TOKEN_FILE,
 };
 
 /// The reserved server name: a `mcp.servers.browser` entry in the settings is dropped.
@@ -94,6 +95,20 @@ pub fn shell_browser_on(_windows: bool) -> bool {
 /// The case-law connector's reserved server name (R24): a `mcp.servers.case-law` entry in the
 /// settings or a policy source is dropped (`clauseo_settings::RESERVED_MCP_SERVERS`).
 pub const CASE_LAW: &str = "case-law";
+
+/// The interactive views' reserved server name: a `mcp.servers.views` entry in the settings or
+/// a policy source is dropped (`clauseo_settings::RESERVED_MCP_SERVERS`).
+pub const VIEWS: &str = "views";
+
+/// The interactive views' one tool, `show_view`: Claude's allow rule is
+/// `mcp__views__show_view`, and the host answers Codex's approval of it itself.
+pub const SHOW_VIEW: &str = "show_view";
+
+/// Whether an agent of `kind` gets the `views` entry ([`views`]): Codex and Claude. The host
+/// sends it only in a session with `tools.views` on whose view relay opened.
+pub fn views_mcp(kind: Option<AgentKind>) -> bool {
+    matches!(kind, Some(AgentKind::Codex | AgentKind::Claude))
+}
 
 /// One stdio MCP server, as the host sends it in `session/new` and `session/load`. Strings
 /// may hold [`IN_SERVERS`](crate::placeholders::IN_SERVERS) tokens for the host to fill.
@@ -201,6 +216,29 @@ pub fn case_law(paths: &ProfilePaths) -> ProfileServer {
             (
                 "CLAUSEO_RELAY_TOKEN_FILE".to_owned(),
                 RELAY_TOKEN_FILE.to_owned(),
+            ),
+        ]),
+    }
+}
+
+/// The `views` entry: `clauseo-mcp connector views`, the same relay mode as `case-law`, pointed
+/// at the session's view relay in the host, which answers `show_view` itself. Its two variables
+/// are the view relay's address, `CLAUSEO_RELAY=127.0.0.1:{views_relay_port}`, and the path of
+/// its token file, `CLAUSEO_RELAY_TOKEN_FILE={views_token_file}`; the token itself is never in
+/// the entry. The host fills both per session, or drops the entry.
+pub fn views(paths: &ProfilePaths) -> ProfileServer {
+    ProfileServer {
+        name: VIEWS.to_owned(),
+        command: paths.browser.clauseo_mcp.clone(),
+        args: vec!["connector".to_owned(), VIEWS.to_owned()],
+        env: BTreeMap::from([
+            (
+                "CLAUSEO_RELAY".to_owned(),
+                format!("127.0.0.1:{VIEWS_RELAY_PORT}"),
+            ),
+            (
+                "CLAUSEO_RELAY_TOKEN_FILE".to_owned(),
+                VIEWS_TOKEN_FILE.to_owned(),
             ),
         ]),
     }

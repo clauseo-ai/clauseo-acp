@@ -185,6 +185,7 @@ impl Layer {
             | DomainEvent::StepUndone(_)
             | DomainEvent::WebSearchRecorded(_)
             | DomainEvent::PageVisited(_)
+            | DomainEvent::InteractiveViewShown(_)
             | DomainEvent::HelperStarted(_)
             | DomainEvent::HelperText(_)
             | DomainEvent::HelperEnded(_)

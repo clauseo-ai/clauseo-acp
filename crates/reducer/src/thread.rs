@@ -2,7 +2,7 @@
 //! here; turns, steps and the status in `thread/turn.rs`; permissions and elicitations in
 //! `thread/asks.rs`; the web records in `thread/web.rs`; the agent's wait to retry in
 //! `thread/retry.rs`; a helper's start, words and end in `thread/helpers.rs`; the agent switch in
-//! `thread/handoff.rs`.
+//! `thread/handoff.rs`; the interactive views in `thread/views.rs`.
 //!
 //! Each field is compared as it is set, and an `Upsert` is emitted only when something changed;
 //! no old entry is cloned to compare afterwards.
@@ -14,6 +14,7 @@ mod queue;
 mod retry;
 mod triage;
 mod turn;
+mod views;
 mod web;
 
 pub use handoff::switched_header;
@@ -88,6 +89,7 @@ fn fold_event(state: &mut ThreadState, envelope: &Envelope, out: &mut Applied) {
         }
         DomainEvent::WebSearchRecorded(event) => web::search_recorded(state, event, out),
         DomainEvent::PageVisited(event) => web::page_visited(state, event, out),
+        DomainEvent::InteractiveViewShown(event) => views::shown(state, seq, ts, event, out),
         // `retry::ends` folded the end of a wait before this match.
         DomainEvent::AgentRetryEnded(_) | DomainEvent::Unknown { .. } => {}
         DomainEvent::AgentSessionDetached(event) => {

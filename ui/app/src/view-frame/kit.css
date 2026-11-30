@@ -1,0 +1,527 @@
+/* kit.css: the look an interactive view wears inside its sealed frame, on Clauseo's own tokens alone (the room lends
+   them, view-frame/tokens.ts; kit-css.test.ts holds this sheet to that list). The page's text sets as an answer's
+   does: Clauseo's reply type, its paragraph gap, its tables, its references. Every rule is :where()-light, so the
+   page's own CSS wins wherever it says otherwise. Classes start cl- (the skill lists them). */
+
+/* ---------- the page ---------- */
+:root {
+  color-scheme: light;
+  /* the room's text size: every size here is in rem, and the room's root is 16 px times --k */
+  font-size: calc(16px * var(--k, 1));
+}
+:root[data-theme="night"] {
+  color-scheme: dark;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+:where(html, body) {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+}
+/* a view is as tall as its content: a page that pins html and body to the frame (height: 100%) would collapse to
+   the frame's first height, so neither may set its own */
+html,
+body {
+  height: auto !important;
+  min-height: 0 !important;
+}
+body {
+  font-family: var(--font);
+  font-size: var(--t17);
+  line-height: calc(var(--lh-reply) * var(--k));
+  font-weight: var(--w-clauseo);
+  font-stretch: var(--wd-read);
+  letter-spacing: var(--tr-read);
+  color: var(--primary);
+  overflow-wrap: break-word;
+  hanging-punctuation: first allow-end last;
+}
+:where([hidden]) {
+  display: none !important;
+}
+::selection {
+  background: var(--select);
+}
+:where(:focus-visible) {
+  outline: var(--ring-w) solid var(--primary);
+  outline-offset: var(--ring-gap);
+  border-radius: var(--r-ref);
+}
+
+/* ---------- the flow: blocks a paragraph's gap apart, headings further ---------- */
+:where(p, ul, ol, dl, dd, blockquote, pre, table, figure, hr, h1, h2, h3, h4, h5, h6) {
+  margin: 0;
+}
+:where(body, section, article, header, footer, .cl-stack, .cl-panel) > :where(* + *) {
+  margin-top: var(--para-gap);
+}
+:where(body, section, article, .cl-stack, .cl-panel) > :where(* + :is(h1, h2, h3, h4, section)) {
+  margin-top: var(--s6);
+}
+:where(h1) {
+  font-size: var(--t22);
+  line-height: calc(var(--lh-title) * var(--k));
+  font-weight: var(--w-chrome);
+  font-stretch: var(--wd-voice);
+  letter-spacing: var(--tr-title);
+}
+:where(h2) {
+  font-size: var(--t18);
+  line-height: calc(var(--lh-read) * var(--k));
+  font-weight: var(--w-chip);
+}
+:where(h3, h4, h5, h6) {
+  font-size: var(--t15);
+  line-height: calc(var(--lh-ui) * var(--k));
+  font-weight: var(--w-chip);
+  font-stretch: var(--wd-voice);
+  letter-spacing: var(--tr-head);
+}
+:where(h5, h6) {
+  color: var(--muted);
+}
+/* the answer's first line, as the thread sets it */
+.cl-lead {
+  font-size: var(--t26);
+  line-height: calc(var(--lh-lead) * var(--k));
+  font-stretch: var(--wd-wide);
+  letter-spacing: var(--tr-lead);
+}
+:where(strong, b) {
+  font-weight: var(--w-chip);
+}
+:where(small),
+.cl-small {
+  font-size: var(--t13);
+  line-height: calc(var(--lh-small) * var(--k));
+}
+.cl-quiet {
+  color: var(--quiet);
+}
+.cl-muted {
+  color: var(--muted);
+}
+.cl-num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+:where(ul, ol) {
+  padding-left: var(--s6);
+}
+:where(li + li) {
+  margin-top: var(--s1);
+}
+li::marker {
+  color: var(--muted);
+}
+:where(blockquote) {
+  padding-left: var(--s4);
+  border-left: var(--hairline) solid var(--ring-kbd);
+  color: var(--muted);
+}
+:where(hr) {
+  border: 0;
+  border-top: var(--hairline) solid var(--ring-kbd);
+}
+:where(code, kbd, samp) {
+  font-family: var(--font-code);
+  font-size: var(--t15);
+}
+:where(:not(pre) > code) {
+  padding: 0 var(--s1);
+  border-radius: var(--r-ref);
+  background: var(--well);
+}
+/* code wraps: a view never scrolls inside itself */
+:where(pre) {
+  font-family: var(--font-code);
+  font-size: var(--t13);
+  line-height: calc(var(--lh-small) * var(--k));
+  padding: var(--s3) var(--s4);
+  border-radius: var(--r-control);
+  background: var(--well);
+  white-space: pre-wrap;
+}
+:where(mark) {
+  background: var(--well-strong);
+  color: inherit;
+}
+:where(figcaption) {
+  margin-top: var(--s2);
+  font-size: var(--t13);
+  line-height: calc(var(--lh-small) * var(--k));
+  color: var(--quiet);
+}
+:where(img, video, canvas) {
+  max-width: 100%;
+  height: auto;
+}
+:where(svg) {
+  max-width: 100%;
+}
+
+/* ---------- references: a paper, a web page ---------- */
+:where(a) {
+  color: inherit;
+  text-decoration-line: underline;
+  text-decoration-thickness: var(--hairline);
+  text-underline-offset: var(--ref-offset);
+  text-decoration-color: var(--ref-line);
+  cursor: pointer;
+  transition: text-decoration-color var(--dur-quick) var(--ease-arrive);
+}
+:where(a:hover) {
+  text-decoration-color: var(--primary);
+}
+/* where a fact comes from: "Notice of 4 March, p. 3", a link to the paper at its page */
+.cl-source {
+  font-size: var(--t13);
+  line-height: calc(var(--lh-small) * var(--k));
+  color: var(--quiet);
+}
+.cl-source :where(a) {
+  text-decoration-color: var(--ref-line-quiet);
+}
+
+/* ---------- controls: a quiet button, a field ---------- */
+:where(button, input, select, textarea) {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+.cl-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1-5);
+  min-height: calc(var(--lh-ui) * var(--k) + 2 * var(--s1-5));
+  padding: var(--s1-5) var(--s3);
+  border: 0;
+  border-radius: var(--r-small);
+  background: transparent;
+  font-size: var(--t15);
+  line-height: calc(var(--lh-ui) * var(--k));
+  font-weight: var(--w-ui);
+  cursor: pointer;
+  transition: background-color var(--dur-quick) var(--ease-arrive);
+}
+.cl-button:hover {
+  background: var(--hover);
+}
+.cl-button:active {
+  background: var(--press);
+}
+.cl-button[data-kind="primary"] {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.cl-field {
+  min-height: calc(var(--lh-ui) * var(--k) + 2 * var(--s1-5));
+  padding: var(--s1-5) var(--s3);
+  border: 0;
+  border-radius: var(--r-control);
+  background: var(--inset);
+  box-shadow: var(--set-in-field);
+  font-size: var(--t15);
+  line-height: calc(var(--lh-ui) * var(--k));
+}
+
+/* ---------- tables: the answer's, with sorting headings and a filter above ---------- */
+:where(table) {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t15);
+  line-height: calc(var(--lh-ui) * var(--k));
+}
+:where(th, td) {
+  padding: var(--s1-5) var(--s3);
+  border-bottom: var(--hairline) solid var(--ring-kbd);
+  vertical-align: top;
+  text-align: start;
+}
+:where(th) {
+  font-weight: var(--w-chip);
+}
+:where(caption) {
+  caption-side: bottom;
+  padding-top: var(--s2);
+  text-align: start;
+  font-size: var(--t13);
+  line-height: calc(var(--lh-small) * var(--k));
+  color: var(--quiet);
+}
+.cl-table :where(th, td).cl-num,
+.cl-table :where(th, td)[data-align="end"] {
+  text-align: end;
+}
+.cl-sort {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--s1);
+  margin: calc(-1 * var(--s0-5)) calc(-1 * var(--s1));
+  padding: var(--s0-5) var(--s1);
+  border: 0;
+  border-radius: var(--r-ref);
+  background: transparent;
+  font-weight: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+.cl-sort:hover {
+  background: var(--hover);
+}
+.cl-sort::after {
+  content: "↕";
+  color: var(--faint);
+  font-size: var(--t12);
+}
+[aria-sort="ascending"] > .cl-sort::after {
+  content: "↑";
+  color: var(--primary);
+}
+[aria-sort="descending"] > .cl-sort::after {
+  content: "↓";
+  color: var(--primary);
+}
+.cl-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s3);
+}
+.cl-filter-label {
+  font-size: var(--t13);
+  line-height: calc(var(--lh-small) * var(--k));
+  color: var(--quiet);
+}
+.cl-filter .cl-field {
+  flex: 1 1 12rem;
+  max-width: 20rem;
+}
+.cl-none {
+  font-size: var(--t15);
+}
+
+/* ---------- a chronology: dated events on one rail, each with its source ---------- */
+.cl-timeline {
+  list-style: none;
+  padding: 0;
+}
+.cl-timeline > li {
+  position: relative;
+  margin: 0;
+  padding: 0 0 var(--s5) var(--s6);
+}
+/* the rail, from each event's mark to the next */
+.cl-timeline > li::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--s1-5) - var(--hairline) / 2);
+  top: calc(var(--lh-small) * var(--k) / 2);
+  bottom: calc(-1 * var(--lh-small) * var(--k) / 2);
+  width: var(--hairline);
+  background: var(--divide-strong);
+}
+.cl-timeline > li:last-child::before {
+  display: none;
+}
+/* the event's mark: a ring, or the court's colour for an event that matters that way */
+.cl-timeline > li::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: calc((var(--lh-small) * var(--k) - var(--s3)) / 2);
+  width: var(--s3);
+  height: var(--s3);
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 calc(2 * var(--hairline)) var(--quiet);
+}
+.cl-timeline > li[data-tone="key"]::after {
+  background: var(--primary);
+  box-shadow: none;
+}
+.cl-timeline > li[data-tone="red"]::after {
+  background: var(--red);
+  box-shadow: none;
+}
+.cl-timeline > li[data-tone="green"]::after {
+  background: var(--green);
+  box-shadow: none;
+}
+.cl-timeline > li[data-tone="yellow"]::after {
+  background: var(--yellow);
+  box-shadow: none;
+}
+.cl-when {
+  display: block;
+  font-family: var(--font-num);
+  font-size: var(--t13);
+  line-height: calc(var(--lh-small) * var(--k));
+  font-stretch: var(--wd-wide);
+  font-variant-numeric: tabular-nums;
+  color: var(--quiet);
+}
+.cl-what {
+  display: block;
+  margin-top: var(--s0-5);
+}
+.cl-timeline .cl-source {
+  margin-top: var(--s1);
+}
+
+/* ---------- chips: the thread's one chip, in the court's colours ---------- */
+.cl-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1);
+}
+.cl-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--lh-chip);
+  padding: 0 calc(var(--s1-5) + var(--hairline));
+  border-radius: var(--r-label);
+  background: var(--neutral-tint);
+  color: var(--muted);
+  font-size: var(--t12);
+  line-height: var(--lh-chip);
+  font-weight: var(--w-chip);
+  letter-spacing: var(--tr-chip);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.cl-chip[data-tone="green"] {
+  background: var(--green-tint);
+  color: var(--green-text);
+}
+.cl-chip[data-tone="red"] {
+  background: var(--red-tint);
+  color: var(--red-text);
+}
+.cl-chip[data-tone="yellow"] {
+  background: var(--yellow);
+  color: var(--on-yellow);
+}
+.cl-chip[data-tone="solid"] {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+/* ---------- a callout: a line set apart, ruled in its tone ---------- */
+.cl-callout {
+  padding: var(--s3) var(--s4);
+  border-left: calc(2 * var(--hairline)) solid var(--quiet);
+  border-radius: 0 var(--r-control) var(--r-control) 0;
+  background: var(--well);
+  font-size: var(--t15);
+  line-height: calc(var(--lh-ui-loose) * var(--k));
+}
+.cl-callout[data-tone="red"] {
+  border-left-color: var(--red);
+  background: var(--red-tint);
+}
+.cl-callout[data-tone="green"] {
+  border-left-color: var(--green);
+  background: var(--green-tint);
+}
+.cl-callout[data-tone="yellow"] {
+  border-left-color: var(--yellow-line);
+}
+
+/* ---------- tabs: the segmented switch, panels under it ---------- */
+.cl-tablist {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--s0-5);
+  padding: var(--s0-5);
+  border-radius: var(--r-card);
+  background: var(--well);
+  box-shadow: var(--set-in-field);
+}
+.cl-tab {
+  min-height: calc(var(--lh-small-row) * var(--k) + 2 * var(--s1));
+  padding: var(--s1) var(--s3);
+  border: 0;
+  border-radius: var(--r-tile);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--t13);
+  line-height: calc(var(--lh-small-row) * var(--k));
+  font-weight: var(--w-ui);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-quick) var(--ease-arrive),
+    color var(--dur-quick) var(--ease-arrive);
+}
+.cl-tab:hover {
+  color: var(--primary);
+}
+.cl-tab[aria-selected="true"] {
+  background: var(--surface);
+  color: var(--primary);
+  box-shadow: var(--e0);
+  cursor: default;
+}
+.cl-tabs > .cl-panel {
+  margin-top: var(--s4);
+}
+
+/* ---------- figures: a row of numbers, and a grid that folds to one column ---------- */
+.cl-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--s3);
+}
+.cl-stat {
+  padding: var(--s3);
+  border-radius: var(--r-control);
+  background: var(--tile);
+}
+.cl-stat-num {
+  display: block;
+  font-family: var(--font-num);
+  font-size: var(--t26);
+  line-height: calc(var(--lh-numeral) * var(--k));
+  font-weight: var(--w-monument);
+  font-stretch: var(--wd-broad);
+  letter-spacing: var(--tr-numeral);
+  font-variant-numeric: tabular-nums;
+}
+.cl-stat-label {
+  display: block;
+  margin-top: var(--s1);
+  font-size: var(--t13);
+  line-height: calc(var(--lh-small) * var(--k));
+  color: var(--quiet);
+}
+
+/* ---------- a difference: what came in underlined, what went struck through ---------- */
+:where(ins),
+.cl-ins {
+  text-decoration-line: underline;
+  text-decoration-thickness: calc(2 * var(--hairline));
+  text-decoration-color: var(--primary);
+  text-underline-offset: var(--ref-offset);
+  text-decoration-skip-ink: none;
+}
+:where(del),
+.cl-del {
+  color: var(--muted);
+  text-decoration-line: line-through;
+  text-decoration-thickness: var(--hairline);
+  text-decoration-color: var(--primary);
+}
+
+/* ---------- charts drawn with d3: the axis and the labels in the room's type and inks ---------- */
+:where(svg text) {
+  font-family: var(--font-num);
+  font-size: var(--t13);
+  fill: var(--muted);
+}
+:where(svg .domain, svg .tick line) {
+  stroke: var(--ring-kbd);
+}

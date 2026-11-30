@@ -510,6 +510,22 @@ impl HostConfig {
         self
     }
 
+    /// The interactive views' check (default: [`NoViewChecker`](crate::views::NoViewChecker),
+    /// which checks nothing, so each page is shown as written). The host calls it off its
+    /// thread, one check at a time per launch, and a launch that ends drops its check.
+    pub fn with_view_checker(mut self, checker: Arc<dyn crate::views::ViewChecker>) -> Self {
+        self.wiring.view_checker = checker;
+        self
+    }
+
+    /// Hears each view relay a launch opens and its address (tests: the agent's entry holds
+    /// the port, which a test cannot read).
+    #[cfg(feature = "test-support")]
+    pub fn with_view_relay_tap(mut self, tap: crate::views::ViewRelayTap) -> Self {
+        self.wiring.view_tap = Some(tap);
+        self
+    }
+
     /// The connector commands' wiring (R24): the app's `Connectors`, the events sink its relays
     /// were built with, and the opener for the sign-in page. Unset (the default), every connector
     /// command is refused and no app subscriber hears `ConnectorsChanged`.

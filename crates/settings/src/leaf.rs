@@ -63,7 +63,7 @@ pub(crate) use reset::{locked_word, refuse};
 /// Every key with a fixed name, and its kind. An agent's key is `agents.<id>`, and a plan's
 /// `plans.<id>`, each an object. `schema::tests::the_keys_and_their_kinds_are_the_schemas`
 /// holds this to the schema.
-pub(crate) const KEYS: [(&str, Kind); 29] = [
+pub(crate) const KEYS: [(&str, Kind); 30] = [
     ("matters.default_location", Kind::String),
     ("mcp.servers", Kind::Object),
     ("ui.theme", Kind::String),
@@ -75,6 +75,7 @@ pub(crate) const KEYS: [(&str, Kind); 29] = [
     ("tools.web_search", Kind::Boolean),
     ("tools.browser", Kind::Boolean),
     ("tools.connectors", Kind::Boolean),
+    ("tools.views", Kind::Boolean),
     ("privacy.counts", Kind::Boolean),
     ("privacy.crash_reports", Kind::Boolean),
     ("update.mode", Kind::String),
@@ -99,23 +100,24 @@ pub(crate) const KEYS: [(&str, Kind); 29] = [
 ];
 
 /// The keys that decide what an agent can reach, what Clauseo sends off the machine, or what it
-/// fetches and runs. A policy source that cannot be read locks each off with [`refuse`] (ADR
-/// 0009, R21; the `privacy` keys, decision record 0036; `update.mode` at `none`, R23): its value
-/// there is unknown, and the user's must not stand in. Off is not always the default: the
-/// `tools` keys, `privacy.counts` and `update.mode` default to on, and locking them at their
-/// default would fail open (`tools.connectors` lets a connector spend the lawyer's credits,
-/// R24). `plans.` stands for every `plans.<id>` (decision record 0048):
-/// locked, no plan stands, so no endpoint the lawyer chose does. The three `skills` keys lock
-/// at no extra pack, none from a list, and no script (decision record 0040). The `sandbox` keys
-/// lock at not required and no auto mode outside the sandbox, and the `network` keys at no proxy
-/// (so the OS's), no CA file and no added domain (decision record 0051), and at no allowing a
-/// site the block list names, and block list updates on: an unreadable policy must not stop them.
-/// The `browser` key locks at no browser where the firm turned remote debugging off.
-pub(crate) const SECURITY_KEYS: [&str; 21] = [
+/// fetches and runs. A policy source that cannot be read locks each off with [`refuse`] (ADR 0009,
+/// R21; the `privacy` keys, decision record 0036; `update.mode` at `none`, R23): its value there is
+/// unknown, and the user's must not stand in. Off is not always the default: the `tools` keys,
+/// `privacy.counts` and `update.mode` default to on, and locking them at their default would fail
+/// open (`tools.connectors` lets a connector spend the lawyer's credits, R24; `tools.views` gives
+/// the agent a tool that shows its pages to the lawyer). `plans.` stands for every `plans.<id>`
+/// (decision record 0048): locked, no plan stands, so no endpoint the lawyer chose does. The three
+/// `skills` keys lock at no extra pack, none from a list, and no script (decision record 0040). The
+/// `sandbox` keys lock at not required and no auto mode outside the sandbox, and the `network` keys
+/// at no proxy (so the OS's), no CA file and no added domain (decision record 0051), and at no
+/// allowing a site the block list names, and block list updates on: an unreadable policy must not
+/// stop them. The `browser` key locks at no browser where the firm turned remote debugging off.
+pub(crate) const SECURITY_KEYS: [&str; 22] = [
     "mcp.servers",
     "tools.web_search",
     "tools.browser",
     "tools.connectors",
+    "tools.views",
     "privacy.counts",
     "privacy.crash_reports",
     "update.mode",
@@ -152,17 +154,19 @@ pub const POLICY_ONLY_KEYS: [&str; 4] = [
     "browser.allow_when_remote_debugging_disabled",
 ];
 
-/// The MCP server names Clauseo keeps, each with what it is for: `browser` (S27) and `case-law`,
-/// the case-law connector's relay (R24), Clauseo's own tools; and `ide`, `claude-in-chrome` and
+/// The MCP server names Clauseo keeps, each with what it is for: `browser` (S27), `case-law`,
+/// the case-law connector's relay (R24), and `views`, the interactive views' relay, Clauseo's
+/// own tools; and `ide`, `claude-in-chrome` and
 /// `computer-use`, the names Claude Code gives its own built-in servers. An `mcp.servers` entry
 /// of one of these names, in any case, in `settings.json` or a policy, is left out with a
 /// warning; the host adds its own entry under Clauseo's, so a firm's or the lawyer's server can
 /// never take its place or inherit what Clauseo grants its own (Claude's pre-allow), nor pass for
 /// one of Claude Code's. Since Claude splits a tool name `mcp__<server>__<tool>` at `__`, no
 /// server name may hold `__` at all ([`mcp_servers`]).
-pub const RESERVED_MCP_SERVERS: [(&str, &str); 5] = [
+pub const RESERVED_MCP_SERVERS: [(&str, &str); 6] = [
     ("browser", "Clauseo's own browser"),
     ("case-law", "Clauseo's case-law connector"),
+    ("views", "Clauseo's interactive views"),
     ("ide", "Claude Code's IDE connection"),
     ("claude-in-chrome", "Claude Code's Chrome extension"),
     ("computer-use", "Claude Code's computer use"),
@@ -203,6 +207,7 @@ pub(crate) enum Leaf {
     WebSearch(bool),
     Browser(bool),
     Connectors(bool),
+    Views(bool),
     Counts(bool),
     CrashReports(bool),
     UpdateMode(UpdateMode),
@@ -337,6 +342,7 @@ impl Leaf {
             "tools.web_search" => typed_value(key, value).map(Leaf::WebSearch),
             "tools.browser" => typed_value(key, value).map(Leaf::Browser),
             "tools.connectors" => typed_value(key, value).map(Leaf::Connectors),
+            "tools.views" => typed_value(key, value).map(Leaf::Views),
             "privacy.counts" => typed_value(key, value).map(Leaf::Counts),
             "privacy.crash_reports" => typed_value(key, value).map(Leaf::CrashReports),
             "update.mode" => typed_value(key, value).map(Leaf::UpdateMode),
@@ -388,6 +394,7 @@ impl Leaf {
             Leaf::WebSearch(_) => "tools.web_search".to_owned(),
             Leaf::Browser(_) => "tools.browser".to_owned(),
             Leaf::Connectors(_) => "tools.connectors".to_owned(),
+            Leaf::Views(_) => "tools.views".to_owned(),
             Leaf::Counts(_) => "privacy.counts".to_owned(),
             Leaf::CrashReports(_) => "privacy.crash_reports".to_owned(),
             Leaf::UpdateMode(_) => "update.mode".to_owned(),
@@ -442,6 +449,7 @@ impl Leaf {
             Leaf::WebSearch(on) => settings.tools.web_search = on,
             Leaf::Browser(on) => settings.tools.browser = on,
             Leaf::Connectors(on) => settings.tools.connectors = on,
+            Leaf::Views(on) => settings.tools.views = on,
             Leaf::Counts(on) => settings.privacy.counts = on,
             Leaf::CrashReports(on) => settings.privacy.crash_reports = on,
             Leaf::UpdateMode(mode) => settings.update.mode = mode,
