@@ -1,7 +1,8 @@
 // Home's first tasks (run 3: first start's fourth step, the prototype's cards): while the matter Home starts in has
 // no conversation yet, three tasks stand under the composer, each its kind and its words; a press puts the words in
 // the composer (task-fill.ts), never sends them. The sample matter's are its own (the testing kit's, which work on
-// its papers); a matter of the lawyer's own gets work on its papers; the scratch matter, questions with none.
+// its papers, the sample made here: sample.ts marks it by id); a matter of the lawyer's own gets work on its papers;
+// the scratch matter, questions with none.
 import type { RoomKey } from "@clauseo/components/lib/words-room.ts";
 import type { MatterSummary } from "../../transport/protocol.ts";
 import { isSample } from "../first-run/sample.ts";
@@ -49,7 +50,7 @@ const SCRATCH: readonly FirstTask[] = [
 ];
 
 /** The first tasks for `matter`. */
-export function firstTasks(matter: Pick<MatterSummary, "kind" | "name">): readonly FirstTask[] {
+export function firstTasks(matter: Pick<MatterSummary, "kind" | "matter">): readonly FirstTask[] {
   if (matter.kind === "scratch") return SCRATCH;
-  return isSample(matter.name) ? SAMPLE : FOLDER;
+  return isSample(matter.matter) ? SAMPLE : FOLDER;
 }

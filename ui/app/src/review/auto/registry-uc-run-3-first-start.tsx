@@ -1,4 +1,4 @@
-// Run 3's first start (UC-1736 to UC-1781, UC-run-3-first-start.json): the steps Rohan approved as a prototype
+// Run 3's first start (UC-1736 to UC-1786, UC-run-3-first-start.json): the steps Rohan approved as a prototype
 // (first-steps.tsx), each line on the step that shows it, over the first run's scenes (registry-ud1-scene.tsx); and
 // Home's first tasks (home/tasks.ts), the real room with Home's row pressed on a fresh matter of each kind: the
 // lawyer's own folder, the sample, and the scratch matter. The aria label "{n} of 4" is said, not drawn. Hindi
@@ -128,7 +128,28 @@ const ENTRIES: Entry[] = [
   steps("UC-1763", "Just a quick question", MATTER_S),
   steps("UC-1764", "No papers needed.", MATTER_S),
   steps("UC-1765", "Making the sample matter…", MATTER_S),
-  steps("UC-1766", "Clauseo couldn't make the sample matter. Try again.", MATTER_S),
+  steps("UC-1766", "Clauseo couldn't make the sample matter.", MATTER_S),
+  steps(
+    "UC-1782",
+    "Clauseo couldn't make the sample matter: it isn't allowed into the folder where new matters go. Allow Documents access above, then try again.",
+    MATTER_S,
+  ),
+  steps(
+    "UC-1783",
+    "Clauseo couldn't make the sample matter: there's no free folder for it where new matters go. Open a matter folder instead.",
+    MATTER_S,
+  ),
+  steps("UC-1784", "Back to plans", MATTER_S),
+  steps(
+    "UC-1785",
+    "This computer is offline, so no plan can be connected yet. Clauseo goes on by itself once it's back online.",
+    PLAN_S,
+  ),
+  steps(
+    "UC-1786",
+    "Your firm's settings leave no plan for Clauseo to connect. Ask your IT team to turn on Claude or ChatGPT for Clauseo.",
+    PLAN_S,
+  ),
   steps("UC-1767", "Or start a new, empty matter", MATTER_S),
   tasks("UC-1768", "Give it a first task", FOLDER),
   tasks("UC-1769", "Draft", SAMPLE),

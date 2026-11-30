@@ -30,7 +30,8 @@ import {
 } from "@clauseo/components/clauseo/first-launch/first-steps.tsx";
 import { DocumentsLine } from "@clauseo/components/clauseo/first-launch/parts.tsx";
 import { ToolsLine } from "@clauseo/components/clauseo/first-launch/tools.tsx";
-import { useDisplay, type Platform } from "@clauseo/components/lib/display.ts";
+import { useDisplay, type Lang, type Platform } from "@clauseo/components/lib/display.ts";
+import { errorWords } from "@clauseo/components/lib/words-errors.ts";
 import { fl } from "@clauseo/components/lib/words-first-launch.ts";
 import { isKeyNotRead } from "@clauseo/components/lib/key-not-read.ts";
 import { WorkingSaid, type WorkingState } from "@clauseo/components/clauseo/working-line.tsx";
@@ -101,6 +102,22 @@ const keyUnreadable = (setup: AgentSetup | undefined): boolean => {
 const answers = (setup: AgentSetup | undefined): boolean =>
   (isReady(setup?.install) || setup?.install === "managed") && isSignedIn(setup?.signIn);
 
+/** Why the sample wasn't made, in words the lawyer can act on: Documents access, which the step's own row above
+ * asks for; no place for new matters, where their own folder still works; else the host's own words for its code. */
+function sampleRefusal(lang: Lang, code: string): string {
+  if (code === "matter.folder_unreadable" || code === "matter.folder_permission")
+    return fl(
+      lang,
+      "Clauseo couldn't make the sample matter: it isn't allowed into the folder where new matters go. Allow Documents access above, then try again.",
+    );
+  if (code === "command.invalid" || code === "matter.folder_is_matter")
+    return fl(
+      lang,
+      "Clauseo couldn't make the sample matter: there's no free folder for it where new matters go. Open a matter folder instead.",
+    );
+  return `${fl(lang, "Clauseo couldn't make the sample matter.")} ${errorWords(lang, code)}`;
+}
+
 /** A row without its note: the card says the note under the row instead. */
 function unnoted(row: WorkingState | null): WorkingState | null {
   if (row?.kind !== "wait" || row.note === undefined) return row;
@@ -126,6 +143,14 @@ export function FirstScreen({
   const keychain = useKeychain(transport);
   const marks = useSyncExternalStore(subscribeMarks, readMarks, readMarks);
   const step = stepOf(marks);
+  // a step that came in place of another takes the focus on its heading (first-steps.tsx); the first one shown waits
+  // for the lawyer, as a page does
+  const [shownStep, setShownStep] = useState(step);
+  const [moved, setMoved] = useState(false);
+  if (shownStep !== step) {
+    setShownStep(step);
+    setMoved(true);
+  }
   // desktop says nothing of either plan until the saved keys' first load is over, up to 10 s while a keychain prompt
   // waits (setup/start.rs: the pump that publishes the installs and sign-ins starts after wait_for_keys, for both plans
   // at once), and the screen stood empty: until then, once setup_info has come, each plan shows the sign-in check's
@@ -183,7 +208,7 @@ export function FirstScreen({
   // the sample is being made: "Making the sample matter…", the ways waiting the same
   const [sampling, setSampling] = useState(false);
   // the host refused the sample: its own line, with no folder to choose again
-  const [sampleFailed, setSampleFailed] = useState(false);
+  const [sampleFailed, setSampleFailed] = useState<string | null>(null);
   // a folder picked whose path has a backslash, held for its step (FR30): Choose another folder, or Open anyway
   const [held, setHeld] = useState<HeldPick | null>(null);
   // a folder picked on a network drive or a drive without file permissions, held for its step
@@ -200,7 +225,7 @@ export function FirstScreen({
   const openFolder = async () => {
     if (makingNow.current) return;
     setRefused(null);
-    setSampleFailed(false);
+    setSampleFailed(null);
     const picked = await wait.track(() => matters.pickFolder());
     if (picked === null || makingNow.current) return;
     if (hasBackslash(picked.display, platform)) {
@@ -254,15 +279,14 @@ export function FirstScreen({
   const trySample = async () => {
     if (makingNow.current) return;
     setRefused(null);
-    setSampleFailed(false);
+    setSampleFailed(null);
     store.firstAct("sample_opened");
     makingNow.current = true;
     setSampling(true);
     try {
       await makeSample(matters);
     } catch (thrown) {
-      console.warn(`the sample matter wasn't made: ${JSON.stringify(toHostError(thrown))}`);
-      setSampleFailed(true);
+      setSampleFailed(toHostError(thrown).code);
     } finally {
       makingNow.current = false;
       setSampling(false);
@@ -289,6 +313,7 @@ export function FirstScreen({
         <FirstWelcome
           onStart={() => keepMarks({ ...marks, welcomed: true })}
           startRef={startMark}
+          focus={moved}
           counts={
             <Counts
               {...state.counts}
@@ -332,6 +357,21 @@ export function FirstScreen({
             if (plans.some((plan) => plan.connected)) keepMarks({ ...marks, connected: true });
           }}
           continueRef={startMark}
+          focus={moved}
+          wait={
+            // nothing to connect: no card at all (the firm's policy), or offline with nothing connected yet
+            plans.every((p) => p.install === null && !p.ready && !p.connected)
+              ? fl(
+                  lang,
+                  "Your firm's settings leave no plan for Clauseo to connect. Ask your IT team to turn on Claude or ChatGPT for Clauseo.",
+                )
+              : !online
+                ? fl(
+                    lang,
+                    "This computer is offline, so no plan can be connected yet. Clauseo goes on by itself once it's back online.",
+                  )
+                : fl(lang, "Connect one plan to go on.")
+          }
         />
       </div>
     );
@@ -386,10 +426,8 @@ export function FirstScreen({
         making={making}
         sampling={sampling}
         error={
-          sampleFailed ? (
-            <span data-testid="sample-failed">
-              {fl(lang, "Clauseo couldn't make the sample matter. Try again.")}
-            </span>
+          sampleFailed !== null ? (
+            <span data-testid="sample-failed">{sampleRefusal(lang, sampleFailed)}</span>
           ) : refused === null ? null : (
             <Suspense fallback={null}>
               <RefusedLine matters={matters} refused={refused} />
@@ -404,6 +442,8 @@ export function FirstScreen({
           )
         }
         folderRef={startMark}
+        focus={moved}
+        onBack={() => keepMarks({ ...marks, connected: false })}
       />
     </div>
   );

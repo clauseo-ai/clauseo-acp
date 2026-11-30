@@ -3,7 +3,7 @@
 // four marks at the top (the fourth is the first task, on Home). Each says what it is for before it asks. The app's
 // first-screen.tsx decides the step and does the acts; these are the screens. Clauseo does the work in every
 // sentence; Claude and ChatGPT are named only as the plan it runs on. No ACP, agent, MCP or connector.
-import { useId, useState, type ReactNode, type Ref } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from "react";
 import { IconNewMatter, IconTick, IconUndo } from "../../icons/icons.tsx";
 import { useDisplay } from "../../lib/display.ts";
 import { useFirstLaunchWords } from "../../lib/words-first-launch.ts";
@@ -14,6 +14,20 @@ import { Say } from "../say.tsx";
 import { WorkingLine, type WorkingState } from "../working-line.tsx";
 import { Done } from "./parts.tsx";
 import { PickerLine } from "../picker-line.tsx";
+
+/** A step's heading, which takes the focus when the step came in place of another (Get started, Continue, Back), so
+ * the keyboard and a screen reader start on the new step, never on a button that is gone. */
+function StepHeading({ id, focus, children }: { id: string; focus: boolean; children: ReactNode }) {
+  const ref = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (focus) ref.current?.focus();
+  }, [focus]);
+  return (
+    <h1 id={id} ref={ref} tabIndex={-1} className="fs-big fs-head">
+      {children}
+    </h1>
+  );
+}
 
 /** The four marks over every step: how far first start has come. */
 export function StepMarks({ at }: { at: 1 | 2 | 3 }) {
@@ -119,8 +133,11 @@ export function FirstWelcome({
   onStart,
   startRef,
   counts,
+  focus = false,
 }: {
   onStart: () => void;
+  /** The step came in place of another: its heading takes the focus. */
+  focus?: boolean;
   /** Get started, as it mounts: the start-up's mark. */
   startRef?: Ref<HTMLButtonElement> | undefined;
   /** The anonymous counts' line (welcome.tsx's Counts). */
@@ -133,9 +150,9 @@ export function FirstWelcome({
       <div className="fs-welcome-left">
         <StepMarks at={1} />
         <Lockup className="fs-lockup" />
-        <h1 id={head} className="fs-big">
+        <StepHeading id={head} focus={focus}>
           <Say>{w("Hand it a matter. It does the work.")}</Say>
-        </h1>
+        </StepHeading>
         <p className="fs-sub">
           <Say>
             {w(
@@ -194,8 +211,14 @@ export function FirstPlans({
   papers,
   onContinue,
   continueRef,
+  wait,
+  focus = false,
 }: {
   plans: readonly PlanCard[];
+  /** While no plan is connected: why, and what to do (no plan can be, offline or under the firm's policy). */
+  wait: string;
+  /** The step came in place of another: its heading takes the focus. */
+  focus?: boolean;
   /** The document tools' line, under the cards; null with none. */
   tools: ReactNode;
   /** The papers line (where papers go), at the step's foot. */
@@ -264,9 +287,9 @@ export function FirstPlans({
         ))}
       </div>
       {tools}
-      <h1 id={head} className="fs-big fs-mid">
+      <StepHeading id={head} focus={focus}>
         <Say>{w("Connect the plan Clauseo runs on")}</Say>
-      </h1>
+      </StepHeading>
       <p className="fs-sub">
         <Say>{w("One or both. Nothing extra to pay: your own plan does the work.")}</Say>
       </p>
@@ -283,7 +306,7 @@ export function FirstPlans({
         </Button>
         {!any && (
           <p className="fs-fine-line" data-testid="plans-wait">
-            <Say>{w("Connect one plan to go on.")}</Say>
+            <Say>{wait}</Say>
           </p>
         )}
       </div>
@@ -404,6 +427,8 @@ export function FirstMatterStep({
   error,
   errorAction,
   folderRef,
+  onBack,
+  focus = false,
 }: {
   /** What macOS or Windows needs answered before a folder opens (permissions.tsx); null with none. */
   ahead: ReactNode;
@@ -423,6 +448,10 @@ export function FirstMatterStep({
   error: ReactNode;
   errorAction: ReactNode;
   folderRef?: Ref<HTMLButtonElement> | undefined;
+  /** Back to Plan: another plan, or a plan signed out since. */
+  onBack: () => void;
+  /** The step came in place of another: its heading takes the focus. */
+  focus?: boolean;
 }) {
   const w = useFirstLaunchWords();
   const { lang } = useDisplay();
@@ -430,10 +459,15 @@ export function FirstMatterStep({
   const busy = making || sampling;
   return (
     <section className="fs-screen fs-matter" aria-labelledby={head} data-testid="first-matter">
-      <StepMarks at={3} />
-      <h1 id={head} className="fs-big fs-mid">
+      <div className="fs-top">
+        <StepMarks at={3} />
+        <Button kind="quiet" size="small" onClick={onBack} disabled={busy} data-testid="first-back">
+          {w("Back to plans")}
+        </Button>
+      </div>
+      <StepHeading id={head} focus={focus}>
         <Say>{w("Pick your first matter")}</Say>
-      </h1>
+      </StepHeading>
       <p className="fs-sub">
         <Say>
           {w("A matter is the folder for one piece of work, such as a client's dispute or a deal.")}

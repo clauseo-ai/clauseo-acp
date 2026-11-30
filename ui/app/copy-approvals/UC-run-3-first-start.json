@@ -330,15 +330,15 @@
     "note": "first start's steps (first-steps.tsx)"
   },
   "UC-1766": {
-    "en": "Clauseo couldn't make the sample matter. Try again.",
-    "hi": "Clauseo नमूना मामला नहीं बना सका। फिर से कोशिश करें।",
+    "en": "Clauseo couldn't make the sample matter.",
+    "hi": "Clauseo नमूना मामला नहीं बना सका।",
     "hi_status": "provisional",
     "hi_at": "2026-11-30",
     "hi_by": "run 3 first-start thread (provisional; Hindi-speaking lawyer to review)",
     "status": "provisional",
     "at": "2026-11-30",
     "by": "run 3 first-start thread (for Rohan’s review)",
-    "note": "first start's steps (first-steps.tsx)"
+    "note": "first start's steps (first-steps.tsx), after the review"
   },
   "UC-1767": {
     "en": "Or start a new, empty matter",
@@ -504,5 +504,60 @@
     "at": "2026-11-30",
     "by": "run 3 first-start thread (for Rohan’s review)",
     "note": "Home's first tasks (home/tasks.ts)"
+  },
+  "UC-1782": {
+    "en": "Clauseo couldn't make the sample matter: it isn't allowed into the folder where new matters go. Allow Documents access above, then try again.",
+    "hi": "Clauseo नमूना मामला नहीं बना सका: उसे उस फ़ोल्डर में जाने की अनुमति नहीं है जहाँ नए मामले बनते हैं। ऊपर Documents की अनुमति दें, फिर से कोशिश करें।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "run 3 first-start thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "run 3 first-start thread (for Rohan’s review)",
+    "note": "first start's steps (first-steps.tsx), after the review"
+  },
+  "UC-1783": {
+    "en": "Clauseo couldn't make the sample matter: there's no free folder for it where new matters go. Open a matter folder instead.",
+    "hi": "Clauseo नमूना मामला नहीं बना सका: जहाँ नए मामले बनते हैं वहाँ इसके लिए कोई ख़ाली फ़ोल्डर नहीं है। इसके बजाय किसी मामले का फ़ोल्डर खोलें।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "run 3 first-start thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "run 3 first-start thread (for Rohan’s review)",
+    "note": "first start's steps (first-steps.tsx), after the review"
+  },
+  "UC-1784": {
+    "en": "Back to plans",
+    "hi": "प्लान पर वापस",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "run 3 first-start thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "run 3 first-start thread (for Rohan’s review)",
+    "note": "first start's steps (first-steps.tsx), after the review"
+  },
+  "UC-1785": {
+    "en": "This computer is offline, so no plan can be connected yet. Clauseo goes on by itself once it's back online.",
+    "hi": "यह कंप्यूटर ऑफ़लाइन है, इसलिए अभी कोई प्लान नहीं जुड़ सकता। ऑनलाइन होते ही Clauseo अपने आप आगे बढ़ेगा।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "run 3 first-start thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "run 3 first-start thread (for Rohan’s review)",
+    "note": "first start's steps (first-steps.tsx), after the review"
+  },
+  "UC-1786": {
+    "en": "Your firm's settings leave no plan for Clauseo to connect. Ask your IT team to turn on Claude or ChatGPT for Clauseo.",
+    "hi": "आपकी फ़र्म की सेटिंग्स में Clauseo के जोड़ने के लिए कोई प्लान नहीं है। अपनी IT टीम से Clauseo के लिए Claude या ChatGPT चालू करने को कहें।",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "run 3 first-start thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "run 3 first-start thread (for Rohan’s review)",
+    "note": "first start's steps (first-steps.tsx), after the review"
   }
 }

@@ -1,0 +1,384 @@
+/* First start's steps (first-steps.tsx, run 3), apart from first-launch.css for its length, which imports it. */
+/* ---------- run 3: first start in steps (first-steps.tsx). One screen per step across the work, the four marks on
+   top. Welcome's demo plays once, each part arriving at its data-t, and rests: no animation runs once it has (reduced
+   motion and lite show it finished at once). Every value is a token. ---------- */
+@layer components {
+  .fs-shell {
+    padding: var(--s8) var(--thread-pad) var(--s8);
+  }
+  .fs-screen {
+    margin: auto;
+    width: min(100%, 64rem);
+    display: grid;
+    gap: var(--s5);
+  }
+  .fs-marks {
+    display: flex;
+    gap: var(--s1-5);
+  }
+  .fs-marks span {
+    width: var(--s5);
+    height: var(--s1);
+    border-radius: var(--r-round);
+    background: var(--inset);
+  }
+  .fs-marks span[data-on] {
+    background: var(--primary);
+  }
+  .fs-big {
+    @apply text-lead stretch-wide tracking-lead text-primary;
+    font-weight: var(--w-clauseo);
+    text-wrap: balance;
+  }
+  .fs-sub {
+    @apply text-ui text-muted;
+    max-width: var(--measure);
+  }
+  .fs-fine {
+    @apply text-small text-muted;
+    display: grid;
+    gap: var(--s2);
+  }
+  .fs-fine-line {
+    @apply text-small text-muted;
+  }
+  .fs-lockup {
+    height: var(--s7);
+    width: auto;
+    aspect-ratio: 8163 / 1639;
+  }
+  /* Welcome: the words on the left, the work shown on the right; one column when narrow */
+  .fs-welcome {
+    grid-template-columns: minmax(0, 24rem) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--s8);
+  }
+  .fs-welcome-left {
+    display: grid;
+    gap: var(--s5);
+    align-content: start;
+  }
+  .fs-demo {
+    position: relative;
+    background: var(--ground);
+    border-radius: var(--r-surface);
+    padding: var(--s6);
+    min-width: 0;
+  }
+  .fs-demo-run {
+    display: grid;
+    gap: var(--s2-5);
+  }
+  .fs-task {
+    justify-self: end;
+    max-width: 85%;
+    background: var(--primary);
+    color: var(--surface);
+    border-radius: var(--r-card);
+    padding: var(--s2) var(--s3);
+    @apply text-ui;
+  }
+  .fs-st {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    @apply text-small text-muted;
+  }
+  .fs-ic {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: var(--s5);
+    height: var(--s5);
+    border-radius: var(--r-small);
+    background: var(--surface);
+    color: var(--green-text);
+    box-shadow: var(--e1);
+  }
+  .fs-tag {
+    margin-left: auto;
+    white-space: nowrap;
+    border-radius: var(--r-round);
+    padding: 0 var(--s2);
+    background: var(--surface);
+  }
+  .fs-tag[data-warn] {
+    background: var(--red-tint);
+    color: var(--red-text);
+  }
+  .fs-pages {
+    display: flex;
+    margin-left: var(--s7);
+    height: var(--s8);
+  }
+  .fs-page {
+    width: var(--s6);
+    height: var(--s8);
+    margin-right: calc(-1 * var(--s3));
+    border-radius: var(--r-small);
+    background: var(--surface);
+    box-shadow: var(--e1);
+  }
+  .fs-chrono {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    text-align: center;
+    margin-left: var(--s7);
+    border-bottom: var(--hairline) solid var(--inset);
+    padding-bottom: var(--s1);
+    @apply text-small text-quiet;
+  }
+  .fs-chrono [data-x] {
+    color: var(--red-text);
+  }
+  .fs-doc {
+    background: var(--surface);
+    border-radius: var(--r-card);
+    box-shadow: var(--e1);
+    padding: var(--s3) var(--s4);
+    display: grid;
+    gap: var(--s1-5);
+  }
+  .fs-doc-head {
+    @apply text-small font-chip text-primary;
+  }
+  .fs-doc-text {
+    @apply text-ui text-primary;
+  }
+  .fs-doc-text del {
+    color: var(--red-text);
+    background: var(--red-tint);
+  }
+  .fs-doc-text ins {
+    color: var(--green-text);
+    background: var(--green-tint);
+    text-decoration: underline;
+  }
+  .fs-doc-note {
+    @apply text-small text-muted;
+    border-left: var(--s0-5) solid var(--yellow-line);
+    padding-left: var(--s2);
+  }
+  .fs-ver {
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+    @apply text-small text-muted;
+  }
+  .fs-pill {
+    border-radius: var(--r-round);
+    padding: 0 var(--s2);
+    background: var(--green-tint);
+    color: var(--green-text);
+  }
+  .fs-undo {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s1);
+  }
+  .fs-replay {
+    position: absolute;
+    right: var(--s4);
+    bottom: var(--s3);
+    @apply text-small text-quiet;
+    text-decoration: underline;
+    text-underline-offset: var(--s0-5);
+  }
+  /* each part arrives at its turn, once, and stays */
+  .fs-demo [data-t] {
+    animation: fs-arrive var(--dur-arrive) var(--ease-arrive) both;
+  }
+  .fs-demo [data-t="1"] {
+    animation-delay: 0.9s;
+  }
+  .fs-demo [data-t="2"] {
+    animation-delay: 1.8s;
+  }
+  .fs-demo [data-t="3"] {
+    animation-delay: 2.7s;
+  }
+  .fs-demo [data-t="4"] {
+    animation-delay: 3.6s;
+  }
+  .fs-demo [data-t="5"] {
+    animation-delay: 4.5s;
+  }
+  .fs-demo [data-t="6"] {
+    animation-delay: 5.6s;
+  }
+  :root:is([data-motion="reduced"], [data-render="lite"]) .fs-demo [data-t] {
+    animation: none;
+  }
+  /* Plan: Clauseo's mark over both plans, a wire to each, live once that plan is connected */
+  .fs-plans {
+    justify-items: center;
+    text-align: center;
+  }
+  .fs-hub {
+    display: grid;
+    place-items: center;
+    padding: var(--s2) var(--s4);
+    border-radius: var(--r-card);
+    background: var(--surface);
+    box-shadow: var(--e2);
+  }
+  .fs-hub-mark {
+    height: var(--s5);
+    width: auto;
+    aspect-ratio: 8163 / 1639;
+  }
+  .fs-wires {
+    width: min(100%, 35rem);
+    height: var(--s10);
+    margin-block: calc(-1 * var(--s4)) calc(-1 * var(--s4));
+  }
+  .fs-wires path {
+    fill: none;
+    stroke: var(--inset);
+    stroke-width: 2;
+    stroke-dasharray: 5 6;
+  }
+  .fs-wires path[data-live] {
+    stroke: var(--green);
+    stroke-dasharray: none;
+  }
+  .fs-cards {
+    width: min(100%, 44rem);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s4);
+    text-align: left;
+  }
+  .fs-cards[data-count="1"] {
+    width: min(100%, 22rem);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fs-card {
+    background: var(--well);
+    border: var(--hairline) solid transparent;
+    border-radius: var(--r-card);
+    padding: var(--s4);
+    display: grid;
+    gap: var(--s2);
+    align-content: start;
+    min-width: 0;
+  }
+  .fs-card[data-connected] {
+    background: var(--surface);
+    border-color: var(--green);
+    box-shadow: var(--e1);
+  }
+  .fs-card-name {
+    @apply text-lead-narrow stretch-wide text-primary;
+    font-weight: var(--w-clauseo);
+  }
+  .fs-card-what {
+    @apply text-small text-muted;
+  }
+  .fs-card-line > .working {
+    padding: 0;
+  }
+  .fs-connected .fl-done-tick {
+    color: var(--green-text);
+  }
+  .fs-head {
+    max-width: var(--measure);
+  }
+  /* a step's heading takes the focus as its step comes (first-steps.tsx): a screen reader's and the keyboard's place,
+     not a control, so it draws no ring */
+  .fs-head:focus {
+    outline: none;
+  }
+  .fs-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s3);
+  }
+  .fs-go {
+    display: grid;
+    justify-items: center;
+    gap: var(--s2);
+  }
+  /* Matter: three ways, each a picture and its words */
+  .fs-ways {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s4);
+  }
+  .fs-way {
+    display: grid;
+    gap: var(--s1);
+    align-content: start;
+    text-align: left;
+    padding: 0 0 var(--s4);
+    border-radius: var(--r-card);
+    background: var(--well);
+    overflow: hidden;
+    @apply is-hover:bg-well-strong;
+  }
+  .fs-way:disabled {
+    opacity: 0.6;
+  }
+  .fs-art {
+    display: grid;
+    place-items: center;
+    height: 8.5rem;
+    background: var(--well-strong);
+    margin-bottom: var(--s2);
+  }
+  .fs-way-title {
+    @apply text-ui font-chip text-primary;
+    padding-inline: var(--s4);
+  }
+  .fs-way-line {
+    @apply text-small text-muted;
+    padding-inline: var(--s4);
+  }
+  .fs-art-paper {
+    fill: var(--surface);
+  }
+  .fs-art-ink {
+    fill: var(--primary);
+  }
+  .fs-art-muted {
+    fill: var(--muted);
+  }
+  .fs-art-rule {
+    stroke: var(--inset);
+    stroke-width: 4;
+    stroke-linecap: round;
+  }
+  .fs-art-stamp {
+    fill: var(--red-tint);
+    stroke: var(--red-text);
+  }
+  .fs-art-brand {
+    fill: var(--brand);
+  }
+  .fs-after {
+    display: grid;
+    justify-items: start;
+    gap: var(--s2);
+  }
+  .fs-new {
+    margin-left: calc(-1 * var(--s3));
+  }
+  .fs-form {
+    max-width: var(--measure);
+  }
+}
+@variant max-mid {
+  .fs-welcome,
+  .fs-ways,
+  .fs-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@keyframes fs-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(var(--s1));
+  }
+}

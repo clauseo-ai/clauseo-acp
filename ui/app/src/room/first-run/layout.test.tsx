@@ -9,10 +9,15 @@ import { join } from "node:path";
 import { expect, test } from "vitest";
 import { CLAUDE, READY, button, install, mountFirstRun, signIn } from "./rig.tsx";
 
-const sheet = readFileSync(
-  join(import.meta.dirname, "../../../../components/src/clauseo/first-launch/first-launch.css"),
-  "utf8",
-);
+// the first screen's sheet and the steps' it imports, in that order
+const sheet = ["first-launch.css", "first-steps.css"]
+  .map((name) =>
+    readFileSync(
+      join(import.meta.dirname, "../../../../components/src/clauseo/first-launch", name),
+      "utf8",
+    ),
+  )
+  .join("\n");
 /** The declarations of one rule of the sheet, by its exact selector. */
 const rule = (selector: string) => {
   const at = sheet.indexOf(`${selector} {`);

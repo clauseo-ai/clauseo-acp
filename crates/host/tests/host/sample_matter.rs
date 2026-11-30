@@ -1,14 +1,22 @@
 //! `CreateMatter` with `MatterSource::Sample` over the wire (first start's "Try the sample
 //! matter"): a new folder in the default location, named as the matter, holding the sample's
 //! fourteen papers byte for byte, made into a matter at once; a second one of the same name is
-//! refused and leaves the first as it was; and a plain default-location create gets none of them.
+//! refused and leaves the first as it was; a plain default-location create gets none of them; and
+//! a sample asked for while the Documents lookup is still out waits for it and still gets them.
 
 use std::path::Path;
+use std::sync::mpsc;
+use std::time::Duration;
 
-use clauseo_protocol::{CommandOutcome, FolderState, HostCommand, MatterId, MatterSource, Title};
+use clauseo_protocol::{
+    CommandEnvelope, CommandOutcome, FolderState, HostCommand, HostError, MatterId, MatterSource,
+    Title,
+};
+use clauseo_settings::Locations;
+use futures::channel::oneshot;
 
 use crate::matters::{created, summary};
-use crate::support::{Dir, Running};
+use crate::support::{Dir, Running, WATCHDOG, command_id};
 
 /// The papers the host carries (`crates/host/sample`), each name with its bytes.
 fn shipped() -> Vec<(String, Vec<u8>)> {
@@ -40,17 +48,35 @@ fn papers_in(folder: &Path) -> Vec<(String, Vec<u8>)> {
     papers
 }
 
-fn create(
-    host: &Running,
-    name: &str,
-    source: MatterSource,
-) -> Result<CommandOutcome, clauseo_protocol::HostError> {
-    host.dispatch(HostCommand::CreateMatter {
+fn command(name: &str, source: MatterSource) -> HostCommand {
+    HostCommand::CreateMatter {
         name: Title::new(name).unwrap(),
         source,
         client: None,
         next_date: None,
-    })
+    }
+}
+
+fn create(host: &Running, name: &str, source: MatterSource) -> Result<CommandOutcome, HostError> {
+    host.dispatch(command(name, source))
+}
+
+/// A create sent on a thread of its own, under a fresh id: the receiver hears its answer.
+fn send(
+    host: &Running,
+    name: &str,
+    source: MatterSource,
+) -> mpsc::Receiver<Result<CommandOutcome, HostError>> {
+    let handle = host.handle.clone();
+    let envelope = CommandEnvelope {
+        command_id: command_id(),
+        command: command(name, source),
+    };
+    let (told, answer) = mpsc::channel();
+    std::thread::spawn(move || {
+        let _gone = told.send(futures::executor::block_on(handle.dispatch(envelope)));
+    });
+    answer
 }
 
 /// The host, its default location set to a fresh `Matters` folder.
@@ -111,5 +137,43 @@ fn a_default_location_create_takes_none_of_the_sample() {
     let (host, location) = host_with_location(&dir);
     created(create(&host, "Acme", MatterSource::DefaultLocation));
     assert_eq!(papers_in(&location.join("Acme")), Vec::new());
+    host.shutdown();
+}
+
+/// The Documents lookup is still out when the sample is asked for (`documents.rs` holds the
+/// create and replays it once the lookup answers): the sample waits, then lands in the folder the
+/// answer names with every paper, byte for byte; a plain create held beside it gets none.
+#[test]
+fn a_sample_asked_for_before_documents_answers_still_gets_its_papers() {
+    let dir = Dir::new("sample_documents_later", &[]);
+    let (answer, later) = oneshot::channel();
+    let home = dir.home().to_owned();
+    let host = dir.start_without_documents_then(0, move |config| {
+        config
+            .with_home_folder(Some(home))
+            .with_documents_later(later)
+    });
+    let sample = send(&host, NAME, MatterSource::Sample);
+    let plain = send(&host, "Acme", MatterSource::DefaultLocation);
+    let still = Duration::from_millis(100);
+    assert!(
+        sample.recv_timeout(still).is_err(),
+        "the sample answered before Documents"
+    );
+    assert!(
+        plain.recv_timeout(still).is_err(),
+        "the plain create answered before Documents"
+    );
+    answer.send(Locations::under_home(dir.home())).unwrap();
+    let matter: MatterId = created(sample.recv_timeout(WATCHDOG).expect("no answer"));
+    created(plain.recv_timeout(WATCHDOG).expect("no answer"));
+    let base = dir.home().join("Documents").join("Clauseo");
+    assert_eq!(
+        papers_in(&base.join(NAME)),
+        shipped(),
+        "the held sample's folder holds the shipped papers byte for byte"
+    );
+    assert_eq!(papers_in(&base.join("Acme")), Vec::new());
+    assert_eq!(summary(&host, matter).folder_state, FolderState::Found);
     host.shutdown();
 }

@@ -9,7 +9,7 @@ import { afterEach, beforeEach, expect, test } from "vitest";
 import type { MatterSummary } from "../../transport/protocol.ts";
 import { uuid } from "../../testing/stream-script.ts";
 import { FIRST_STEP_KEY, readMarks } from "./first-start-step.ts";
-import { SAMPLE_NAME } from "./sample.ts";
+import { SAMPLE_MARKS_KEY, SAMPLE_NAME } from "./sample.ts";
 import {
   CLAUDE,
   CODEX,
@@ -23,6 +23,7 @@ import {
   play,
   press,
   sent,
+  settingsView,
   settle,
   signIn,
   text,
@@ -33,8 +34,12 @@ import {
 const SCRATCH: MatterSummary = { matter: uuid(8, 2), name: "Scratch", kind: "scratch" };
 const SIGNED_OUT = [install(CLAUDE, READY), signIn(CLAUDE, { signed_out: {} })];
 
-beforeEach(() => localStorage.removeItem(FIRST_STEP_KEY));
-afterEach(() => localStorage.removeItem(FIRST_STEP_KEY));
+const forget = () => {
+  localStorage.removeItem(FIRST_STEP_KEY);
+  localStorage.removeItem(SAMPLE_MARKS_KEY);
+};
+beforeEach(forget);
+afterEach(forget);
 
 /** Home's first tasks, by their words. */
 const tasks = () =>
@@ -69,6 +74,7 @@ test("Plan's Continue waits for a plan that can answer; each plan keeps its own 
     step: "plan",
     matters: [],
     first: [...SIGNED_OUT, install(CODEX, READY), signIn(CODEX, { signed_out: {} })],
+    online: true,
   });
   const go = () => byId<HTMLButtonElement>("plans-continue");
   expect(go()?.disabled).toBe(true);
@@ -132,10 +138,98 @@ test("a sample folder already on disk (command.invalid) tries the next number; a
     SAMPLE_NAME,
     "Raghavan v. Navkiran Health (sample 2)",
   ]);
+  // Documents access refused: a cause the lawyer can act on, on the step that asks for it
   expect(byId("sample-failed")?.textContent).toBe(
-    "Clauseo couldn't make the sample matter. Try again.",
+    "Clauseo couldn't make the sample matter: it isn't allowed into the folder where new matters go. Allow Documents access above, then try again.",
   );
   expect(byId("first-matter")).not.toBeNull();
+});
+
+test("a folder a removed sample matter still names (matter.folder_is_matter) tries the next number, and the sample is made", async () => {
+  const t = await mountFirstRun({
+    step: "matter",
+    matters: [SCRATCH],
+    first: SIGNED_OUT,
+    create: (name) => {
+      if (name === SAMPLE_NAME)
+        throw { code: "matter.folder_is_matter", message: "a forgotten matter", retryable: false };
+      return { matter_created: { matter: MADE_MATTER } };
+    },
+  });
+  await press(byId("try-sample"));
+  expect(sent(t, "create_matter").map((c) => c.name)).toEqual([
+    SAMPLE_NAME,
+    "Raghavan v. Navkiran Health (sample 2)",
+  ]);
+  expect(byId("sample-failed")).toBeNull();
+  await home();
+  expect(tasks()[0]).toContain("Prepare the consumer complaint");
+});
+
+test("every name taken: the sample says there's no free folder and points to the lawyer's own", async () => {
+  await mountFirstRun({
+    step: "matter",
+    matters: [SCRATCH],
+    first: SIGNED_OUT,
+    create: () => {
+      throw { code: "command.invalid", message: "exists", retryable: false };
+    },
+  });
+  await press(byId("try-sample"));
+  expect(byId("sample-failed")?.textContent).toBe(
+    "Clauseo couldn't make the sample matter: there's no free folder for it where new matters go. Open a matter folder instead.",
+  );
+});
+
+test("a matter of the lawyer's own named like the sample gets a folder's first tasks: the sample is known by id", async () => {
+  await mountFirstRun({
+    step: "matter",
+    matters: [SCRATCH],
+    first: SIGNED_OUT,
+    picked: { folder: "folder-ref-1", display: `Documents/${SAMPLE_NAME}` },
+  });
+  await press(byId("open-folder"));
+  await home();
+  expect(tasks()[0]).toBe("Summarise these papers in a page, with the key dates and who is who.");
+});
+
+test("a new step's heading takes the focus: Get started, Continue and Back never leave it on a button that's gone", async () => {
+  const t = await mountFirstRun({
+    step: "welcome",
+    matters: [SCRATCH],
+    first: SIGNED_OUT,
+    online: true,
+  });
+  // the first step shown waits for the lawyer: nothing moves the focus
+  expect(document.activeElement?.tagName).not.toBe("H1");
+  await press(byId("get-started"));
+  expect(document.activeElement?.textContent).toBe("Connect the plan Clauseo runs on");
+  await play(t, signIn(CLAUDE, SIGNED_IN));
+  await press(byId("plans-continue"));
+  expect(document.activeElement?.textContent).toBe("Pick your first matter");
+  await press(byId("first-back"));
+  expect(byId("first-plans")).not.toBeNull();
+  expect(document.activeElement?.textContent).toBe("Connect the plan Clauseo runs on");
+  expect(readMarks()).toEqual({ welcomed: true, connected: false });
+});
+
+test("Plan says why nothing can be connected: offline, or a firm's policy that leaves no plan", async () => {
+  await mountFirstRun({ step: "plan", matters: [], first: SIGNED_OUT, online: false });
+  expect(byId("plans-wait")?.textContent).toBe(
+    "This computer is offline, so no plan can be connected yet. Clauseo goes on by itself once it's back online.",
+  );
+  await unmountRoom();
+  await mountFirstRun({
+    step: "plan",
+    matters: [],
+    first: [install(CLAUDE, READY)],
+    settings: settingsView({ locked: ["plans.claude-acp", "plans.codex-acp"] }),
+    online: true,
+  });
+  expect(allById("plan-row")).toEqual([]);
+  expect(byId("plans-wait")?.textContent).toBe(
+    "Your firm's settings leave no plan for Clauseo to connect. Ask your IT team to turn on Claude or ChatGPT for Clauseo.",
+  );
 });
 
 test("a quick question opens the scratch matter on Home, with its own first tasks", async () => {
