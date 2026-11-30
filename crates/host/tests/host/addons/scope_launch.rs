@@ -216,16 +216,49 @@ fn switching_a_pack_off_in_a_matter_stops_only_its_idle_agent() {
     host.shutdown();
 }
 
-/// A skill added in Settings › Skills while a conversation's agent idles in X: on there, it makes
-/// that agent's launch out of date, so the agent is stopped to relaunch (detached `IdleStopped`)
-/// and the conversation's next question launches it with the new pack. An open conversation
-/// takes the skill from its next question; it needs no new one. Y, where the lawyer switches it
-/// straight off, keeps its agent running: the stop is the skill's, not the idle limit's.
-#[test]
-fn adding_a_skill_stops_an_open_conversations_idle_agent_to_relaunch_it() {
-    let dir = Dir::new("addons_scope_idle_add", &[]);
-    let claude = accepting(&dir, "scope-idle-add");
-    let entries = agents(&[(CLAUDE, &claude, json!({}))]);
+/// A Claude agent's scenario for one launch or its relaunch: `session/new` or `session/load` of
+/// `sess-1`, then one question answered, whichever this launch sends.
+fn relaunching(dir: &Dir, name: &str) -> Scenario {
+    let modes = json!({"currentModeId": "auto", "availableModes": [
+        {"id": "default", "name": "Manual"}, {"id": "auto", "name": "Auto"}]});
+    let answer = |label: &str| {
+        vec![
+            json!({"expect": {"method": "session/prompt", "as": "p", "params": {"sessionId": "sess-1"}}}),
+            json!({"update": {"update": {"sessionUpdate": "agent_message_chunk",
+                "messageId": format!("m-{label}"), "content": {"type": "text", "text": "Done."}}}}),
+            json!({"respond": {"to": "p", "result": {"stopReason": "end_turn"}}}),
+        ]
+    };
+    let mut fresh = vec![
+        json!({"expect": {"method": "session/new", "as": "new", "params": {}}}),
+        json!({"respond": {"to": "new", "result": {"sessionId": "sess-1", "modes": modes}}}),
+    ];
+    fresh.extend(answer("new"));
+    let mut again = vec![
+        json!({"expect": {"method": "session/load", "as": "load", "params": {"sessionId": "sess-1"}}}),
+        json!({"respond": {"to": "load", "result": {"modes": modes}}}),
+    ];
+    again.extend(answer("load"));
+    let lines = [
+        json!({"scenario": name, "description": "a launch, or its relaunch", "on_stdin_close": "exit"}),
+        json!({"expect": {"method": "initialize", "as": "init", "params": {"protocolVersion": 1}}}),
+        json!({"respond": {"to": "init", "result": {"protocolVersion": 1,
+            "agentCapabilities": {"loadSession": true}, "authMethods": [],
+            "agentInfo": {"name": "fake_agent", "version": "0.0.0"}}}}),
+        json!({"one_of": [fresh, again]}),
+    ]
+    .map(|line| line.to_string())
+    .join("\n");
+    template(dir, name, &lines)
+}
+
+/// Agents idling in matters X and Y on a scenario that takes a relaunch ([`relaunching`]), and a
+/// skill added in Settings › Skills, on in both: the host, the launcher, the two matters and
+/// their threads.
+fn idle_then_skill_added(test: &str) -> (Dir, Running, Arc<Wired>, [(MatterId, ThreadId); 2]) {
+    let dir = Dir::new(test, &[]);
+    let resuming = relaunching(&dir, test);
+    let entries = agents(&[(CLAUDE, &resuming, json!({}))]);
     settings(&dir, entries, skills_on(&[]));
     let launcher = Wired::new(&dir);
     let hook = PackHook(Arc::new(profile(dir.data())));
@@ -235,8 +268,8 @@ fn adding_a_skill_stops_an_open_conversations_idle_agent_to_relaunch_it() {
             .with_cap_min_idle(LIMIT)
     });
     let (x, y) = two_matters(&dir, &host);
-    let (open, in_y) = (host.create_thread(x, CLAUDE), host.create_thread(y, CLAUDE));
-    turn(&host, open);
+    let (in_x, in_y) = (host.create_thread(x, CLAUDE), host.create_thread(y, CLAUDE));
+    turn(&host, in_x);
     turn(&host, in_y);
     assert!(launcher.seen().iter().all(|launch| launch.packs.is_empty()));
     let source = dir.data().with_file_name("source-skill");
@@ -245,7 +278,50 @@ fn adding_a_skill_stops_an_open_conversations_idle_agent_to_relaunch_it() {
     host.ok(HostCommand::AddSkill {
         path: source.to_str().unwrap().to_owned(),
     });
+    (dir, host, launcher, [(x, in_x), (y, in_y)])
+}
+
+/// The skills the last launch's pack plugin held.
+fn last_launch_skills(launcher: &Wired) -> Vec<String> {
+    pack_skills(&launcher.seen().last().unwrap().packs)
+}
+
+/// A skill added while a conversation's agent idles in X makes that agent's launch out of date:
+/// it is stopped to relaunch (detached `IdleStopped`), and the conversation's next question
+/// relaunches it with the new pack, its session resumed. An open conversation takes the skill
+/// from its next question; it needs no new one. Y, where the lawyer switches it straight off,
+/// keeps its agent running: the stop is the skill's, not the idle limit's.
+#[test]
+fn adding_a_skill_stops_an_open_conversations_idle_agent_and_its_next_question_has_it() {
+    let (_dir, host, launcher, [(x, open), (y, in_y)]) =
+        idle_then_skill_added("addons_scope_idle_add");
     host.ok(set_on(AddonKind::Skill, "nda-review", y, false));
     only_x_stops(&host, (x, open), (y, in_y));
+    let launches = launcher.seen().len();
+    turn(&host, open);
+    assert_eq!(
+        launcher.seen().len(),
+        launches + 1,
+        "the next question relaunched it"
+    );
+    // the pack the skill was added as, `<pack>--<skill>`, as the plugin names its folder
+    assert_eq!(last_launch_skills(&launcher), ["nda-review--nda-review"]);
+    host.shutdown();
+}
+
+/// A question asked in X right after the skill is added, before any idle stop, does not wait for
+/// one: the agent is relaunched for it with the new pack (`agents::restart_if_marked`).
+#[test]
+fn a_question_right_after_a_skill_is_added_relaunches_with_it() {
+    let (_dir, host, launcher, [(_, open), _]) = idle_then_skill_added("addons_scope_ask_added");
+    let launches = launcher.seen().len();
+    turn(&host, open);
+    assert_eq!(
+        launcher.seen().len(),
+        launches + 1,
+        "the question relaunched it"
+    );
+    // the pack the skill was added as, `<pack>--<skill>`, as the plugin names its folder
+    assert_eq!(last_launch_skills(&launcher), ["nda-review--nda-review"]);
     host.shutdown();
 }
