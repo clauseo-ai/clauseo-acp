@@ -8,7 +8,8 @@
 // alone. What each row says it's doing comes from matters.ts's status,
 // its moments put in the lawyer's clock as the rail renders, so nothing ticks at rest; the open matter's row says
 // nothing, since the lawyer is looking at it. Until the list arrives, and if it can't be read, the rail draws no list
-// and no scratch row. Under the open matter's row stand its conversations (conversations.ts), with New conversation,
+// and no scratch row; while the scratch matter is open, its row also heads the list, as an open matter's (run 3). Under
+// the open matter's row stand its conversations (conversations.ts), with New conversation,
 // in rail-order.ts's order (what needs the lawyer, then what's answering, then the rest): a draft says "Not started
 // yet", muted, and a thread with no title yet says "New conversation"; a row not open says what it's doing.
 // Snooze and Done (U16b) are rail-snooze.tsx's: a row's buttons and menus, its line, the done fold and the Snoozed
@@ -331,7 +332,32 @@ export function RoomRail({
   const working = of("working");
   const rest = of("rest");
   const above = pinned.length + needs.length + working.length > 0;
+  // the scratch matter while it is open (run 3): its row heads the list with its conversations and New conversation
+  // under it, as an open matter's, so a quick question can start afresh or go back to an earlier one; its row has no
+  // menu (no folder of the lawyer's to show, pin or remove). Its foot row stays the way in
+  const scratchOpen = scratch !== undefined && view.open?.matter === scratch.matter;
   const groups: RailGroup[] = [
+    ...(scratchOpen
+      ? [
+          {
+            when: w.t("Quick questions"),
+            matters: [
+              {
+                ...row(scratch),
+                name: w.t("Scratch matter"),
+                hint: "",
+                moved: false,
+                pinned: undefined,
+                onPin: undefined,
+                onLocate: undefined,
+                onReveal: undefined,
+                onRemove: undefined,
+              },
+            ],
+            testId: "rail-scratch",
+          },
+        ]
+      : []),
     ...(needs.length === 0
       ? []
       : [{ when: frame(w.lang, "Needs you"), matters: needs.map(row), testId: "rail-needs-you" }]),
