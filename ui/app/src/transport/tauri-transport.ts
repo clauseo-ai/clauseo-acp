@@ -9,6 +9,7 @@
 // call, a microtask after the flush; messages that carried nothing and no flush followed are acked on the next
 // animation frame with no positions.
 import { Channel, isTauri } from "@tauri-apps/api/core";
+import { AppLast } from "./app-last.ts";
 import { commands, type Ack, type PageMarks, type StreamMessage } from "./bindings.ts";
 import { ChannelReader, streamFailedOf, type ChannelEvent } from "./channel.ts";
 import { chooserOf } from "./chooser.ts";
@@ -167,6 +168,8 @@ export class TauriTransport
   #frameQueued = false;
   /** `onAppEvent` listeners. */
   readonly #appListeners = new Set<(event: HostEvent) => void>();
+  /** The last whole app events a late listener hears at once (app-last.ts). */
+  readonly #appLast = new AppLast();
   /** The `subscribe_app` call for the channel open now: null before the first listener, and after it failed. */
   #appReady: Promise<void> | null = null;
   /** The limits view the channel carries from `open_stream` on (R16): the last one, and its listeners. */
@@ -232,6 +235,7 @@ export class TauriTransport
           )
         ) {
           // app-wide: no stream and no position, so the message counts as processed at once (#onMessage)
+          this.#appLast.take(event as HostEvent);
           for (const listener of this.#appListeners) {
             try {
               listener(event as HostEvent);
@@ -305,9 +309,11 @@ export class TauriTransport
   }
 
   /** Hears each app-wide event (`APP_EVENTS`). The first listener subscribes the window's channel to
-   * them; read the current state with `query` after `ready`, so no change falls between. */
+   * them; read the current state with `query` after `ready`, so no change falls between. One that joins after the
+   * host's catch-up hears the last tools view and connector state at once (app-last.ts), which no query reads. */
   onAppEvent(listener: (event: HostEvent) => void): AppFeed {
     this.#appListeners.add(listener);
+    this.#appLast.replay(listener, this.#warn);
     return {
       ready: this.#subscribeApp(),
       stop: () => {
