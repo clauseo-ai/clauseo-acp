@@ -1,10 +1,15 @@
-//! The browser's switch and the Mac's own download (run 2): turning the switch off stops a
-//! download that runs, and leaves no working folder behind.
+//! The browser's switch, the firm's policy and the Mac's own download (run 2): turning the
+//! switch off stops a download that runs, and leaves no working folder behind; a policy that
+//! keeps the browser off means no download, and on a block no copy.
 
+use std::sync::Arc;
 use std::time::Duration;
 
 use clauseo_host::HostConfig;
-use clauseo_protocol::{BrowserInstallFailure, BrowserInstallState, HostCommand, ToolsPatch};
+use clauseo_protocol::{
+    BrowserInstallFailure, BrowserInstallState, HostCommand, ToolsPatch, ToolsUnavailableReason,
+};
+use clauseo_settings::chromium_policy::Found;
 
 use super::{Fake, browsers, pinned, roots, states, subscribe};
 use crate::support::Dir;
@@ -53,4 +58,89 @@ fn turning_the_browser_off_stops_a_running_download() {
             .is_err()
     );
     host.shutdown();
+}
+
+/// The next browser availability on `sub`, skipping other events.
+fn availability(
+    sub: &mut clauseo_host::AppSubscription,
+) -> Option<clauseo_protocol::ToolsUnavailableReason> {
+    crate::support::wait("the browser's availability", async {
+        loop {
+            let item = futures::StreamExt::next(sub)
+                .await
+                .expect("the app stream ended");
+            if let clauseo_protocol::HostEvent::BrowserAvailability { reason } =
+                crate::settings::decode(&item)
+            {
+                return reason;
+            }
+        }
+    })
+}
+
+/// The host's own download with the firm's policy `found`, and a pinned copy already there:
+/// what the browser's availability then says, whether a download started, and what
+/// `browsers/` holds.
+fn with_policy(
+    name: &str,
+    found: Found,
+) -> (
+    Option<clauseo_protocol::ToolsUnavailableReason>,
+    bool,
+    Vec<String>,
+) {
+    let dir = Dir::new(name, &[]);
+    let copy = dir.data().join("app").join("browsers").join(format!(
+        "chrome-{}",
+        clauseo_host::browser::pin::CFT_VERSION
+    ));
+    crate::write::create_dir_all(&copy);
+    let (tools, handles) = Fake::new(false);
+    let found_roots = roots(&dir);
+    let host = dir.start_with(0, move |config: HostConfig| {
+        config
+            .with_browser_install_tools(tools)
+            .with_browser_pin(pinned())
+            .with_chrome_roots(found_roots)
+            .with_remote_debugging_policy(Arc::new(crate::browser_policy::Says(found)))
+            .with_browser_auto_install(true)
+    });
+    let mut sub = subscribe(&host);
+    let said = availability(&mut sub);
+    let started = handles
+        .starts
+        .recv_timeout(Duration::from_millis(300))
+        .is_ok();
+    let left = browsers(&dir);
+    host.shutdown();
+    (said, started, left)
+}
+
+/// A firm's policy that turns remote debugging off: nothing downloads, the copy there goes,
+/// and the browser's availability says the policy blocks it.
+#[test]
+fn a_blocking_policy_downloads_nothing_and_keeps_no_copy() {
+    let (said, started, left) = with_policy("browser_install_blocked", Found::Disallowed);
+    assert_eq!(said, Some(ToolsUnavailableReason::BrowserBlockedByPolicy));
+    assert!(!started, "a download started");
+    assert_eq!(left, Vec::<String>::new());
+}
+
+/// A place of the policy that can't be read: nothing downloads, but the copy stays (the next
+/// read may pass), and the availability says the policy wasn't read.
+#[test]
+fn an_unreadable_policy_downloads_nothing_and_keeps_the_copy() {
+    let (said, started, left) = with_policy(
+        "browser_install_unreadable",
+        Found::Unreadable("denied".to_owned()),
+    );
+    assert_eq!(said, Some(ToolsUnavailableReason::BrowserPolicyUnreadable));
+    assert!(!started, "a download started");
+    assert_eq!(
+        left,
+        [format!(
+            "chrome-{}",
+            clauseo_host::browser::pin::CFT_VERSION
+        )]
+    );
 }

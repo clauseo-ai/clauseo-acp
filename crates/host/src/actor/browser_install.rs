@@ -22,12 +22,18 @@
 //!   already there costs no network at all), and when the switch turns on. A session started
 //!   while it runs has no browser; the next one has. Turning the switch off stops a running
 //!   download ([`stop`]), as `CancelBrowserInstall` does.
+//! - Before any download the thread reads the firm's browser policy, as a launch does
+//!   (`RdPolicy::recheck`): when it keeps the browser off nothing downloads, the browser's
+//!   availability says why (`browser_policy::set_availability`), and on a block (not an
+//!   unreadable place, which may pass later) every copy in `browsers/` goes.
 
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::thread::JoinHandle;
 
-use clauseo_protocol::{BrowserInstallFailure, BrowserInstallState, CommandOutcome, HostEvent};
+use clauseo_protocol::{
+    BrowserInstallFailure, BrowserInstallState, CommandOutcome, HostEvent, ToolsUnavailableReason,
+};
 
 use super::Actor;
 use super::commands::CommandCtx;
@@ -166,6 +172,12 @@ fn begin(actor: &mut Actor) -> Result<(), Error> {
     };
     let cancel = Cancel::new();
     let tools = Arc::clone(&actor.browser_install.tools);
+    let rd_policy = Arc::clone(&actor.wiring.rd_policy);
+    let allowed_anyway = actor
+        .effective
+        .settings()
+        .browser
+        .allow_when_remote_debugging_disabled;
     let sweep = actor.browser_install.sweep.take();
     let post = actor.post.clone();
     let thread_cancel = cancel.clone();
@@ -176,6 +188,19 @@ fn begin(actor: &mut Actor) -> Result<(), Error> {
                 drop(sweep.join());
             }
             let last = LastState::new(post.clone());
+            // The firm's policy first, as a launch asks it: a browser it keeps off is not
+            // downloaded, and on a block no copy is kept (an unreadable place may pass later).
+            let held = job
+                .platform
+                .cft_name()
+                .and_then(|_| rd_policy.recheck(allowed_anyway));
+            if let Some(reason) = held {
+                if reason != ToolsUnavailableReason::BrowserPolicyUnreadable {
+                    install::remove_copies(&job.app_data);
+                }
+                last.held(reason);
+                return;
+            }
             let mut report = |state| {
                 let _gone = post.try_send(Input::BrowserInstall(state));
             };
@@ -198,6 +223,17 @@ struct LastState {
 impl LastState {
     fn new(post: async_channel::Sender<Input>) -> Self {
         Self { post: Some(post) }
+    }
+
+    /// Nothing downloaded: the firm's policy keeps the browser off, for `reason`.
+    fn held(mut self, reason: ToolsUnavailableReason) {
+        tracing::info!(
+            ?reason,
+            "the firm's browser policy keeps the browser off; no download"
+        );
+        if let Some(post) = self.post.take() {
+            let _gone = post.try_send(Input::BrowserInstallHeld(reason));
+        }
     }
 
     fn send(mut self, result: Result<PathBuf, install::Failure>) {
@@ -250,7 +286,22 @@ pub(super) fn on_state(actor: &mut Actor, state: BrowserInstallState) {
     );
     actor.browser_install.latest = Some(state.clone());
     super::app::publish(actor, &HostEvent::BrowserInstall { state });
-    if last && let Some(running) = actor.browser_install.running.take() {
+    if last {
+        ended(actor);
+    }
+}
+
+/// The thread found the firm's policy keeps the browser off and downloaded nothing: the
+/// browser's availability says why (Settings' row), and the download has ended.
+pub(super) fn on_held(actor: &mut Actor, reason: ToolsUnavailableReason) {
+    super::browser_policy::set_availability(actor, Some(reason));
+    ended(actor);
+}
+
+/// The running download posted its last word: its thread is joined, and a restart asked for
+/// after a cancel starts.
+fn ended(actor: &mut Actor) {
+    if let Some(running) = actor.browser_install.running.take() {
         // It posted its last state as its last act, so this join does not wait.
         if running.thread.join().is_err() {
             tracing::warn!("the download thread panicked");

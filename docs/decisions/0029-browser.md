@@ -1487,8 +1487,11 @@ bytes, `mac-x64` 213,548,436 bytes (their SHA-256 in `pin.rs`).
 **Download by default.** The desktop wires `HostConfig::with_browser_auto_install` on macOS. With
 it, and the browser's switch on, the host starts the download above by itself once it serves
 (not during start-up, which waits for a running download), and again when the switch turns on.
-No `InstallBrowser` is needed. The pinned copy already in place costs nothing: no tool runs, no
-network. Once the pinned copy is in place every other `chrome-<version>` folder goes. None is in
+No `InstallBrowser` is needed. Before anything, the download's thread reads the firm's browser
+policy as a launch does (`RdPolicy::recheck`, with `browser.allow_when_remote_debugging_disabled`):
+when it keeps the browser off nothing downloads and the browser's availability says why; on a
+block every copy in `browsers/` goes too, while an unreadable place keeps them, since the next
+read may pass. The pinned copy already in place costs nothing: no tool runs, no network. Once the pinned copy is in place every other `chrome-<version>` folder goes. None is in
 use: `chrome::find` takes no other version and sessions end with the host, so another copy is
 one an earlier release used (a Chrome a crashed host left running from it is the exception, as
 in "cleanup finished, not Chrome dead"). Whether removing such a bundle can itself ask for

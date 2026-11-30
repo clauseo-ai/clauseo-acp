@@ -271,6 +271,9 @@ pub(crate) enum Input {
     Located(Box<super::locate::Located>),
     /// Where the Chrome for Testing download stands, from its thread.
     BrowserInstall(clauseo_protocol::BrowserInstallState),
+    /// The download's thread found the firm's browser policy keeps the browser off, so nothing
+    /// downloaded (`browser_install.rs`): why.
+    BrowserInstallHeld(clauseo_protocol::ToolsUnavailableReason),
     /// What the lawyer's re-read of the firm's browser policy found, from its thread, or its
     /// deadline (`browser_policy.rs`).
     BrowserPolicy(super::browser_policy::PolicyInput),
@@ -346,6 +349,7 @@ impl std::fmt::Debug for Input {
             Self::NewFolder(_) => "NewFolder",
             Self::Located(_) => "Located",
             Self::BrowserInstall(_) => "BrowserInstall",
+            Self::BrowserInstallHeld(_) => "BrowserInstallHeld",
             Self::BrowserPolicy(_) => "BrowserPolicy",
             Self::SkillPack(_) => "SkillPack",
             Self::SkillDone(_) => "SkillDone",

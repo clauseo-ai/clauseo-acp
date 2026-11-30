@@ -531,6 +531,7 @@ impl Actor {
             Input::NewFolder(probed) => matters::probe::on_probed(self, *probed),
             Input::Located(located) => locate::on_located(self, *located),
             Input::BrowserInstall(state) => browser_install::on_state(self, state),
+            Input::BrowserInstallHeld(reason) => browser_install::on_held(self, reason),
             Input::BrowserPolicy(input) => browser_policy::on_input(self, input),
             Input::SkillPack(read) => settings::packs::on_read(self, *read),
             Input::SkillDone(done) => settings::add_skill::on_done(self, *done),

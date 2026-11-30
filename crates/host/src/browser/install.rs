@@ -249,6 +249,12 @@ fn is_real_file(path: &Path) -> bool {
     std::fs::symlink_metadata(path).is_ok_and(|meta| meta.is_file())
 }
 
+/// Removes every `chrome-<version>` folder under `<app_data>/browsers`: the firm's policy keeps
+/// the browser off, so no copy is kept.
+pub fn remove_copies(app_data: &Path) {
+    remove_unpinned(&app_data.join(BROWSERS_DIR), "");
+}
+
 /// Removes every `chrome-<version>` folder in `browsers` but the pinned `keep`'s. No session of
 /// this host runs any other: `super::chrome` takes only the pinned version, and sessions end with
 /// the host, so an older copy is one an earlier release used. A link, or a name that is no
