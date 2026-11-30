@@ -2,23 +2,25 @@
 //! ([`subagents`]): the paper reader and the researcher. Codex gets none: measured, both Codex's
 //! own spawning and its batching text were slower and cost more.
 //!
-//! Each definition is the one measured (stage C's timing harness, arms C2f for the paper reader
-//! and RH2 for the researcher), except that neither writes files: each returns its work in its
-//! final reply, so neither has a tool that writes, edits or runs a command (review of #1123). The
-//! choices the measurements decide are each one constant: [`PAPER_READER_MODEL`] and
-//! [`RESEARCHER_ARM`].
+//! The paper reader is the one measured (stage C's timing harness, arm C2f). The researcher is
+//! [`ResearcherArm::Deep`], clauseo-v2's research helper rather than a measured arm: it runs on
+//! the lawyer's own model with the case-law tools, because research depth, not speed, is what it
+//! is for (Rohan's test of 30 Nov). Neither writes files: each returns its work in its final
+//! reply, so neither has a tool that writes, edits or runs a command (review of #1123). The
+//! choices are each one constant: [`PAPER_READER_MODEL`] and [`RESEARCHER_ARM`].
 //!
-//! The model is Claude Code's alias `haiku`, which Claude Code 2.1.293 resolves for the login
-//! (its catalog's newest Haiku on Anthropic's own login). Where Haiku is not known to be served
-//! (Bedrock, Vertex, Foundry), the host sends no agents and no "Working at scale" part at all
+//! The paper reader's model is Claude Code's alias `haiku`, which Claude Code 2.1.293 resolves
+//! for the login (its catalog's newest Haiku on Anthropic's own login). Where Haiku is not known
+//! to be served (Bedrock, Vertex, Foundry), the host sends no agents and no "Working at scale"
+//! part at all
 //! (`agent::loads::subagents` in the host). `effort` is read by 2.1.293 for an agent it is given
 //! (its agent schema takes it, and a helper's effort is the agent's own) and applies only on a
 //! model that takes an effort level; on one that does not, Claude Code drops it without a word.
 //!
 //! These two are the only helpers a Claude session has: the host turns Claude Code's own agent
-//! types and its fork off on every login, and on Anthropic's own login runs every helper on
-//! [`PAPER_READER_MODEL`] whatever a definition or the lead's call says
-//! (`agent::loads::subagents` in the host).
+//! types and its fork off on every login, and on Anthropic's own login makes
+//! [`PAPER_READER_MODEL`] the model of any helper whose definition names none
+//! (`agent::loads::subagents` in the host); each definition here names its own.
 
 use serde_json::{Map, Value};
 
@@ -39,33 +41,38 @@ pub const PAPER_READER_EFFORT: &str = "low";
 /// The most turns the paper reader takes, as arm C2f ran it.
 const PAPER_READER_TURNS: u64 = 25;
 
-/// Which measured researcher Claude gets, or `None` for none, which also leaves out the research
-/// part of "Working at scale" (`instructions::SCALE_RESEARCH`, shipped only with
-/// `instructions::SHIP_RESEARCH_TEXT`). Measured setting.
-pub const RESEARCHER_ARM: Option<ResearcherArm> = Some(ResearcherArm::Rh2);
+/// Which researcher Claude gets, or `None` for none. When to send research out to it is the
+/// `legal-research` skill's to say.
+pub const RESEARCHER_ARM: Option<ResearcherArm> = Some(ResearcherArm::Deep);
 
-/// The researchers measured on task T2. Both run on Haiku with the same prompt; RH3 is leaner.
+/// The researchers: RH2 and RH3 as measured on task T2 (Haiku, the same prompt, RH3 leaner), and
+/// Deep, which ships.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ResearcherArm {
-    /// Medium effort, 30 turns.
+    /// Haiku, medium effort, 30 turns.
     Rh2,
-    /// Low effort, 20 turns, and a budget of searches and fetches in its prompt.
+    /// Haiku, low effort, 20 turns, and a budget of searches and fetches in its prompt.
     Rh3,
+    /// The lead's own model at the lead's effort, 50 turns: clauseo-v2's research helper, which
+    /// ran each line on the conversation's model.
+    Deep,
 }
 
 impl ResearcherArm {
-    /// The researcher's model.
+    /// The researcher's model: Claude Code's alias, or `inherit` for the lead's.
     pub fn model(self) -> &'static str {
         match self {
             Self::Rh2 | Self::Rh3 => "haiku",
+            Self::Deep => "inherit",
         }
     }
 
-    /// The researcher's reasoning effort.
-    pub fn effort(self) -> &'static str {
+    /// The researcher's reasoning effort, or `None` for the lead's (the definition names none).
+    pub fn effort(self) -> Option<&'static str> {
         match self {
-            Self::Rh2 => "medium",
-            Self::Rh3 => "low",
+            Self::Rh2 => Some("medium"),
+            Self::Rh3 => Some("low"),
+            Self::Deep => None,
         }
     }
 
@@ -74,13 +81,14 @@ impl ResearcherArm {
         match self {
             Self::Rh2 => 30,
             Self::Rh3 => 20,
+            Self::Deep => 50,
         }
     }
 
     /// What the prompt says between [`RESEARCHER_RULES`] and [`WORK_FAST`]: RH3's budget.
     fn budget(self) -> &'static str {
         match self {
-            Self::Rh2 => "",
+            Self::Rh2 | Self::Deep => "",
             Self::Rh3 => {
                 " Budget: at most 6 searches and 8 page fetches; stop as soon as the \
                  sub-question is answered from primary sources."
@@ -99,16 +107,19 @@ const PAPER_READER_DESCRIPTION: &str = "Reads a batch of long matter documents f
 const PAPER_READER_PROMPT: &str = include_str!("../assets/agents/paper-reader.md");
 
 /// [`RESEARCHER`]'s description: what it does, and nothing that urges the lead to launch it;
-/// only the research part of "Working at scale" does that (`instructions::SHIP_RESEARCH_TEXT`).
-const RESEARCHER_DESCRIPTION: &str = "Researches one legal sub-question or one family of \
-    sources (one court, one regulator, one statute) on the open web and returns findings with \
-    primary-source citations.";
+/// the `legal-research` skill says when.
+const RESEARCHER_DESCRIPTION: &str = "Researches one line of a legal research question (one \
+    sub-question, or one family of sources: a court, a regulator, a statute) with web search, \
+    the browser and the case-law tools, and returns numbered claims with primary-source \
+    citations and exact quotes.";
 
 /// What [`RESEARCHER`]'s prompt holds after the legal part's Evidence and Citations sections
-/// ([`legal_evidence_and_citations`]): research rules read only when research is delegated
-/// (contrary authority, later history, who in a judgment says what, a provision's provisos, a
-/// second route before "nothing found"; legal.md carries the first three in short), then arm
-/// RH2's own rules, which say whose names may go into a search.
+/// ([`legal_evidence_and_citations`]): research rules read only when research is handed out
+/// (depth within the line, every research tool, verifying before reporting, contrary authority,
+/// later history, who in a judgment says what, a provision's provisos, a second route before
+/// "nothing found", a wrong premise), then the rules on whose names may go into a search and on
+/// the reply, whose form the lead's brief sets (the `legal-research` skill's "What a helper
+/// reports").
 const RESEARCHER_RULES: &str = include_str!("../assets/agents/researcher.md");
 
 /// The researcher prompt's last sentence.
@@ -119,7 +130,9 @@ const WORK_FAST: &str = " Work fast: run your first searches together in one mes
 pub const PAPER_READER_TOOLS: [&str; 3] = ["Read", "Grep", "Glob"];
 
 /// The researcher's own tools: the web's, with no shell, no file tool and no way to write. It
-/// also gets the browser guard's tools ([`researcher_tools`]).
+/// also gets the browser guard's tools ([`researcher_tools`]), and the host adds the case-law
+/// connector's search and read tools (`agent::loads::case_law::UNASKED_TOOLS`), never
+/// `recharge`.
 const RESEARCHER_WEB_TOOLS: [&str; 2] = ["WebSearch", "WebFetch"];
 
 /// The tools of the browser guard's MCP server, `clauseo-mcp browser-guard` under the reserved
@@ -200,8 +213,9 @@ pub fn researcher_prompt(arm: ResearcherArm) -> String {
 
 /// The agents Claude may launch, as `options.agents`: [`PAPER_READER`], then [`RESEARCHER`] when
 /// [`RESEARCHER_ARM`] names one. The instructions' "Working at scale" part says when to launch
-/// them. The paper reader's prompt holds `{work_folder}`, which the host fills; the host also
-/// picks each one's model for the login, and leaves the researcher out without web search.
+/// the paper reader, the `legal-research` skill when to launch the researcher. The paper reader's
+/// prompt holds `{work_folder}`, which the host fills; the host leaves both out on a cloud login,
+/// and the researcher out without web search.
 pub fn subagents() -> Map<String, Value> {
     let mut agents = Map::new();
     agents.insert(
@@ -216,17 +230,17 @@ pub fn subagents() -> Map<String, Value> {
         }),
     );
     if let Some(arm) = RESEARCHER_ARM {
-        agents.insert(
-            RESEARCHER.to_owned(),
-            serde_json::json!({
-                "description": RESEARCHER_DESCRIPTION,
-                "effort": arm.effort(),
-                "maxTurns": arm.max_turns(),
-                "model": arm.model(),
-                "prompt": researcher_prompt(arm),
-                "tools": researcher_tools(),
-            }),
-        );
+        let mut researcher = serde_json::json!({
+            "description": RESEARCHER_DESCRIPTION,
+            "maxTurns": arm.max_turns(),
+            "model": arm.model(),
+            "prompt": researcher_prompt(arm),
+            "tools": researcher_tools(),
+        });
+        if let (Some(effort), Value::Object(fields)) = (arm.effort(), &mut researcher) {
+            fields.insert("effort".to_owned(), Value::from(effort));
+        }
+        agents.insert(RESEARCHER.to_owned(), researcher);
     }
     agents
 }

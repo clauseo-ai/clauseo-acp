@@ -19,8 +19,9 @@ use clauseo_profile::{ClauseoProfile, Instructions};
 use clauseo_protocol::AgentKind;
 
 /// The legal part (`legal.md`): 0058's cap, raised to the next 50 for the version history line,
-/// and again for the permission-settings line.
-const LEGAL_MAX: usize = 1450;
+/// and again for the permission-settings line; 1500 for the line that sends research to the
+/// `legal-research` skill (30 Nov, 1460 words).
+const LEGAL_MAX: usize = 1500;
 /// The text both agents share (the tools part with the stetdoc line, and the legal part), filled:
 /// 0058's cap, raised to the next 50 for the permission-settings line, and again for the
 /// unfinished-work line and the mechanics' examples (orchestrator, 24 Nov: caps rise by what a
@@ -30,8 +31,9 @@ const SHARED_MAX: usize = 1950;
 /// legal part, the files line, the shell line and "Working at scale"; raised to the next 50 for
 /// the version history line, again for the permission-settings line, and again for the files
 /// line (the orchestrator's ruling, 24 Nov: the cap rises by what it needs); 2450 for the
-/// interactive views part (29 Nov, 2443 words).
-const CLAUDE_MAX: usize = 2450;
+/// interactive views part (29 Nov, 2443 words); 2500 for the legal part's research line (30 Nov,
+/// 2470 words).
+const CLAUDE_MAX: usize = 2500;
 /// Codex's whole `developer_instructions` on macOS: the tools part with the stetdoc line, the
 /// legal part, the shell-net line (online with web search), the refusal line, the shell line and
 /// the built-in skills index.
@@ -45,12 +47,14 @@ const CODEX_MAX: usize = 2250;
 /// `developer_instructions`. 24 Nov's text was 143 words; 150 with the sentence that keeps
 /// helpers from starting helpers (C-3b), since no config key caps their depth for the second
 /// multi-agent version; 175 with the words that tell each helper it can read every file (RC
-/// finding H3, 27 Nov: a helper answered that its paper, in the matter folder, was out of reach).
-const CODEX_AGENTS_MAX: usize = 175;
+/// finding H3, 27 Nov: a helper answered that its paper, in the matter folder, was out of reach);
+/// 250 with the research case (30 Nov, 212 words).
+const CODEX_AGENTS_MAX: usize = 250;
 /// The paper reader's prompt, its folder filled.
 const PAPER_READER_MAX: usize = 200;
-/// The researcher's prompt, either arm.
-const RESEARCHER_MAX: usize = 650;
+/// The researcher's prompt, every arm: 650, then 850 for the rules on depth within its line,
+/// every research tool, verifying before reporting and a wrong premise (30 Nov, 804 words).
+const RESEARCHER_MAX: usize = 850;
 
 /// A macOS data folder whose path holds spaces.
 const DATA: &str = "/Users/Ann Mary/Library/Application Support/Clauseo";
@@ -190,7 +194,7 @@ fn each_helper_prompt_is_within_its_budget() {
         count <= PAPER_READER_MAX,
         "the paper reader's prompt has {count} words"
     );
-    for arm in [ResearcherArm::Rh2, ResearcherArm::Rh3] {
+    for arm in [ResearcherArm::Rh2, ResearcherArm::Rh3, ResearcherArm::Deep] {
         let count = word_count(&researcher_prompt(arm));
         assert!(
             count <= RESEARCHER_MAX,

@@ -31,7 +31,8 @@ pub fn plan_name(kind: clauseo_protocol::AgentKind) -> &'static str {
 /// [`connectors_part`].
 pub const CONNECTORS: &str = include_str!("../assets/instructions/connectors.txt");
 
-/// What a session without the `case-law` entry is told instead: it has no case-law database.
+/// What a session without the `case-law` entry is told instead: it has no case-law database from
+/// Clauseo, and uses any research tools the lawyer added before the open web.
 pub const CONNECTORS_NONE: &str = include_str!("../assets/instructions/connectors-none.txt");
 
 /// The most words [`CONNECTORS`] may hold.
@@ -197,9 +198,10 @@ pub fn claude_files() -> &'static str {
 /// What a Codex session (the lawyer's `ChatGPT`) finds in `AGENTS.md` in Codex's home, written by
 /// the host at each launch: when to start sub-agents (helpers) and how. Codex delegates only when
 /// "the user or applicable AGENTS.md" asks, so the request is put there (stage C2's live runs,
-/// 24 Nov). The threshold is Claude's (more than eight documents or about 300 pages, long papers
-/// only, or when the lawyer asks), and at most six for one answer, as Claude's "Working at scale"
-/// says. It is not part of `developer_instructions`, so its own cap applies, not Codex's.
+/// 24 Nov). It names two cases: a legal research question the `legal-research` skill splits into
+/// lines, and Claude's threshold for papers (more than eight documents or about 300 pages, long
+/// papers only); otherwise only when the lawyer asks, and at most six for one answer, as Claude's
+/// "Working at scale" says. It is not part of `developer_instructions`, so its own cap applies.
 pub const CODEX_AGENTS_MD: &str = include_str!("../assets/instructions/codex-agents.md");
 
 /// [`CODEX_AGENTS_MD`], trimmed: the file's text as the host writes it.
@@ -223,29 +225,11 @@ pub const SHIP_WORKING_AT_SCALE: bool = true;
 /// `textutil` or `stetdoc` instead and never to install packages.
 pub const SCALE_CLAUDE: &str = include_str!("../assets/instructions/scale-claude.txt");
 
-/// Whether [`SCALE_CLAUDE`] gains [`SCALE_RESEARCH`] in a session that keeps the `researcher`
-/// agent (`crate::subagents::RESEARCHER_ARM`, web search on): the host adds it then. Measured
-/// setting: off, so the researcher is defined and available but no text tells Claude to
-/// delegate research first.
-pub const SHIP_RESEARCH_TEXT: bool = false;
-
-/// The research bullets [`SCALE_CLAUDE`] gains with [`SHIP_RESEARCH_TEXT`] and a researcher:
-/// arm RH2's text (`R2.txt`), without its heading, its opening line and its batching bullet,
-/// which [`SCALE_CLAUDE`] already holds.
-pub const SCALE_RESEARCH: &str = include_str!("../assets/instructions/scale-research.txt");
-
-/// Claude's "Working at scale" part: [`SCALE_CLAUDE`], then a newline and [`SCALE_RESEARCH`]
-/// when `research`; `None` when [`SHIP_WORKING_AT_SCALE`] is false.
-pub fn claude_scale(research: bool) -> Option<String> {
-    if !SHIP_WORKING_AT_SCALE {
-        return None;
-    }
-    let text = SCALE_CLAUDE.trim();
-    Some(if research {
-        format!("{text}\n{}", SCALE_RESEARCH.trim())
-    } else {
-        text.to_owned()
-    })
+/// Claude's "Working at scale" part: [`SCALE_CLAUDE`], trimmed; `None` when
+/// [`SHIP_WORKING_AT_SCALE`] is false. When to send research out to the `researcher` agent is not
+/// here: the `legal-research` skill says it, for both agents, read only when research starts.
+pub fn claude_scale() -> Option<String> {
+    SHIP_WORKING_AT_SCALE.then(|| SCALE_CLAUDE.trim().to_owned())
 }
 
 /// Which browser part a session gets in place of `{browser}`.

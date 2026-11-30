@@ -386,12 +386,13 @@ fn every_claude_launch_keeps_the_advisor_tool_off() {
     );
 }
 
-/// The variables that keep helpers off the lead's model: Claude Code's own agent types, its
-/// web-fetch agent and its fork off and at most six helpers at once on every login, and every
-/// helper on Haiku on Anthropic's own login only. Each wins over a hook's own value; a cloud
-/// login gets neither helper-model variable, and the adapter's own environment never has them.
+/// The helper variables: Claude Code's own agent types, its web-fetch agent and its fork off and
+/// at most six helpers at once on every login, and on Anthropic's own login only, Haiku as the
+/// default helper model with the force off, so each definition's model counts (the researcher's
+/// `inherit`). Each wins over a hook's own value; a cloud login gets neither helper-model
+/// variable, and the adapter's own environment never has them.
 #[test]
-fn helpers_stay_off_the_lead_model_and_only_anthropics_login_forces_haiku() {
+fn helpers_default_to_haiku_on_anthropics_login_and_their_definitions_count() {
     let every_login = [
         ("CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS", "1"),
         ("CLAUDE_CODE_WEB_FETCH_AGENT", "0"),
@@ -400,7 +401,7 @@ fn helpers_stay_off_the_lead_model_and_only_anthropics_login_forces_haiku() {
     ];
     let first_party = [
         ("CLAUDE_CODE_SUBAGENT_MODEL", "haiku"),
-        ("CLAUDE_CODE_SUBAGENT_MODEL_FORCE", "1"),
+        ("CLAUDE_CODE_SUBAGENT_MODEL_FORCE", "0"),
     ];
     let against = json!({"claudeCode": {"options": {
         "env": {
@@ -411,7 +412,7 @@ fn helpers_stay_off_the_lead_model_and_only_anthropics_login_forces_haiku() {
         },
         "settings": {"env": {
             "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": "20",
-            "CLAUDE_CODE_SUBAGENT_MODEL_FORCE": "0",
+            "CLAUDE_CODE_SUBAGENT_MODEL_FORCE": "1",
             "CLAUDE_CODE_FORK_SUBAGENT": "1",
         }},
     }}});

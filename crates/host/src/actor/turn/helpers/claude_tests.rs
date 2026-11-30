@@ -78,6 +78,8 @@ fn the_profiles_helpers_have_their_model() {
         Some(clauseo_profile::subagents::PAPER_READER_MODEL)
     );
     assert_eq!(defined_model("no-such-helper"), None);
+    // The researcher runs on the lead's model: `inherit` is no model to record.
+    assert_eq!(defined_model(clauseo_profile::subagents::RESEARCHER), None);
 }
 
 /// The recorded handback's update says the report landed.

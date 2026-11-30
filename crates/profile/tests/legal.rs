@@ -370,11 +370,12 @@ fn the_rendered_frontmatter_is_name_and_description_alone() {
         assert!(text.starts_with(&frontmatter::render(skill.name(), &front.description)));
         assert!(!text.contains("metadata:"));
         // R24 gave the research skill's case-law line conditional wording (version 2), then
-        // the brief's "and citations" (version 3), then no browser in its tools (version 4).
+        // the brief's "and citations" (version 3), then no browser in its tools (version 4),
+        // then splitting research across helpers and any research tool (version 5, 30 Nov).
         // The matter brief's check before its read (D-044) is its version 2. The drafting skill's
         // clean edit when the lawyer asks for no tracked changes (23 Nov) is its version 2.
         let version = match skill.name() {
-            "legal-research" => "4",
+            "legal-research" => "5",
             "matter-brief" | "legal-drafting" => "2",
             _ => "1",
         };

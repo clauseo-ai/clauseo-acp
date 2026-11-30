@@ -1,11 +1,10 @@
 //! Claude's subagents and its "Working at scale" part, and Codex's refusal line: what each agent
-//! gets, as shipped, whichever measured setting `subagents::PAPER_READER_MODEL`,
+//! gets, as shipped, whichever setting `subagents::PAPER_READER_MODEL`,
 //! `subagents::RESEARCHER_ARM` and `instructions::SHIP_WORKING_AT_SCALE` hold.
 
 use clauseo_profile::claude::OPTION_KEYS;
 use clauseo_profile::instructions::{
-    CODEX_REFUSAL, LEGAL, SCALE_CLAUDE, SCALE_RESEARCH, SHIP_RESEARCH_TEXT, SHIP_WORKING_AT_SCALE,
-    claude_scale,
+    CODEX_REFUSAL, LEGAL, SCALE_CLAUDE, SHIP_WORKING_AT_SCALE, claude_scale,
 };
 use clauseo_profile::placeholders::WORK_FOLDER;
 use clauseo_profile::subagents::{
@@ -17,10 +16,9 @@ use clauseo_protocol::AgentKind;
 use serde_json::{Value, json};
 
 /// What the profile's Claude instructions end with: a blank line and the "Working at scale"
-/// part without the research bullets (the host adds them beside a researcher), or nothing when
-/// it does not ship.
+/// part, or nothing when it does not ship.
 pub(super) fn claude_scale_suffix() -> String {
-    claude_scale(false).map_or_else(String::new, |scale| format!("\n\n{scale}"))
+    claude_scale().map_or_else(String::new, |scale| format!("\n\n{scale}"))
 }
 
 /// Every `{…}` token in `text`, by its opening brace up to the closing one.
@@ -29,6 +27,9 @@ fn tokens(text: &str) -> Vec<&str> {
         .filter_map(|(at, _)| text[at..].find('}').map(|end| &text[at..=at + end]))
         .collect()
 }
+
+/// Every researcher arm.
+const ARMS: [ResearcherArm; 3] = [ResearcherArm::Rh2, ResearcherArm::Rh3, ResearcherArm::Deep];
 
 /// The words that would tell an agent about subagents or batching.
 const SCALE_WORDS: [&str; 4] = [
@@ -39,25 +40,24 @@ const SCALE_WORDS: [&str; 4] = [
 ];
 
 /// Claude's instructions end with the part, after everything else (as the timing harness
-/// appended it), with the research bullets only when it has the researcher. Codex's never hold
-/// it, nor any word about subagents: measured, it was slower and cost more.
+/// appended it); when to send research to the researcher is the `legal-research` skill's, not
+/// the part's. Codex's never hold it, nor any word about subagents: measured, it was slower and
+/// cost more.
 #[test]
 fn only_claude_gets_working_at_scale_and_it_comes_last() {
     let profile = super::launch_profile(&std::env::temp_dir().join("subagents-scale"));
     assert!(SCALE_CLAUDE.starts_with("## Working at scale\n\n"));
     assert!(SCALE_CLAUDE.contains("`paper-reader`") && !SCALE_CLAUDE.contains("`researcher`"));
-    assert!(SCALE_RESEARCH.starts_with("- ") && SCALE_RESEARCH.contains("`researcher`"));
-    assert!(!SCALE_RESEARCH.contains("##"));
-    for part in [SCALE_CLAUDE, SCALE_RESEARCH] {
-        assert!(tokens(part).iter().all(|token| *token == WORK_FOLDER));
-    }
+    assert!(
+        tokens(SCALE_CLAUDE)
+            .iter()
+            .all(|token| *token == WORK_FOLDER)
+    );
     assert!(SCALE_CLAUDE.contains(WORK_FOLDER));
     if SHIP_WORKING_AT_SCALE {
-        assert_eq!(claude_scale(false).unwrap(), SCALE_CLAUDE.trim());
-        let both = format!("{}\n{}", SCALE_CLAUDE.trim(), SCALE_RESEARCH.trim());
-        assert_eq!(claude_scale(true).unwrap(), both);
+        assert_eq!(claude_scale().unwrap(), SCALE_CLAUDE.trim());
     } else {
-        assert_eq!(claude_scale(true), None);
+        assert_eq!(claude_scale(), None);
     }
     let claude = profile.claude_instructions();
     assert!(claude.ends_with(&claude_scale_suffix()));
@@ -65,7 +65,6 @@ fn only_claude_gets_working_at_scale_and_it_comes_last() {
         claude.contains("## Working at scale"),
         SHIP_WORKING_AT_SCALE
     );
-    assert!(!claude.contains(SCALE_RESEARCH.trim()));
     assert!(!profile.instructions().contains("Working at scale"));
     let meta = profile.session_meta(Some(AgentKind::Claude)).unwrap();
     assert_eq!(meta["systemPrompt"]["append"], claude.as_str());
@@ -81,7 +80,7 @@ fn only_claude_gets_working_at_scale_and_it_comes_last() {
 }
 
 /// Claude's `options.agents` holds the paper reader, and the researcher while one is chosen,
-/// each as measured; Codex gets no agents at all.
+/// each as its arm sets it; Codex gets no agents at all.
 #[test]
 fn claude_ships_the_measured_paper_reader_and_researcher() {
     assert!(OPTION_KEYS.contains(&"agents"));
@@ -112,12 +111,15 @@ fn claude_ships_the_measured_paper_reader_and_researcher() {
     if let Some(arm) = RESEARCHER_ARM {
         let researcher = &agents[RESEARCHER];
         assert_eq!(researcher["model"], arm.model());
-        assert_eq!(researcher["effort"], arm.effort());
+        assert_eq!(
+            researcher.get("effort").and_then(Value::as_str),
+            arm.effort()
+        );
         assert_eq!(researcher["maxTurns"], arm.max_turns());
         assert_eq!(researcher["prompt"], researcher_prompt(arm).as_str());
         assert_eq!(researcher["tools"], json!(researcher_tools()));
         let description = researcher["description"].as_str().unwrap();
-        // Neutral: only the research part of "Working at scale" urges delegation.
+        // Neutral: only the `legal-research` skill says when to send research out.
         assert!(!description.contains("Launch") && !description.contains("several"));
     }
     assert!(profile.session_meta(Some(AgentKind::Codex)).is_none());
@@ -127,7 +129,7 @@ fn claude_ships_the_measured_paper_reader_and_researcher() {
 }
 
 /// The researcher's prompt starts with the legal part's Evidence and Citations sections,
-/// verbatim, so it holds the lead's rules; RH3 alone adds a budget, and both end alike.
+/// verbatim, so it holds the lead's rules; RH3 alone adds a budget, and every arm ends alike.
 #[test]
 fn the_researcher_prompt_carries_the_legal_evidence_rules() {
     let sections = legal_evidence_and_citations();
@@ -135,30 +137,41 @@ fn the_researcher_prompt_carries_the_legal_evidence_rules() {
     assert!(sections.contains("\n## Citations\n"));
     assert!(!sections.contains("## Working notes"));
     assert!(LEGAL.contains(sections));
-    for arm in [ResearcherArm::Rh2, ResearcherArm::Rh3] {
+    for arm in ARMS {
         let prompt = researcher_prompt(arm);
-        let rules = "- Search for authority against the position as hard as for authority";
+        let rules = "- Your brief is one line of a larger research question.";
         assert!(prompt.starts_with(&format!("{sections}\n\n{rules}")));
-        assert!(prompt.contains("negates it.\n\nThe names of the parties"));
+        assert!(prompt.contains("instead of working around it.\n\nThe names of the parties"));
         for rule in [
             "later: appeal, review",
             "Attribute each proposition",
             "provisos",
+            "Search for authority against the position as hard as for authority",
+            "Use every research tool you have.",
+            "Verify here, in your own work",
+            "wrong premise",
         ] {
             assert!(prompt.contains(rule), "{rule}");
         }
-        assert!(prompt.contains("Your final reply is your findings: the answer"));
+        assert!(prompt.contains("Your final reply is your findings, as your brief asks for them:"));
         assert!(!prompt.contains(WORK_FOLDER) && !prompt.contains("research/"));
         assert!(prompt.ends_with("not one after another."));
         assert_eq!(prompt.contains(" Budget: "), arm == ResearcherArm::Rh3);
     }
     assert_eq!(
         (ResearcherArm::Rh2.effort(), ResearcherArm::Rh2.max_turns()),
-        ("medium", 30)
+        (Some("medium"), 30)
     );
     assert_eq!(
         (ResearcherArm::Rh3.effort(), ResearcherArm::Rh3.max_turns()),
-        ("low", 20)
+        (Some("low"), 20)
+    );
+    assert_eq!(
+        (
+            ResearcherArm::Deep.effort(),
+            ResearcherArm::Deep.max_turns()
+        ),
+        (None, 50)
     );
 }
 
@@ -193,16 +206,20 @@ fn codex_is_told_to_report_every_refusal_in_the_reviewed_words() {
     assert_eq!(approvals["UC-710"]["status"], "approved");
 }
 
-/// The settings the measurements decided, each pinned to one value, so a snapshot re-accepted
-/// without a look cannot change one.
+/// The settings, each pinned to one value, so a snapshot re-accepted without a look cannot
+/// change one: the paper reader as measured, the researcher on the lead's model and effort.
 #[test]
-fn the_measured_settings_are_pinned() {
+fn the_settings_are_pinned() {
     assert_eq!(PAPER_READER_MODEL, "haiku");
     assert_eq!(PAPER_READER_EFFORT, "low");
-    assert_eq!(RESEARCHER_ARM, Some(ResearcherArm::Rh2));
+    assert_eq!(
+        (RESEARCHER_ARM, SHIP_WORKING_AT_SCALE),
+        (Some(ResearcherArm::Deep), true)
+    );
+    assert_eq!(ResearcherArm::Deep.model(), "inherit");
+    assert_eq!(ResearcherArm::Deep.effort(), None);
     assert_eq!(ResearcherArm::Rh2.model(), "haiku");
-    assert_eq!(ResearcherArm::Rh2.effort(), "medium");
-    assert_eq!((SHIP_WORKING_AT_SCALE, SHIP_RESEARCH_TEXT), (true, false));
+    assert_eq!(ResearcherArm::Rh2.effort(), Some("medium"));
 }
 
 /// The tools that write, edit or run a command. A helper has none: it returns its work in its
@@ -265,7 +282,7 @@ fn the_researcher_is_told_exactly_whose_names_stay_out_of_a_search() {
     const RULE: &str = "The names of the parties to a reported judgment are a search term; the \
         lawyer's client, the other side and anyone else in this matter are never put into a \
         search.";
-    for arm in [ResearcherArm::Rh2, ResearcherArm::Rh3] {
+    for arm in ARMS {
         let prompt = researcher_prompt(arm);
         assert_eq!(prompt.matches(RULE).count(), 1);
         assert!(prompt.contains("a reported judgment's party names or its citation"));
@@ -280,8 +297,7 @@ fn the_researcher_is_told_exactly_whose_names_stay_out_of_a_search() {
 fn the_lead_takes_the_digests_from_the_replies() {
     assert!(SCALE_CLAUDE.contains("Each reader's final reply is its digest, and you are told"));
     assert!(SCALE_CLAUDE.contains("do not poll for it with a shell loop or Monitor."));
-    assert!(SCALE_RESEARCH.contains("Each researcher's final reply is its findings."));
-    for text in [SCALE_CLAUDE, SCALE_RESEARCH] {
+    for text in [SCALE_CLAUDE] {
         for word in [
             "digests",
             "digest's",

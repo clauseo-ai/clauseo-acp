@@ -352,13 +352,15 @@ fn text<'a>(object: &'a serde_json::Map<String, Value>, key: &str) -> Option<&'a
     object.get(key)?.as_str()
 }
 
-/// The model Clauseo's profile sets for the helper `name` (`clauseo_profile::subagents`).
+/// The model Clauseo's profile sets for the helper `name` (`clauseo_profile::subagents`); none
+/// for `inherit` (the researcher's), which names the lead's model rather than a model.
 fn defined_model(name: &str) -> Option<CompactString> {
     let agents = clauseo_profile::subagents::subagents();
     agents
         .get(name)?
         .get("model")?
         .as_str()
+        .filter(|model| *model != "inherit")
         .map(CompactString::from)
 }
 

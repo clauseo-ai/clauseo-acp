@@ -66,7 +66,7 @@ const USES: [(&str, &str); 5] = [
     ),
     (
         "legal-research",
-        "Indian legal research that needs more than one search",
+        "a legal research question, before the first search: when to split it across helpers",
     ),
     (
         "matter-brief",

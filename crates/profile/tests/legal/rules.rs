@@ -248,10 +248,11 @@ fn claude_lists_and_reads_files_with_its_own_tools() {
     assert_eq!(approvals["UC-1200"]["en"], LINE);
 }
 
-/// Helpers on both agents, in the same one case (more than eight documents or about 300 pages,
-/// long papers only) or when the lawyer asks for them, at most six for one answer: Claude's
-/// "Working at scale" says so, and so does Codex's `AGENTS.md`, which is verbatim in
-/// `registry-uc-agents.tsx` and in its approvals file and in neither agent's instructions.
+/// Helpers on both agents, in the same cases (a research question the `legal-research` skill
+/// splits into lines, and more than eight documents or about 300 pages, long papers only) or when
+/// the lawyer asks for them, at most six for one answer: Claude's "Working at scale" and the
+/// skill say so, and so does Codex's `AGENTS.md`, which is verbatim in `registry-uc-agents.tsx`
+/// and in its approvals file and in neither agent's instructions.
 #[test]
 fn both_agents_start_helpers_in_the_same_cases() {
     use clauseo_profile::instructions::{SCALE_CLAUDE, codex_agents_md};
@@ -265,24 +266,31 @@ fn both_agents_start_helpers_in_the_same_cases() {
     for part in [
         "more than eight documents or about 300 pages read",
         "longer than about 15,000 characters into 4 to 6 batches",
-        "Start each sub-agent fresh, without your conversation history (fork_turns=\"none\").",
+        "start each sub-agent fresh, without your conversation history (fork_turns=\"none\").",
         "Start at most six sub-agents for one answer.",
         "unless the lawyer asks for helpers in their message.",
+        "when the `legal-research` skill says to split a research question into lines",
     ] {
         assert_eq!(codex.matches(part).count(), 1, "{part}");
     }
+    let research = super::skill_mds()
+        .into_iter()
+        .find(|(name, _)| *name == "legal-research")
+        .unwrap()
+        .1;
+    assert!(research.contains("never more than six for one answer"));
     let root = std::env::temp_dir().join("rules-codex-agents");
     let profile = launch_profile(&root);
     for macos in [false, true] {
         assert!(
             !profile
                 .codex_instructions_for(macos)
-                .contains("sub-agents in one case")
+                .contains("sub-agents in two cases")
         );
         assert!(
             !profile
                 .claude_instructions_for(macos)
-                .contains("sub-agents in one case")
+                .contains("sub-agents in two cases")
         );
     }
     let ui = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ui/app");
@@ -295,26 +303,29 @@ fn both_agents_start_helpers_in_the_same_cases() {
     assert_eq!(approvals["UC-1201"]["en"], codex);
 }
 
-/// Codex's `AGENTS.md`: within its word cap, and the text that asks Codex for helpers on a long
-/// matter only, each started fresh, none starting helpers of its own: no config key caps a
-/// helper's depth for the second multi-agent version (`agents.max_depth` is "V1 only; ignored by
-/// V2" in codex 0.171.0), so the sentence does.
+/// Codex's `AGENTS.md`: within its word cap, and the text that asks Codex for helpers on a
+/// research question the `legal-research` skill splits and on a long matter only, each started
+/// fresh, none starting helpers of its own: no config key caps a helper's depth for the second
+/// multi-agent version (`agents.max_depth` is "V1 only; ignored by V2" in codex 0.171.0), so the
+/// sentence does. Editing papers stays Codex's own work.
 #[test]
-fn codex_agents_md_asks_for_helpers_on_long_matters_only() {
+fn codex_agents_md_asks_for_helpers_on_research_and_long_matters_only() {
     use clauseo_profile::instructions::{CODEX_AGENTS_MD, codex_agents_md, word_count};
     let words = word_count(codex_agents_md());
-    assert!(words <= 175, "{words} words");
+    assert!(words <= 250, "{words} words");
     assert_eq!(codex_agents_md(), CODEX_AGENTS_MD.trim());
     for pinned in [
-        "In this workspace the user explicitly asks for sub-agents in one case: when a task needs \
-         more than eight documents or about 300 pages read.",
-        "Start each sub-agent fresh, without your conversation history (fork_turns=\"none\").",
+        "In this workspace the user explicitly asks for sub-agents in two cases. First, legal \
+         research:",
+        "Second, when a task needs more than eight documents or about 300 pages read.",
+        "In both cases, start each sub-agent fresh, without your conversation history \
+         (fork_turns=\"none\").",
         "Start at most six sub-agents for one answer. Sub-agents never start sub-agents of their \
          own.",
         "tell it that it can read every file on this computer, so it opens each one before it \
          answers.",
-        "In every other case do the work yourself, unless the lawyer asks for helpers in their \
-         message.",
+        "In every other case, editing papers included, do the work yourself, unless the lawyer \
+         asks for helpers in their message.",
     ] {
         assert!(CODEX_AGENTS_MD.contains(pinned), "{pinned}");
     }

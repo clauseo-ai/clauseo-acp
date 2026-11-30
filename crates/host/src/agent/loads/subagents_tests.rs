@@ -8,10 +8,9 @@ use serde_json::{Map, Value, json};
 
 use super::browser::Switch;
 use super::profile::{ClaudeBrowser, ClaudeKeys, Folders, Login};
-use super::subagents::helpers;
 use super::{McpControl, session_meta};
 use crate::browser::seed_sites::SEED_SITES;
-use clauseo_profile::instructions::{SCALE_RESEARCH, claude_scale};
+use clauseo_profile::instructions::claude_scale;
 use clauseo_profile::subagents::{
     PAPER_READER, RESEARCHER, RESEARCHER_ARM, researcher_tools, subagents,
 };
@@ -61,7 +60,7 @@ fn keys(web_search: Switch, login: Login, browser: bool) -> ClaudeKeys<'static> 
 
 /// The profile's own append, as it ends: the shared text, then the part.
 fn profile_append() -> String {
-    format!("Legal text.\n\n{}", claude_scale(false).unwrap())
+    format!("Legal text.\n\n{}", claude_scale().unwrap())
 }
 
 /// The profile's `_meta` for Claude, reduced to the append and `options.agents`.
@@ -114,16 +113,23 @@ impl Write for Captured {
     }
 }
 
-/// The researcher's tools are the web's and the browser guard's, by exact name, with no `Bash`
-/// form in any session that has it: browser on or off, web search on, Anthropic's login.
+/// The researcher's tools are the web's, the browser guard's and the case-law connector's
+/// search and read tools, by exact name, with no `Bash` form and no `recharge` in any session
+/// that has it: browser on or off, web search on, Anthropic's login.
 #[test]
 fn the_researcher_never_gets_a_shell_rule() {
     assert!(RESEARCHER_ARM.is_some(), "the researcher ships");
+    let case_law: Vec<String> = super::case_law::claude_allow().collect();
+    assert_eq!(case_law.len(), super::case_law::UNASKED_TOOLS.len());
     for browser in [false, true] {
         let agents = agents_after(&keys(ON, Login::FirstParty, browser));
         let researcher = tools(&agents[RESEARCHER]);
-        assert_eq!(researcher, researcher_tools(), "browser {browser}");
+        let mut expected = researcher_tools();
+        expected.extend(case_law.iter().cloned());
+        assert_eq!(researcher, expected, "browser {browser}");
         assert!(researcher.contains(&"mcp__browser__agent_browser_open"));
+        assert!(researcher.contains(&"mcp__case-law__search_law"));
+        assert!(!researcher.iter().any(|tool| tool.ends_with("recharge")));
         for tool in researcher.iter().chain(&tools(&agents[PAPER_READER])) {
             assert!(
                 !tool.starts_with("Bash") && !tool.starts_with("PowerShell"),
@@ -138,7 +144,8 @@ fn the_researcher_never_gets_a_shell_rule() {
     }
 }
 
-/// On Anthropic's own login the helpers keep Haiku and the append keeps "Working at scale".
+/// On Anthropic's own login the paper reader keeps Haiku, the researcher the lead's model, and
+/// the append keeps "Working at scale".
 /// On a cloud login, where Haiku may not be enabled, Claude gets no helpers and no part, so the
 /// lawyer gets one agent, and the host's log says why.
 #[test]
@@ -147,7 +154,7 @@ fn a_cloud_login_gets_no_helpers_and_no_scale_text() {
     let names: Vec<&str> = first.keys().map(String::as_str).collect();
     assert_eq!(names, [PAPER_READER, RESEARCHER]);
     assert_eq!(first[PAPER_READER]["model"], "haiku");
-    assert_eq!(first[RESEARCHER]["model"], "haiku");
+    assert_eq!(first[RESEARCHER]["model"], "inherit");
     assert_eq!(append, profile_append());
     assert!(append.contains("## Working at scale") && append.contains("paper-reader"));
     for login in [Login::Bedrock, Login::OtherCloud] {
@@ -176,43 +183,9 @@ fn a_cloud_login_gets_no_helpers_and_no_scale_text() {
     }
 }
 
-/// The research bullets go in only beside a researcher: with `SHIP_RESEARCH_TEXT` forced on,
-/// web search off leaves neither, web search on both; a cloud login gets neither either way.
-#[test]
-fn the_research_text_comes_only_with_the_researcher() {
-    let research = SCALE_RESEARCH.trim();
-    for (login, web_search) in [
-        (Login::FirstParty, false),
-        (Login::FirstParty, true),
-        (Login::Bedrock, true),
-        (Login::OtherCloud, true),
-    ] {
-        let mut meta = profile_meta();
-        let mut options = meta["claudeCode"]["options"].as_object().unwrap().clone();
-        helpers(&mut meta, &mut options, login, web_search, true);
-        let researcher = options
-            .get("agents")
-            .is_some_and(|agents| agents.get(RESEARCHER).is_some());
-        let append = meta["systemPrompt"]["append"].as_str().unwrap();
-        let both = login == Login::FirstParty && web_search;
-        assert_eq!(researcher, both, "{login:?} web {web_search}");
-        assert_eq!(
-            append.contains(research),
-            both,
-            "{login:?} web {web_search}"
-        );
-        if both {
-            let part = claude_scale(true).unwrap();
-            assert_eq!(append, format!("Legal text.\n\n{part}"));
-        }
-    }
-    // As shipped (`SHIP_RESEARCH_TEXT` off), no session gets the bullets.
-    let (agents, append) = launched(&keys(ON, Login::FirstParty, true));
-    assert!(agents.contains_key(RESEARCHER) && !append.contains(research));
-}
-
-/// Without web search the researcher would have no tool (the web's are denied, and Claude has no
-/// browser server), and Claude Code refuses such a helper mid-answer: it is left out instead.
+/// Without web search the researcher could have no tool (the web's are denied, and a session can
+/// have neither the browser nor case law), and Claude Code refuses such a helper mid-answer: it
+/// is left out instead.
 #[test]
 fn without_web_search_the_researcher_is_left_out() {
     for browser in [false, true] {

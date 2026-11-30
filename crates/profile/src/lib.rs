@@ -230,9 +230,8 @@ impl ClauseoProfile {
     /// Claude's instructions: [`Self::instructions_for`] Claude, then a blank line and
     /// [`instructions::claude_files`]'s line, then on macOS (`macos`) a blank line and
     /// [`instructions::claude_shell`]'s line (Codex gets neither), then a blank line
-    /// and [`instructions::claude_scale`], last, as the timing harness appended it. The part
-    /// never holds the research bullets here: the host adds them only in a session that keeps the
-    /// researcher (web search on), and takes the whole part out on a cloud login, with the agents.
+    /// and [`instructions::claude_scale`], last, as the timing harness appended it. The host takes
+    /// the part out on a cloud login, with the agents.
     pub fn claude_instructions_for(&self, macos: bool) -> String {
         let mut text = format!(
             "{}\n\n{}",
@@ -242,7 +241,7 @@ impl ClauseoProfile {
         if let Some(line) = instructions::claude_shell(macos) {
             text = format!("{text}\n\n{line}");
         }
-        match instructions::claude_scale(false) {
+        match instructions::claude_scale() {
             Some(scale) => format!("{text}\n\n{scale}"),
             None => text,
         }

@@ -18,43 +18,47 @@
 //! helpers a session has, and the lead fetches web pages with its own `WebFetch`
 //! (`super::CLAUDE_WEB_FETCH_AGENT_VAR`).
 //!
-//! **Every helper runs on Haiku on Anthropic's own login** ([`helper_model_env`]), whatever its
-//! definition or the lead's per-call `model` says: one question once launched nine helpers of
-//! Claude Code's own web-fetch type, each on the lead's Opus. A cloud login gets neither
-//! variable, for the reason above; it has no helpers to run anyway.
+//! **Each helper runs on the model its definition names** on Anthropic's own login
+//! ([`helper_model_env`]): the paper reader on Haiku, the researcher on the lead's own model
+//! (`inherit`, clauseo-v2's research helper). Haiku is the default for a helper whose definition
+//! names none, and the force variable is off, so a definition's model counts (Claude Code 2.1.x:
+//! the lead's per-call `model`, then the definition's unless `inherit`, then the default). The
+//! force once put every helper on Haiku because one question launched nine helpers of Claude
+//! Code's own web-fetch type, each on the lead's Opus; those types are off now (above). A cloud
+//! login gets neither variable, for the reason above; it has no helpers to run anyway.
 //!
-//! **The researcher** has only the web's tools and the browser guard's
-//! (`clauseo_profile::subagents::researcher_tools`). With web search off the web's are denied,
-//! and in a session without the browser none of the guard's exist, so Claude Code would refuse to
-//! start it ("would be spawned with zero tools"); it is left out instead. The research bullets
-//! (`SCALE_RESEARCH`, shipped only with `SHIP_RESEARCH_TEXT`) go in only beside a researcher
-//! that stayed, so no session is told about a helper it lacks.
+//! **The researcher** has the web's tools, the browser guard's
+//! (`clauseo_profile::subagents::researcher_tools`) and the case-law connector's search and read
+//! tools ([`super::case_law::claude_allow`]), each by exact name: a name that matches no tool in
+//! the session is left out by Claude Code. With web search off the web's are denied, and it is
+//! left out, as a session can have neither browser nor case law, and Claude Code would refuse to
+//! start it ("would be spawned with zero tools"). When to send research out to it is the
+//! `legal-research` skill's to say.
 
 use serde_json::{Map, Value};
 
 use super::profile::Login;
 use super::take_object;
-use clauseo_profile::instructions::{SCALE_RESEARCH, SHIP_RESEARCH_TEXT, claude_scale};
+use clauseo_profile::instructions::claude_scale;
 use clauseo_profile::subagents::{PAPER_READER_MODEL, RESEARCHER};
 
 /// The variable naming the model every helper runs on. Claude Code 2.1.x binary, search text
 /// `let e=a.CLAUDE_CODE_SUBAGENT_MODEL;return e&&e!=="inherit"?e:"inherit"` (`s.` in 2.1.330).
 pub(crate) const HELPER_MODEL_VAR: &str = "CLAUDE_CODE_SUBAGENT_MODEL";
 
-/// The variable that makes [`HELPER_MODEL_VAR`] win over a helper's definition and over the
-/// lead's per-call `model`, which Claude Code then leaves out of the `Agent` tool. Without it a
-/// definition whose model is `inherit` (the web-fetch type's) runs on the lead's model before
-/// the variable is looked at. Claude Code 2.1.x binary, search text
-/// `if(!a.CLAUDE_CODE_SUBAGENT_MODEL_FORCE)return[` (`s.` in 2.1.330), read as a yes/no.
+/// The variable that, on, makes [`HELPER_MODEL_VAR`] win over a helper's definition and over the
+/// lead's per-call `model`. It is set off, over a hook's value, so the researcher's `inherit`
+/// counts. Claude Code 2.1.x binary, search text `if(!s.CLAUDE_CODE_SUBAGENT_MODEL_FORCE)return[`,
+/// read as a yes/no.
 pub(crate) const HELPER_MODEL_FORCE_VAR: &str = "CLAUDE_CODE_SUBAGENT_MODEL_FORCE";
 
-/// The variables that put every helper on Clauseo's helper model (the paper reader's,
-/// `haiku`) on `login`: both on Anthropic's own login, none on a cloud login, where Haiku is
-/// not known to be served (see the module doc).
+/// The helper-model variables on `login`: Haiku (the paper reader's model) as the default for a
+/// helper whose definition names none, and the force off, on Anthropic's own login; none on a
+/// cloud login, where Haiku is not known to be served (see the module doc).
 pub(crate) fn helper_model_vars(login: Login) -> &'static [(&'static str, &'static str)] {
     const VARS: [(&str, &str); 2] = [
         (HELPER_MODEL_VAR, PAPER_READER_MODEL),
-        (HELPER_MODEL_FORCE_VAR, "1"),
+        (HELPER_MODEL_FORCE_VAR, "0"),
     ];
     if login == Login::FirstParty {
         &VARS
@@ -91,19 +95,8 @@ pub(crate) fn subagent_meta(
     login: Login,
     web_search: bool,
 ) {
-    helpers(meta, options, login, web_search, SHIP_RESEARCH_TEXT);
-}
-
-/// [`subagent_meta`] with `ship_research` in place of `SHIP_RESEARCH_TEXT`.
-pub(crate) fn helpers(
-    meta: &mut Map<String, Value>,
-    options: &mut Map<String, Value>,
-    login: Login,
-    web_search: bool,
-    ship_research: bool,
-) {
-    // The profile's append ends with a blank line and the part, without the research bullets.
-    let scale = claude_scale(false).map(|scale| format!("\n\n{scale}"));
+    // The profile's append ends with a blank line and the part.
+    let scale = claude_scale().map(|scale| format!("\n\n{scale}"));
     let append = meta
         .get_mut("systemPrompt")
         .and_then(Value::as_object_mut)
@@ -142,16 +135,14 @@ pub(crate) fn helpers(
         if !web_search {
             agents.remove(RESEARCHER);
         }
+        if let Some(Value::Array(tools)) = agents
+            .get_mut(RESEARCHER)
+            .and_then(|researcher| researcher.get_mut("tools"))
+        {
+            tools.extend(super::case_law::claude_allow().map(Value::from));
+        }
         if agents.is_empty() {
             options.remove("agents");
         }
-    }
-    let researcher = options
-        .get("agents")
-        .and_then(|agents| agents.get(RESEARCHER))
-        .is_some();
-    if let (true, true, Some(text)) = (ship_research, researcher, append) {
-        text.push('\n');
-        text.push_str(SCALE_RESEARCH.trim());
     }
 }
