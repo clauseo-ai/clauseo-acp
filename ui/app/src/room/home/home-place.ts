@@ -1,6 +1,6 @@
 // The room's two places as one (home-row.tsx says what Home is): Skills and connectors and Home share the centre.
 import { useDisplay } from "@clauseo/components/lib/display.ts";
-import { mt } from "@clauseo/components/lib/words-matters.ts";
+import { rt } from "@clauseo/components/lib/words-room.ts";
 import { createElement, Fragment, useState, type ComponentProps } from "react";
 import { useLibraryPlace, type LibraryPlace } from "../../library/room-place.tsx";
 import { HomeLazy, HomeRow } from "./home-row.tsx";
@@ -37,7 +37,7 @@ export function useRoomPlaces(
   });
   return {
     shown: homeShown || shelf.shown,
-    title: homeShown ? mt(lang, "Home") : shelf.title,
+    title: homeShown ? rt(lang, "Home") : shelf.title,
     show: shelf.show,
     close,
     row: createElement(Fragment, null, row, shelf.row),

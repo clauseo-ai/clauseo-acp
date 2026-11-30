@@ -1,7 +1,7 @@
 // Run 2's copy review entries (UC-1700 to UC-1729, UC-run-2-fixes.json): the strings of the fixes after Rohan's second
 // test run. Rename in a conversation's actions (UC-1700) and its field's name (UC-1701): the real room over
 // FakeTransport at a wide window, the matter open with two conversations, the open one's actions opened (and Rename
-// pressed). Home's two lists (UC-1702, UC-1703): the same room with Home's row pressed. Hindi provisional.
+// pressed). Home's two lists (UC-1702, UC-1703) and Home itself (UC-1704): the same room with Home's row pressed. Hindi provisional.
 import type { MatterSummary } from "../../transport/protocol.ts";
 import { FakeTransport } from "../../transport/fake-transport.ts";
 import { fakeNext, railStates } from "../../room/fake-next.ts";
@@ -9,7 +9,7 @@ import type { ThreadInfo } from "../../room/host-next.ts";
 import type { Entry } from "../entry.ts";
 import { MATTER } from "../hosts.ts";
 import { RoomClicking } from "../states.tsx";
-import { matterWords } from "../words.ts";
+import { matterWords, roomWords } from "../words.ts";
 
 /** A wide window, where the rail stands beside the work. */
 const WIDE = { width: 1512, height: 945 } as const;
@@ -69,6 +69,13 @@ const ENTRIES: Entry[] = [
   {
     id: "UC-1703",
     words: matterWords("Recent conversations"),
+    screen: "home",
+    ...WIDE,
+    render: () => <RoomClicking host={host} clicks={['[data-testid="home-entry"]']} />,
+  },
+  {
+    id: "UC-1704",
+    words: roomWords("Home"),
     screen: "home",
     ...WIDE,
     render: () => <RoomClicking host={host} clicks={['[data-testid="home-entry"]']} />,

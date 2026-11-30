@@ -47,6 +47,8 @@ export const HI = {
   "Close the view": "व्यू बंद करें",
   "Papers and the view": "दस्तावेज़ और व्यू",
   "Papers, the helper and the view": "दस्तावेज़, सहायक और व्यू",
+  // UC-1704: Home, the start screen's row on the rail's foot, and the title bar while it stands
+  Home: "होम",
 } as const;
 
 /** The room's own strings, for the tests' banned-words screen. */

@@ -7,7 +7,7 @@
 import { Icon, type IconProps } from "@clauseo/components/icons/icon.tsx";
 import { useDisplay } from "@clauseo/components/lib/display.ts";
 import { late } from "@clauseo/components/lib/late.ts";
-import { mt } from "@clauseo/components/lib/words-matters.ts";
+import { rt } from "@clauseo/components/lib/words-room.ts";
 import { lazy, Suspense, type ComponentProps } from "react";
 
 const Lazy = lazy(() => late(import("./home.tsx")).then((m) => ({ default: m.Home })));
@@ -38,7 +38,7 @@ export function HomeRow({ current, onOpen }: { current: boolean; onOpen: () => v
       >
         <IconHome size={16} className="room-scratch-icon" />
         <span className="room-scratch-text">
-          <span className="room-matter-name">{mt(lang, "Home")}</span>
+          <span className="room-matter-name">{rt(lang, "Home")}</span>
         </span>
       </button>
     </div>

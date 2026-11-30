@@ -75,6 +75,10 @@ test("Home's row opens the start screen in the centre: its two ways in, the rece
   expect(h!.one("home-new-matter")?.textContent).toBe("New matter");
   // the matters opened last, the latest first; the conversations active last, each with its matter
   expect(texts("home-matter")).toEqual(["Sharma v. State of Delhi", "Kapoor Exports"]);
+  // each name in the row's title, which a long name cuts with "…" as the conversations' rows do
+  expect(h!.all("home-matter").map((r) => r.querySelector(".home-row-title")?.textContent)).toEqual(
+    ["Sharma v. State of Delhi", "Kapoor Exports"],
+  );
   expect(texts("home-conversation")).toEqual([
     "Export credit termsKapoor Exports",
     "Bail conditionsSharma v. State of Delhi",

@@ -42,5 +42,16 @@
     "at": "2026-11-30",
     "by": "run 2 fixes thread (for Rohan’s review)",
     "note": "Home: the head over the five conversations active last, in any matter, each with its matter's name"
+  },
+  "UC-1704": {
+    "en": "Home",
+    "hi": "होम",
+    "hi_status": "provisional",
+    "hi_at": "2026-11-30",
+    "hi_by": "run 2 fixes thread (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-11-30",
+    "by": "run 2 fixes thread (for Rohan’s review)",
+    "note": "The rail's foot: the start screen's row, above Skills and connectors, and the title bar's words while Home stands in the centre. Not the folder chooser's Home (FC-03), the computer's home folder"
   }
 }

@@ -89,7 +89,7 @@ export function Home({
                     onLeave();
                   }}
                 >
-                  {m.name}
+                  <span className="home-row-title">{m.name}</span>
                 </button>
               </li>
             ))}
