@@ -2,8 +2,9 @@
 // conversation's from its plan's models (AgentSummary.models), its values the draft's picks over the matter's
 // remembered ones over what a new session starts on, each pick kept in the draft (conversations.ts) for create_thread;
 // a conversation's from its header's options read with its agent's models. A conversation's line names the turn's
-// record (the header's model and effort), during and after an answer; the lawyer's pick stays in the composer, ticked
-// in the menu and named as "Next message: …", and goes with every send while it stands as SendPrompt.config (a change
+// record (the header's model and effort), during and after an answer, until the lawyer picks: then the triggers name
+// the pick, the one model and effort the next message goes with (run 2: no second "Next message" line, so the row
+// stays on one line), and it goes with every send while it stands as SendPrompt.config (a change
 // of model with the effort beside it), steers included: the host drops it from a steer that joins the running answer.
 // With no pick standing a send carries no config. It stands
 // until a turn starts whose record matches it, or a pick_not_used notice comes after it. Until the agent's models are
@@ -86,22 +87,18 @@ export function menusOf(
   shown: Shown,
   pick: (picks: ConfigPicks) => void,
   scope?: string,
-  /** A conversation's pick for the next message, ticked in the menus while the triggers name the record. */
+  /** A conversation's pick for the next message: the triggers name it, as the menus tick it, so the line says the one
+   * model and effort the next message goes with (run 2: the record beside a "Next message" line read as two). */
   next?: { model: string; effort: string },
   /** Whether the model menu ends with "Code mode on" (code-mode.ts's codeModeLine). */
   codeMode = false,
 ): readonly ConfigMenu[] {
   const { models } = shown;
-  const nameOf = (id: string, list: readonly { id: string; name: string }[]) =>
-    list.find((m) => m.id === id)?.name;
   const model: ConfigMenu = {
     id: models.model_option,
     scope,
     label: th(lang, "Model"),
     value: next?.model ?? shown.model,
-    ...(next === undefined || next.model === shown.model
-      ? {}
-      : { atRest: nameOf(shown.model, models.models) ?? th(lang, "Model") }),
     options: models.models.map((m) => ({
       value: m.id,
       name: m.name,
@@ -128,9 +125,6 @@ export function menusOf(
     scope,
     label: th(lang, "Effort"),
     value: effortValue,
-    ...(effortValue === shown.effort
-      ? {}
-      : { atRest: nameOf(shown.effort, shown.efforts) ?? th(lang, "Effort") }),
     options: efforts.map((e) => ({ value: e.id, name: e.name })),
     onValueChange: (value) => pick({ [ek]: value }),
   };
@@ -286,21 +280,6 @@ export function useThreadMenus(
           ? next.effort
           : "",
     });
-    // the pick, named for the next message beside the record the triggers name
-    const name = (id: string, list: readonly { id: string; name: string }[]) =>
-      list.find((m) => m.id === id)?.name;
-    const settings = [
-      name(next.model, shown.models.models),
-      name(next.effort, effortsOf(shown.models, next.model)),
-    ].filter((n): n is string => n !== undefined);
-    const mark: ConfigMenu = {
-      id: "next",
-      scope,
-      label: th(lang, "Next message: {settings}", { settings: settings.join(" · ") }),
-      value: "",
-      options: [],
-      onValueChange: noop,
-    };
-    return { menus: settings.length === 0 ? menus : [...menus, mark], config };
+    return { menus, config };
   }, [thread, part, probed, summary, stands, lang, choose, sandboxRequired, kind, last]);
 }

@@ -62,15 +62,6 @@
     "by": "app track (provisional, 24 Nov round)",
     "note": "A quiet notice row at the top of an answer whose model or effort pick (SendPrompt.config, create_thread's config or set_config_option) the agent couldn't use: the host's pick_not_used notice, sent once before the turn starts, naming what the answer ran with: neither (the session names none). {name} is the agent, Claude or ChatGPT. The fields say what ran, not which pick failed, so the words name both picks. The status line shows the turn's record. Never an error. New"
   },
-  "UC-1376": {
-    "en": "Next message: {settings}",
-    "hi": null,
-    "hi_status": "later",
-    "status": "provisional",
-    "at": "2026-11-24",
-    "by": "app track (provisional, 24 Nov round)",
-    "note": "The composer's status line in a conversation, quiet words after the model and effort menus, while the lawyer's pick differs from the turn's record the menus name (during an answer, or after one): the pick, which goes with the next message as SendPrompt.config, steers included; {settings} is the model and effort by the agent's names, \" · \" between (\"Next message: Opus 5.5 · High\"). It stays until a turn starts with the pick, or the host says the agent couldn't use it (pick_not_used). New"
-  },
   "UC-1378": {
     "en": "Code mode on",
     "hi": "कोड मोड चालू है",

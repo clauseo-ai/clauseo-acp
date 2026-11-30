@@ -22,20 +22,11 @@ const QUESTION = userMessage(
   1,
   "Go through the six supply agreements in this folder and list, for each, the notice period for termination for convenience, who may give notice, and whether notice by email counts.",
 );
-const PARTIAL = agentText(3, 1, "Reading the supply agreements: four of six so far.");
 const ANSWER = agentText(
   3,
   1,
   "Five of the six agreements allow termination for convenience. The notice periods run from 30 to 90 days; only the Mehra Foods agreement accepts notice by email (clause 14.2).",
 );
-
-/** An answer running on Opus 5.5 at Medium. */
-const RUNNING = {
-  events: BOTH,
-  threads: ONGOING,
-  head: { ...RAN, status: "running" as const },
-  entries: [QUESTION, PARTIAL],
-};
 
 /** The same answer done, in code mode, as its step says. */
 const ENDED = {
@@ -126,20 +117,6 @@ const UC_COMPOSER_MENUS: Entry[] = [
     render: renderPick({ events: BOTH, models: { [CLAUDE]: null, [CODEX]: null }, required: true }),
   },
   ...PICK_NOT_USED,
-  // an answer running on Opus 5.5 at Medium, Low picked for the next message: the menus name the record, the pick after
-  {
-    id: "UC-1376",
-    words: threadWords("Next message: {settings}"),
-    screen,
-    render: renderPick({
-      ...RUNNING,
-      head: { ...RAN, status: "running" as const },
-      steps: [
-        { press: '[data-testid="pick-effort"]' },
-        { press: '[role="menuitemradio"]:first-child' },
-      ],
-    }),
-  },
   // a Claude conversation whose last answer ran in code mode, its model menu open: the quiet line at the menu's foot
   {
     id: "UC-1378",

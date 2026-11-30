@@ -332,10 +332,10 @@ test("until the agent's models are in, the line says they are loading, never a d
   expect(line()).toContain("Loading models…");
 });
 
-const next = () =>
-  h!.host.querySelector(".room-status")?.textContent?.match(/Next message: [^·]+(· \S+)?/)?.[0];
+/** The line's words after the menus, as the old "Next message" segment had them: none now. */
+const next = () => h!.host.querySelector(".room-status")?.textContent?.match(/Next message/)?.[0];
 
-test("in a conversation a pick stays in the composer, named for the next message, and goes with that send", async () => {
+test("in a conversation a pick stays in the composer, the triggers naming it, and goes with that send", async () => {
   h = await mountRoom({ next: withAgents([claude(MODELS)]) });
   h.deliver([reset([], headerWith([MODE, MODEL, EFFORT]))]);
   await h.settle();
@@ -349,9 +349,10 @@ test("in a conversation a pick stays in the composer, named for the next message
   await h.settle();
   // nothing goes to the host on a pick
   expect(h.sent("set_config_option")).toEqual([]);
-  // the triggers keep naming what the session holds; the pick is ticked and named for the next message
-  expect(said("model")).toBe("Opus");
-  expect(line()).toContain("Next message: Sonnet · Medium");
+  // the triggers name the one model and effort the next message goes with, and nothing else is said (run 2)
+  expect(said("model")).toBe("Sonnet");
+  expect(said("effort")).toBe("Medium");
+  expect(next()).toBeUndefined();
   await open("model");
   expect(item("Sonnet")?.getAttribute("aria-checked")).toBe("true");
   await closeMenu();
@@ -394,26 +395,26 @@ test("a conversation with no session yet names what its last turn ran with, from
   await h.settle();
   // Opus takes the Low shown: kept, for the next message
   expect(h.sent("set_config_option")).toEqual([]);
-  expect(said("model")).toBe("Sonnet");
-  expect(line()).toContain("Next message: Opus · Low");
+  expect(said("model")).toBe("Opus");
+  expect(said("effort")).toBe("Low");
+  expect(next()).toBeUndefined();
   await ask("Draft the reply");
   expect(h.sent("send_prompt").at(-1)).toMatchObject({ config: { model: "opus", effort: "low" } });
 });
 
-test("a pick mid-answer: the line keeps the record, the pick named for the next message, and it goes with the next send", async () => {
+test("a pick mid-answer: the triggers name it, for the next message, and it goes with the next send", async () => {
   h = await mountRoom({ next: withAgents([claude(MODELS)]) });
   h.deliver([reset([], headerWith([MODEL, EFFORT], "running", "claude-acp", RAN_OPUS))]);
   await h.settle();
   await open("effort");
   await h.click(item("Medium"));
   await h.settle();
-  expect(said("effort")).toBe("High");
-  expect(line()).toContain("Next message: Opus · Medium");
+  expect(said("effort")).toBe("Medium");
   // the answer ends: the pick stays
   h.deliver([upsert(headerWith([MODEL, EFFORT], "idle", "claude-acp", RAN_OPUS))]);
   await h.settle();
-  expect(said("effort")).toBe("High");
-  expect(line()).toContain("Next message: Opus · Medium");
+  expect(said("effort")).toBe("Medium");
+  expect(next()).toBeUndefined();
   await ask("Then the indemnity");
   expect(h.sent("send_prompt").at(-1)).toMatchObject({
     config: { model: "opus", effort: "medium" },
@@ -432,7 +433,7 @@ test("a pick mid-answer: the line keeps the record, the pick named for the next 
   expect(next()).toBeUndefined();
 });
 
-test("a steer carries the picks; after it joins the answer the pick stays and the line keeps the record", async () => {
+test("a steer carries the picks; after it joins the answer the pick stays, the triggers naming it", async () => {
   h = await mountRoom({ next: withAgents([claude(MODELS)]) });
   h.deliver([
     reset(
@@ -451,10 +452,9 @@ test("a steer carries the picks; after it joins the answer the pick stays and th
   const sent = h.sent("send_prompt");
   expect(sent.map((s) => s.delivery)).toEqual(["steer", "send_now"]);
   for (const s of sent) expect(s.config).toEqual({ model: "sonnet", effort: "medium" });
-  // the steer joined the running answer, which keeps its model: the record stands, the pick stays for the next message
-  expect(said("model")).toBe("Opus");
-  expect(said("effort")).toBe("High");
-  expect(line()).toContain("Next message: Sonnet · Medium");
+  // the steer joined the running answer, which keeps its model: the pick stays for the next message, named
+  expect(said("model")).toBe("Sonnet");
+  expect(said("effort")).toBe("Medium");
 });
 
 test("a pick the agent couldn't use: the host's pick_not_used clears it, and the line shows what ran", async () => {
@@ -464,7 +464,7 @@ test("a pick the agent couldn't use: the host's pick_not_used clears it, and the
   await open("model");
   await h.click(item("Haiku"));
   await h.settle();
-  expect(line()).toContain("Next message: Haiku");
+  expect(said("model")).toBe("Haiku");
   await ask("Summarise clause 9");
   expect(h.sent("send_prompt").at(-1)).toMatchObject({ config: { model: "haiku" } });
   // the turn starts on Opus at High, with the notice that the pick wasn't used
@@ -515,7 +515,7 @@ test.each([
   ["Claude", "claude-acp", "Uses your Claude plan"],
   ["ChatGPT", "codex-acp", "Uses your ChatGPT plan"],
 ] as const)(
-  "while %s answers, its model and effort stay named over the working line, and a pick is for the next message",
+  "while %s answers, its model and effort stay named over the working line, and a pick names the next message's",
   async (_, agent, plan) => {
     const thread = { ...summary(), agent };
     h = await mountRoom({ threads: [thread], next: withAgents([claude(MODELS), codex(MODELS)]) });
@@ -533,16 +533,16 @@ test.each([
     await h.click(item("Medium"));
     await h.settle();
     expect(h.sent("set_config_option")).toEqual([]);
-    // the record, not the pick, names what runs
-    expect(said("effort")).toBe("High");
-    expect(line()).toContain("Next message: Opus · Medium");
+    // the pick, for the next message: the one model and effort the line names
+    expect(said("effort")).toBe("Medium");
+    expect(next()).toBeUndefined();
     // the answer done: the line as it always stood, the pick still for the next message
     h.deliver([upsert(headerWith([MODEL, EFFORT], "idle", agent, RAN_OPUS))]);
     await h.settle();
     expect(h.one("cancel")).toBeNull();
     expect(h.host.querySelector<HTMLElement>(".room-status")?.hidden).toBe(false);
     expect(said("model")).toBe("Opus");
-    expect(line()).toContain("Next message: Opus · Medium");
+    expect(said("effort")).toBe("Medium");
   },
 );
 

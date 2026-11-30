@@ -257,9 +257,6 @@ export const HI = {
   "Couldn't read the models yet. You can still ask.": null,
   // the same place where the firm requires the sandbox: no probe runs, the models come with the first session (UC-1372)
   "Models show after your first message.": null,
-  // after the menus in a conversation: the lawyer's pick, which goes with the next message, beside the running or latest
-  // answer's own model and effort the menus name; {settings} the model and effort by name, " · " between (UC-1376)
-  "Next message: {settings}": null,
   // a quiet row at the top of an answer whose model or effort pick the agent couldn't use (pick_not_used), naming what
   // the answer ran with: both, the model, the effort, or neither (UC-1371, UC-1373, UC-1374, UC-1375)
   "{name} couldn't use the model or effort you picked for this answer, so it used {model} at {effort} effort.":
