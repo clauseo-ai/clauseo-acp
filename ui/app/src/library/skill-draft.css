@@ -1,7 +1,8 @@
-/* A skill the agent drafted, in the answer (skill-draft.tsx): a card set into the answer as a paper's would be, a
-   yellow rule at its start for a thing not yet saved, its head small and muted, the name in the answer's voice, then
-   when it applies, its steps at the small size, every line as written, in a box that scrolls past a height, then
-   Save skill and Edit…. */
+/* A skill the agent drafted, in the answer (skill-draft.tsx): a card set into the answer as a paper's would be, in the
+   well with no stripe, its head small and muted, the name in the answer's voice, then when it applies and its steps at
+   the small size in the card itself, each number hung in a column of its own, then the fold's quiet Show all and the
+   row of Save skill and Edit…, which holds a small button's height so Saved as a skill takes its place without a
+   jump. */
 @layer components {
   .skill-draft {
     display: grid;
@@ -10,9 +11,7 @@
     padding: var(--s3) var(--s4);
     border-radius: var(--r-card);
     background: var(--well);
-    box-shadow:
-      var(--set-in-field),
-      inset var(--s1) 0 0 var(--yellow);
+    box-shadow: var(--set-in-field);
     min-width: 0;
   }
   .skill-draft-head {
@@ -26,12 +25,40 @@
   }
   .skill-draft-steps {
     @apply text-small text-primary;
-    margin-top: var(--s1);
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: var(--s2);
+    row-gap: var(--s1-5);
+    margin-top: var(--s2);
     min-width: 0;
-    max-block-size: 18em;
-    overflow-y: auto;
-    white-space: pre-wrap;
+  }
+  .skill-draft-steps[data-wide] {
+    grid-template-columns: minmax(2.5ch, max-content) minmax(0, 1fr);
+  }
+  .skill-draft-mark {
+    @apply text-muted;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
+  .skill-draft-step,
+  .skill-draft-para,
+  .skill-draft-subhead {
+    min-width: 0;
+    white-space: pre-line;
     overflow-wrap: anywhere;
+  }
+  .skill-draft-para,
+  .skill-draft-subhead {
+    grid-column: 1 / -1;
+  }
+  .skill-draft-subhead {
+    @apply font-chip;
+    margin-top: var(--s1);
+  }
+  /* the link's own padding, pulled back so its words line up with the steps' numbers */
+  .skill-draft-fold {
+    justify-self: start;
+    margin-inline-start: calc(-1 * var(--s2));
   }
   .skill-draft-line {
     @apply text-small text-primary;
@@ -40,7 +67,8 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--s2);
+    gap: var(--s2) var(--s3);
+    min-block-size: var(--size-control-small);
     margin-top: var(--s2);
   }
 }

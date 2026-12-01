@@ -38,6 +38,27 @@ const nameSoFar = (text: string): string | null => {
   return m?.[1]?.trim() ?? null;
 };
 
+/** The rest of a draft still streaming, as far as its whole lines go, so no step shows half a line: when it applies,
+ * once that line is whole, and the steps after the `---` line. */
+export function draftSoFar(text: string): { when: string | null; steps: string } {
+  const all = text.replace(/\r\n/g, "\n");
+  const lines = all.slice(0, all.lastIndexOf("\n") + 1).split("\n");
+  const rule = lines.findIndex((line) => line.trim() === "---");
+  const when = (rule === -1 ? lines : lines.slice(0, rule))
+    .map((line) => /^\s*when\s*:\s*(.+)$/i.exec(line)?.[1]?.trim())
+    .find((w) => w !== undefined && w !== "");
+  return {
+    when: when ?? null,
+    steps:
+      rule === -1
+        ? ""
+        : lines
+            .slice(rule + 1)
+            .join("\n")
+            .trim(),
+  };
+}
+
 /** The thread's fence view: a `clauseo-skill` block as a draft's card; every other block as code. `matter` is the
  * conversation's, which the card's Edit… offers the skill to alone. */
 export function skillDraftView(
@@ -52,6 +73,7 @@ export function skillDraftView(
       transport,
       draft: finished ? draft : null,
       name: draft?.name ?? nameSoFar(text),
+      soFar: finished ? null : draftSoFar(text),
       matter,
     });
   };

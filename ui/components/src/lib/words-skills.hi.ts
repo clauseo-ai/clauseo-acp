@@ -280,4 +280,8 @@ export const HI = {
   "Show all {count} suggested skills": "सभी {count} सुझाए गए स्किल दिखाएँ",
   "Show fewer": "कम दिखाएँ",
   "See suggested skills": "सुझाए गए स्किल देखें",
+  // UC-1890, UC-1891: a drafted skill's card in the conversation, its fold and the way to it once saved (provisional
+  // Hindi; the place keeps its English name, as the rail shows it)
+  "Show all {count} steps": "सभी {count} चरण दिखाएँ",
+  "See it in Skills and connectors": "इसे Skills and connectors में देखें",
 } as const;
