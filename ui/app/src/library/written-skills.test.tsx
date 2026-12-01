@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 // The skills a lawyer writes (UC-1900 on), over FakeTransport: a `clauseo-skill` block in an answer is a draft (its
-// name, when and steps), shown as a card that saves nothing; Review and save… opens the form with the draft in it, and
-// only Save skill sends `save_skill`, with what the lawyer edited. A blank part, or the shell marker, is refused in the
-// form and sends nothing. Edit reads the skill back and saves over it (`replaces`), never offering a scope.
+// name, when and steps), shown as a card that saves nothing on its own; its Save skill sends `save_skill` once, for
+// every matter, and its Edit… opens the form with the draft in it, whose Save skill sends what the lawyer edited. A
+// blank part, or the shell marker, is refused in the form and sends nothing. Edit reads the skill back and saves over it (`replaces`), never offering a scope.
 import { settled } from "@clauseo/components/lib/late.ts";
 import { MarkdownHostContext } from "@clauseo/components/markdown/host.ts";
 import { act, type ReactNode } from "react";
@@ -110,14 +110,80 @@ test("the fence view draws a draft as a card and any other block as code; a brok
   expect(view("clauseo-skill", "name: Reply\n", false)).not.toBeNull();
 });
 
-test("the draft's card saves nothing; Review and save opens the form, and only Save skill sends save_skill as edited", async () => {
+const SAVED_DRAFT = {
+  save_skill: {
+    skill: {
+      name: "Reply to a cheque-bounce notice",
+      when: "When the client has received a notice under section 138.",
+      steps: "1. List the dates.\n2. Draft the reply.",
+    },
+    scope: "all",
+  },
+};
+
+test("the draft's card shows the skill and saves nothing until Save skill, which sends save_skill once", async () => {
   const { transport, sent } = host();
   const view = skillDraftView(transport);
   await show(view("clauseo-skill", BLOCK, true));
-  expect(byId("skill-draft")?.textContent).toContain("Skill draft, not saved yet");
-  expect(byId("skill-draft")?.textContent).toContain("Reply to a cheque-bounce notice");
+  const card = byId("skill-draft")?.textContent ?? "";
+  expect(card).toContain("A new skill, ready to save");
+  expect(card).toContain("Reply to a cheque-bounce notice");
+  expect(card).toContain("When the client has received a notice under section 138.");
+  expect(byId("skill-draft-steps")?.textContent).toBe("1. List the dates.2. Draft the reply.");
+  // short steps: no fold
+  expect(byId("skill-draft-fold")).toBeNull();
   expect(sent).toEqual([]);
-  await press("skill-draft-review");
+  await press("skill-draft-save");
+  await press("skill-draft-save");
+  expect(sent).toEqual([SAVED_DRAFT]);
+  expect(byId("skill-draft-saved")?.textContent).toBe("Saved as a skill");
+  expect(byId("skill-draft-save")).toBeNull();
+  expect(byId("skill-draft-edit")).toBeNull();
+});
+
+test("a refused save says so on the card and keeps Save skill", async () => {
+  const sent: HostCommand[] = [];
+  const transport = new FakeTransport({
+    dispatch: async (envelope): Promise<CommandOutcome> => {
+      sent.push(envelope.command);
+      throw { code: "addon.invalid", message: "refused", retryable: false };
+    },
+  });
+  await show(skillDraftView(transport)("clauseo-skill", BLOCK, true));
+  await press("skill-draft-save");
+  expect(sent).toEqual([SAVED_DRAFT]);
+  expect(byId("skill-draft-trouble")?.textContent).toBe(
+    "Clauseo couldn't save the skill. Your skills are as they were.",
+  );
+  expect(byId("skill-draft-saved")).toBeNull();
+  expect(byId("skill-draft-save")).not.toBeNull();
+});
+
+test("a streaming draft holds Save skill and Edit…; long steps fold behind Show all", async () => {
+  const { transport, sent } = host();
+  const view = skillDraftView(transport);
+  await show(view("clauseo-skill", "name: Reply\n", false));
+  expect(byId<HTMLButtonElement>("skill-draft-save")?.disabled).toBe(true);
+  expect(byId<HTMLButtonElement>("skill-draft-edit")?.disabled).toBe(true);
+  await press("skill-draft-save");
+  expect(sent).toEqual([]);
+  await act(async () => root?.unmount());
+  el?.remove();
+  const steps = Array.from({ length: 12 }, (_, i) => `${i + 1}. Step ${i + 1}.`).join("\n");
+  await show(view("clauseo-skill", `name: Long\nwhen: Always.\n---\n${steps}`, true));
+  expect(byId("skill-draft-steps")?.querySelectorAll("p")).toHaveLength(8);
+  expect(byId("skill-draft-fold")?.textContent).toBe("Show all");
+  await press("skill-draft-fold");
+  expect(byId("skill-draft-steps")?.querySelectorAll("p")).toHaveLength(12);
+  expect(byId("skill-draft-fold")?.textContent).toBe("Show less");
+});
+
+test("Edit… opens the form with the draft in it, and only its Save skill sends save_skill as edited", async () => {
+  const { transport, sent } = host();
+  const view = skillDraftView(transport);
+  await show(view("clauseo-skill", BLOCK, true));
+  expect(sent).toEqual([]);
+  await press("skill-draft-edit");
   expect(byId("write-skill")?.textContent).toContain("Save as a skill");
   expect(document.querySelector<HTMLInputElement>('[name="skill-name"]')?.value).toBe(
     "Reply to a cheque-bounce notice",

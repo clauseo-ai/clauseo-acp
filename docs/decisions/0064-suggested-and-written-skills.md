@@ -51,12 +51,15 @@ hides the data folder, so the agent can never write a skill itself: the host mus
   (`replaces`) reaches only a skill written here (`addon.unknown` otherwise) and keeps its scope
   and every matter's switch. The pack's checks run as for any pack, so the shell marker is
   refused (`skill.invalid`). **`WrittenSkill { id }`** reads one back for Edit.
-- **The agent drafts; the lawyer saves.** The legal part of Clauseo's instructions ("When the
-  lawyer wants a skill") tells the agent to answer with a draft in a `clauseo-skill` fenced block
-  (`name:`, `when:`, `---`, the steps) and never to write a skill file. The thread draws that block
-  as a card (`FenceViewContext`), and its Review and save opens the form with the draft in it.
-  Only the form's Save sends `SaveSkill`. A host test runs a fake agent whose answer holds a
-  draft and finds nothing written until `SaveSkill`.
+- **The agent drafts; the lawyer saves.** When the lawyer asks for a skill, the legal part of
+  Clauseo's instructions ("When the lawyer wants a skill") sends the agent to the built-in
+  `skill-writer` skill (run 4, 1 Dec), which teaches it to draft a short, general skill from the
+  conversation and answer with it in a `clauseo-skill` fenced block (`name:`, `when:`, `---`, the
+  steps), never writing a skill file. The thread draws that block as a card (`FenceViewContext`)
+  with the skill's name, when it applies and its steps: its Save skill sends `SaveSkill` for every
+  matter in one press, and its Edit… opens the form with the draft in it. Nothing else sends
+  `SaveSkill`. A host test runs a fake agent whose answer holds a draft and finds nothing written
+  until `SaveSkill`.
 - **Both windows send `SaveSkill`.** From the main window it grants no more than `AddSkills`,
   which that window may already send for any link it previews; the agent cannot send it.
 
@@ -70,8 +73,8 @@ hides the data folder, so the agent can never write a skill itself: the host mus
 - Skills and connectors' Add a skill offers three ways: suggested skills, Write a skill, and a link
   or a file. Settings › Skills shows Write a skill and the suggested skills above Add a skill. A
   written skill's row says "Written by you" with Edit; a suggested one's, "Suggested by Clauseo".
-- Under the latest answer that ended well, Save as a skill sends "Turn what we just did into a
-  skill." as the lawyer's next message.
+- No answer offers to become a skill: the lawyer asks for one in words (run 4 removed the Save as
+  a skill under the latest answer).
 
 ## Consequences
 

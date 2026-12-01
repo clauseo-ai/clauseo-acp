@@ -121,7 +121,7 @@ const row0 = (kind: AddonView["kind"], id: string, source: AddonView["source"]):
 });
 
 function hostList(w: World): AddonView[] {
-  const builtIns = ["legal-drafting", "legal-research", "matter-brief", "stetdoc"];
+  const builtIns = ["legal-drafting", "legal-research", "matter-brief", "skill-writer", "stetdoc"];
   return [
     ...builtIns.map((id) => row0("skill", id, "built_in")),
     ...w.packs.map((p) => ({
@@ -211,7 +211,7 @@ test("the rail's row counts what the lawyer has, once every source is heard, say
   await play({ connectors_changed: caseLaw("not_added") });
   // the skills listed, and the connectors that are the lawyer's: not Case Law unadded, nor the browser
   const entry = h!.one("library-entry")!;
-  expect(entry.textContent).toBe("Skills and connectors7 skills, 2 connectorsNew");
+  expect(entry.textContent).toBe("Skills and connectors8 skills, 2 connectorsNew");
   expect(h!.one("library")).toBeNull();
   await open();
   expect(h!.one("library")).not.toBeNull();
@@ -219,7 +219,7 @@ test("the rail's row counts what the lawyer has, once every source is heard, say
   expect(h!.host.querySelector(".room-window")?.getAttribute("data-wall")).toBe("hidden");
   expect(h!.one("wall-toggle")).toBeNull();
   expect(h!.one("library-entry")?.getAttribute("aria-current")).toBe("page");
-  expect(h!.one("library-entry")?.textContent).toBe("Skills and connectors7 skills, 2 connectors");
+  expect(h!.one("library-entry")?.textContent).toBe("Skills and connectors8 skills, 2 connectors");
   // the rail's row may fold away: the chosen tab has the focus, and controls the panel shown
   expect(document.activeElement?.textContent).toBe("Skills");
   expect(h!.host.querySelector('[role="tabpanel"] .lib-list')).not.toBeNull();
@@ -245,6 +245,11 @@ test("Skills lists the built-ins, then the added skills, each with where it is o
     {
       name: "Matter brief",
       line: "Keeps a short brief of the matter in its notes folder: parties, facts, forum, positions taken and open questions.",
+      tag: "Every matter",
+    },
+    {
+      name: "Skill writer",
+      line: "Turns a task you describe, or one just done, into a skill you can save with one press.",
       tag: "Every matter",
     },
     {
@@ -490,7 +495,7 @@ test("Case Law not offered: Not available yet., no button, no Retry, and not in 
   await play({ mcp_tools_changed: TOOLS });
   await play({ connectors_changed: caseLaw(null) }, "not_offered");
   expect(h!.one("library-entry")?.textContent).toBe(
-    "Skills and connectors7 skills, 2 connectorsNew",
+    "Skills and connectors8 skills, 2 connectorsNew",
   );
   await open();
   await tab("Connectors");

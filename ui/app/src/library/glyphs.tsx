@@ -44,6 +44,7 @@ const BUILT_IN: Record<string, (p: IconProps) => React.JSX.Element> = {
   "legal-drafting": IconToolEdit,
   "legal-research": IconPaperBookPage,
   "matter-brief": IconScratchMatter,
+  "skill-writer": IconSkill,
   stetdoc: IconFileWord,
   "case-law": IconSearch,
   browser: IconBrowser,

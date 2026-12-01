@@ -1,8 +1,9 @@
-// Suggested skills and the skills a lawyer writes (UC-1900 to UC-1959, UC-skills-suggested-and-written.json): the
-// suggested skills' cards and their question, the write-a-skill form, a draft the agent showed in a conversation, first
-// start's Skills and tools step and Skills and connectors' Add a skill. The parts are drawn over a fake host that
-// answers the skills' queries (library/suggested-skills-fake.ts) and keeps what was added, each state reached by the
-// presses a lawyer would make. Hindi later.
+// Suggested skills and the skills a lawyer writes (UC-1900 to UC-1973, UC-skills-suggested-and-written.json; the
+// draft card's one-press save, UC-1974 to UC-1976, UC-skill-writer.json): the suggested skills' cards and their
+// question, the write-a-skill form, a draft the agent showed in a conversation, first start's Skills and tools step and
+// Skills and connectors' Add a skill. The parts are drawn over a fake host that answers the skills' queries
+// (library/suggested-skills-fake.ts) and keeps what was added, each state reached by the presses a lawyer would make.
+// Hindi later, but for UC-1974 and UC-1975's provisional Hindi.
 import { FirstExtrasStep } from "@clauseo/components/clauseo/first-launch/first-extras.tsx";
 import { fl, type FirstLaunchKey } from "@clauseo/components/lib/words-first-launch.ts";
 import { sk, type SkillsKey } from "@clauseo/components/lib/words-skills.ts";
@@ -212,7 +213,7 @@ function Draft({ saved = false }: { saved?: boolean }) {
   return (
     <div style={{ padding: 24, maxWidth: 640 }}>
       {saved ? (
-        <Clicking clicks={['[data-testid="skill-draft-review"]', SAVE]}>
+        <Clicking clicks={['[data-testid="skill-draft-save"]']}>
           <SkillDraft transport={transport} draft={WRITTEN} name={WRITTEN.name} />
         </Clicking>
       ) : (
@@ -386,11 +387,9 @@ const UC_SKILLS_SUGGESTED: Entry[] = [
   form("UC-1959", "Saved. Clauseo follows {name} from your next message."),
   form("UC-1960", "Or ask Clauseo in a conversation: turn what we just did into a skill."),
   e("UC-1961", skillsWords("From a link or a file"), "room/library", addPanel),
-  e("UC-1962", threadW("Skill draft, not saved yet"), "room/thread", () => <Draft />),
-  e("UC-1963", threadW("Review and save…"), "room/thread", () => <Draft />),
+  // UC-1962 and UC-1963 (the card's old head, and Review and save…), and UC-1965 and UC-1966 (an answer's Save as a
+  // skill, and the message it sent), retired in run 4: the card saves in one press (UC-1974 to UC-1976)
   e("UC-1964", threadW("Saved as a skill"), "room/thread", () => <Draft saved />),
-  e("UC-1965", threadW("Save as a skill"), "room/thread", () => <Draft />),
-  e("UC-1966", threadW("Turn what we just did into a skill."), "room/thread", () => <Draft />),
   e("UC-1967", skillsWords("Add skills and tools for your work"), "first-launch/steps", () => (
     <Extras />
   )),
@@ -422,6 +421,9 @@ const UC_SKILLS_SUGGESTED: Entry[] = [
     scene({ ...WELCOME, step: "matter", scratch: true }),
   ),
   e("UC-1973", skillsWords("Read the whole skill"), "skills/suggested-ask", reading),
+  e("UC-1974", threadW("A new skill, ready to save"), "room/thread", () => <Draft />),
+  e("UC-1975", threadW("Edit…"), "room/thread", () => <Draft />),
+  e("UC-1976", skillsWords("Save skill"), "room/thread", () => <Draft />),
 ];
 
 export default UC_SKILLS_SUGGESTED;

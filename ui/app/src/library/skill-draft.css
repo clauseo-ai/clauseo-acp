@@ -1,6 +1,7 @@
 /* A skill the agent drafted, in the answer (skill-draft.tsx): a card set into the answer as a paper's would be, a
    yellow rule at its start for a thing not yet saved, its head small and muted, the name in the answer's voice, then
-   when it applies, then its one action. */
+   when it applies, its steps at the small size (their Show all is the question's quiet link, thread.css's
+   .asked-fold), then Save skill and Edit…. */
 @layer components {
   .skill-draft {
     display: grid;
@@ -23,8 +24,29 @@
   .skill-draft-when {
     @apply text-small text-primary;
   }
+  .skill-draft-steps {
+    display: grid;
+    gap: var(--s1);
+    margin-top: var(--s1);
+    min-width: 0;
+  }
+  .skill-draft-steps > p {
+    @apply text-small text-primary;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .skill-draft-fold {
+    justify-self: start;
+    text-align: start;
+  }
+  .skill-draft-line {
+    @apply text-small text-primary;
+  }
   .skill-draft-acts {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s2);
     margin-top: var(--s2);
   }
 }

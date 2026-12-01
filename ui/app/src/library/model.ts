@@ -50,6 +50,10 @@ const BUILT_IN: Record<string, { name: LibraryKey; line: LibraryKey }> = {
     name: "Matter brief",
     line: "Keeps a short brief of the matter in its notes folder: parties, facts, forum, positions taken and open questions.",
   },
+  "skill-writer": {
+    name: "Skill writer",
+    line: "Turns a task you describe, or one just done, into a skill you can save with one press.",
+  },
   stetdoc: {
     name: "Word documents",
     line: "Opens and edits Word files in the matter, with each change shown as a tracked change you can accept or reject.",

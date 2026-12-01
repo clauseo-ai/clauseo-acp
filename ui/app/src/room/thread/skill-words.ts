@@ -13,6 +13,7 @@ const GUIDES: Readonly<Record<string, StepLiveKey>> = {
   "legal-drafting": "Clauseo's drafting guide",
   "legal-research": "Clauseo's research guide",
   "matter-brief": "Clauseo's matter brief guide",
+  "skill-writer": "Clauseo's skill-writing guide",
   "agent-browser": "Clauseo's browser guide",
 };
 

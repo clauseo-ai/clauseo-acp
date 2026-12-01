@@ -27,6 +27,10 @@ export const HI = {
   "Matter brief": null,
   "Keeps a short brief of the matter in its notes folder: parties, facts, forum, positions taken and open questions.":
     null,
+  // UC-1977, UC-1978: the skill-writer built-in's name and line (run 4; provisional Hindi)
+  "Skill writer": "स्किल लेखक",
+  "Turns a task you describe, or one just done, into a skill you can save with one press.":
+    "आपके बताए काम को, या अभी किए गए काम को, ऐसे स्किल में बदलता है जिसे आप एक बार दबाकर सहेज सकते हैं।",
   "Word documents": null,
   "Opens and edits Word files in the matter, with each change shown as a tracked change you can accept or reject.":
     null,

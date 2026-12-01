@@ -33,13 +33,14 @@ const ID_LEN: std::ops::RangeInclusive<usize> = 2..=30;
 /// Ids no pack may take: the built-in pack's id, `builtin`, `stetdoc` and each built-in skill's
 /// name (`profile`'s `RESERVED`, `STETDOC` and `BUILTIN`). Every `clauseo-*` is refused too.
 /// `tests::the_pack_id_rule_matches_profile` pins this to `profile`'s own table.
-const RESERVED: [&str; 6] = [
+const RESERVED: [&str; 7] = [
     "clauseo",
     "builtin",
     "stetdoc",
     "legal-drafting",
     "legal-research",
     "matter-brief",
+    "skill-writer",
 ];
 
 /// Windows device names, refused as ids (`profile`'s `DEVICE_NAMES`, plus `com0`-`com9` and

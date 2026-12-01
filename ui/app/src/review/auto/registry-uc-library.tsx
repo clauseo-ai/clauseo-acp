@@ -65,6 +65,13 @@ const UC_LIBRARY: Entry[] = [
     "Keeps a short brief of the matter in its notes folder: parties, facts, forum, positions taken and open questions.",
     SKILLS,
   ),
+  // the skill-writer built-in (run 4, UC-skill-writer.json)
+  e("UC-1977", "Skill writer", SKILLS),
+  e(
+    "UC-1978",
+    "Turns a task you describe, or one just done, into a skill you can save with one press.",
+    SKILLS,
+  ),
   e("UC-1065", "Word documents", SKILLS),
   e(
     "UC-1066",

@@ -2,7 +2,7 @@
 //! Connectors" place, and [`changed`], which sends `AddonsChanged` after a change to it.
 //!
 //! Skills first, then tools; within each, built-ins first, then added ones by id.
-//! - Built-in skills: the three of `profile::skills::builtin::BUILTIN`, then `stetdoc` when the
+//! - Built-in skills: the four of `profile::skills::builtin::BUILTIN`, then `stetdoc` when the
 //!   profile rendered it (it loaded) and `agent-browser` while `tools.browser` is on and the app
 //!   gave the browser's shell tool. Each has its fixed `USES` line, is on and ready, and cannot
 //!   be removed.
@@ -236,6 +236,7 @@ fn builtin_name(id: &str) -> &'static str {
         "legal-drafting" => "Legal drafting",
         "legal-research" => "Legal research",
         "matter-brief" => "Matter brief",
+        "skill-writer" => "Skill writer",
         STETDOC => "Word documents",
         AGENT_BROWSER => "Web browser",
         _ => "Clauseo skill",

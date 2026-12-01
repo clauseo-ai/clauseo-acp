@@ -1,0 +1,60 @@
+{
+  "UC-1974": {
+    "en": "A new skill, ready to save",
+    "hi": "एक नया स्किल, सहेजने के लिए तैयार",
+    "hi_status": "provisional",
+    "hi_at": "2026-12-01",
+    "hi_by": "run 4 fixes (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-12-01",
+    "by": "run 4 fixes (skill writer)"
+  },
+  "UC-1975": {
+    "en": "Edit…",
+    "hi": "बदलें…",
+    "hi_status": "provisional",
+    "hi_at": "2026-12-01",
+    "hi_by": "run 4 fixes (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-12-01",
+    "by": "run 4 fixes (skill writer)"
+  },
+  "UC-1976": {
+    "en": "Save skill",
+    "hi": null,
+    "hi_status": "later",
+    "status": "provisional",
+    "at": "2026-12-01",
+    "by": "run 4 fixes (skill writer)"
+  },
+  "UC-1977": {
+    "en": "Skill writer",
+    "hi": "स्किल लेखक",
+    "hi_status": "provisional",
+    "hi_at": "2026-12-01",
+    "hi_by": "run 4 fixes (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-12-01",
+    "by": "run 4 fixes (skill writer)"
+  },
+  "UC-1978": {
+    "en": "Turns a task you describe, or one just done, into a skill you can save with one press.",
+    "hi": "आपके बताए काम को, या अभी किए गए काम को, ऐसे स्किल में बदलता है जिसे आप एक बार दबाकर सहेज सकते हैं।",
+    "hi_status": "provisional",
+    "hi_at": "2026-12-01",
+    "hi_by": "run 4 fixes (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-12-01",
+    "by": "run 4 fixes (skill writer)"
+  },
+  "UC-1979": {
+    "en": "Clauseo's skill-writing guide",
+    "hi": "Clauseo की स्किल लेखन मार्गदर्शिका",
+    "hi_status": "provisional",
+    "hi_at": "2026-12-01",
+    "hi_by": "run 4 fixes (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-12-01",
+    "by": "run 4 fixes (skill writer)"
+  }
+}

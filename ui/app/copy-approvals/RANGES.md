@@ -115,6 +115,9 @@ leaving UC-1788 to UC-1899 for the threads working beside it.
 | ------------------------------------------------------------------------------------ | ------------------ | ---------- |
 | suggested skills, their question, writing a skill, a drafted skill, Skills and tools | UC-1900 to UC-1979 | 2026-12-01 |
 
+Run 4's skill writer (UC-skill-writer.json) takes UC-1974 to UC-1979 from this block (the draft card's one-press
+save, and the skill-writer built-in's name, line and guide), and retires UC-1962, UC-1963, UC-1965 and UC-1966.
+
 ## Other prefixes: closed to new ids
 
 **Every new lawyer-facing string takes a UC id from its thread's block, whatever screen it's on.**
