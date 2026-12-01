@@ -102,14 +102,14 @@ one's name and password; someone who is can type theirs.
 
 <!-- screenshot to come: the UAC prompt with "Publisher: Unknown" and "Yes" (img/windows-uac.png) -->
 
+### 4. The installer
+
+The Clauseo installer opens. Click through its pages.
+
 On Windows, this version of Clauseo has no Safe workspace: Claude and ChatGPT change files in the
 matter's folder without asking each time, and undo takes back each answer's changes. In a matter on
 a network drive, on a drive without permissions, or in a folder Clauseo couldn't check, Clauseo
 asks before every change.
-
-### 4. The installer
-
-The Clauseo installer opens. Click through its pages.
 
 ## If there is no "Run anyway"
 

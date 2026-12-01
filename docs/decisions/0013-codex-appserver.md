@@ -75,7 +75,7 @@ channels and the oneshot behind each call, and `tracing` for the debug lines on 
   over.
 - The crate never starts `codex`: S13 spawns it through `process` and hands over the pipes, and
   owns every timeout. The caller starts `codex app-server` with Clauseo's own `CODEX_HOME`
-  (S13's reader takes it as an input; #160); this crate never reads `~/.codex` and never
+  (the limits reader takes it as an input); this crate never reads `~/.codex` and never
   chooses a home. The client was tested against a scripted peer only; the first run against a
   live `codex app-server` is G16's, through S13.
 - A caller may drop a call's future, as the direct driver will on a timeout: a call dropped

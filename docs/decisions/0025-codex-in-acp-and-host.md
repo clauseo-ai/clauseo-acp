@@ -5,9 +5,9 @@
 Stage A ran Claude through claude-agent-acp. Stage B adds Codex through codex-acp 2.2.2 (with
 `@openai/codex` 0.162.1), run as `node <install>/node_modules/@agentclientprotocol/codex-acp/dist/index.js`.
 With no Clauseo sandbox every machine is tier C, so Codex must run in its ask mode,
-`workspace-write`. Its login lives in a home Clauseo owns, never the user's `~/.codex` (#160).
+`workspace-write`. Its login lives in a home Clauseo owns, never the user's `~/.codex`.
 codex-acp marks every session root `trusted` (`dist/index.js:35450-35455`), so a matter folder's
-`.codex/` would load as project config (#184). Choosing Claude or Codex for a new thread is
+`.codex/` would load as project config. Choosing Claude or Codex for a new thread is
 the window's part; after U5 the window does not offer that choice in R15.
 
 What codex-acp 2.2.2 does, read from its source (`dist/index.js`): `initialize` (`:42416-42501`)
@@ -146,7 +146,7 @@ agent message text to one that does not (`:29655-29658`, `:44519-44523`). It nev
   `DISABLE_MCP_CONFIG_FILTERING=true`, and `CODEX_CONFIG`, a JSON object holding every one of
   `clauseo_limits::CODEX_OVERRIDES` as nested keys: apps, plugins, skill MCP installs, cloud
   skills and bundled skills off, and `skills.include_instructions=false`. The last two joined the
-  list on #160's reasoning, that Clauseo, not Codex, decides what a session loads. G8a found that
+  list on the reasoning that Clauseo, not Codex, decides what a session loads. G8a found that
   app-server lists the user's own skills from `~/.agents/skills`, which it finds through `HOME`,
   not `CODEX_HOME`, and 5 system skills even with bundled skills off; with
   `skills.include_instructions=false` the model gets no skill text (openai/codex
@@ -233,7 +233,7 @@ agent message text to one that does not (`:29655-29658`, `:44519-44523`). It nev
   scenarios written from source.
 - A new key in `CODEX_OVERRIDES` reaches both the reader and the host; the host's test of the
   nested object fails until it is checked.
-- Wiring #162's hooks object is one line in `codex_hooks`; its trust check is already in place.
+- Wiring the pre-write guard's hooks object is one line in `codex_hooks`; its trust check is already in place.
 - Clauseo advertises the `plan` capability, so codex-acp sends its markdown plans as
   `plan_update`, which shows nothing until markdown plans get a protocol type.
 - Stage C moves Codex to its `agent` mode inside the sandbox; the mode rule changes then. On

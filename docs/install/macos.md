@@ -4,8 +4,8 @@ Clauseo for Mac is signed with an Apple Developer ID and notarised by Apple, so 
 apps from the internet: the first time, your Mac asks if you're sure you want to open it, and you
 click **Open**. To be sure your file is the one released, see "Check the download" below.
 
-The rest of this page is for a test build that isn't notarised. Its release notes have an "Opening
-Clauseo the first time" section, and your Mac refuses to open it the first time. This page says
+The rest of this page is for a test build that isn't notarised: your Mac refuses to open one the
+first time. This page says
 why, what that means, and the clicks to open it.
 
 ## Why the Mac refuses a test build

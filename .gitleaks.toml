@@ -8,6 +8,7 @@ useDefault = true
 # the generic-api-key rule matches them. Neither file ever holds a real token.
 [[allowlists]]
 description = "fake tokens in test fakes"
+targetRules = ["generic-api-key"]
 paths = [
   '''^ui/app/src/library/suggested-skills-fake\.ts$''',
   '''^crates/desktop/src/view_check/tests\.rs$''',

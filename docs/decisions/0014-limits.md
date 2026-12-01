@@ -202,7 +202,7 @@ settings variables, as `crates/host/src/agent/spec.rs` builds an agent's. The ma
 so `process` redacts them from the stderr tail. The Codex reader then sets `CODEX_HOME` to the
 Clauseo-owned home, after removing every other spelling of that name. codex-acp merges the user's
 `~/.codex/config.toml` (MCP servers, plugins, hooks, rules) unless `CODEX_HOME` points elsewhere,
-so Clauseo owns one and Codex signs in separately inside Clauseo (#160). The reader never reads
+so Clauseo owns one and Codex signs in separately inside Clauseo. The reader never reads
 inside that home, never creates it and never defaults to `~/.codex`. A missing home is
 `SignedOut` without a launch, since Codex refuses to start without one and no login can be
 there. A home that is a symlink or not a folder is refused. The working folder is `<data_dir>/limits/run`, made if missing and refused when it

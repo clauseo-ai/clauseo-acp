@@ -42,8 +42,8 @@ body:
     attributes:
       label: Agent
       options:
-        - Claude Code
-        - Codex
+        - Claude (Claude Code)
+        - ChatGPT (Codex)
         - Not about the agent
   - type: checkboxes
     id: private

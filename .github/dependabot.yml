@@ -1,7 +1,8 @@
 # Dependabot: security updates only. `open-pull-requests-limit: 0` turns off routine version
-# bumps (each pinned version has one home, and bumps go through a person); a security update
-# still opens its pull request, under the repository's "Dependabot security updates" setting.
-# Its commits carry no sign-off; the DCO check passes Dependabot's own commits (dco.yml).
+# bumps (each pinned version has one home, and bumps go through a person). Security updates
+# open pull requests only while the repository's "Dependabot security updates" setting is on.
+# Their commits carry no sign-off; dco.yml passes Dependabot's own commits in its own pull
+# requests.
 version: 2
 updates:
   - package-ecosystem: cargo

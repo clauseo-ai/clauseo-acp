@@ -3,8 +3,8 @@
 ## Context
 
 Word for Mac keeps its own copy of a document it has open. When an agent writes that file
-mid-turn, Word's next save puts its copy back over the agent's edit, and nobody is told
-(private issue #162). Claude's adapter asks `session/request_permission` before Edit and Write
+mid-turn, Word's next save puts its copy back over the agent's edit, and nobody is told.
+Claude's adapter asks `session/request_permission` before Edit and Write
 in its default and plan modes (and in acceptEdits outside the working folder), naming the file
 in `toolCall.locations` and `rawInput.file_path`; Codex's adapter names a file change's paths in
 `toolCall.locations`. So the host can see the file before the write and refuse it.

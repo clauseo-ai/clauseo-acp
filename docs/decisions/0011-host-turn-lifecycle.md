@@ -420,10 +420,9 @@ a session gets only the MCP servers the lawyer turned on:
 `crates/host/src/agent/loads.rs` holds the switches and their reasons. A Claude session runs in
 the `default` permission mode whatever the user's own `permissions.defaultMode` says: every
 session's `_meta` sends `allowDangerouslySkipPermissions: false`, and a session that starts in
-another mode gets `session/set_mode default` before its first prompt, or its launch fails. Known gap: the lawyer's personal Claude Code allow rules and user
-hooks still apply to Clauseo sessions until a later change gives each session Clauseo's own
-`CLAUDE_CONFIG_DIR`. Flag-tier ask rules could cover the allow rules
-until then, but were dropped: every `Bash` call would prompt.
+another mode gets `session/set_mode default` before its first prompt, or its launch fails. Each Claude session now
+gets Clauseo's own `CLAUDE_CONFIG_DIR` (`crates/host/src/agent/home.rs`), so the lawyer's personal
+Claude Code allow rules and user hooks no longer apply to Clauseo sessions.
 
 ## Status
 

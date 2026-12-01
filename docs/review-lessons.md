@@ -3,9 +3,9 @@
 Rules that came out of code review. Each stops a defect that review found more than once, or one
 that cost a whole extra round. The most common are in `AGENTS.md`; these are the rest.
 
-"Rules" stay judgment. "Until the checks land" lists what review still enforces by hand. When a
-check starts enforcing one of those lines, the pull request that lands the check deletes the line
-here and adds the rule to "Rules the checks enforce" in `AGENTS.md`.
+These rules stay judgment: review enforces them by hand. When a check starts enforcing one, the
+pull request that lands the check deletes it here and adds it to "Rules the checks enforce" in
+`AGENTS.md`.
 
 ## Rules
 
