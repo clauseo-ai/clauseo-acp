@@ -67,7 +67,7 @@ export function Failed({
               <Say>
                 {plan === "claude"
                   ? w("Clauseo works with a Claude Pro or Max plan.")
-                  : w("Clauseo works with a paid ChatGPT plan.")}
+                  : w("Clauseo works with any ChatGPT plan, Free included.")}
               </Say>
             </span>
           </Act>

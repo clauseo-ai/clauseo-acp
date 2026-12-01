@@ -113,9 +113,9 @@ export const SIGNING_IN: ([FirstLaunchKey, Scene, string] | null)[] = [
     { events: [READY, failed("signin.no_plan")] },
     "signin-noplan",
   ],
-  [
-    "Clauseo works with a paid ChatGPT plan.",
-    chatgpt({ failed: { code: "signin.no_plan", at: AT } }),
-    "signin-noplan",
-  ],
+  // UD1-54, retired in run 4: a free ChatGPT account works too (UD1-116 says so)
+  null,
 ];
+
+/** ChatGPT's sign-in refused for its plan, in the matter's gate: UD1-116's scene. */
+export const CHATGPT_NO_PLAN: Scene = chatgpt({ failed: { code: "signin.no_plan", at: AT } });

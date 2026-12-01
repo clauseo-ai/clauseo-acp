@@ -12,13 +12,14 @@
     display: grid;
     gap: var(--s5);
   }
+  /* the marks: small round dots, the steps come so far in the ink */
   .fs-marks {
     display: flex;
-    gap: var(--s1-5);
+    gap: var(--s2);
   }
   .fs-marks span {
-    width: var(--s5);
-    height: var(--s1);
+    width: var(--s2);
+    height: var(--s2);
     border-radius: var(--r-round);
     background: var(--inset);
   }
@@ -209,38 +210,13 @@
   :root:is([data-motion="reduced"], [data-render="lite"]) .fs-demo [data-t] {
     animation: none;
   }
-  /* Plan: Clauseo's mark over both plans, a wire to each, live once that plan is connected */
+  /* Plan: what it asks, then both plans' cards, each led by its own mark, and its one button */
   .fs-plans {
     justify-items: center;
     text-align: center;
   }
-  .fs-hub {
-    display: grid;
-    place-items: center;
-    padding: var(--s2) var(--s4);
-    border-radius: var(--r-card);
-    background: var(--surface);
-    box-shadow: var(--e2);
-  }
-  .fs-hub-mark {
-    height: var(--s5);
-    width: auto;
-    aspect-ratio: 8163 / 1639;
-  }
-  .fs-wires {
-    width: min(100%, 35rem);
-    height: var(--s10);
-    margin-block: calc(-1 * var(--s4)) calc(-1 * var(--s4));
-  }
-  .fs-wires path {
-    fill: none;
-    stroke: var(--inset);
-    stroke-width: 2;
-    stroke-dasharray: 5 6;
-  }
-  .fs-wires path[data-live] {
-    stroke: var(--green);
-    stroke-dasharray: none;
+  .fs-plans > .fs-sub {
+    margin-top: calc(-1 * var(--s3));
   }
   .fs-cards {
     width: min(100%, 44rem);
@@ -257,9 +233,9 @@
     background: var(--well);
     border: var(--hairline) solid transparent;
     border-radius: var(--r-card);
-    padding: var(--s4);
+    padding: var(--s5);
     display: grid;
-    gap: var(--s2);
+    gap: var(--s4);
     align-content: start;
     min-width: 0;
   }
@@ -268,15 +244,66 @@
     border-color: var(--green);
     box-shadow: var(--e1);
   }
+  .fs-card-head {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--s3);
+  }
+  /* the mark on a small raised tile, as the demo's ticks stand */
+  .fs-card-mark {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: var(--s10);
+    height: var(--s10);
+    border-radius: var(--r-tile);
+    background: var(--surface);
+    box-shadow: var(--e1);
+  }
+  .fs-card-words {
+    display: grid;
+    gap: var(--s0-5);
+    min-width: 0;
+  }
   .fs-card-name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s2);
     @apply text-lead-narrow stretch-wide text-primary;
     font-weight: var(--w-clauseo);
+  }
+  .fs-card-tag {
+    @apply text-small font-chip;
+    font-stretch: normal;
+    border-radius: var(--r-round);
+    padding: 0 var(--s2);
+    background: var(--green-tint);
+    color: var(--green-text);
   }
   .fs-card-what {
     @apply text-small text-muted;
   }
   .fs-card-line > .working {
     padding: 0;
+  }
+  /* the card's one button, the width of the card, and its fine print under it */
+  .fs-offer {
+    display: grid;
+    gap: var(--s2);
+  }
+  .fs-offer-lead {
+    @apply text-small text-primary;
+  }
+  .fs-offer-fine {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: var(--s1);
+    @apply text-small text-quiet;
+  }
+  .fs-offer-tick {
+    color: var(--green-text);
   }
   .fs-connected .fl-done-tick {
     color: var(--green-text);

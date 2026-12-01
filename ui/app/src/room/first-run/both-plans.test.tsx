@@ -43,8 +43,8 @@ test("a fresh computer: the lead, then Claude's row and ChatGPT's, equal, each w
   const t = await mountFirstRun({ matters: [], first: FRESH });
   expect(text()).toContain("Connect the plan Clauseo runs on");
   expect(rows().map((r) => r.dataset["agent"])).toEqual([CLAUDE, CODEX]);
-  expect(row(CLAUDE)?.textContent).toContain("Claude · needs a download of about 110 MB");
-  expect(row(CODEX)?.textContent).toContain("ChatGPT · needs a download of about 140 MB");
+  expect(row(CLAUDE)?.textContent).toContain("Downloads about 110 MB the first time");
+  expect(row(CODEX)?.textContent).toContain("Downloads about 140 MB the first time");
   const claude = row(CLAUDE)?.querySelector("button");
   const chatgpt = row(CODEX)?.querySelector("button");
   expect(claude?.textContent).toBe("Sign in with Claude");
@@ -62,15 +62,12 @@ test("a fresh computer: the lead, then Claude's row and ChatGPT's, equal, each w
     CLAUDE,
     CODEX,
   ]);
-  // each row starts with its plan, in the row's own tone; only offered, so no clock
-  expect(rows().map((r) => r.querySelector(".working-plan")?.textContent)).toEqual([
-    "Claude",
-    "ChatGPT",
+  // only offered: each card's own Sign in and its size as fine print, no working line (run 4)
+  expect(rows().map((r) => r.querySelector(".fs-offer")?.getAttribute("data-state"))).toEqual([
+    "missing",
+    "missing",
   ]);
-  expect(rows().map((r) => r.querySelector(".working")?.getAttribute("data-lead"))).toEqual([
-    "none",
-    "none",
-  ]);
+  expect(rows().map((r) => r.querySelector(".working"))).toEqual([null, null]);
   // nothing chosen, neither signed in: the fine print names both plans (UD1-93)
   expect(text()).toContain(
     "Your papers stay on this computer. Claude or ChatGPT sees the parts it reads to answer you.",
@@ -98,7 +95,7 @@ test("ChatGPT alone: its Sign in installs and signs in ChatGPT, and the chosen p
   expect(row(CODEX)?.querySelector(".working-plan")).toBeNull();
   expect(row(CODEX)?.querySelector(".working")?.getAttribute("data-lead")).toBe("wait");
   // Claude's row stands as it was, its own Sign in still there
-  expect(row(CLAUDE)?.textContent).toContain("Claude · needs a download of about 110 MB");
+  expect(row(CLAUDE)?.textContent).toContain("Downloads about 110 MB the first time");
   await play(t, install(CODEX, READY), signIn(CODEX, { waiting: { since: AT, nudge: false } }));
   // a line without the plan's name gets it in front
   expect(row(CODEX)?.textContent).toContain("ChatGPT · Finish signing in with your browser.");
@@ -159,7 +156,7 @@ test("Cancel on one plan's row leaves the other's download and sign-in going", a
     install(CODEX, { missing: { download_bytes: 139_000_000 } }),
     signIn(CODEX, { signed_out: {} }),
   );
-  expect(row(CODEX)?.textContent).toContain("needs a download of about 140 MB");
+  expect(row(CODEX)?.textContent).toContain("Downloads about 140 MB the first time");
   expect(row(CLAUDE)?.textContent).toContain("Getting Claude ready… 13 MB of 165 MB");
   expect(row(CLAUDE)?.querySelector("button")?.textContent).toBe("Cancel");
 });
@@ -254,7 +251,7 @@ test("the waiting plan's Cancel while it downloads: its wait ends and its downlo
     install(CODEX, { missing: { download_bytes: 139_000_000 } }),
     signIn(CLAUDE, SIGNED_IN),
   );
-  expect(row(CODEX)?.textContent).toContain("needs a download of about 140 MB");
+  expect(row(CODEX)?.textContent).toContain("Downloads about 140 MB the first time");
   expect(row(CODEX)?.querySelector("button")?.textContent).toBe("Sign in with ChatGPT");
   expect(setups(t)).toEqual([
     { start_sign_in: { agent: CLAUDE } },
@@ -283,12 +280,15 @@ test("a returning lawyer with ChatGPT alone signed in: the chosen plan is ChatGP
   );
 });
 
-test("a ready plan offered its sign-in leads with the tick, and its words name it once", async () => {
+test("a ready plan offered its sign-in: its Sign in, and that it is ready with the tick as its fine print", async () => {
   await mountFirstRun({
     matters: [],
     first: [install(CLAUDE, READY), signIn(CLAUDE, { signed_out: {} })],
   });
-  expect(row(CLAUDE)?.querySelector(".working")?.getAttribute("data-lead")).toBe("done");
-  expect(row(CLAUDE)?.querySelector(".working-plan")).toBeNull();
-  expect(row(CLAUDE)?.textContent).toContain("Claude is ready");
+  const offer = row(CLAUDE)?.querySelector(".fs-offer");
+  expect(offer?.getAttribute("data-state")).toBe("signed-out");
+  expect(offer?.querySelector("button")?.textContent).toBe("Sign in with Claude");
+  expect(offer?.querySelector(".fs-offer-fine")?.textContent).toBe("Claude is ready");
+  expect(offer?.querySelector(".fs-offer-tick")).not.toBeNull();
+  expect(row(CLAUDE)?.textContent?.match(/Claude is ready/g)).toHaveLength(1);
 });

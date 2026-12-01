@@ -80,6 +80,14 @@ test("Plans is the first section, with its name and lead, one block per plan: Cl
   expect(rows.map((r) => r.dataset["agent"])).toEqual(["claude", "chatgpt"]);
 });
 
+test("no plan: Claude's card says Pro or Max works, ChatGPT's that any ChatGPT plan does, Free included", async () => {
+  const noPlan: SignIn = { failed: { code: "signin.no_plan", at: AT } };
+  await at(noPlan, { first: both(noPlan, noPlan) });
+  expect(words("claude")).toContain("Clauseo works with a Claude Pro or Max plan.");
+  expect(words("chatgpt")).toContain("Clauseo works with any ChatGPT plan, Free included.");
+  expect(document.body.textContent).not.toContain("paid ChatGPT plan");
+});
+
 test("own login: UD1's signed-in line and Sign out, which asks first; Cancel sends nothing, the confirm sends sign_out and then says Signed out", async () => {
   const t = await at(signed());
   expect(words()).toContain("Signed in as r.mehra@mehrachambers.in · Claude Max");

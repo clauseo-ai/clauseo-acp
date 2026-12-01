@@ -2,7 +2,9 @@
 // Privacy), holding only what is true now, icons first and in the fewest words (DESIGN.md §Icons). The group's note
 // says once what goes to a plan; then one row per plan the window knows, naming where. Then a row for the websites
 // Clauseo visits, its explanation behind an info icon, unless the host's switches have both web tools off. Under the
-// rows, one line on what Clauseo fetches by itself when it starts (D-064): each plan's limits. Then the anonymous
+// rows, one line on what Clauseo fetches by itself when it starts (D-064): each plan's limits. Then Model training:
+// each plan's training switch as first start draws it (training.tsx), its Open button and the lawyer's tick. Then the
+// anonymous
 // counts' switch (D-052), in the first run's words (UD1's "Send anonymous counts" and what they hold), the same
 // `privacy.counts` the first run writes: SettingsView.privacy, a flip one SetPrivacySettings patch, settings_changed to
 // both windows. A firm's lock shows it off and disabled, with "Managed by firm" under its line. After the first run's
@@ -14,6 +16,12 @@
 import { fl } from "@clauseo/components/lib/words-first-launch.ts";
 import { useSettingsWords } from "@clauseo/components/lib/words-settings.ts";
 import { InfoTip } from "@clauseo/components/ui/info-tip.tsx";
+import { TrainingRow, TrainingRows } from "@clauseo/components/clauseo/first-launch/training.tsx";
+import {
+  keepTrainingOff,
+  openTraining,
+  useTrainingOff,
+} from "../../room/first-run/training-off.ts";
 import { SettingRow } from "@clauseo/components/ui/settings-row.tsx";
 import { PLAN_NAME } from "../../room/limits/plan-model.ts";
 import type { AgentKind } from "../../transport/protocol.ts";
@@ -81,6 +89,34 @@ function CountsRow({ ctx }: { ctx: SectionContext }) {
   );
 }
 
+/** Model training: each plan's training switch as first start drew it (training.tsx), with its Open button and the
+ * lawyer's tick, "You switched it off" once ticked, so a lawyer who passed it by can come back to it. */
+function TrainingGroup({ ctx }: { ctx: SectionContext }) {
+  const w = useSettingsWords();
+  const off = useTrainingOff();
+  return (
+    <Group title={fl(w.lang, "Model training")}>
+      <PlateRow>
+        <TrainingRows>
+          {plansOf(ctx).map((kind) => {
+            const plan = kind === "codex" ? "chatgpt" : "claude";
+            return (
+              <TrainingRow
+                key={kind}
+                plan={plan}
+                off={off[plan]}
+                onOff={(next) => keepTrainingOff(plan, next)}
+                onOpen={() => openTraining(ctx.transport, plan)}
+                ticked={fl(w.lang, "You switched it off")}
+              />
+            );
+          })}
+        </TrainingRows>
+      </PlateRow>
+    </Group>
+  );
+}
+
 export function Privacy({ ctx }: { ctx: SectionContext }) {
   const w = useSettingsWords();
   const { tools } = ctx.settings;
@@ -103,6 +139,7 @@ export function Privacy({ ctx }: { ctx: SectionContext }) {
         ))}
         {!webOff && <WebsitesDest />}
       </Group>
+      <TrainingGroup ctx={ctx} />
       {ctx.settings.privacy !== undefined && <CountsRow ctx={ctx} />}
     </>
   );

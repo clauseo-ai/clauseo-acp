@@ -111,22 +111,6 @@
     "by": "Rohan (run 3 thread, 2026-12-01)",
     "note": "first start's steps (first-steps.tsx)"
   },
-  "UC-1750": {
-    "en": "Claude Pro or Max",
-    "hi": "Claude Pro या Max",
-    "status": "approved",
-    "at": "2026-12-01",
-    "by": "Rohan (run 3 thread, 2026-12-01)",
-    "note": "first start's steps (first-steps.tsx)"
-  },
-  "UC-1751": {
-    "en": "A paid ChatGPT plan",
-    "hi": "ChatGPT का कोई भुगतान वाला प्लान",
-    "status": "approved",
-    "at": "2026-12-01",
-    "by": "Rohan (run 3 thread, 2026-12-01)",
-    "note": "first start's steps (first-steps.tsx)"
-  },
   "UC-1752": {
     "en": "Connected",
     "hi": "जुड़ गया",
@@ -146,14 +130,6 @@
   "UC-1754": {
     "en": "Connect the plan Clauseo runs on",
     "hi": "वह प्लान जोड़ें जिस पर Clauseo चलता है",
-    "status": "approved",
-    "at": "2026-12-01",
-    "by": "Rohan (run 3 thread, 2026-12-01)",
-    "note": "first start's steps (first-steps.tsx)"
-  },
-  "UC-1755": {
-    "en": "One or both. Nothing extra to pay: your own plan does the work.",
-    "hi": "एक या दोनों। कुछ अतिरिक्त भुगतान नहीं: काम आपका अपना प्लान करता है।",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (run 3 thread, 2026-12-01)",

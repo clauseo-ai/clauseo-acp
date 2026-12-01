@@ -47,7 +47,7 @@ test("first screen: Cancel while ChatGPT downloads sends cancel_agent_install; o
   await play(t);
   expect(setups(t)).toEqual([{ cancel_agent_install: { agent: CODEX } }]);
   await play(t, ...CODEX_GONE);
-  expect(row(CODEX)?.textContent).toContain("needs a download of about 140 MB");
+  expect(row(CODEX)?.textContent).toContain("Downloads about 140 MB the first time");
   expect(row(CODEX)?.textContent).not.toContain("Getting ChatGPT ready");
   expect(row(CODEX)?.querySelector('[data-testid="install-sign-in"]')).not.toBeNull();
   expect(cancelIn(row(CODEX))).toBeNull();
@@ -82,7 +82,7 @@ test("the store's own wait, cancelled while the plan downloads: the wait clears 
   expect(storeOf(t).state().queued).toBeNull();
   expect(setups(t)).toEqual([{ cancel_agent_install: { agent: CODEX } }]);
   await play(t, install(CODEX, { missing: { download_bytes: 139_000_000 } }));
-  expect(row(CODEX)?.textContent).toContain("needs a download of about 140 MB");
+  expect(row(CODEX)?.textContent).toContain("Downloads about 140 MB the first time");
   // Claude's sign-in ending starts nothing for ChatGPT
   await play(t, signIn(CLAUDE, { signed_out: {} }));
   expect(setups(t)).toEqual([{ cancel_agent_install: { agent: CODEX } }]);

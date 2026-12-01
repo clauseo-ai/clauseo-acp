@@ -108,12 +108,10 @@ const ENTRIES: Entry[] = [
   steps("UC-1747", "Two helpers at once: the annexures and the claim amount", WELCOME_S),
   steps("UC-1748", "Version saved", WELCOME_S),
   steps("UC-1749", "Undo any change", WELCOME_S),
-  steps("UC-1750", "Claude Pro or Max", PLAN_S),
-  steps("UC-1751", "A paid ChatGPT plan", PLAN_S),
+  // UC-1750, UC-1751 and UC-1755, retired in run 4: the cards' lines and the sub-line are UD1-107, UD1-108 and UD1-111
   steps("UC-1752", "Connected", PLAN_ON),
   steps("UC-1753", "Continue", PLAN_ON),
   steps("UC-1754", "Connect the plan Clauseo runs on", PLAN_S),
-  steps("UC-1755", "One or both. Nothing extra to pay: your own plan does the work.", PLAN_S),
   steps("UC-1756", "Connect one plan to go on.", PLAN_S),
   steps("UC-1757", "Pick your first matter", MATTER_S),
   steps(

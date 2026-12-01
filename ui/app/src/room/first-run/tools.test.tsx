@@ -71,8 +71,8 @@ test("missing: their size, said once under both plans and in neither plan's own 
   expect(line()?.textContent).toBe("Also downloads Clauseo's document tools (120 MB).");
   expect(text().match(/document tools/g)).toHaveLength(1);
   // the plans' own sizes stay their own
-  expect(claudeRow()?.textContent).toContain("Claude · needs a download of about 110 MB");
-  expect(rowOf(CODEX)?.textContent).toContain("ChatGPT · needs a download of about 140 MB");
+  expect(claudeRow()?.textContent).toContain("Downloads about 110 MB the first time");
+  expect(rowOf(CODEX)?.textContent).toContain("Downloads about 140 MB the first time");
   // under the rows, before the fine print
   const rows = allById("plan-row");
   expect(rows.at(-1)!.compareDocumentPosition(line()!) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(

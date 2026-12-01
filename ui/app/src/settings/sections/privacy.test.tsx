@@ -616,3 +616,34 @@ test("a firm's lock on tools.views shows the switch disabled with the lock's rea
   await act(async () => settled());
   expect(transport.only("next_command")).toEqual([]);
 });
+
+// Model training (run 4): each plan's training switch as first start draws it, the Open button, and the lawyer's tick
+// as this computer keeps it (training-off.ts), "You switched it off" once ticked, so a lawyer who passed it by comes back
+test("Model training: a row per plan, Claude's ticked reads You switched it off, ChatGPT's not, and Open opens its page", async () => {
+  localStorage.setItem("clauseo.training-off", JSON.stringify({ claude: true }));
+  const { el, transport } = await mount();
+  const group = [...el.querySelectorAll("section")].find((s) =>
+    s.textContent?.startsWith("Model training"),
+  );
+  const rows = [...(group?.querySelectorAll<HTMLElement>('[data-testid="training-row"]') ?? [])];
+  const tick = (i: number) => rows[i]?.querySelector('[data-testid="training-tick"]')?.textContent;
+  const box = (i: number) => rows[i]?.querySelector<HTMLElement>('[role="checkbox"]');
+  expect(rows.map((r) => r.dataset["plan"])).toEqual(["claude", "chatgpt"]);
+  expect(tick(0)).toBe("You switched it off");
+  expect(box(0)?.getAttribute("aria-checked")).toBe("true");
+  expect(tick(1)).toBe("I've switched it off");
+  expect(box(1)?.getAttribute("aria-checked")).toBe("false");
+  await act(async () =>
+    rows[1]?.querySelector<HTMLElement>('[data-testid="training-open"]')?.click(),
+  );
+  expect(transport.only("open_external").map((c) => c.url)).toEqual([
+    "https://chatgpt.com/#settings/DataControls",
+  ]);
+  // ticked here, it is kept for the first start's panel too
+  await act(async () => box(1)?.click());
+  expect(JSON.parse(localStorage.getItem("clauseo.training-off") ?? "null")).toEqual({
+    claude: true,
+    chatgpt: true,
+  });
+  expect(tick(1)).toBe("You switched it off");
+});

@@ -112,7 +112,8 @@ export const HI = {
   "Use another account": "दूसरा खाता इस्तेमाल करें",
   "Clauseo works with a Claude Pro or Max plan.":
     "Clauseo, Claude Pro या Max प्लान के साथ काम करता है।",
-  "Clauseo works with a paid ChatGPT plan.": "Clauseo, सशुल्क ChatGPT प्लान के साथ काम करता है।",
+  "Clauseo works with any ChatGPT plan, Free included.":
+    "Clauseo किसी भी ChatGPT प्लान के साथ काम करता है, Free भी।",
   // signed in with less than the event can say (new)
   "Signed in as {email}": "{email} के रूप में साइन इन",
   "Signed in to {name}": "{name} में साइन इन",
@@ -299,13 +300,9 @@ export const HI = {
     "एक साथ दो सहायक: अनुलग्नक और दावे की राशि",
   "Version saved": "संस्करण सहेजा गया",
   "Undo any change": "कोई भी बदलाव वापस लें",
-  "Claude Pro or Max": "Claude Pro या Max",
-  "A paid ChatGPT plan": "ChatGPT का कोई भुगतान वाला प्लान",
   Connected: "जुड़ गया",
   Continue: "जारी रखें",
   "Connect the plan Clauseo runs on": "वह प्लान जोड़ें जिस पर Clauseo चलता है",
-  "One or both. Nothing extra to pay: your own plan does the work.":
-    "एक या दोनों। कुछ अतिरिक्त भुगतान नहीं: काम आपका अपना प्लान करता है।",
   "Connect one plan to go on.": "आगे बढ़ने के लिए एक प्लान जोड़ें।",
   "Pick your first matter": "अपना पहला मामला चुनें",
   "A matter is the folder for one piece of work, such as a client's dispute or a deal.":
@@ -331,6 +328,21 @@ export const HI = {
     "यह कंप्यूटर ऑफ़लाइन है, इसलिए अभी कोई प्लान नहीं जुड़ सकता। ऑनलाइन होने पर किसी प्लान में साइन इन करें और जारी रखें दबाएँ।",
   "Your firm's settings leave no plan for Clauseo to connect. Ask your IT team to turn on Claude or ChatGPT for Clauseo.":
     "आपकी फ़र्म की सेटिंग्स में Clauseo के जोड़ने के लिए कोई प्लान नहीं है। अपनी IT टीम से Clauseo के लिए Claude या ChatGPT चालू करने को कहें।",
+  // run 4: the Plan step's cards and keeping client work out of training (training.tsx), there and in Settings ›
+  // Privacy (hi provisional)
+  "Claude Pro or Max. Max suits daily work.": "Claude Pro या Max। रोज़ के काम के लिए Max बेहतर है।",
+  "Any ChatGPT plan, Free included.": "कोई भी ChatGPT प्लान, Free भी।",
+  "Free to try": "मुफ़्त में आज़माएँ",
+  "Downloads about {mb} MB the first time": "पहली बार लगभग {mb} MB डाउनलोड होता है",
+  "Clauseo works on your own Claude or ChatGPT account. Connect one or both.":
+    "Clauseo आपके अपने Claude या ChatGPT खाते पर काम करता है। एक या दोनों जोड़ें।",
+  "Keep client work out of training": "मुवक्किल का काम ट्रेनिंग से बाहर रखें",
+  "You've read more privacy policies than we ever will. Here's the one switch that matters.":
+    "आपने हमसे कहीं ज़्यादा प्राइवेसी नीतियाँ पढ़ी हैं। बस यही एक स्विच मायने रखता है।",
+  "Open {name} settings": "{name} की सेटिंग्स खोलें",
+  "I've switched it off": "मैंने इसे बंद कर दिया है",
+  "You switched it off": "आपने इसे बंद कर दिया है",
+  "Model training": "मॉडल ट्रेनिंग",
 } satisfies Hindi<string>;
 
 /** Every string, English and Hindi (null: hi: later), for the tests that hold the voice and the copy review. */

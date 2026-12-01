@@ -3,7 +3,8 @@
 // plans' cards, Claude's then ChatGPT's, each with its own working line and "Sign in with {name}": a press makes that
 // plan the chosen one and starts its install and sign-in at once, beside the other plan's download; only its sign-in
 // waits, for the other plan's sign-in under way (the setup store's queue: one sign-in at a time, and nothing dropped).
-// Continue stands once a plan can answer. Matter holds what macOS or Windows needs answered (permissions.tsx), then
+// Continue stands once a plan can answer; once one is connected, keeping client work out of training stands under the
+// cards (training.tsx, a row per connected plan, the tick kept by training-off.ts), never in Continue's way. Matter holds what macOS or Windows needs answered (permissions.tsx), then
 // three ways to a first matter: the lawyer's own folder, the sample matter (MatterSource::Sample, a new folder of
 // their own with the sample's papers), or the scratch matter for a quick question. Open a matter folder asks first
 // about a folder whose path has a backslash, on macOS and Linux (FR30, folder-backslash.ts), as New matter and Locate
@@ -59,7 +60,9 @@ import { usePickWait } from "../picker-wait.ts";
 import { markButton, markWelcome } from "../../start-marks.ts";
 import { IDS, NAME, planOf } from "./acts.ts";
 import { readyPlan, toolsView } from "./views.ts";
-import { browserNote, footActs, welcomeFoot } from "./welcome-foot.tsx";
+import { browserNote, footActs, planFoot } from "./welcome-foot.tsx";
+import { TrainingRow, TrainingPanel } from "@clauseo/components/clauseo/first-launch/training.tsx";
+import { keepTrainingOff, openTraining, useTrainingOff } from "./training-off.ts";
 import { Permissions } from "./permissions.tsx";
 import { permissionsHostOf } from "./permissions-host.ts";
 import { useKeychain } from "./keychain-state.ts";
@@ -81,8 +84,12 @@ const FolderStep = lazy(() =>
   late(import("../first-folder-step.tsx")).then((m) => ({ default: m.FirstFolderStep })),
 );
 
-/** Which plans of each work, under its name on its card. */
-const WHAT = { claude: "Claude Pro or Max", chatgpt: "A paid ChatGPT plan" } as const;
+/** Which plans of each work, under its name on its card: Claude from Pro, ChatGPT's Free plan too (Rohan tried a free
+ * account through every step, 2026-12-01). */
+const WHAT = {
+  claude: "Claude Pro or Max. Max suits daily work.",
+  chatgpt: "Any ChatGPT plan, Free included.",
+} as const;
 
 /** The folder's own name, the last part of how it reads: on macOS and Linux a backslash is part of a name, never a
  * separator. */
@@ -148,6 +155,7 @@ export function FirstScreen({
   const online = useOnline();
   const keychain = useKeychain(transport);
   const marks = useSyncExternalStore(subscribeMarks, readMarks, readMarks);
+  const trainingOff = useTrainingOff();
   const step = stepOf(marks);
   // a step that came in place of another takes the focus on its heading (first-steps.tsx); the first one shown waits
   // for the lawyer, as a page does
@@ -167,13 +175,14 @@ export function FirstScreen({
       (id) => state.agents[id]?.install === undefined && state.agents[id]?.signIn === undefined,
     );
   const plans: PlanCard[] = PLANS.map((agent) => {
-    const name = NAME[planOf(agent)];
+    const plan = planOf(agent);
+    const name = NAME[plan];
     const setup = state.agents[agent];
     const pending = unheard && !planLocked(state.locked, agent);
     // a row's note (an unreadable key's) goes under the row, in the card's own slot, not in it
-    const row = pending
-      ? checkingLine(lang, name, IDS.install)
-      : welcomeFoot(
+    const foot = pending
+      ? { line: checkingLine(lang, name, IDS.install), offer: null }
+      : planFoot(
           lang,
           agent,
           name,
@@ -184,13 +193,17 @@ export function FirstScreen({
           IDS.install,
           platform,
         );
+    const row = foot.line;
     const install = unnoted(row);
     const own = row?.kind === "wait" ? (row.note ?? null) : null;
     const unreadable = keyUnreadable(setup);
     return {
       key: agent,
+      plan,
       name,
-      what: fl(lang, WHAT[planOf(agent)]),
+      what: fl(lang, WHAT[plan]),
+      tag: plan === "chatgpt" ? fl(lang, "Free to try") : null,
+      offer: foot.offer,
       install,
       note: browserNote(lang, agent, install, setup) ?? own,
       // an unreadable key's row is a group named by its visible words, the key's line (and a refusal's after it)
@@ -338,6 +351,8 @@ export function FirstScreen({
         />
       </div>
     );
+  // keeping client work out of training: a row for each connected plan, once one is
+  const connected = plans.filter((plan) => plan.connected);
   if (step === "plan")
     return (
       <div className="fl-screen fs-shell" data-testid="first-screen">
@@ -353,6 +368,21 @@ export function FirstScreen({
                     ? undefined
                     : () => store.command({ retry_agent_install: { agent: retryThrough } })
                 }
+              />
+            )
+          }
+          training={
+            connected.length === 0 ? null : (
+              <TrainingPanel
+                rows={connected.map(({ plan }) => (
+                  <TrainingRow
+                    key={plan}
+                    plan={plan}
+                    off={trainingOff[plan]}
+                    onOff={(off) => keepTrainingOff(plan, off)}
+                    onOpen={() => openTraining(transport, plan)}
+                  />
+                ))}
               />
             )
           }
