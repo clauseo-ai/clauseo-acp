@@ -154,6 +154,7 @@ test("the draft's card shows the skill and saves nothing until Save skill, which
   await press("skill-draft-save");
   expect(sent).toEqual([SAVED_DRAFT]);
   expect(byId("skill-draft-saved")?.textContent).toBe("Saved as a skill");
+  expect(document.body.textContent).not.toContain("A new skill, ready to save");
   expect(byId("skill-draft-save")).toBeNull();
   expect(byId("skill-draft-edit")).toBeNull();
 });

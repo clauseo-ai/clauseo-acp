@@ -189,9 +189,12 @@ export function SkillDraft({
       data-testid="skill-draft"
       aria-busy={draft === null ? true : undefined}
     >
-      <p className="skill-draft-head">
-        <Say>{th(lang, "A new skill, ready to save")}</Say>
-      </p>
+      {/* once saved, the card's foot says so; "ready to save" over a saved skill would contradict it */}
+      {saved === null && (
+        <p className="skill-draft-head">
+          <Say>{th(lang, "A new skill, ready to save")}</Say>
+        </p>
+      )}
       {name !== null && (
         <p className="skill-draft-name">
           <Say>{name}</Say>
