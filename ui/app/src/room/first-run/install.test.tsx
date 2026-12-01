@@ -24,7 +24,8 @@ const LOG = ["Clauseo download log", "agent: claude-acp", "result: failed after 
 const HOSTS = ["registry.npmjs.org", "nodejs.org"];
 
 const foot = () => byId("install-foot");
-const bar = () => foot()?.querySelector('[role="meter"]') ?? null;
+/** The download's bar: the composer's meter, or the Plan card's progress bar (plan-status.tsx). */
+const bar = () => foot()?.querySelector('[role="meter"], [role="progressbar"]') ?? null;
 
 test("install: missing on the first screen says the size, about, and sends nothing until Sign in, which sends the room gate's start_sign_in", async () => {
   const t = await mountFirstRun({
@@ -107,8 +108,11 @@ test("install: downloading says its size and progress in whole MB: 45 MB of 160 
     first: [install(CLAUDE, { downloading: { received: 45_000_000, total: 160_000_000 } })],
   });
   expect(foot()?.dataset["state"]).toBe("downloading");
-  expect(text()).toContain("Getting Claude ready… 45 MB of 160 MB");
+  // the Plan card: what happens, and how far at the row's end; the bar says both as its value
+  expect(foot()?.textContent).toContain("Getting Claude ready…");
+  expect(byId("plan-amount")?.textContent).toBe("45 of 160 MB");
   expect(bar()?.getAttribute("aria-valuenow")).toBe("28.1");
+  expect(bar()?.getAttribute("aria-valuetext")).toBe("Getting Claude ready… 45 MB of 160 MB");
 });
 
 test("install: the bar shows received of total with no number and no time, and moves only on events", async () => {
@@ -121,7 +125,7 @@ test("install: the bar shows received of total with no number and no time, and m
   expect(before).toBe("10");
   // the meter speaks the words, never a number; the line shows no percent and no clock time
   expect(bar()?.getAttribute("aria-valuetext")).toBe("Getting Claude ready… 20 MB of 200 MB");
-  expect(foot()?.closest(".working")?.textContent ?? "").not.toMatch(/%|\d:\d\d|seconds|minute/);
+  expect(foot()?.textContent ?? "").not.toMatch(/%|\d:\d\d|seconds|minute/);
   // nothing moves it but the host: waiting changes nothing
   await new Promise((resolve) => setTimeout(resolve, 30));
   expect(bar()?.getAttribute("aria-valuenow")).toBe(before);
@@ -129,12 +133,14 @@ test("install: the bar shows received of total with no number and no time, and m
   expect(bar()?.getAttribute("aria-valuenow")).toBe("50");
 });
 
-test("install: installing is a calm wait with no bar and no time, the pen writing", async () => {
+test("install: installing is a calm wait with no share and no time, the card's bar sweeping", async () => {
   await mountFirstRun({ matters: [], first: [install(CLAUDE, "installing")] });
   expect(foot()?.dataset["state"]).toBe("installing");
-  expect(bar()).toBeNull();
+  // nothing to count: the bar says no share, and sweeps (none under reduced motion, first-steps.css)
+  expect(bar()?.hasAttribute("aria-valuenow")).toBe(false);
+  expect(bar()?.hasAttribute("data-busy")).toBe(true);
   expect(text()).toContain("Setting up Claude…");
-  expect(document.querySelector('.working [data-lead="pen"]')).not.toBeNull();
+  expect(foot()?.textContent ?? "").not.toMatch(/%|\d:\d\d|seconds|minute/);
 });
 
 const OFFLINE = install(CLAUDE, {

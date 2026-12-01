@@ -35,6 +35,10 @@ const down = (mb: number) => ({ downloading: { received: mb * 1_000_000, total: 
 
 const foot = () => byId("install-foot");
 const retry = () => byId("install-retry");
+/** The download's words with its bytes, as its bar says them: the room's meter, or the Plan card's bar, whose row
+ * shows the bytes apart ("45 of 160 MB"). */
+const progress = () =>
+  foot()?.querySelector('[role="meter"], [role="progressbar"]')?.getAttribute("aria-valuetext");
 
 const never = () => {
   const words = text();
@@ -54,10 +58,10 @@ test.each([
   async (_, matters) => {
     const t = await mountFirstRun({ matters: [...matters], first: [updating(CLAUDE, down(0))] });
     expect(foot()?.dataset["state"]).toBe("downloading");
-    expect(text()).toContain("Updating Claude… 0 MB of 160 MB");
+    expect(progress()).toBe("Updating Claude… 0 MB of 160 MB");
     never();
     await play(t, updating(CLAUDE, down(80)));
-    expect(text()).toContain("Updating Claude… 80 MB of 160 MB");
+    expect(progress()).toBe("Updating Claude… 80 MB of 160 MB");
     await play(t, updating(CLAUDE, "installing"));
     expect(text()).toContain("Updating Claude…");
     never();
@@ -155,7 +159,7 @@ test.each([
     expect(setups(t)).toEqual([{ install_agent: { agent: CLAUDE } }]);
     // a host before stage D says no flag on the download: it is still the update
     await play(t, install(CLAUDE, down(45)));
-    expect(text()).toContain("Updating Claude… 45 MB of 160 MB");
+    expect(progress()).toBe("Updating Claude… 45 MB of 160 MB");
     never();
     // missing again after it ran: it stopped, and Try again installs it again
     await play(t, install(CLAUDE, GONE));

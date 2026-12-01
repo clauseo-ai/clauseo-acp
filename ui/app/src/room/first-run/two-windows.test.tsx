@@ -73,8 +73,9 @@ test("first screen: ChatGPT signed in from Settings shows in the main window, fr
   expect(row(CODEX)?.textContent).toContain("Connected");
   expect(row(CLAUDE)?.textContent).toContain("Sign-in was cancelled.");
   expect(text()).not.toContain("Claude is ready");
+  // Claude's card still stands beside ChatGPT's: the fine print names both
   expect(text()).toContain(
-    "Your papers stay on this computer. ChatGPT sees the parts it reads to answer you.",
+    "Your papers stay on this computer. Claude or ChatGPT sees the parts it reads to answer you.",
   );
   expect(sent(main, "send_prompt")).toEqual([]);
 });

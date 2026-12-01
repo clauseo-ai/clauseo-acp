@@ -37,7 +37,8 @@ import { errorWords } from "@clauseo/components/lib/words-errors.ts";
 import { fl } from "@clauseo/components/lib/words-first-launch.ts";
 import { isKeyNotRead } from "@clauseo/components/lib/key-not-read.ts";
 import { WorkingSaid, type WorkingState } from "@clauseo/components/clauseo/working-line.tsx";
-import { checkingLine } from "@clauseo/components/clauseo/first-launch/install.tsx";
+import { checkingLine, checkingStatus } from "@clauseo/components/clauseo/first-launch/install.tsx";
+import { papersPlan } from "@clauseo/components/clauseo/first-launch/plan-cards.ts";
 import { toHostError, type HostTransport } from "../../transport/host-transport.ts";
 import type { FolderRefId } from "../../transport/protocol.ts";
 import { useOnline } from "../../transport/online.ts";
@@ -45,7 +46,6 @@ import {
   PLANS,
   isReady,
   isSignedIn,
-  planInPlay,
   planLocked,
   type AgentSetup,
   type SetupState,
@@ -187,7 +187,11 @@ export function FirstScreen({
     const pending = unheard && !planLocked(state.locked, agent);
     // a row's note (an unreadable key's) goes under the row, in the card's own slot, not in it
     const foot = pending
-      ? { line: checkingLine(lang, name, IDS.install), offer: null }
+      ? {
+          line: checkingLine(lang, name, IDS.install),
+          offer: null,
+          status: checkingStatus(lang, name, IDS.install),
+        }
       : planFoot(
           lang,
           agent,
@@ -211,6 +215,7 @@ export function FirstScreen({
       tag: plan === "chatgpt" ? fl(lang, "Free to try") : null,
       offer: foot.offer,
       install,
+      status: foot.status,
       note: browserNote(lang, agent, install, setup) ?? own,
       // an unreadable key's row is a group named by its visible words, the key's line (and a refusal's after it)
       label: unreadable && row?.kind === "wait" ? (row.said ?? row.words) : null,
@@ -220,8 +225,6 @@ export function FirstScreen({
       connected: !unreadable && !signInChecking(setup) && answers(setup),
     };
   });
-  // the papers line names the one plan in play, else both
-  const inPlay = planInPlay(state);
   // the document tools, under the cards: their size before, their download after a plan is ready
   const tools = toolsView(state, online);
   const retryThrough = readyPlan(state);
@@ -397,7 +400,8 @@ export function FirstScreen({
           }
           papers={
             <p className="room-line">
-              <DocumentsLine name={inPlay === null ? null : NAME[planOf(inPlay)]} />
+              {/* every plan with a card: the one plan alone, else both, though one is picked or connected */}
+              <DocumentsLine name={papersPlan(plans)} />
             </p>
           }
           onContinue={() => {

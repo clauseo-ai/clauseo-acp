@@ -12,10 +12,12 @@ import { mt } from "../../lib/words-matters.ts";
 import { Button } from "../../ui/button.tsx";
 import { Lockup } from "../lockup.tsx";
 import { Say } from "../say.tsx";
-import { WorkingLine, type WorkingState } from "../working-line.tsx";
+import type { WorkingState } from "../working-line.tsx";
 import { Done } from "./parts.tsx";
 import type { Plan } from "./gate.tsx";
 import { PlanMark } from "./plan-marks.tsx";
+import { hasCard } from "./plan-cards.ts";
+import { PlanStatusView, type PlanStatus } from "./plan-status.tsx";
 import { PickerLine } from "../picker-line.tsx";
 
 /** A step's heading, which takes the focus when the step came in place of another (Get started, Continue, Back), so
@@ -199,7 +201,7 @@ export function FirstWelcome({
 
 /** A card's own way on, where its plan only waits for the lawyer: Sign in with {name} while it isn't here or is signed
  * out, or Use it for an account found on this computer. Every other state (the download under way, a sign-in in the
- * browser, a failure and its ways) stays on the card's working line. */
+ * browser, a failure and its ways) is the card's status (plan-status.tsx). */
 export type PlanOffer = {
   /** The button's words and press. */
   words: string;
@@ -230,8 +232,11 @@ export type PlanCard = {
   tag: string | null;
   /** Its own button while the plan waits for the lawyer; null in every other state. */
   offer: PlanOffer | null;
-  /** Its working line (its download, its sign-in and their ways), or null with none to show. */
+  /** Its working line (its download, its sign-in and their ways), or null with none to show: the live region says
+   * it, and the card draws it as `status`. */
   install: WorkingState | null;
+  /** The working line as the card draws it: the same words and presses. */
+  status: PlanStatus | null;
   /** It can answer: installed and signed in. */
   connected: boolean;
   /** Its download finished here, though not signed in yet. */
@@ -268,7 +273,8 @@ function Offer({ offer }: { offer: PlanOffer }) {
   );
 }
 
-/** One plan's card: its mark, name and tag, which plans of it work, then its button, its working line or Connected. */
+/** One plan's card: its mark, name and tag, which plans of it work, then its button, its status or Connected, in one
+ * foot of one height, so the card keeps its height from Sign in through the download to Connected. */
 function Card({ plan }: { plan: PlanCard }) {
   const w = useFirstLaunchWords();
   return (
@@ -298,23 +304,23 @@ function Card({ plan }: { plan: PlanCard }) {
           </p>
         </div>
       </div>
-      {plan.connected ? (
-        <Done className="fs-connected" testId="plan-connected">
-          <Say>{w("Connected")}</Say>
-        </Done>
-      ) : plan.offer !== null ? (
-        <Offer offer={plan.offer} />
-      ) : plan.install !== null ? (
-        <div className="fs-card-line" data-working="">
-          <WorkingLine state={plan.install} />
-        </div>
-      ) : (
-        plan.ready && (
-          <Done className="fs-connected">
-            <Say>{w("{name} is ready", { name: plan.name })}</Say>
+      <div className="fs-card-foot">
+        {plan.connected ? (
+          <Done className="fs-connected" testId="plan-connected">
+            <Say>{w("Connected")}</Say>
           </Done>
-        )
-      )}
+        ) : plan.offer !== null ? (
+          <Offer offer={plan.offer} />
+        ) : plan.status !== null ? (
+          <PlanStatusView status={plan.status} />
+        ) : (
+          plan.ready && (
+            <Done className="fs-connected">
+              <Say>{w("{name} is ready", { name: plan.name })}</Say>
+            </Done>
+          )
+        )}
+      </div>
       {plan.note !== null && (
         <p className="fl-plan-note" data-testid="plan-note">
           <Say>{plan.note}</Say>
@@ -355,9 +361,7 @@ export function FirstPlans({
   const head = useId();
   const any = plans.some((plan) => plan.connected);
   // a plan with nothing to show (the firm's policy keeps it off) has no card
-  const shown = plans.filter(
-    (plan) => plan.install !== null || plan.offer !== null || plan.ready || plan.connected,
-  );
+  const shown = plans.filter(hasCard);
   return (
     <section className="fs-screen fs-plans" aria-labelledby={head} data-testid="first-plans">
       <StepMarks at={2} />

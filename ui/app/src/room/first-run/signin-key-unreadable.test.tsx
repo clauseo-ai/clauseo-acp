@@ -113,7 +113,8 @@ test("key-unreadable on the start window, late: the key's words, the Plans line 
   expect(byId("signin-foot")?.dataset["state"]).toBe("key-unreadable");
   expect(row?.textContent).toContain(KEY_WORDS);
   expect(row?.textContent).toContain("To change it, open Settings, then Plans.");
-  expect(row?.querySelector("[data-lead]")?.getAttribute("data-lead")).toBe("none");
+  // a stop on the card: its words in the error's tone, led by the break, and Try again its one main way
+  expect(row?.querySelector(".fs-status")?.hasAttribute("data-failed")).toBe(true);
   expect(text()).not.toContain("is ready");
   expect(text()).not.toContain("Sign in with Claude");
   expect(text()).not.toContain("Sign in with the plan you pay for");
