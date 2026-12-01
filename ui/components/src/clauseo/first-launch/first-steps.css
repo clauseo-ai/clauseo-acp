@@ -100,7 +100,11 @@
     margin-left: auto;
     white-space: nowrap;
     border-radius: var(--r-round);
-    padding: 0 var(--s2);
+    /* a little height around the words, so the round ends read as a chip, not a squeezed oval (run 6) */
+    display: inline-flex;
+    align-items: center;
+    padding: var(--s1) var(--s2);
+    line-height: 1;
     background: var(--surface);
   }
   .fs-tag[data-warn] {
@@ -168,7 +172,11 @@
   }
   .fs-pill {
     border-radius: var(--r-round);
-    padding: 0 var(--s2);
+    /* a little height around the words, so the round ends read as a chip, not a squeezed oval (run 6) */
+    display: inline-flex;
+    align-items: center;
+    padding: var(--s1) var(--s2);
+    line-height: 1;
     background: var(--green-tint);
     color: var(--green-text);
   }
@@ -277,7 +285,11 @@
     @apply text-small font-chip;
     font-stretch: normal;
     border-radius: var(--r-round);
-    padding: 0 var(--s2);
+    /* a little height around the words, so the round ends read as a chip, not a squeezed oval (run 6) */
+    display: inline-flex;
+    align-items: center;
+    padding: var(--s1) var(--s2);
+    line-height: 1;
     background: var(--green-tint);
     color: var(--green-text);
   }
