@@ -1,5 +1,5 @@
-name: An idea
-description: Something Clauseo could do, or do better.
+name: An idea or a docs problem
+description: Something Clauseo could do or do better, or a page of the docs that is wrong or unclear.
 labels: [enhancement]
 body:
   - type: markdown

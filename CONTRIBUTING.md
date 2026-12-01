@@ -5,6 +5,17 @@ Clauseo is GPL-3.0-or-later. Most code here is written by coding agents and chec
 Please follow the [code of conduct](CODE_OF_CONDUCT.md). Report a security problem privately, as
 [SECURITY.md](SECURITY.md) says, never in an issue.
 
+## How to help now
+
+Thank you for wanting to help. For now, Clauseo takes issues, not code: please
+[open an issue](https://github.com/clauseo-ai/clauseo-acp/issues/new/choose) for a bug, an idea or a
+problem in the docs. We read every one. Code pull requests from outside the team are not open yet,
+so a pull request from outside the team is closed with a note, and the issue it fixes is kept. We
+will open code contributions later, and this page will say so when we do.
+
+The rest of this page is how the team works today, and how code contributions will work once they
+open.
+
 ## Set up
 
 You need:
@@ -41,14 +52,14 @@ Later runs check only the crates you changed.
    a `target/` folder between agents.
 4. **Commit with sign-off.** `git commit -s` on every commit (the DCO,
    https://developercertificate.org). The `Signed-off-by` email must match the author email.
-   The DCO workflow, `.github/workflows/dco.yml`, fails a pull request with a commit that lacks it.
+   A pull request with a commit that lacks it fails the DCO check.
 5. **Sign the CLA** (outside contributors, on your first pull request). Add your signature file as
    described in `cla/README.md`. The founders are covered by their agreement with the company.
 6. **Run the check.** `cargo xtask check` must pass.
 7. **Open a pull request** with the template filled in, including the brief's checks and their output.
 8. **Get one approval.** Someone other than the author approves. Reviews follow the bar below.
    A change to a path in `.github/CODEOWNERS` also needs that path's code owner.
-9. **Merge** once CI is green.
+9. **Merge** once the checks pass.
 
 ## Reviewing
 
@@ -61,9 +72,9 @@ A review comment is one of three kinds, and says which:
 - **nit**: wording, naming, style. Never blocks.
 
 At most two rounds of blocking comments. After the second, what is left becomes follow-up issues and
-the pull request merges once CI is green. A later round adds no new blocking comment on lines that
+the pull request merges once the checks pass. A later round adds no new blocking comment on lines that
 have not changed since the previous round, unless it is a real bug. Tooling, CI and docs pull
-requests need green CI and a read, not an edge-case hunt. Core crates (`protocol`, `reducer`,
+requests need passing checks and a read, not an edge-case hunt. Core crates (`protocol`, `reducer`,
 `store`, `matters`, `host`, `acp`, `sandbox`) and the other paths in `.github/CODEOWNERS` need the
 code owner's approval; everything else needs one approval from anyone other than the author.
 
