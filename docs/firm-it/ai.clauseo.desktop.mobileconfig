@@ -19,7 +19,7 @@
       <string>/Users/Shared/Matters</string>
       <key>agents</key>
       <dict>
-        <key>claude</key>
+        <key>claude-acp</key>
         <dict>
           <key>command</key>
           <string>/usr/local/bin/claude-agent-acp</string>

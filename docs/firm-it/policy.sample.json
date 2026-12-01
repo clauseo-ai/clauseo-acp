@@ -3,7 +3,7 @@
     "default_location": "D:\\Matters"
   },
   "agents": {
-    "claude": {
+    "claude-acp": {
       "command": "C:\\Program Files\\Firm Tools\\claude-agent-acp.exe",
       "args": [],
       "env": {}

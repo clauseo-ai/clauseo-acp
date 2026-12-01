@@ -53,7 +53,7 @@ Windows Server 2025 (build 26100) on 2026-11-03, with the 0.0.0 dry-run installe
   `ClauseoSandboxUsers` group, no SYSTEM tasks, no `HKLM\SOFTWARE\Clauseo\Sandbox` key and no
   set-up program; the uninstaller has none of it to remove. The rest of this bullet describes the
   later version that adds the Safe workspace. At the end of an interactive install the per-user
-  installer says a UAC prompt is next, then raises one, to set up Safe workspace (S15 tier B):
+  installer says a UAC prompt is next, then raises one, to set up Safe workspace (tier B):
   elevated, it writes the sandbox's set-up program from the installer itself into
   `C:\Program Files\Clauseo\Sandbox` and runs it from there. A standard user needs an
   administrator to type their password into the prompt; Safe workspace is set up for the user who
@@ -157,7 +157,7 @@ registered by an earlier version keep their old `UninstallString` until reinstal
   matter (`sandbox\set-aside`) are always kept. A message names the kept folder, or the folder to
   delete by hand when something could not be deleted and nothing was kept.
 - Not in the launch build, which sets up no Safe workspace and so removes none: where Clauseo's
-  Windows protection was set up (task S15), uninstalling first removes it, elevated
+  Windows protection was set up, uninstalling first removes it, elevated
   (`clauseo-sandbox-setup.exe --remove`): the local sandbox users `ClauseoSb01` to `ClauseoSb32`,
   their profiles, the group `ClauseoSandboxUsers`, the key `HKLM\SOFTWARE\Clauseo\Sandbox` and the
   access rules Clauseo put on the lawyer's folders. A per-user uninstall asks for one UAC prompt
@@ -222,7 +222,7 @@ folder:
 2. `icacls "D:\Matters\Example" /setintegritylevel (OI)(CI)M` puts back the default (medium)
    integrity label, which everything below inherits. The first command leaves the low label.
 
-These two commands were measured on a Windows Server 2025 VM, 2026-11-07 (S15 PR4j,
+These two commands were measured on a Windows Server 2025 VM, 2026-11-07 (commit
 `235c39149`).
 
 Measured on Windows Server 2025 (build 26100), 2026-11-03, with the 0.0.0 dry-run installer, from an
@@ -534,19 +534,16 @@ Then set it up again from Clauseo, signed in as the other account.
 
 ## 2. Signing
 
-- **Windows: unsigned for the beta.** There is no code-signing certificate yet; one comes once
-  there are users and funding (Rohan, 2026-11-05, in decision 0035, "Signing for the beta"). Windows
-  shows "Unknown Publisher" in the download warning and the UAC prompt (seen on the test machine
-  above), SmartScreen warns, and AppLocker or WDAC publisher rules cannot name Clauseo. Check the
-  hash instead (below). The clicks past each warning are in [the Windows install
-  guide](install/windows.md).
-- **macOS: signed ad hoc for now**, with no Developer ID and not notarised (decision 0035,
-  "Context"). The launch is an unsigned beta (decision 0035, "The unsigned beta"); notarisation
-  under an individual Developer ID, "Developer ID Application: Rohan Shiralkar", comes once there
-  is funding for the Apple account (decision 0035, "Signing for the beta"). Until
-  then Gatekeeper blocks the first open: [the macOS install guide](install/macos.md) has the
-  clicks. There is no Team ID yet for a privacy (PPPC) profile; when there is one, it changes if
-  the Apple account later moves to an organisation.
+- **Windows: not code-signed.** Windows shows "Unknown Publisher" in the download warning and the
+  UAC prompt (seen on the test machine above), SmartScreen warns, and AppLocker or WDAC publisher
+  rules cannot name Clauseo. Check the hash instead (below). The clicks past each warning are in
+  [the Windows install guide](install/windows.md).
+- **macOS: signed with a Developer ID and notarised** (decision 0035, "Apple Developer ID"), so
+  Gatekeeper asks once and opens it. The Team ID is `M7C59T23DM`
+  (`crates/desktop/release/apple-team-id`), for a privacy (PPPC) profile or a team-based allow
+  rule; it changes if the Apple account later moves to an organisation. A test build
+  (`test-v*`) is signed ad hoc and not notarised: [the macOS install guide](install/macos.md)
+  has the clicks for one.
 - **Check every download** against `SHA256SUMS.txt` from the same release:
   `sha256sum -c SHA256SUMS.txt --ignore-missing` on Linux or macOS (`shasum -a 256 -c` on older
   macOS), or `Get-FileHash .\Clauseo_<v>_x64-machine-setup.exe` in PowerShell and compare by eye.
@@ -582,7 +579,7 @@ Then set it up again from Clauseo, signed in as the other account.
     write there could then run. Scope it to `agents\runtime\` and `agents\<agent>\install\`
     in the data folder, never the whole data folder.
 - Coming later, with the Safe workspace (not in the launch build): on Windows it runs each AI
-  tool as a separate local user (task S15). A policy that forbids local accounts stops it, and the
+  tool as a separate local user. A policy that forbids local accounts stops it, and the
   app shows "Not protected".
 
 ### Windows in S mode
@@ -815,7 +812,7 @@ the registry or managed preferences) and the section, never a value or a path. (
   (`skills.curated`). Value names ignore case; an agent id keeps
   its case ([`crates/settings/src/policy/registry.rs`](../crates/settings/src/policy/registry.rs)).
 - **`policy.json`:** the shape of the user's `settings.json`: sections `matters`, `agents`, `mcp`,
-  `ui`, `tools`, `privacy`, `plans`, `install`, `skills`, `update`, `sandbox` and `network`, each an object; comments and trailing commas are allowed. Sample:
+  `ui`, `tools`, `privacy`, `plans`, `install`, `skills`, `update`, `sandbox`, `network` and `browser`, each an object; comments and trailing commas are allowed. Sample:
   [`docs/firm-it/policy.sample.json`](firm-it/policy.sample.json) (Windows paths).
 - **macOS profile:** a payload whose `PayloadType` is `ai.clauseo.desktop`, with the dotted keys as
   its keys, except agents and plans: one key `agents`, a dictionary from agent id to launch spec, and
@@ -830,8 +827,8 @@ Clauseo's readers with no warning, and fails when this table misses a key.
 | Key | Type | Default | Registry type | Example |
 |---|---|---|---|---|
 | `matters.default_location` | absolute path | none: `Documents\Clauseo` | `REG_SZ` | `D:\Matters` (one path for every user; no `%VAR%` expansion) |
-| `agents.<id>` | object: `command` (absolute path), `args` (list), `env` (map) | none | `REG_SZ`, JSON | value `agents.claude` = `{"command": "C:\\Program Files\\Firm Tools\\claude-agent-acp.exe", "args": []}`. Replaces the user's whole entry for that agent; never put a secret in `env` |
-| `mcp.servers` | object: server name (1 to 64 of `A-Z a-z 0-9 _ -`, never `__` and not ending in `_`) to a local server (`command`, an absolute path on this computer or a bare program name such as `npx`, which Clauseo finds on the search path and in the usual Node and Homebrew folders at each launch; a program on a network share, `\\server\share\tool.exe`, is left out with a warning: copy it to the computer, such as under `C:\Program Files`; `args`, `env`) or a remote one (`url`, `https`, or `http` to `localhost` or `127.0.0.1` only, and `headers`), and `enabled` (default false) | empty | `REG_SZ`, JSON | `{"firm-docs": {"command": "C:\\Program Files\\Firm Tools\\firm-docs-mcp.exe", "enabled": true}}`. **Security key.** Replaces the user's whole list; a value in `env` or `headers` is plain text in the policy and reaches the server as written (the lawyer's own values, typed in Settings › Tools, go to the OS keychain and the settings file holds only `{"keychain": true}`); remote servers are kept and shown but not yet started; the names `browser` and `case-law` are reserved for Clauseo's own servers and `ide`, `claude-in-chrome` and `computer-use` for Claude Code's built-ins, and an entry of any of these names, in any case, or of a name holding `__` or ending in `_` (Claude would read `case-law_` as `case-law`), is left out with a warning. A listed server's tools run without a permission prompt in Claude and ChatGPT, the lawyer's list and the firm's alike, except in a matter whose folder makes Clauseo ask before every change Each entry may also carry `scope`: `"matter"` (on only in the matters a lawyer switches it on in) or `"all"` (the default, on in every matter). Under this key the firm decides the set and each server's scope: a lawyer may switch a `matter` server on and off per matter, but not an `all` one, and cannot add, remove, re-scope or turn on any other server (decision record [0040](decisions/0040-skill-packs.md)) |
+| `agents.<id>` | object: `command` (absolute path), `args` (list), `env` (map) | none | `REG_SZ`, JSON | value `agents.claude-acp` = `{"command": "C:\\Program Files\\Firm Tools\\claude-agent-acp.exe", "args": []}`. Replaces the user's whole entry for that agent; never put a secret in `env` |
+| `mcp.servers` | object: server name (1 to 64 of `A-Z a-z 0-9 _ -`, never `__` and not ending in `_`) to a local server (`command`, an absolute path on this computer or a bare program name such as `npx`, which Clauseo finds on the search path and in the usual Node and Homebrew folders at each launch; a program on a network share, `\\server\share\tool.exe`, is left out with a warning: copy it to the computer, such as under `C:\Program Files`; `args`, `env`) or a remote one (`url`, `https`, or `http` to `localhost` or `127.0.0.1` only, and `headers`), and `enabled` (default false) | empty | `REG_SZ`, JSON | `{"firm-docs": {"command": "C:\\Program Files\\Firm Tools\\firm-docs-mcp.exe", "enabled": true}}`. **Security key.** Replaces the user's whole list; a value in `env` or `headers` is plain text in the policy and reaches the server as written (the lawyer's own values, typed in Settings › Tools, go to the OS keychain and the settings file holds only `{"keychain": true}`); remote servers are kept and shown but not yet started; the names `browser`, `case-law` and `views` are reserved for Clauseo's own servers and `ide`, `claude-in-chrome` and `computer-use` for Claude Code's built-ins, and an entry of any of these names, in any case, or of a name holding `__` or ending in `_` (Claude would read `case-law_` as `case-law`), is left out with a warning. A listed server's tools run without a permission prompt in Claude and ChatGPT, the lawyer's list and the firm's alike, except in a matter whose folder makes Clauseo ask before every change Each entry may also carry `scope`: `"matter"` (on only in the matters a lawyer switches it on in) or `"all"` (the default, on in every matter). Under this key the firm decides the set and each server's scope: a lawyer may switch a `matter` server on and off per matter, but not an `all` one, and cannot add, remove, re-scope or turn on any other server (decision record [0040](decisions/0040-skill-packs.md)) |
 | `ui.theme` | `system`, `light`, `dark` | `system` | `REG_SZ` | `dark` |
 | `ui.font_size` | whole number, 14 to 20 (points) | 16 | `REG_DWORD` | 18 |
 | `ui.density` | `comfortable`, `compact` | `comfortable` | `REG_SZ` | `compact` |
@@ -850,7 +847,7 @@ Clauseo's readers with no warning, and fails when this table misses a key.
 | `skills.extra` | `off`, `curated`, `any` | `off` | `REG_SZ` | `curated`: each launch loads only the skill packs in `skills.curated`, and each still needs turning on in `skills.enabled` (decision record [0040](decisions/0040-skill-packs.md)); `off` loads none beyond Clauseo's own. **Security key**: `off` if a source is unreadable or the value does not type |
 | `skills.curated` | list of pack ids (2 to 30 of `a-z 0-9`, single hyphens) | empty | `REG_MULTI_SZ` | `nda-kit` and `lease-kit`, one per line: the packs `curated` admits. Policy only: a `settings.json` value is ignored with a warning. **Security key**: empty if a source is unreadable or any entry is no pack id |
 | `skills.allow_scripts` | boolean | false | `REG_DWORD` 0 or 1 | 0: a pack holding a script or program is not loaded. With 1 such files are copied, never run by Clauseo, though the agent can run them. **Security key**: `false` if a source is unreadable or the value does not type |
-| `skills.enabled` | object: pack id to `sha256:<64 lowercase hex>`, the hash the pack had when turned on | empty | `REG_SZ`, JSON | `{"nda-kit": "sha256:a1b2…"}` (all 64 digits). A pack whose files no longer hash to its value is not loaded. Replaces the user's whole map and locks it. Until turning a pack on from the app ships (0040, PR-E), this is the map in the user's `settings.json` |
+| `skills.enabled` | object: pack id to `sha256:<64 lowercase hex>`, the hash the pack had when turned on | empty | `REG_SZ`, JSON | `{"nda-kit": "sha256:a1b2…"}` (all 64 digits). A pack whose files no longer hash to its value is not loaded. Replaces the user's whole map and locks it. Until turning a pack on from the app ships (decision 0040), this is the map in the user's `settings.json` |
 | `skills.scope` | object: pack id to `matter` or `all` | empty (every pack `all`) | `REG_SZ`, JSON | `{"nda-kit": "matter"}`: the pack is on only in the matters a lawyer switches it on in (decision record [0040](decisions/0040-skill-packs.md)). Replaces the user's whole map and locks every pack's scope. While `skills.enabled` is set here, the firm decides the set and each pack's scope: a lawyer may switch a pack with scope `matter` on and off per matter, a pack with scope `all` stays on in every matter, and no other pack can be turned on |
 | `update.mode` | `auto`, `notify`, `none` | `auto` | `REG_SZ` | `none`: Clauseo never checks for an update or installs one, and shows that your organisation manages updates. `auto` installs a downloaded update when Clauseo next opens; `notify` waits for the user. **Security key**: locks at `none` if a source is unreadable or the value does not type. A policy name this version doesn't know turns updates off until Clauseo is updated by hand; add new update.* policies only after the matching version is rolled out. Per-machine installs, and Macs where the user cannot write the `.app` itself or the folder it sits in, never update themselves anyway. |
 | `browser.allow_when_remote_debugging_disabled` | boolean | false | `REG_DWORD` 0 or 1 | 1: Clauseo's browser may start on a computer where your firm turned off Chrome's, Edge's or Chromium's remote debugging, or where Clauseo can't read that policy ([below](#browser-automation-and-remotedebuggingallowed)). Policy only: a `settings.json` value is ignored with a warning. **Security key**: false if a source is unreadable |
@@ -876,15 +873,15 @@ but that nothing acts on yet; the samples leave them out. Each moves into the ta
 pull request that makes Clauseo act on it. Same formats as above ([decision
 0051](decisions/0051-sandbox-in-host.md)).
 
-| Key | Task | Note |
-|---|---|---|
-| `sandbox.required`<a id="sandbox-required"></a> | R17 | **Ignored in this release** (the Safe workspace comes after launch); Clauseo logs once that it is set but ignored. Boolean, default false, `REG_DWORD` 0 or 1. 1: on a computer that can't give the sandbox, no agent starts (`sandbox.required`). **Security key**: false if a source is unreadable; `sandbox.allow_unprotected_auto` carries the fail-closed |
-| `sandbox.allow_unprotected_auto` | R17 | **Ignored in this release** (the Safe workspace comes after launch); Clauseo logs once that it is set but ignored. In this release Claude and ChatGPT change files in the matter's folder without asking, and ChatGPT asks before changing files outside the matter's folder, whatever this key says. Boolean, default true, `REG_DWORD` 0 or 1. 0, once the key takes effect: outside the Safe workspace Clauseo doesn't use an automatic mode: Claude asks before each change, and ChatGPT asks before changing files outside the matter's folder. **Security key**: false if a source is unreadable or the value does not type |
-| `network.upstream_proxy` | R17 | `http` or `https` URL with a host; no user name, password, query or fragment (Clauseo stores no proxy password). Default none: the proxy the OS is set to. `REG_SZ`. **Security key**: unset if a source is unreadable |
-| `network.ca_certs` | R17 | Object: agent id to the absolute path of a CA file, trusted besides the system's. Default empty. `REG_SZ`, JSON: `{"claude-acp": "C:\\ProgramData\\Firm\\ca.pem"}`. Replaces the user's whole map; a bad entry is left out with a warning. **Security key**: empty if a source is unreadable |
-| `network.allowed_domains` | R17 | List of host names (`*.firm.example` for every name under it), added to every matter's allowlist. Default empty. `REG_MULTI_SZ`. Policy only: a `settings.json` value is ignored with a warning; a bad entry is left out with a warning. **Security key**: empty if a source is unreadable |
-| `network.allow_unsafe_site_override`<a id="unsafe-site-override"></a> | R17 | Boolean, default true, `REG_DWORD` 0 or 1. 0: the lawyer can't allow a site the block list names, and sites already allowed stop being honoured (they are kept) (decision 0053); the lawyer may also switch it off for themselves. A change in the policy file takes effect when Clauseo next starts. **Security key**: false if a source is unreadable or a policy value does not type |
-| `network.unsafe_site_list_updates` | R17 | Boolean, default true, `REG_DWORD` 0 or 1. 0: Clauseo never fetches block list updates and keeps the stored or bundled list (decision 0053). A change in the policy file takes effect when Clauseo next starts. Policy only: a `settings.json` value is ignored with a warning. **Security key**, locked at true (its default) if a source is unreadable or a policy value does not type: an unreadable policy must not stop protection updates |
+| Key | Note |
+|---|---|
+| `sandbox.required`<a id="sandbox-required"></a> | **Ignored in this release** (the Safe workspace comes after launch); Clauseo logs once that it is set but ignored. Boolean, default false, `REG_DWORD` 0 or 1. 1: on a computer that can't give the sandbox, no agent starts (`sandbox.required`). **Security key**: false if a source is unreadable; `sandbox.allow_unprotected_auto` carries the fail-closed |
+| `sandbox.allow_unprotected_auto` | **Ignored in this release** (the Safe workspace comes after launch); Clauseo logs once that it is set but ignored. In this release Claude and ChatGPT change files in the matter's folder without asking, and ChatGPT asks before changing files outside the matter's folder, whatever this key says. Boolean, default true, `REG_DWORD` 0 or 1. 0, once the key takes effect: outside the Safe workspace Clauseo doesn't use an automatic mode: Claude asks before each change, and ChatGPT asks before changing files outside the matter's folder. **Security key**: false if a source is unreadable or the value does not type |
+| `network.upstream_proxy` | `http` or `https` URL with a host; no user name, password, query or fragment (Clauseo stores no proxy password). Default none: the proxy the OS is set to. `REG_SZ`. **Security key**: unset if a source is unreadable |
+| `network.ca_certs` | Object: agent id to the absolute path of a CA file, trusted besides the system's. Default empty. `REG_SZ`, JSON: `{"claude-acp": "C:\\ProgramData\\Firm\\ca.pem"}`. Replaces the user's whole map; a bad entry is left out with a warning. **Security key**: empty if a source is unreadable |
+| `network.allowed_domains` | List of host names (`*.firm.example` for every name under it), added to every matter's allowlist. Default empty. `REG_MULTI_SZ`. Policy only: a `settings.json` value is ignored with a warning; a bad entry is left out with a warning. **Security key**: empty if a source is unreadable |
+| `network.allow_unsafe_site_override`<a id="unsafe-site-override"></a> | Boolean, default true, `REG_DWORD` 0 or 1. 0: the lawyer can't allow a site the block list names, and sites already allowed stop being honoured (they are kept) (decision 0053); the lawyer may also switch it off for themselves. A change in the policy file takes effect when Clauseo next starts. **Security key**: false if a source is unreadable or a policy value does not type |
+| `network.unsafe_site_list_updates` | Boolean, default true, `REG_DWORD` 0 or 1. 0: Clauseo never fetches block list updates and keeps the stored or bundled list (decision 0053). A change in the policy file takes effect when Clauseo next starts. Policy only: a `settings.json` value is ignored with a warning. **Security key**, locked at true (its default) if a source is unreadable or a policy value does not type: an unreadable policy must not stop protection updates |
 
 ### Browser automation and RemoteDebuggingAllowed
 
@@ -1016,12 +1013,12 @@ so Chrome, Edge and the agents check certificates against the OS's store.
 
 Coming:
 
-- `nodejs.org` and `registry.npmjs.org`: Node and the agents' own downloads (task S17), unless
+- `nodejs.org` and `registry.npmjs.org`: Node and the agents' own downloads, unless
   `install.bundle` or `install.registry` points at your copy. They, the agents' sign-ins and the
   agents themselves go through `network.upstream_proxy`, else `HTTPS_PROXY` (or `ALL_PROXY`),
   else the OS's proxy settings, PAC included, and trust the OS's certificate store and the
   agent's `network.ca_certs` file ([decision 0033](decisions/0033-agents-installs.md), item 4).
-  Known limits until the sandbox's local forwarder (S16) carries the agents' traffic:
+  Known limits until the sandbox's local forwarder carries the agents' traffic:
   - an agent's own traffic uses one fixed proxy, the OS's answer for its API host: a PAC
     script's fallbacks and other per-host answers, and the OS's bypass list, are not applied to
     it (installs and sign-ins are asked about per host);
@@ -1504,7 +1501,7 @@ unprotected matter", 2026-11-16; `crates/host/src/agent/network_matter/`).
 Codex on Windows has no data-folder deny. Clauseo runs Codex there in Codex's unelevated
 sandbox, which can't enforce a read deny, so a Codex shell on Windows can read Clauseo's data
 folder, other matters' notes and the search index included. This lasts until Codex runs in the
-elevated sandbox (S15) ([decision 0030](decisions/0030-launch-profile.md), "Codex's data-folder
+elevated sandbox ([decision 0030](decisions/0030-launch-profile.md), "Codex's data-folder
 deny").
 
 

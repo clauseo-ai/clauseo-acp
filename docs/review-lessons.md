@@ -42,5 +42,3 @@ here and adds the rule to "Rules the checks enforce" in `AGENTS.md`.
   Why: 649 lines of captured `cargo metadata` that nothing said how to refresh, and that tested a
   captured file instead of how cargo resolves the renames (PR #8).
 
-## Until the checks land
-

@@ -1,23 +1,21 @@
 # Installing Clauseo on a Mac
 
-Unless a release is notarised, your Mac refuses to open Clauseo the first time. This page says
-why, what it means, how to check your download, and the clicks to open it.
+Clauseo for Mac is signed with an Apple Developer ID and notarised by Apple, so it opens like other
+apps from the internet: the first time, your Mac asks if you're sure you want to open it, and you
+click **Open**. To be sure your file is the one released, see "Check the download" below.
 
-A notarised release opens like other apps from the internet: the first time, your Mac asks if
-you're sure you want to open it, and you click **Open**. Its release notes have no "Opening
-Clauseo the first time" section, and the rest of this page isn't needed.
+The rest of this page is for a test build that isn't notarised. Its release notes have an "Opening
+Clauseo the first time" section, and your Mac refuses to open it the first time. This page says
+why, what that means, and the clicks to open it.
 
-## Why the Mac refuses
+## Why the Mac refuses a test build
 
-Clauseo is a small open-source project with no funding yet. Apple lets an app open after one plain
-question once Apple has checked it, a check called notarisation, done under a paid Apple developer
-account. A beta build that isn't notarised carries only its own seal, which says the app hasn't
-changed since it was built but not who built it.
+Apple lets an app open after one plain question once Apple has checked it, a check called
+notarisation. A test build that isn't notarised carries only its own seal, which says the app
+hasn't changed since it was built but not who built it.
 
-So macOS can't check who made Clauseo, and blocks it until you say yes.
-
-Clauseo is in beta, and not every beta release is notarised. Notarisation needs a paid Apple
-developer account, which costs money every year. Each version that isn't notarised asks this once.
+So macOS can't check who made that build, and blocks it until you say yes. Each such build asks
+this once.
 
 ## What the message means
 
@@ -54,14 +52,13 @@ the file. Delete it and write to us as the last section says.
 The source code is public at <https://github.com/clauseo-ai/clauseo-acp>, for you or your IT team
 to read.
 
-> Screenshot to come: Terminal printing the code, beside the matching line of `SHA256SUMS.txt`.
-<!-- img/macos-hash-check.png -->
+<!-- screenshot to come: Terminal printing the code, beside the matching line of `SHA256SUMS.txt`. (img/macos-hash-check.png) -->
 
 ## The clicks
 
 These are for macOS 14 Sonoma, 15 Sequoia and 26 Tahoe.
 
-Check on the laptop pass: that macOS 26 behaves as 15 does.
+<!-- check on a laptop: that macOS 26 behaves as 15 does. -->
 
 ### 1. Install
 
@@ -73,10 +70,9 @@ Check on the laptop pass: that macOS 26 behaves as 15 does.
 1. Open **Clauseo** from Applications.
 2. macOS says it can't be opened. Click **Done** or **OK**, not the button that moves it to the Bin.
 
-Check on the laptop pass: the message and its buttons on 14, 15 and 26.
+<!-- check on a laptop: the message and its buttons on 14, 15 and 26. -->
 
-> Screenshot to come: the message that Clauseo can't be opened.
-<!-- img/macos-not-opened.png -->
+<!-- screenshot to come: the message that Clauseo can't be opened. (img/macos-not-opened.png) -->
 
 ### 3. Allow it in System Settings
 
@@ -86,27 +82,25 @@ Check on the laptop pass: the message and its buttons on 14, 15 and 26.
 4. Confirm with your password or Touch ID.
 5. If macOS asks once more, click **Open Anyway**.
 
-Check on the laptop pass: whether that last question appears.
+<!-- check on a laptop: whether that last question appears. -->
 
 Clauseo opens. From then on it opens as usual, until the next version.
 
-> Screenshot to come: Privacy & Security with "Open Anyway".
-<!-- img/macos-open-anyway.png -->
+<!-- screenshot to come: Privacy & Security with "Open Anyway". (img/macos-open-anyway.png) -->
 
-> Screenshot to come: the last question, with "Open Anyway".
-<!-- img/macos-open-anyway-confirm.png -->
+<!-- screenshot to come: the last question, with "Open Anyway". (img/macos-open-anyway-confirm.png) -->
 
 On macOS 15 and later, right-clicking the app and choosing **Open** no longer gets past this
 block, so use System Settings as above. On macOS 14 the right-click way still works.
 
-Check on the laptop pass: right-click, Open on macOS 14.
+<!-- check on a laptop: right-click, Open on macOS 14. -->
 
 ### If macOS says Clauseo "is damaged"
 
 This message can appear for an app that isn't notarised, even when nothing is wrong with it.
 If your checksum matched, the file is the one listed on the release page.
 
-Check on the laptop pass: whether these builds show this message, and without **Open Anyway**.
+<!-- check on a laptop: whether these builds show this message, and without **Open Anyway**. -->
 
 There may be no **Open Anyway** in this case. The way round is one line in Terminal. It removes
 the "downloaded from the internet" mark from Clauseo alone:
