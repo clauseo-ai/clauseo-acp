@@ -6,7 +6,7 @@ import { bi, type BringInKey } from "@clauseo/components/lib/words-bring-in.ts";
 import type { Entry } from "../entry.ts";
 import type { WordsRef } from "../words.ts";
 import { BringInLine } from "../../room/bring-in/bring-in-line.tsx";
-import { fixedModel, type BringInView } from "../../room/bring-in/bring-in.ts";
+import { fixedModel, NONE_LEFT_OUT, type BringInView } from "../../room/bring-in/bring-in.ts";
 import { REFUSAL_KEYS } from "../../room/bring-in/bring-in-words.ts";
 import type { BringInRefusal } from "../../transport/protocol.ts";
 
@@ -75,22 +75,40 @@ const UC_BRING_IN: Entry[] = [
   e("BRING-10", "Brought in “{name}”. The original stays where it was.", {
     kind: "done",
     names: ["Lease.pdf"],
-    leftOut: 0,
+    leftOut: NONE_LEFT_OUT,
     refused: [],
   }),
   e("BRING-11", "Brought in {n} items. The originals stay where they were.", {
     kind: "done",
     names: ["Lease.pdf", "Exhibits"],
-    leftOut: 0,
+    leftOut: NONE_LEFT_OUT,
     refused: [],
   }),
   e("BRING-12", "Left out {n} hidden or program files.", {
     kind: "done",
     names: ["Exhibits"],
-    leftOut: 3,
+    leftOut: { ...NONE_LEFT_OUT, hidden: 3 },
     refused: [],
   }),
   ...REFUSALS.map(([id, why, name]) => e(id, REFUSAL_KEYS[why], refused(why, name))),
   e("BRING-23", "Dismiss", refused("hidden", ".ssh")),
+  e("BRING-24", "Left out {n} files over Clauseo's size limit.", {
+    kind: "done",
+    names: ["Exhibits"],
+    leftOut: { ...NONE_LEFT_OUT, big: 2 },
+    refused: [],
+  }),
+  e("BRING-25", "Left out {n} items with names Clauseo can't use.", {
+    kind: "done",
+    names: ["Exhibits"],
+    leftOut: { ...NONE_LEFT_OUT, names: 1 },
+    refused: [],
+  }),
+  e("BRING-26", "Brought in {n} of {of}: {names}. Clauseo couldn't copy the rest.", {
+    kind: "partial",
+    placed: ["Lease.pdf", "Exhibits"],
+    of: 3,
+    refused: [],
+  }),
 ];
 export default UC_BRING_IN;

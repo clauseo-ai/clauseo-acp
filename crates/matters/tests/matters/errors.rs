@@ -179,6 +179,7 @@ fn bring_in_built() -> [(Error, ErrorCode); 2] {
                 op: "copy",
                 path: PathBuf::from("/m"),
                 source: io::Error::other("disk"),
+                placed: Vec::new(),
             },
             ErrorCode::MatterBringInFailed,
         ),

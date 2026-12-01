@@ -22,6 +22,12 @@ export const DROP_MAX = 20;
 /** One item that can't come in, and why. */
 export type Refused = { name: string; why: BringInRefusal };
 
+/** What the folders brought in left out, by why: hidden or a program's, over the size cap, a name a matter can't hold. */
+export type LeftOut = { hidden: number; big: number; names: number };
+
+/** Nothing left out. */
+export const NONE_LEFT_OUT: LeftOut = { hidden: 0, big: 0, names: 0 };
+
 /** What the line shows. */
 export type BringInView =
   /** Nothing. */
@@ -38,7 +44,9 @@ export type BringInView =
   | { kind: "checking" }
   | { kind: "bringing" }
   /** What came in (its names in the matter), what a folder left out, and what couldn't come in. */
-  | { kind: "done"; names: readonly string[]; leftOut: number; refused: readonly Refused[] }
+  | { kind: "done"; names: readonly string[]; leftOut: LeftOut; refused: readonly Refused[] }
+  /** The copy failed part way: what came in before (its names in the matter) of how many, and what couldn't come in. */
+  | { kind: "partial"; placed: readonly string[]; of: number; refused: readonly Refused[] }
   /** Nothing could come in. */
   | { kind: "refused"; refused: readonly Refused[] }
   /** The copy failed or the preview went stale, by the host's code. */
@@ -136,7 +144,12 @@ export class BringIn {
   #acting(): boolean {
     const k = this.#base.kind;
     return (
-      k === "done" || k === "refused" || k === "failed" || k === "no_matter" || k === "too_many"
+      k === "done" ||
+      k === "partial" ||
+      k === "refused" ||
+      k === "failed" ||
+      k === "no_matter" ||
+      k === "too_many"
     );
   }
 
@@ -209,17 +222,21 @@ export class BringIn {
     }
   }
 
-  /** Brings in what `p` found ready, showing the line for it; the names in the matter, or null when none came in. */
+  /** Brings in what `p` found ready, showing the line for it; the names in the matter, or null when none came in. A
+   * copy that failed part way names what came in before it (the host's `files`), so a retry is no blind one. */
   async #bring(matter: MatterId, p: BringInPreview): Promise<{ names: readonly string[] } | null> {
     const refused: Refused[] = [];
     const names: string[] = [];
-    let leftOut = 0;
+    const leftOut = { ...NONE_LEFT_OUT };
     for (const item of p.items) {
       const why = refusal(item);
       if (why !== null) refused.push({ name: item.name, why });
       else if ("ready" in item.plan && item.plan.ready !== undefined) {
-        names.push(item.plan.ready.to);
-        leftOut += item.plan.ready.left_out;
+        const ready = item.plan.ready;
+        names.push(ready.to);
+        leftOut.hidden += ready.left_out;
+        leftOut.big += ready.left_out_big;
+        leftOut.names += ready.left_out_names;
       }
     }
     if (p.token === undefined || names.length === 0) {
@@ -227,10 +244,18 @@ export class BringIn {
       return null;
     }
     this.#settle({ kind: "bringing" });
-    await this.transport.dispatch({
-      command_id: crypto.randomUUID(),
-      command: { bring_in: { matter, token: p.token } },
-    });
+    try {
+      await this.transport.dispatch({
+        command_id: crypto.randomUUID(),
+        command: { bring_in: { matter, token: p.token } },
+      });
+    } catch (error) {
+      const failed = toHostError(error);
+      const placed = failed.code === "matter.bring_in_failed" ? (failed.files ?? []) : [];
+      if (placed.length === 0) throw error;
+      this.#settle({ kind: "partial", placed, of: names.length, refused });
+      return { names: placed };
+    }
     this.#settle({ kind: "done", names, leftOut, refused });
     return { names };
   }

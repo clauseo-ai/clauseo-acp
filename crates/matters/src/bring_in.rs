@@ -11,8 +11,9 @@
 //!   link; it is compared by its canonical path from then on.
 //! - Refused ([`BringInRefusal`]): a hidden source, or one under a hidden folder (any part of its
 //!   path that starts with `.`: `~/.ssh`, `~/.claude`) or the computer's app data (`~/Library`,
-//!   `AppData`); a name a matter never keeps (`is_excluded_name`); an instruction file an agent
-//!   loads (`CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, any case); one inside this matter's
+//!   `AppData`), apart from the cloud drives' folders there (`CLOUD_DRIVES`); a name a matter
+//!   never keeps (`is_excluded_name`); an instruction file an agent loads
+//!   ([`BRING_IN_INSTRUCTION_FILES`], any case); one inside this matter's
 //!   folder; one that is, holds or sits in the matters root, a refused tree (Clauseo's data) or
 //!   another matter's folder, or holds this matter's; a drive root, or one that is or holds a
 //!   refused folder (the home folder, system folders: [`check_place`](crate::check_place)); a
@@ -21,9 +22,10 @@
 //!   to copy; and anything that is not a file or a folder.
 //! - Inside a folder, the walk never follows a link, and leaves out (counting each) every
 //!   entry a source would be refused for by its name or kind: hidden names (`.git`, `.claude`,
-//!   `.mcp.json`, `.env`), names a matter never keeps, instruction files, links, devices, files
-//!   over the cap and names that are no [`MatterPath`]. So no copy brings in a `.git`, an
-//!   agent's settings or instructions an agent would load.
+//!   `.mcp.json`, `.env`), names a matter never keeps, instruction files, links and devices
+//!   (counted together), files over the cap, and names that are no [`MatterPath`] (each
+//!   counted apart). So no copy brings in a `.git`, an agent's settings or instructions an
+//!   agent would load.
 //! - The copy goes at the matter folder's top, under the source's own name, or the first free
 //!   "name (2)" to "name (999)" (before a file's extension) when the name is taken.
 
@@ -37,7 +39,7 @@ use clauseo_protocol::{BringInRefusal, MatterPath};
 
 use crate::refuse::same_or_nested;
 use crate::types::Settings;
-use crate::{Error, Refusal, check_place, rules};
+use crate::{Error, Refusal, check_place, rules, write};
 
 pub use copy::BringInRequest;
 
@@ -53,8 +55,24 @@ pub const BRING_IN_DEPTH_MAX: usize = 32;
 /// The highest number a free name takes ("name (999)").
 const NAME_TRIES_MAX: u32 = 999;
 
-/// Instruction files an agent loads from the folder it works in, matched in any case.
-const INSTRUCTION_FILES: [&str; 3] = ["CLAUDE.md", "CLAUDE.local.md", "AGENTS.md"];
+/// Instruction files an agent loads from the folder it works in, matched in any case: the
+/// sandbox's protected names that are no hidden name, and Codex's `AGENTS.override.md` (a host
+/// test holds the two lists together).
+pub const BRING_IN_INSTRUCTION_FILES: [&str; 4] = [
+    "CLAUDE.md",
+    "CLAUDE.local.md",
+    "AGENTS.md",
+    "AGENTS.override.md",
+];
+
+/// The cloud drives' folders in the home folder's `Library` a source may come from, below the
+/// home folder, each with whether a source must sit in a folder below it: `CloudStorage` holds
+/// one folder per provider (`OneDrive`, Dropbox, Google Drive, Box), a source being that folder or
+/// in it; iCloud Drive's folder is a source itself. The rest of `Library` stays refused.
+const CLOUD_DRIVES: [(&str, bool); 2] = [
+    ("Library/CloudStorage", true),
+    ("Library/Mobile Documents/com~apple~CloudDocs", false),
+];
 
 /// Where sources may not come from, as the host knows it.
 #[derive(Debug, Clone, Copy)]
@@ -97,8 +115,13 @@ pub struct Planned {
     pub files: u32,
     /// How many bytes they hold.
     pub bytes: u64,
-    /// How many entries of a folder are left out.
+    /// How many entries of a folder are left out as hidden or a program's: hidden names, names
+    /// a matter never keeps, instruction files, links and devices.
     pub left_out: u32,
+    /// How many files of a folder are left out as over the size cap.
+    pub left_out_big: u32,
+    /// How many entries of a folder are left out as named as no matter path can be.
+    pub left_out_names: u32,
 }
 
 /// Plans each of `sources` in order (see the module's rules). Reads the sources and the matter
@@ -135,7 +158,7 @@ fn plan_one(
     taken: &[MatterPath],
 ) -> Result<Planned, BringInRefusal> {
     let path = expand(named, place.home).ok_or(BringInRefusal::NotFound)?;
-    let checked = check_path(place, &path)?;
+    let checked = check_path(place, &path, false)?;
     let to = free_name(place.folder, &checked.name, checked.folder, taken)?;
     Ok(Planned {
         from: checked.from,
@@ -144,6 +167,8 @@ fn plan_one(
         files: checked.walk.files,
         bytes: checked.walk.bytes,
         left_out: checked.walk.left_out,
+        left_out_big: checked.walk.left_out_big,
+        left_out_names: checked.walk.left_out_names,
     })
 }
 
@@ -163,13 +188,22 @@ pub(crate) struct Checked {
 pub(crate) struct Walk {
     /// Each file to copy, relative to the source (empty for a file source: the file itself).
     pub(crate) files_at: Vec<PathBuf>,
+    /// Each file's identity as the walk found it, beside `files_at`, when asked for.
+    pub(crate) ids: Vec<write::FileId>,
     pub(crate) files: u32,
     pub(crate) bytes: u64,
     pub(crate) left_out: u32,
+    pub(crate) left_out_big: u32,
+    pub(crate) left_out_names: u32,
 }
 
-/// Checks the full path `path` against every rule and walks it.
-pub(crate) fn check_path(place: &BringInPlace<'_>, path: &Path) -> Result<Checked, BringInRefusal> {
+/// Checks the full path `path` against every rule and walks it, recording each file's identity
+/// with `ids` (the copy's check: one open per file on Windows, which a preview needs not).
+pub(crate) fn check_path(
+    place: &BringInPlace<'_>,
+    path: &Path,
+    ids: bool,
+) -> Result<Checked, BringInRefusal> {
     let meta = fs::symlink_metadata(path).map_err(|err| missing_or(&err))?;
     if meta.file_type().is_symlink() {
         return Err(BringInRefusal::Link);
@@ -190,15 +224,21 @@ pub(crate) fn check_path(place: &BringInPlace<'_>, path: &Path) -> Result<Checke
         if meta.len() > cap {
             return Err(BringInRefusal::TooBig);
         }
+        let ids = if ids {
+            vec![write::file_id(path, &meta).map_err(|err| missing_or(&err))?]
+        } else {
+            Vec::new()
+        };
         Walk {
             files_at: vec![PathBuf::new()],
+            ids,
             files: 1,
             bytes: meta.len(),
-            left_out: 0,
+            ..Walk::default()
         }
     } else if meta.is_dir() {
         let mut walk = Walk::default();
-        walk_folder(&from, Path::new(""), 0, cap, &mut walk)?;
+        walk_folder(&from, Path::new(""), 0, (cap, ids), &mut walk)?;
         if walk.files == 0 {
             return Err(BringInRefusal::Empty);
         }
@@ -243,7 +283,7 @@ fn refused_name(name: &str, folder: bool) -> Result<(), BringInRefusal> {
         return Err(BringInRefusal::Hidden);
     }
     if !folder
-        && INSTRUCTION_FILES
+        && BRING_IN_INSTRUCTION_FILES
             .iter()
             .any(|file| file.eq_ignore_ascii_case(name))
     {
@@ -253,7 +293,8 @@ fn refused_name(name: &str, folder: bool) -> Result<(), BringInRefusal> {
 }
 
 /// Whether a part of `path` is hidden (starts with `.`), or `path` is in the home folder's app
-/// data: `~/Library` on macOS, `~/AppData` on Windows.
+/// data, `~/Library` on macOS, `~/AppData` on Windows, and not in a cloud drive's folder there
+/// (`CLOUD_DRIVES`).
 fn hidden_on_the_way(path: &Path, home: Option<&Path>) -> bool {
     let hidden = path.components().any(|part| match part {
         Component::Normal(name) => name.to_str().is_none_or(|name| name.starts_with('.')),
@@ -265,8 +306,19 @@ fn hidden_on_the_way(path: &Path, home: Option<&Path>) -> bool {
         ["Library", "AppData"]
             .iter()
             .any(|data| same_or_inside(path, &home.join(data)))
+            && !in_cloud_drive(path, home)
     });
     hidden || app_data
+}
+
+/// Whether `path` is in one of [`CLOUD_DRIVES`] below `home`: in a provider's folder (one part
+/// past the folder at least) where the entry says so, else the folder or in it.
+fn in_cloud_drive(path: &Path, home: &Path) -> bool {
+    CLOUD_DRIVES.iter().any(|(drive, by_provider)| {
+        let drive = home.join(drive);
+        same_or_inside(path, &drive)
+            && (!by_provider || path.components().count() > drive.components().count())
+    })
 }
 
 /// Whether `path` is `folder` or sits inside it, by [`same_or_nested`]'s comparison.
@@ -304,12 +356,13 @@ fn check_where(place: &BringInPlace<'_>, from: &Path) -> Result<(), BringInRefus
     }
 }
 
-/// Walks the folder `root.join(below)`, `depth` folders below the source, into `walk`.
+/// Walks the folder `root.join(below)`, `depth` folders below the source, into `walk`, leaving
+/// out files over `cap` and recording each file's identity with `ids`.
 fn walk_folder(
     root: &Path,
     below: &Path,
     depth: usize,
-    cap: u64,
+    (cap, ids): (u64, bool),
     walk: &mut Walk,
 ) -> Result<(), BringInRefusal> {
     if depth > BRING_IN_DEPTH_MAX {
@@ -327,26 +380,32 @@ fn walk_folder(
             .file_type()
             .map_err(|_unread| BringInRefusal::Unreadable)?;
         let Some(name) = entry.file_name().to_str().map(str::to_owned) else {
-            walk.left_out += 1;
+            walk.left_out_names += 1;
             continue;
         };
         let at = below.join(&name);
         let kept = !kind.is_symlink()
             && (kind.is_dir() || kind.is_file())
-            && refused_name(&name, kind.is_dir()).is_ok()
-            && MatterPath::from_relative(&Path::new("x").join(&at)).is_some();
+            && refused_name(&name, kind.is_dir()).is_ok();
         if !kept {
             walk.left_out += 1;
+        } else if MatterPath::from_relative(&Path::new("x").join(&at)).is_none() {
+            walk.left_out_names += 1;
         } else if kind.is_dir() {
-            walk_folder(root, &at, depth + 1, cap, walk)?;
+            walk_folder(root, &at, depth + 1, (cap, ids), walk)?;
         } else {
-            let len = entry
+            let meta = entry
                 .metadata()
-                .map_err(|_unread| BringInRefusal::Unreadable)?
-                .len();
+                .map_err(|_unread| BringInRefusal::Unreadable)?;
+            let len = meta.len();
             if len > cap {
-                walk.left_out += 1;
+                walk.left_out_big += 1;
                 continue;
+            }
+            if ids {
+                let id = write::file_id(&entry.path(), &meta)
+                    .map_err(|_unread| BringInRefusal::Unreadable)?;
+                walk.ids.push(id);
             }
             walk.files += 1;
             walk.bytes = walk.bytes.saturating_add(len);

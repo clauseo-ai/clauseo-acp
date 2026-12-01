@@ -70,6 +70,10 @@ const NORMAL: u32 = 0x80;
 pub(super) const UNLOCK_ACCESS: u32 = 0x0002_0000 | 0x0004_0000 | 0x80 | 0x100;
 /// `DELETE | FILE_READ_ATTRIBUTES`: what [`delete`] needs of its handle.
 pub(super) const DELETE_ACCESS: u32 = 0x0001_0000 | 0x80;
+/// `GENERIC_READ`: what a bring-in's copy needs of its source's handle.
+pub(super) const READ_ACCESS: u32 = 0x8000_0000;
+/// `FILE_READ_ATTRIBUTES`: what a file's identity needs of its handle.
+pub(super) const READ_ATTRIBUTES: u32 = 0x80;
 /// `FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE`.
 const SHARE_ALL: u32 = 0x7;
 /// `FILE_FLAG_OPEN_REPARSE_POINT`: a symlink or junction is opened itself, never followed.

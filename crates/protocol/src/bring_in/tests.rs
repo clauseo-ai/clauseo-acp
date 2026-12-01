@@ -34,6 +34,8 @@ fn a_preview_holds_a_ready_and_a_refused_item() {
                     files: 1,
                     bytes: crate::Count::new(10).unwrap(),
                     left_out: 0,
+                    left_out_big: 0,
+                    left_out_names: 0,
                 },
             },
             BringInItem {

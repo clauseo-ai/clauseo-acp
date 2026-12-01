@@ -171,8 +171,8 @@ mod write;
 mod writeback;
 
 pub use bring_in::{
-    BRING_IN_BYTES_MAX, BRING_IN_DEPTH_MAX, BRING_IN_FILES_MAX, BringInPlace, BringInRequest,
-    Planned, PlannedSource, plan_bring_in,
+    BRING_IN_BYTES_MAX, BRING_IN_DEPTH_MAX, BRING_IN_FILES_MAX, BRING_IN_INSTRUCTION_FILES,
+    BringInPlace, BringInRequest, Planned, PlannedSource, plan_bring_in,
 };
 pub use checkpoint::{Overlap, beside_of, left_out};
 pub use diff::names_a_write;

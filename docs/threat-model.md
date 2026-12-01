@@ -290,20 +290,28 @@ anything the agent starts.
 - `built` (macOS): A refused file read or write reaches a denial sink through the unified log
   watcher; `designed`: the denial event and card, and widening access restarts the agent only if
   the lawyer accepts (R18)
-- `built` (macOS, Windows): A file or folder from elsewhere on the computer reaches the agent
+- `built` (macOS; the Windows code is built but its tests have not run on Windows): A file or
+  folder from elsewhere on the computer reaches the agent
   only as a copy in the matter, never by widening the jail: the lawyer drops it on the window or
   pastes its path, the host previews it (`HostQuery::PreviewBringIn`), and `BringIn` copies only
   after a native confirm drawn in Rust that names each item's full path, which no script in the
   page can press; with no confirm wired every copy is declined. The rules refuse a link, anything
-  hidden or under a hidden folder (`~/.ssh`, `~/.claude`) or in `~/Library` or `AppData`, an
-  instruction file (`CLAUDE.md`, `AGENTS.md`), the home folder, a drive root, a system folder,
-  Clauseo's data, another matter, and folders past 1,000 files or 2 GB; inside a folder, links,
+  hidden or under a hidden folder (`~/.ssh`, `~/.claude`) or in `~/Library` (apart from the cloud
+  drives' folders in `~/Library/CloudStorage` and iCloud Drive's) or `AppData`, an instruction
+  file (`CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `AGENTS.override.md`), the home folder, a
+  drive root, a system folder, Clauseo's data, another matter, and folders past 1,000 files or
+  2 GB; inside a folder, links,
   hidden entries and instruction files are left out, so no copy brings in a `.git`, an agent's
-  settings or instructions it would load. The copy is refused while a turn, an undo or a restore
+  settings or instructions it would load. Each file is copied only when the handle opened is a
+  regular file and the very file the copy's own check walked (device and inode; volume serial and
+  file index on Windows), opened without following a link at its name or waiting on a FIFO. The
+  copy is refused while a turn, an undo or a restore
   runs or waits in the matter (also when one starts while the confirm is open), and the next
-  checkpoint records it as the lawyer's change. Gap: the page is handed dropped paths and may
+  checkpoint records it as the lawyer's change. Gaps: the page is handed dropped paths and may
   preview any path, which says whether it exists and how many files and bytes a folder holds
-  (never a name inside it)
+  (never a name inside it); the walk reads a folder by its path, so a folder swapped for a link
+  between its listing and its read is walked through; there is no limit on the files and bytes
+  of all the paths of one drop together (up to 20 paths, each within its own limits)
 - `built` (macOS, Linux, tier C): Codex's own sandbox denies its shell the data folder's
   Clauseo-only paths, every other session's run folder, every other conversation's work folder
   and every other matter's notes, later ones included ([0030](decisions/0030-launch-profile.md)).

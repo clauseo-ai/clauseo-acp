@@ -151,6 +151,73 @@ const O_NOFOLLOW: i32 = 0x2_0000;
 #[cfg(all(target_os = "linux", target_arch = "aarch64"))]
 const O_NOFOLLOW: i32 = 0x8000;
 
+/// `O_NONBLOCK`, where [`O_NOFOLLOW`] is known: from nix on macOS; on Linux x86-64 and aarch64
+/// the libc crate's (0.2.191) value, the same on both.
+#[cfg(target_os = "macos")]
+const O_NONBLOCK: i32 = nix::fcntl::OFlag::O_NONBLOCK.bits();
+#[cfg(all(
+    target_os = "linux",
+    any(target_arch = "x86_64", target_arch = "aarch64")
+))]
+const O_NONBLOCK: i32 = 0x800;
+
+/// Opens the file `path` for a bring-in's copy (`bring_in/copy.rs`) and gives the handle's file
+/// identity and whether it is a regular file (on Windows: no folder and no reparse point). It
+/// never follows a link at the last part of the path (`O_NOFOLLOW` where
+/// [`open_read_nofollow`] has it; Windows: `FILE_FLAG_OPEN_REPARSE_POINT`), and never waits on
+/// a FIFO swapped in (`O_NONBLOCK`, which reads of a regular file ignore). A link on the way to
+/// it is followed: the caller compares the identity with the one its walk found.
+pub(crate) fn open_to_copy(path: &Path) -> io::Result<(File, FileId, bool)> {
+    #[cfg(unix)]
+    let file = {
+        let mut options = OpenOptions::new();
+        options.read(true);
+        #[cfg(any(
+            target_os = "macos",
+            all(
+                target_os = "linux",
+                any(target_arch = "x86_64", target_arch = "aarch64")
+            )
+        ))]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.custom_flags(O_NOFOLLOW | O_NONBLOCK);
+        }
+        options.open(path)?
+    };
+    #[cfg(windows)]
+    let file = windows::open_no_follow(path, windows::READ_ACCESS)?;
+    let found = temps::identity(&file)?;
+    Ok((file, found.id, found.regular))
+}
+
+/// The identity of the regular file at `path`, whose `symlink_metadata` (or folder listing's
+/// metadata) is `meta`: its device and inode. Anything else is an error.
+#[cfg(unix)]
+pub(crate) fn file_id(_path: &Path, meta: &std::fs::Metadata) -> io::Result<FileId> {
+    use std::os::unix::fs::MetadataExt as _;
+    if !meta.is_file() {
+        return Err(io::Error::other("not a regular file"));
+    }
+    Ok(FileId {
+        volume: meta.dev(),
+        index: meta.ino(),
+    })
+}
+
+/// The identity of the regular file at `path`: its volume serial and file index, through a
+/// handle opened without following a reparse point (std's metadata has no stable file index).
+/// Anything else (a folder, a reparse point) is an error.
+#[cfg(windows)]
+pub(crate) fn file_id(path: &Path, _meta: &std::fs::Metadata) -> io::Result<FileId> {
+    let file = windows::open_no_follow(path, windows::READ_ATTRIBUTES)?;
+    let found = temps::identity(&file)?;
+    if !found.regular {
+        return Err(io::Error::other("not a regular file"));
+    }
+    Ok(found.id)
+}
+
 /// Windows: opens an existing file for reading with no sharing, which fails with a sharing
 /// violation while another program has it open.
 #[cfg(windows)]
@@ -250,7 +317,7 @@ mod temps;
 #[cfg(any(target_os = "macos", all(test, target_os = "linux")))]
 mod in_place;
 
-pub(crate) use temps::{sweep_temps, temps_in};
+pub(crate) use temps::{FileId, sweep_temps, temps_in};
 
 /// Sets the modification time of the file `path`.
 #[cfg(test)]

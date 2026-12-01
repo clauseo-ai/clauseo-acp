@@ -83,8 +83,9 @@ pub struct HostError {
     /// sorted; for `matter.file_folder_clash`, the entry in the way (the file's own path when a
     /// folder now has it, else its folder that is now a file), then the file being restored; for
     /// `matter.file_refused`, the refused files, sorted; for `matter.file_write_failed`, the
-    /// file. At most [`MAX_ERROR_FILES`]. Missing when it names none. For each the files are
-    /// here, not in `message`.
+    /// file; for `matter.bring_in_failed`, the copies placed before the failure, in the
+    /// preview's order. At most [`MAX_ERROR_FILES`]. Missing when it names none. For each the
+    /// files are here, not in `message`.
     #[serde(skip_serializing_if = "Vec::is_empty", default)]
     files: Vec<MatterPath>,
     /// For `matter.file_refused`: why the files were refused, how many were, and how many files
@@ -135,8 +136,8 @@ impl HostError {
 
     /// The matter's files the failure is about: for `matter.file_locked`, the files held open;
     /// for `matter.file_folder_clash`, the entry in the way, then the file being restored; for
-    /// `matter.file_refused`, the refused files; for `matter.file_write_failed`, the file. Empty
-    /// when it names none.
+    /// `matter.file_refused`, the refused files; for `matter.file_write_failed`, the file; for
+    /// `matter.bring_in_failed`, the copies placed before the failure. Empty when it names none.
     pub fn files(&self) -> &[MatterPath] {
         &self.files
     }

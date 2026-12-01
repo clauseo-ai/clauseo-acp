@@ -299,5 +299,35 @@
     "by": "app track (provisional, 1 Dec)",
     "hi_at": "2026-12-01",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+  },
+  "BRING-24": {
+    "en": "Left out {n} files over Clauseo's size limit.",
+    "hi": "Clauseo की आकार सीमा से बड़ी {n} फ़ाइलें छोड़ दी गईं।",
+    "hi_status": "provisional",
+    "status": "provisional",
+    "at": "2026-12-01",
+    "by": "app track (provisional, 1 Dec)",
+    "hi_at": "2026-12-01",
+    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+  },
+  "BRING-25": {
+    "en": "Left out {n} items with names Clauseo can't use.",
+    "hi": "ऐसे नामों वाली {n} चीज़ें छोड़ दी गईं जिन्हें Clauseo इस्तेमाल नहीं कर सकता।",
+    "hi_status": "provisional",
+    "status": "provisional",
+    "at": "2026-12-01",
+    "by": "app track (provisional, 1 Dec)",
+    "hi_at": "2026-12-01",
+    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+  },
+  "BRING-26": {
+    "en": "Brought in {n} of {of}: {names}. Clauseo couldn't copy the rest.",
+    "hi": "{of} में से {n} ले आए: {names}। Clauseo बाकी की कॉपी नहीं कर सका।",
+    "hi_status": "provisional",
+    "status": "provisional",
+    "at": "2026-12-01",
+    "by": "app track (provisional, 1 Dec)",
+    "hi_at": "2026-12-01",
+    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
   }
 }

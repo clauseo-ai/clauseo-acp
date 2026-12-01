@@ -74,10 +74,15 @@ pub enum BringInPlan {
         files: u32,
         /// How many bytes they hold.
         bytes: Count,
-        /// How many entries in a folder are left out: hidden ones, links, instruction files,
-        /// names a matter never keeps (`~$` lock files, `.DS_Store`) and files over the size
-        /// a matter versions.
+        /// How many entries in a folder are left out as hidden or a program's: hidden ones,
+        /// links, devices, instruction files and names a matter never keeps (`~$` lock files,
+        /// `.DS_Store`).
         left_out: u32,
+        /// How many files in a folder are left out as over the size a matter versions.
+        left_out_big: u32,
+        /// How many entries in a folder are left out as named as no matter path can be (a
+        /// backslash or a control character in it, or a name over 255 bytes).
+        left_out_names: u32,
     },
     /// It cannot.
     Refused {

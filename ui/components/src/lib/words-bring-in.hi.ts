@@ -24,6 +24,13 @@ export const HI = {
   "Brought in “{name}”. The original stays where it was.": "“{name}” ले आए। मूल जहाँ था वहीं है।",
   "Brought in {n} items. The originals stay where they were.": "{n} चीज़ें ले आए। मूल जहाँ थे वहीं हैं।",
   "Left out {n} hidden or program files.": "{n} छिपी हुई या प्रोग्राम की फ़ाइलें छोड़ दी गईं।",
+  // provisional: what else a folder left out, and a copy that failed part way ({of} is how many were to come in,
+  // {names} the names of those that did, quoted)
+  "Left out {n} files over Clauseo's size limit.": "Clauseo की आकार सीमा से बड़ी {n} फ़ाइलें छोड़ दी गईं।",
+  "Left out {n} items with names Clauseo can't use.":
+    "ऐसे नामों वाली {n} चीज़ें छोड़ दी गईं जिन्हें Clauseo इस्तेमाल नहीं कर सकता।",
+  "Brought in {n} of {of}: {names}. Clauseo couldn't copy the rest.":
+    "{of} में से {n} ले आए: {names}। Clauseo बाकी की कॉपी नहीं कर सका।",
   // why something can't come in, by the host's reason
   "Clauseo can't find “{name}”. Check the path, or drag it here.":
     "Clauseo को “{name}” नहीं मिला। पाथ जाँचें, या उसे यहाँ खींचकर लाएँ।",
