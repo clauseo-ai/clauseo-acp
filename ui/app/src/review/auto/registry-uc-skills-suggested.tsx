@@ -1,5 +1,6 @@
 // Suggested skills and the skills a lawyer writes (UC-1900 to UC-1973, UC-skills-suggested-and-written.json; the
-// draft card's one-press save, UC-1974 to UC-1976, UC-skill-writer.json): the suggested skills' cards and their
+// draft card's one-press save, UC-1974 to UC-1976, UC-skill-writer.json; its fold and the way to it saved, UC-1890 and
+// UC-1891, UC-skill-card-polish.json): the suggested skills' cards and their
 // question, the write-a-skill form, a draft the agent showed in a conversation, first start's Skills and tools step and
 // Skills and connectors' Add a skill. The parts are drawn over a fake host that answers the skills' queries
 // (library/suggested-skills-fake.ts) and keeps what was added, each state reached by the presses a lawyer would make.
@@ -9,11 +10,13 @@ import { fl, type FirstLaunchKey } from "@clauseo/components/lib/words-first-lau
 import { sk, type SkillsKey } from "@clauseo/components/lib/words-skills.ts";
 import { th, type ThreadKey } from "@clauseo/components/lib/words-thread.ts";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { OpenLibraryContext } from "../../library/open-library.ts";
 import { SkillDraft } from "../../library/skill-draft.tsx";
 import { SuggestedSkillCards } from "../../library/suggested-skill-cards.tsx";
 import { SUGGESTED, suggestedAnswer, WRITTEN } from "../../library/suggested-skills-fake.ts";
 import { WriteSkill, type WriteStart } from "../../library/write-skill.tsx";
 import { FakeTransport } from "../../transport/fake-transport.ts";
+import type { WrittenSkill } from "../../transport/bindings.ts";
 import type { CommandOutcome } from "../../transport/protocol.ts";
 import type { Entry } from "../entry.ts";
 import { libraryHost } from "../library-host.ts";
@@ -207,18 +210,59 @@ const editing = () => (
   <Form start={{ k: "edit", id: "reply-to-a-cheque-bounce", name: WRITTEN.name }} />
 );
 
-/** The card of a skill the agent drafted, in an answer's column. */
-function Draft({ saved = false }: { saved?: boolean }) {
+/** A long draft, as the skill writer answers a Section 138 notice: ten steps, the card folds after six. */
+const LONG: WrittenSkill = {
+  name: "Draft a Section 138 cheque dishonour notice",
+  when: "When a payee or holder in due course asks for a statutory demand notice after a cheque is returned unpaid under the Negotiable Instruments Act, 1881.",
+  steps: [
+    "1. Read the cheque, the return memo and the instructions, and list each cheque with its number, date, amount and bank.",
+    "2. Check the cheque was presented within its validity and returned for a reason Section 138 covers.",
+    "3. Calculate the 30-day window from the date the client learnt of the return, and note the last day to issue.",
+    "4. Identify the drawer and every person responsible for a company drawer under Section 141.",
+    "5. Record the legally enforceable debt the cheque was given for, with the documents that show it.",
+    "6. Draft the notice on the firm's template: the facts, the dishonour, and the demand for the cheque amount alone.",
+    "7. Give 15 days from receipt to pay, and say the complaint follows if the amount is not paid.",
+    "8. Keep any other sum, interest or cost out of the demand, and note it separately for the advocate.",
+    "9. Plan service by registered post with acknowledgement and by speed post, with any email or courier as well.\nNote each address from the cheque, the agreement and the records.",
+    "10. Hand over a clean draft for the advocate's signature and a note of the date calculations.",
+  ].join("\n"),
+};
+
+/** The card of a skill the agent drafted, in an answer's column: ready, or `long` (folded, then `unfolded`), or
+ * `streaming` (the long draft's first steps come), or `saved`, inside a room that can open Skills and connectors. */
+function Draft({
+  saved = false,
+  long = false,
+  unfolded = false,
+  streaming = false,
+}: {
+  saved?: boolean;
+  long?: boolean;
+  unfolded?: boolean;
+  streaming?: boolean;
+}) {
   const [transport] = useState(() => skillsHost());
+  const draft = long || streaming ? LONG : WRITTEN;
+  const clicks = [
+    ...(unfolded ? ['[data-testid="skill-draft-fold"]'] : []),
+    ...(saved ? ['[data-testid="skill-draft-save"]'] : []),
+  ];
   return (
     <div style={{ padding: 24, maxWidth: 640 }}>
-      {saved ? (
-        <Clicking clicks={['[data-testid="skill-draft-save"]']}>
-          <SkillDraft transport={transport} draft={WRITTEN} name={WRITTEN.name} />
+      <OpenLibraryContext value={() => {}}>
+        <Clicking clicks={clicks}>
+          {streaming ? (
+            <SkillDraft
+              transport={transport}
+              draft={null}
+              name={draft.name}
+              soFar={{ when: draft.when, steps: draft.steps.split("\n").slice(0, 3).join("\n") }}
+            />
+          ) : (
+            <SkillDraft transport={transport} draft={draft} name={draft.name} />
+          )}
         </Clicking>
-      ) : (
-        <SkillDraft transport={transport} draft={WRITTEN} name={WRITTEN.name} />
-      )}
+      </OpenLibraryContext>
     </div>
   );
 }
@@ -421,9 +465,13 @@ const UC_SKILLS_SUGGESTED: Entry[] = [
     scene({ ...WELCOME, step: "matter", scratch: true }),
   ),
   e("UC-1973", skillsWords("Read the whole skill"), "skills/suggested-ask", reading),
-  e("UC-1974", threadW("A new skill, ready to save"), "room/thread", () => <Draft />),
+  e("UC-1974", threadW("A new skill, ready to save"), "room/thread", () => <Draft streaming />),
   e("UC-1975", threadW("Edit…"), "room/thread", () => <Draft />),
   e("UC-1976", skillsWords("Save skill"), "room/thread", () => <Draft />),
+  e("UC-1890", skillsWords("Show all {count} steps"), "room/thread", () => <Draft long />),
+  e("UC-1891", skillsWords("See it in Skills and connectors"), "room/thread", () => (
+    <Draft saved long />
+  )),
 ];
 
 export default UC_SKILLS_SUGGESTED;

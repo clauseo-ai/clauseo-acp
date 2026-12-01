@@ -136,6 +136,15 @@ UC-2200 to UC-2249 for the threads working beside it.
 | ----------------------------------------------------------------------- | ------------------ | ---------- |
 | Skills and connectors' suggested skills: Show all, See suggested skills | UC-2250 to UC-2269 | 2026-12-01 |
 
+### The drafted skill's card: UC-1890 to UC-1894
+
+The skill card thread (UC-skill-card-polish.json) takes UC-1890 to UC-1894 from the UC-1788 to UC-1899 left beside
+the suggested skills, handed out 2026-12-01.
+
+| Part                                                            | UC ids             | Handed out |
+| --------------------------------------------------------------- | ------------------ | ---------- |
+| a drafted skill's card: Show all its steps, the way to it saved | UC-1890 to UC-1894 | 2026-12-01 |
+
 ## Other prefixes: closed to new ids
 
 **Every new lawyer-facing string takes a UC id from its thread's block, whatever screen it's on.**
