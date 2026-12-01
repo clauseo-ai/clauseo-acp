@@ -1,0 +1,54 @@
+name: Something is wrong
+description: Clauseo did something it shouldn't, or didn't do what it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. **Never paste client documents, client or party names, matter details
+        or anything privileged**, in the text or in screenshots. Describe the document instead
+        ("a 40-page Word contract with tracked changes"). A security problem goes to the
+        private report instead (see SECURITY.md).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what Clauseo did instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to make it happen again
+      placeholder: |
+        1. Open a matter with ...
+        2. Ask the agent to ...
+  - type: input
+    id: version
+    attributes:
+      label: Clauseo version
+      description: Settings, About.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Computer
+      placeholder: macOS 15 on Apple silicon, or Windows 11 on x64
+    validations:
+      required: true
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Agent
+      options:
+        - Claude Code
+        - Codex
+        - Not about the agent
+  - type: checkboxes
+    id: private
+    attributes:
+      label: Privacy
+      options:
+        - label: This issue holds no client documents, names or privileged information.
+          required: true

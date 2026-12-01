@@ -1,0 +1,19 @@
+name: An idea
+description: Something Clauseo could do, or do better.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public: describe the work, never a client's documents or details.
+  - type: textarea
+    id: need
+    attributes:
+      label: What you are trying to do
+      description: The legal work, and where Clauseo gets in the way or falls short.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help
