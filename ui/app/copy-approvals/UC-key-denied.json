@@ -21,9 +21,9 @@
     "en": "Your Mac's keychain didn't let Clauseo read, save or remove the API key. Press Allow on Your keychain, then choose Always Allow.",
     "hi": "आपके Mac के कीचेन ने Clauseo को API कुंजी पढ़ने, सहेजने या हटाने नहीं दिया। Your keychain पर Allow दबाएँ, फिर Always Allow चुनें।",
     "hi_status": "provisional",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "agent.key_denied on the Mac: the keychain refused an API key's read, save or removal (stage E, dialogs off); while the keychain row needs allowing, the pointer (UC-1440) stands in its place; Windows' and Linux's line is U3-err-agent.key_denied.windows_linux",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"

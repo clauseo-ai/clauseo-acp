@@ -5,9 +5,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-30",
     "hi_by": "run 2 fixes thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-30",
-    "by": "run 2 fixes thread (for Rohan’s review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "The rail: the open conversation's actions (its chevron), first item; it puts a field with the title in the row's place"
   },
   "UC-1701": {
@@ -16,9 +16,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-30",
     "hi_by": "run 2 fixes thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-30",
-    "by": "run 2 fixes thread (for Rohan’s review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "The rail: Rename's field, its accessible name (said to assistive technology, not drawn)"
   },
   "UC-1703": {
@@ -27,9 +27,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-30",
     "hi_by": "run 2 fixes thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-30",
-    "by": "run 2 fixes thread (for Rohan’s review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Home: the head over the five conversations active last, in any matter, each with its matter's name"
   },
   "UC-1704": {
@@ -38,9 +38,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-30",
     "hi_by": "run 2 fixes thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-30",
-    "by": "run 2 fixes thread (for Rohan’s review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "The rail's foot: the start screen's row, above Skills and connectors, and the title bar's words while Home stands in the centre. Not the folder chooser's Home (FC-03), the computer's home folder"
   },
   "UC-1705": {
@@ -49,9 +49,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-30",
     "hi_by": "run 2 fixes thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-30",
-    "by": "run 2 fixes thread (for Rohan’s review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Settings › Privacy, the Browser row's helper on a Mac while Clauseo downloads its own browser (the pinned Chrome for Testing, decision 0029): {n} is the share downloaded, never 100 before the check. A conversation started before it is ready has no browser; the next one has it"
   },
   "UC-1706": {
@@ -60,9 +60,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-30",
     "hi_by": "run 2 fixes thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-30",
-    "by": "run 2 fixes thread (for Rohan’s review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "The same helper while the download is unpacked and its signature checked"
   },
   "UC-1707": {
@@ -71,9 +71,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-30",
     "hi_by": "run 2 fixes thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-30",
-    "by": "run 2 fixes thread (for Rohan’s review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "The same helper when the download failed for want of space (about 1 GB free is needed); the host tries again at its next start, or when the switch is turned on"
   },
   "UC-1708": {
@@ -82,9 +82,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-30",
     "hi_by": "run 2 fixes thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-30",
-    "by": "run 2 fixes thread (for Rohan’s review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "The same helper when the download failed any other way (the network, a bad signature, an unpack); the host tries again at its next start, or when the switch is turned on"
   },
   "UC-1709": {
@@ -93,9 +93,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-30",
     "hi_by": "run 2 fixes thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-30",
-    "by": "run 2 fixes thread (for Rohan’s review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "The Browser row's helper on a Mac when the last conversation started had no browser (browser_not_installed) and no download is under way or failed"
   },
   "UC-1710": {
@@ -104,9 +104,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-30",
     "hi_by": "run 2 fixes thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-30",
-    "by": "run 2 fixes thread (for Rohan’s review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "The same on Windows, where Clauseo uses an installed Chrome or Edge. English approved before as UET-50 (the room's tool line, retired in run 2)"
   },
   "UC-1711": {
@@ -115,9 +115,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-30",
     "hi_by": "run 2 fixes thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-30",
-    "by": "run 2 fixes thread (for Rohan’s review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "The Browser row's helper on a Mac when the firm's policy blocks the browser (browser_blocked_by_policy), with Try again. English approved before as UET-45"
   },
   "UC-1712": {
@@ -126,9 +126,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-30",
     "hi_by": "run 2 fixes thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-30",
-    "by": "run 2 fixes thread (for Rohan’s review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "The same on Windows, both browsers blocked, with Try again. English approved before as UC-550"
   },
   "UC-1713": {
@@ -137,9 +137,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-30",
     "hi_by": "run 2 fixes thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-30",
-    "by": "run 2 fixes thread (for Rohan’s review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Windows, Edge the one usable browser and blocked, with Try again. English approved before as UC-552"
   },
   "UC-1714": {
@@ -148,9 +148,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-30",
     "hi_by": "run 2 fixes thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-30",
-    "by": "run 2 fixes thread (for Rohan’s review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Windows, Chrome the one usable browser and blocked, with Try again. English approved before as UC-553"
   },
   "UC-1715": {
@@ -159,9 +159,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-30",
     "hi_by": "run 2 fixes thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-30",
-    "by": "run 2 fixes thread (for Rohan’s review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Windows, the only Chrome a per-user copy, which Clauseo's browser can't start (browser_per_user_chrome_only)"
   },
   "UC-1716": {
@@ -170,9 +170,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-30",
     "hi_by": "run 2 fixes thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-30",
-    "by": "run 2 fixes thread (for Rohan’s review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "The Browser row's helper when the firm's browser policy couldn't be read (browser_policy_unreadable), with Try again. English approved before as UET-47"
   },
   "UC-1717": {
@@ -181,9 +181,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-30",
     "hi_by": "run 2 fixes thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-30",
-    "by": "run 2 fixes thread (for Rohan’s review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "The button under the Browser row's helper when the firm's policy blocks the browser or couldn't be read: reads the policy again (recheck_browser_policy). English approved before as UET-31"
   },
   "UC-1718": {
@@ -192,9 +192,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-30",
     "hi_by": "run 2 fixes thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-30",
-    "by": "run 2 fixes thread (for Rohan’s review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "The Browser row's helper after this window's Try again found nothing blocking. English approved before as UET-43"
   }
 }

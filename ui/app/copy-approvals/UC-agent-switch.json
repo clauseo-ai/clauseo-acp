@@ -11,9 +11,9 @@
     "en": "Your message didn't go to the other plan, because this conversation is too long to hand over. The conversation stays where it is. To ask the other plan, start a new conversation with it and send your message there. To stay, send it here again.",
     "hi": "आपका संदेश दूसरे प्लान तक नहीं गया, क्योंकि यह बातचीत सौंपने के लिए बहुत लंबी है। बातचीत जहाँ है वहीं रहेगी। दूसरे प्लान से पूछने के लिए, उसके साथ नई बातचीत शुरू करें और अपना संदेश वहाँ भेजें। यहीं रहने के लिए, संदेश यहाँ दोबारा भेजें।",
     "hi_status": "provisional",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "prompt.handoff_too_long (host #1349, not retryable): the turn of a message that switches agents failed before anything reached the new agent, because the handover would leave it no room; no move happened. The step's row in the conversation says it (the composer's stopped line is only for what Restart mends), and the question goes back into an empty field. Replaces #1349's provisional host words, which told the lawyer to shorten the message or change models. New Registered under its code's id (registry.tsx's ERRORS registers every code as U3-err-<code>).",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"

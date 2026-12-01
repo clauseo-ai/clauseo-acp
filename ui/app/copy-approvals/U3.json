@@ -468,9 +468,9 @@
     "en": "Wait for the answers in this matter to finish.",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
-    "at": "2026-11-24",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "matter.turn_running: Undo, Restore, Move matter and Forget refused while any answer runs in the matter. Conversations of a matter now answer at the same time (issue 15), so the line names no one answer. Was \"Wait for the answer to finish first.\" (approved 2026-11-02, Rohan)."
   },
   "U3-err-transport.unauthorized": {

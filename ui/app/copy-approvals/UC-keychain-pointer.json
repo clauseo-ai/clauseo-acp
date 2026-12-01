@@ -5,9 +5,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "stage E (Mac keychain prompting off): while the permissions band's keychain row reads would_ask or denied, in place of an unreadable agent key's line (first screen, composer gate, thread's expired card), Case Law's \"Sign in again in Settings, under Connectors.\" and a tool's \"Its saved key is missing…\" in Skills and connectors; with the row's Allow (UD1's \"Allow\"), which asks for the keychain row as the band's Allow does"
   },
   "UC-1441": {
@@ -16,9 +16,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Skills and connectors: the short tag in place of Case Law's \"Signed out\" and a tool's \"Key missing\" while the keychain row reads would_ask or denied"
   },
   "UC-1442": {
@@ -27,9 +27,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "the keychain row (band, first screen, Settings › Privacy) and every keychain pointer when an Ask resolved with the row still would_ask: macOS's plain Allow lets one read through, only Always Allow settles it (permissions-host.ts's allowedOnce; stage E will also mark it across starts)"
   },
   "UC-1500": {
@@ -38,9 +38,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "the permissions band, on a keychain row the lawyer refused (denied): puts the band away in this window until the next start, in memory only, never stored; the composer gate, Case Law, Settings › Plans and Connectors still point at the keychain row's Allow"
   },
   "U3-err-agent.key_denied.windows_linux": {
@@ -49,9 +49,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "agent.key_denied on Windows and Linux: the keychain (Credential Manager, the Secret Service) refused an API key's read, save or removal; no keychain row to allow there, so no Mac sentence; the Mac's line is U3-err-agent.key_denied"
   },
   "UC-1444": {
@@ -60,9 +60,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Settings › Connectors, over Indian Kanoon's block: Remove's outcome while ConnectorView.left_in_keychain is set (#1348): macOS refused the keychain, so Clauseo forgot Case Law here without revoking it or deleting the saved sign-in; gone once the field is false (the next Add, Add key, Sign out or Remove)"
   }
 }

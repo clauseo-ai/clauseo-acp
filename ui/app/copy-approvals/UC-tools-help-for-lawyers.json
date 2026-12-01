@@ -5,9 +5,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-30",
     "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-30",
-    "by": "tools help thread (for Rohan’s review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Settings › Tools help, Address part: a tool that signs in through the browser, as Claude's custom connector does, is saved with no key, and its row then offers Sign in (review fix: the line said Clauseo had no sign-in step)"
   },
   "UC-1582": {
@@ -16,9 +16,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-29",
     "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-29",
-    "by": "tools help thread (for Rohan’s review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Settings › Tools help, Address part: over a claude mcp add --transport http line (code, never translated)"
   },
   "UC-1583": {
@@ -27,9 +27,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-29",
     "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-29",
-    "by": "tools help thread (for Rohan’s review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Settings › Tools help, Command part: over a claude mcp add --transport stdio line (code, never translated)"
   },
   "UC-1585": {
@@ -38,9 +38,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-29",
     "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-29",
-    "by": "tools help thread (for Rohan’s review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Settings › Tools form, adding: the fold that opens the help on reading a provider’s set-up (mcp-tools-help.tsx)"
   },
   "UC-1586": {
@@ -49,9 +49,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-29",
     "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-29",
-    "by": "tools help thread (for Rohan’s review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Settings › Tools form, adding: the line under the switch while Address is chosen"
   },
   "UC-1587": {
@@ -60,9 +60,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-29",
     "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-29",
-    "by": "tools help thread (for Rohan’s review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Settings › Tools form, adding: the line under the switch while Command is chosen"
   },
   "UC-1588": {
@@ -71,9 +71,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-29",
     "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-29",
-    "by": "tools help thread (for Rohan’s review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Settings › Tools help: the opening line"
   },
   "UC-1589": {
@@ -82,9 +82,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-29",
     "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-29",
-    "by": "tools help thread (for Rohan’s review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Settings › Tools help: the head over the Address part"
   },
   "UC-1590": {
@@ -93,9 +93,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-29",
     "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-29",
-    "by": "tools help thread (for Rohan’s review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Settings › Tools help: where the address goes; Clauseo runs HTTP, not SSE (which Claude Code's docs call deprecated), so the /mcp address; Claude's own name for the field is the remote MCP server URL"
   },
   "UC-1591": {
@@ -104,9 +104,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-29",
     "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-29",
-    "by": "tools help thread (for Rohan’s review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Settings › Tools help: a header line; {example} is Authorization: Bearer YOUR_KEY, as code, never translated"
   },
   "UC-1592": {
@@ -115,9 +115,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-29",
     "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-29",
-    "by": "tools help thread (for Rohan’s review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Settings › Tools help: the head over the Command part"
   },
   "UC-1593": {
@@ -126,9 +126,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-29",
     "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-29",
-    "by": "tools help thread (for Rohan’s review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Settings › Tools help: over the provider’s mcpServers block (shown as code, never translated)"
   },
   "UC-1594": {
@@ -137,9 +137,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-29",
     "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-29",
-    "by": "tools help thread (for Rohan’s review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Settings › Tools help: under the block; \"args\" and \"env\" are the block’s own keys, never translated"
   },
   "UC-1595": {
@@ -148,9 +148,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-29",
     "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-29",
-    "by": "tools help thread (for Rohan’s review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Settings › Tools help: a one-line set-up; {example} is npx -y court-diary-mcp, as code"
   },
   "UC-1596": {
@@ -159,9 +159,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-29",
     "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-29",
-    "by": "tools help thread (for Rohan’s review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Settings › Tools help: over each worked example’s fields, labels in the form’s own words (UC-176 to UC-180, UC-188, UC-189)"
   },
   "UC-1597": {
@@ -170,9 +170,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-29",
     "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-29",
-    "by": "tools help thread (for Rohan’s review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Settings › Tools help: where keys go; the form keeps a value in the keychain and shows Saved, never the value (UC-181)"
   },
   "UC-1598": {
@@ -181,9 +181,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-29",
     "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-29",
-    "by": "tools help thread (for Rohan’s review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Settings › Tools help: the last line; Import shows only for an app Clauseo finds (UC-190, UC-191); the plain line (UC-170) stands over the form, not repeated in the help"
   }
 }

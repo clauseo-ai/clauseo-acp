@@ -5,9 +5,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "connector.keychain_refused (#1348): a Case Law Sign in, Sign out or Add key (Mac only; never Remove) couldn't read, write or delete its saved sign-in, so nothing changed. Shown in Settings › Connectors while the keychain row is granted or not listed; while it reads would_ask or denied, the pointer (UC-1440) and its Allow stand in its place."
   }
 }

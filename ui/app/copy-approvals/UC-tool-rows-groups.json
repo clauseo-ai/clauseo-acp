@@ -3,54 +3,54 @@
     "en": "searched case law",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
-    "at": "2026-11-24",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Part of the folded line's one sentence. Was \"Searched case law once.\" (issue 13: steps name what ran)."
   },
   "UC-494": {
     "en": "searched case law {n} times",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
-    "at": "2026-11-24",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Part of the folded line's one sentence. Was \"Searched case law {n} times.\" (issue 13: steps name what ran)."
   },
   "UC-495": {
     "en": "checked your case-law credits",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
-    "at": "2026-11-24",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Part of the folded line's one sentence. Was \"Checked your case-law credits once.\" (issue 13: steps name what ran)."
   },
   "UC-496": {
     "en": "checked your case-law credits {n} times",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
-    "at": "2026-11-24",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Part of the folded line's one sentence. Was \"Checked your case-law credits {n} times.\" (issue 13: steps name what ran)."
   },
   "UC-497": {
     "en": "got a payment link for case-law credits",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
-    "at": "2026-11-24",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Part of the folded line's one sentence. Was \"Got a payment link for case-law credits once.\" (issue 13: steps name what ran)."
   },
   "UC-498": {
     "en": "got {n} payment links for case-law credits",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
-    "at": "2026-11-24",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Part of the folded line's one sentence. Was \"Got {n} payment links for case-law credits.\" (issue 13: steps name what ran)."
   }
 }

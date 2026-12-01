@@ -2,9 +2,9 @@
   "UC-1550": {
     "en": "Clauseo was updated. Allow it to open your Documents folder again.",
     "hi": "Clauseo अपडेट हुआ है। इसे आपका Documents फ़ोल्डर फिर से खोलने की अनुमति दें।",
-    "status": "provisional",
-    "at": "2026-11-27",
-    "by": "app track (provisional, 27 Nov RC round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "hi_status": "provisional",
     "hi_at": "2026-11-27",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",

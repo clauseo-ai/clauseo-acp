@@ -5,9 +5,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-24",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "The status line's plan words in an ongoing conversation once the lawyer picks the other plan in its plan menu: \"ChatGPT from your next message\", with that plan's own model and effort after it; nothing changes until the next message is sent, which goes to that agent. In place of \"Uses your {name} plan\" while held. New"
   },
   "UC-1099": {
@@ -16,9 +16,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-24",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "A quiet underlined button at the end of the status line while the other plan is held: \"Back to Claude\" drops the hold, and the line names the conversation's own plan again. New"
   },
   "U3-err-thread.background_work.running": {

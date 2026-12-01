@@ -5,9 +5,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "the place's head, beside the tabs: the lens \"Switches for [matter | Every matter]\" (library/switches.tsx). Skills and connectors, library L2 (library-design.md, section 7). New; replaces nothing. Words are provisional"
   },
   "UC-1302": {
@@ -16,9 +16,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "a row's switch, its accessible name while the lens is a matter (library/switches.tsx). Skills and connectors, library L2 (library-design.md, section 7). New; replaces nothing. Words are provisional"
   },
   "UC-1303": {
@@ -27,9 +27,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "a row's switch, its accessible name while the lens is Every matter (library/switches.tsx). Skills and connectors, library L2 (library-design.md, section 7). New; replaces nothing. Words are provisional"
   },
   "UC-1304": {
@@ -38,9 +38,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "a row's tag: scope all, switched off in some matters (library/scope-model.ts). Skills and connectors, library L2 (library-design.md, section 7). New; replaces nothing. Words are provisional"
   },
   "UC-1305": {
@@ -49,9 +49,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "a row's tag: scope matter, on in two or more matters (library/scope-model.ts). Skills and connectors, library L2 (library-design.md, section 7). New; replaces nothing. Words are provisional"
   },
   "UC-1306": {
@@ -60,9 +60,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "an item's detail, Where {who} uses it: the second choice (library/switches.tsx). Skills and connectors, library L2 (library-design.md, section 7). New; replaces nothing. Words are provisional"
   },
   "UC-1307": {
@@ -71,9 +71,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "an item's detail, Where {who} uses it: the note under Every matter (library/switches.tsx). Skills and connectors, library L2 (library-design.md, section 7). New; replaces nothing. Words are provisional"
   },
   "UC-1308": {
@@ -82,9 +82,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "an item's detail, Where {who} uses it: the note under Only the matters you tick (library/switches.tsx). Skills and connectors, library L2 (library-design.md, section 7). New; replaces nothing. Words are provisional"
   },
   "UC-1309": {
@@ -93,9 +93,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "an item's detail: beside the tick box of the matter open last (library/switches.tsx). Skills and connectors, library L2 (library-design.md, section 7). New; replaces nothing. Words are provisional"
   },
   "UC-1310": {
@@ -104,9 +104,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "an item's detail, its foot (library/switches.tsx). Skills and connectors, library L2 (library-design.md, section 7). New; replaces nothing. Words are provisional"
   },
   "UC-1311": {
@@ -115,9 +115,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "an added item's detail, its foot; and the confirmation's act (library/switches.tsx). Skills and connectors, library L2 (library-design.md, section 7). New; replaces nothing. Words are provisional"
   },
   "UC-1312": {
@@ -126,9 +126,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Remove's confirmation, its title (library/switches.tsx). Skills and connectors, library L2 (library-design.md, section 7). New; replaces nothing. Words are provisional"
   },
   "UC-1313": {
@@ -137,9 +137,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Remove's confirmation for a skill, its body (library/switches.tsx). Skills and connectors, library L2 (library-design.md, section 7). New; replaces nothing. Words are provisional"
   },
   "UC-1314": {
@@ -148,9 +148,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Remove's confirmation for one of the lawyer's own connectors, its body (library/switches.tsx). Skills and connectors, library L2 (library-design.md, section 7). New; replaces nothing. Words are provisional"
   },
   "UC-1315": {
@@ -159,9 +159,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Remove's confirmation, the safe choice (library/switches.tsx). Skills and connectors, library L2 (library-design.md, section 7). New; replaces nothing. Words are provisional"
   },
   "UC-1316": {
@@ -170,9 +170,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "a built-in connector's detail (the Web browser, Clauseo Case Law), in place of Remove (library/switches.tsx). Skills and connectors, library L2 (library-design.md, section 7). New; replaces nothing. Words are provisional"
   },
   "UC-1317": {
@@ -181,9 +181,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "a built-in skill's detail, in place of Remove: built-in skills can't be switched yet (addon.built_in until D2b). Skills and connectors, library L2 (library-design.md, section 7). New; replaces nothing. Words are provisional"
   },
   "UC-1318": {
@@ -192,9 +192,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "a row the firm locks, under where it is on (library/list.tsx). Skills and connectors, library L2 (library-design.md, section 7). New; replaces nothing. Words are provisional"
   },
   "UC-1319": {
@@ -203,9 +203,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "a locked item's detail, in place of Remove (library/switches.tsx). Skills and connectors, library L2 (library-design.md, section 7). New; replaces nothing. Words are provisional"
   },
   "UC-1320": {
@@ -214,9 +214,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "above the list when the host refuses a change with addon.unknown (library/addon-acts.ts). Skills and connectors, library L2 (library-design.md, section 7). New; replaces nothing. Words are provisional"
   },
   "UC-1321": {
@@ -225,9 +225,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "above the list when the host refuses a change with addon.built_in (library/addon-acts.ts). Skills and connectors, library L2 (library-design.md, section 7). New; replaces nothing. Words are provisional"
   },
   "UC-1322": {
@@ -236,9 +236,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "above the list when the host refuses a change with settings.locked (library/addon-acts.ts). Skills and connectors, library L2 (library-design.md, section 7). New; replaces nothing. Words are provisional"
   },
   "UC-1323": {
@@ -247,9 +247,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "above the list when the host refuses a change with any other code (library/addon-acts.ts). Skills and connectors, library L2 (library-design.md, section 7). New; replaces nothing. Words are provisional"
   },
   "UC-1324": {
@@ -258,9 +258,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "the side panel with nothing picked, both parts: the head over what the switches do (library/detail.tsx). Skills and connectors, library L2 (library-design.md, section 7). New; replaces nothing. Words are provisional"
   },
   "UC-1325": {
@@ -269,9 +269,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "the side panel with nothing picked while the lens is a matter (library/detail.tsx). Skills and connectors, library L2 (library-design.md, section 7). New; replaces nothing. Words are provisional"
   },
   "UC-1326": {
@@ -280,9 +280,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "the side panel with nothing picked while the lens is Every matter (library/detail.tsx). Skills and connectors, library L2 (library-design.md, section 7). New; replaces nothing. Words are provisional"
   },
   "UC-1328": {
@@ -291,9 +291,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round; orchestrator r7603)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "a row's tag: scope matter, on in no matter; never \"Only <matter>\" (library/scope-model.ts). Skills and connectors, library L2. New; replaces nothing. Words are provisional"
   },
   "UC-1329": {
@@ -310,9 +310,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round; orchestrator r7603)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Clauseo Case Law's card and detail while the lens is Every matter, its switch greyed; Open Settings beside it in the detail opens Settings › Connectors (library/scope-model.ts). Skills and connectors, library L2. New; replaces nothing. Words are provisional"
   },
   "UC-1331": {
@@ -321,9 +321,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round; orchestrator r7662)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "An added tool's row when it is turned off itself (not enabled in Settings › Tools), so off in every matter whatever its switches; the row's switch turns it back on (library/scope-model.ts ownOffLine). Orchestrator r7662 item 1. Skills and connectors, library L2. New; replaces nothing. Words are provisional"
   },
   "UC-1332": {
@@ -332,9 +332,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round; orchestrator r7662)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "An added skill's row when its pack is turned off itself, so off in every matter whatever its switches; the row's switch turns it back on (library/scope-model.ts ownOffLine). Orchestrator r7662 item 1. Skills and connectors, library L2. New; replaces nothing. Words are provisional"
   },
   "UC-1333": {
@@ -343,9 +343,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round; orchestrator r7662)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "An added tool's detail when it is turned off itself: under Where Claude uses it, neither choice chosen and no tick boxes; either choice turns it back on (library/switches.tsx WhereBlock). Orchestrator r7662 items 1 and 4. Skills and connectors, library L2. New; replaces nothing. Words are provisional"
   },
   "UC-1334": {
@@ -354,9 +354,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round; orchestrator r7662)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "An added skill's detail when its pack is turned off itself: under Where Claude uses it, neither choice chosen and no tick boxes; either choice turns it back on (library/switches.tsx WhereBlock). Orchestrator r7662 items 1 and 4. Skills and connectors, library L2. New; replaces nothing. Words are provisional"
   },
   "UC-1335": {
@@ -365,9 +365,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round; orchestrator r7662)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Under the choice not chosen in Where Claude uses it, while some matter has its own choice for the item: choosing it (set_addon_scope) clears every matter's switch (library/switches.tsx WhereBlock). Orchestrator r7662 item 6. Skills and connectors, library L2. New; replaces nothing. Words are provisional"
   },
   "UC-1337": {
@@ -384,9 +384,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round; orchestrator r7666)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Clauseo Case Law's detail when it is turned off itself (tools.connectors off, its enabled false) while its card still shows it added: off in every matter, its switch greyed; Open Settings opens Connectors (library/scope-model.ts ownOffLine). Orchestrator r7666 item 1, stage D's D5 (#1360) enabled. Skills and connectors, library L2. New; replaces nothing. Words are provisional"
   },
   "UC-1339": {
@@ -395,9 +395,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round; orchestrator r7666)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "One quiet line above the list when the read of what the matter open last gets (list_addons {matter}) failed with no good answer before it; with one, the last good answer stays and nothing is said (library/here-read.ts). Orchestrator r7666 item 3. Skills and connectors, library L2. New; replaces nothing. Words are provisional"
   }
 }

@@ -91,18 +91,18 @@
     "en": "Used a skill.",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
-    "at": "2026-11-24",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Row of a skill step that names no skill. Was \"Read a guide.\" (issue 13: steps name what ran)."
   },
   "UC-249": {
     "en": "Tried to use a skill.",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
-    "at": "2026-11-24",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Row of such a skill step that failed or was stopped. Was \"Tried to read a guide.\" (issue 13: steps name what ran)."
   }
 }

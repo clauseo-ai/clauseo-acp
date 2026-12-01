@@ -3,36 +3,36 @@
     "en": "Working with a helper",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
-    "at": "2026-11-29",
-    "by": "frontend fixes, 29 Nov (provisional)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "The head of the block of helpers an answer works with, while its one helper works (helper-card.tsx). Replaces each card's type name (UC-1127 Paper reader, UC-1128 Researcher, retired): every helper is a helper, said by its task."
   },
   "UC-1552": {
     "en": "Working with {n} helpers",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
-    "at": "2026-11-29",
-    "by": "frontend fixes, 29 Nov (provisional)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "The same head while two or more work: one block, one line per helper, for Rohan's 'Working with 2 helpers' (29 Nov test, item 6)."
   },
   "UC-1553": {
     "en": "Worked with a helper",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
-    "at": "2026-11-29",
-    "by": "frontend fixes, 29 Nov (provisional)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "The block's head once its one helper has ended."
   },
   "UC-1554": {
     "en": "Worked with {n} helpers",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
-    "at": "2026-11-29",
-    "by": "frontend fixes, 29 Nov (provisional)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "The block's head once all its helpers have ended."
   },
   "UC-1555": {
@@ -41,9 +41,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-29",
     "hi_by": "frontend fixes, 29 Nov (provisional); Hindi-speaking lawyer to review",
-    "status": "provisional",
-    "at": "2026-11-29",
-    "by": "frontend fixes, 29 Nov (provisional)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "The head of a helper opened in the right-hand pane, before how long it worked."
   },
   "UC-1556": {
@@ -52,9 +52,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-29",
     "hi_by": "frontend fixes, 29 Nov (provisional); Hindi-speaking lawyer to review",
-    "status": "provisional",
-    "at": "2026-11-29",
-    "by": "frontend fixes, 29 Nov (provisional)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Read to assistive technology before a helper's task on its line in the block; not shown. Each line says 'Helper: <task>'."
   },
   "UC-1557": {
@@ -63,9 +63,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-29",
     "hi_by": "frontend fixes, 29 Nov (provisional); Hindi-speaking lawyer to review",
-    "status": "provisional",
-    "at": "2026-11-29",
-    "by": "frontend fixes, 29 Nov (provisional)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "The right-hand pane's tab for a helper opened from its line, beside 'Papers 22' (room-pane.tsx). {task} is its short label or task, cut with an ellipsis where long."
   },
   "UC-1558": {
@@ -74,9 +74,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-29",
     "hi_by": "frontend fixes, 29 Nov (provisional); Hindi-speaking lawyer to review",
-    "status": "provisional",
-    "at": "2026-11-29",
-    "by": "frontend fixes, 29 Nov (provisional)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "The close beside the helper's tab, its tooltip and its name: the pane goes back to the papers."
   },
   "UC-1559": {
@@ -85,9 +85,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-29",
     "hi_by": "frontend fixes, 29 Nov (provisional); Hindi-speaking lawyer to review",
-    "status": "provisional",
-    "at": "2026-11-29",
-    "by": "frontend fixes, 29 Nov (provisional)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Names the pane's two tabs for assistive technology."
   },
   "UC-1560": {
@@ -96,9 +96,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-29",
     "hi_by": "frontend fixes, 29 Nov (provisional); Hindi-speaking lawyer to review",
-    "status": "provisional",
-    "at": "2026-11-29",
-    "by": "frontend fixes, 29 Nov (provisional)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Above a permission request or a question a helper sent, {task} its task as its line says it. Replaces UC-1342 '{helper} asks:' (retired), which named the helper by its type. 'A helper asks:' (UC-1343) stays for a helper with no task words."
   },
   "UC-1561": {
@@ -107,9 +107,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-29",
     "hi_by": "frontend fixes, 29 Nov (provisional); Hindi-speaking lawyer to review",
-    "status": "provisional",
-    "at": "2026-11-29",
-    "by": "frontend fixes, 29 Nov (provisional)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "The toolbar's plan under half used: the band's words, as U12-05 and U12-06 say theirs. Replaces U12-01 'Plenty left until the {time} reset' and U12-04 'Plenty left' (retired): Rohan found 'until the Friday 3:31 am reset' read oddly (29 Nov test, item 7)."
   },
   "UC-1562": {
@@ -118,9 +118,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-29",
     "hi_by": "frontend fixes, 29 Nov (provisional); Hindi-speaking lawyer to review",
-    "status": "provisional",
-    "at": "2026-11-29",
-    "by": "frontend fixes, 29 Nov (provisional)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "The reset's own sentence after the band's words, today: 'Plenty left. Resets at 6:10 pm.' A toolbar under 1400 px leaves it out; the plan's card and its name keep it. Replaces the reset inside U12-02 and U12-03 (retired; their first sentences are U12-05 and U12-06)."
   },
   "UC-1563": {
@@ -129,9 +129,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-29",
     "hi_by": "frontend fixes, 29 Nov (provisional); Hindi-speaking lawyer to review",
-    "status": "provisional",
-    "at": "2026-11-29",
-    "by": "frontend fixes, 29 Nov (provisional)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "The same on another day: 'Plenty left. Resets Friday at 3:31 am.'"
   }
 }

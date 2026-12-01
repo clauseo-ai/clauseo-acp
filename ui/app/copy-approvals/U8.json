@@ -11,9 +11,9 @@
     "en": "Restore and Undo wait until the answers in this matter are done.",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
-    "at": "2026-11-24",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "Versions, under the band while any conversation of the matter answers. Several may answer at once now (issue 15), so it names no conversation; the {conversation} slot is gone. Was \"Restore and Undo wait until the answer in {conversation} is done.\" (approved 2026-11-02, Rohan)."
   },
   "U8-03": {

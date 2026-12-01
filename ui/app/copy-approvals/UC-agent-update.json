@@ -5,9 +5,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "A plan the lawyer has, its install redone after a newer Clauseo installed over an older one (install events flagged installed_before), downloading with its bar: the install line in Settings › Plans, the first screen's foot and the composer. Replaced \"Add {plan}\" with \"Needs a download of about {mb} MB. Signing in happens in your browser.\" (Plans) and \"Getting {name} ready… {done} MB of {total} MB\" for that plan"
   },
   "UC-1502": {
@@ -16,9 +16,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "The same update setting up (in place of \"Setting up {name}…\"), and what the live region hears while it downloads (in place of \"Getting {name} ready…\")"
   },
   "UC-1503": {
@@ -27,9 +27,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "The update paused, with Try again (retry_agent_install); in place of Plans' paused \"Add {plan}\" card"
   },
   "UC-1504": {
@@ -38,9 +38,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "The update cancelled after its download ran here (Missing with installed_before after Downloading), with Try again (install_agent); in place of \"Add {plan}\" (Plans). Before any download ran, UC-1506 says it instead"
   },
   "UC-1505": {
@@ -49,9 +49,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "The update failed (agent.install_failed), with Try again, Use the system proxy and Details; in place of \"{name} couldn't be downloaded.\" for a plan the lawyer has"
   },
   "UC-1506": {
@@ -60,9 +60,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "A plan the lawyer has whose update hasn't started (Missing with installed_before: today's desktop, or stage D's automatic install that couldn't start), with Download: Plans, the first screen, the composer. In place of \"Add {plan}\" with \"Needs a download of about {mb} MB. Signing in happens in your browser.\" (Plans) and \"{plan} isn't installed on this computer any more.\" with \"Install {plan}\" (first run, #859)"
   },
   "UC-1507": {
@@ -71,9 +71,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "UC-1506 with no size known (a download of no bytes)"
   },
   "UC-1508": {
@@ -82,9 +82,9 @@
     "hi_status": "provisional",
     "hi_at": "2026-11-25",
     "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
-    "at": "2026-11-25",
-    "by": "app track (provisional, 24 Nov round)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
     "note": "The button beside UC-1506 and UC-1507: sends install_agent. In place of \"Add {plan}\" and \"Install {plan}\""
   }
 }
