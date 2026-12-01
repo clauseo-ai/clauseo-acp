@@ -1,7 +1,7 @@
 // The lawyer's own tick, "I've switched it off", for each plan's training switch (training.tsx): kept on this computer
 // in localStorage under `clauseo.training-off`, read through the same guard as protection/explained.ts, so the first
 // start's panel and Settings › Privacy agree, in either window (the storage event carries a tick across). With storage
-// off the tick lasts this run. It is the lawyer's word only: Clauseo can't see the provider's setting.
+// off, or once it refuses a write, the tick lasts this run. It is the lawyer's word only: Clauseo can't see the provider's setting.
 import { useSyncExternalStore } from "react";
 import type { Plan } from "@clauseo/components/clauseo/first-launch/gate.tsx";
 import { TRAINING } from "@clauseo/components/clauseo/first-launch/training-facts.ts";
@@ -21,8 +21,10 @@ export type TrainingOff = Readonly<Record<Plan, boolean>>;
 
 const NONE: TrainingOff = { claude: false, chatgpt: false };
 
-/** This run's own record, where storage is off. */
+/** This run's own record, where storage is off or refused the last write. */
 let run: TrainingOff = NONE;
+/** Whether storage refused the last write: reads then take this run's record, not storage's older one. */
+let refused = false;
 /** The last record read, so a read that finds the same ticks gives the same object (useSyncExternalStore). */
 let last: TrainingOff = NONE;
 const listeners = new Set<() => void>();
@@ -40,7 +42,7 @@ function pageStorage(): Storage | null {
 export function readTrainingOff(): TrainingOff {
   const storage = pageStorage();
   let now = run;
-  if (storage !== null)
+  if (storage !== null && !refused)
     try {
       const kept = JSON.parse(storage.getItem(KEY) ?? "null") as Partial<TrainingOff> | null;
       now = { claude: kept?.claude === true, chatgpt: kept?.chatgpt === true };
@@ -59,8 +61,10 @@ export function keepTrainingOff(plan: Plan, off: boolean): void {
   else
     try {
       storage.setItem(KEY, JSON.stringify(next));
+      refused = false;
     } catch {
       run = next;
+      refused = true;
     }
   for (const listener of listeners) listener();
 }
