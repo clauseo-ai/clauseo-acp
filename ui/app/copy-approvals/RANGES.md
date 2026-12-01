@@ -136,6 +136,14 @@ UC-2200 to UC-2249 for the threads working beside it.
 | ----------------------------------------------------------------------- | ------------------ | ---------- |
 | Skills and connectors' suggested skills: Show all, See suggested skills | UC-2250 to UC-2269 | 2026-12-01 |
 
+### Skills and connectors' suggested tools: UC-2280 to UC-2289
+
+The connectors place thread (UC-library-tools.json) takes UC-2280 to UC-2289, handed out 2026-12-01.
+
+| Part                                                              | UC ids             | Handed out |
+| ----------------------------------------------------------------- | ------------------ | ---------- |
+| Skills and connectors' suggested tools: Add in Settings, Show all | UC-2280 to UC-2289 | 2026-12-01 |
+
 ### The drafted skill's card: UC-1890 to UC-1894
 
 The skill card thread (UC-skill-card-polish.json) takes UC-1890 to UC-1894 from the UC-1788 to UC-1899 left beside

@@ -98,4 +98,9 @@ export const HI = {
   "Needs installing again before your agent can use it.":
     "आपका एजेंट इसे इस्तेमाल कर सके, इसके लिए इसे फिर से इंस्टॉल करना होगा।",
   Reinstall: "फिर से इंस्टॉल करें",
+  // UC-2280: Skills and connectors' card for a tool that takes a key or runs on this computer, which only Settings ›
+  // Tools adds: it opens Settings at Tools
+  "Add in Settings": "सेटिंग्स में जोड़ें",
+  // UC-2281: under Skills and connectors' first few suggested tools; {count} is how many there are in all
+  "Show all {count} suggested tools": "सभी {count} सुझाए गए टूल दिखाएँ",
 } as const;

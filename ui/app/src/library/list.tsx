@@ -1,6 +1,7 @@
 // A part's list: Skills as two groups (built in, then added), then what the place gives under them (the suggested
 // skills, suggested-section.tsx); Connectors as Clauseo Case Law's
-// card, then the built-in connectors, then the lawyer's own (MCP servers). Each row is an item's
+// card, then the built-in connectors, then the suggested tools (suggested-tools-section.tsx), then the lawyer's own
+// (MCP servers). Each row is an item's
 // tile, name, line and where it is on, or the word for what stands in its way; pressing it shows
 // its detail beside the list, and its switch for the head's lens (L2, switches.tsx), with the
 // firm's word when the firm holds it.
@@ -27,6 +28,8 @@ export type ListProps = {
   acts: SwitchActs;
   /** Skills only, once the list is in: what stands under the lawyer's own (the suggested skills). */
   after?: ReactNode;
+  /** Connectors only, once the list is in: what stands above the lawyer's own (the suggested tools). */
+  suggestedTools?: ReactNode;
 };
 
 function Row({ a, p }: { a: AddonView; p: ListProps }) {
@@ -163,6 +166,7 @@ export function PartList(p: ListProps) {
           <Rows items={builtIn} p={p} />
         </Group>
       )}
+      {p.suggestedTools}
       <Group title={lb(lang, "Your own connectors")} note={lb(lang, "MCP servers")}>
         <Rows
           items={added}
