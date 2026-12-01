@@ -38,6 +38,7 @@ jobs:
           REPO_URL: ${{ github.server_url }}/${{ github.repository }}
           BASE_REF: ${{ github.event.pull_request.base.ref }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_USER: ${{ github.event.pull_request.user.login }}
         run: |
           set -euo pipefail
           git init -q work
@@ -51,9 +52,12 @@ jobs:
             count=$((count + 1))
             email=$(git log -1 --format=%ae "$c")
             # Dependabot's commits (.github/dependabot.yml) cannot sign off; a person reviews them.
-            case "$email" in
-              *'+dependabot[bot]@users.noreply.github.com') continue ;;
-            esac
+            # Only in Dependabot's own pull request: anyone can set a commit's author email.
+            if [ "$PR_USER" = 'dependabot[bot]' ]; then
+              case "$email" in
+                *'+dependabot[bot]@users.noreply.github.com') count=$((count - 1)); continue ;;
+              esac
+            fi
             if ! git log -1 --format='%(trailers:key=Signed-off-by,valueonly)' "$c" | grep -qiF "<${email}>"; then
               echo "::error::${c:0:12}: no Signed-off-by line matching the author <${email}>"
               echo "    fix: git rebase --signoff origin/${BASE_REF} && git push --force-with-lease"

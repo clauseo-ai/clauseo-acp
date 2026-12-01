@@ -37,5 +37,5 @@ report those to their owners. Tell us too if a bug there puts Clauseo's users at
 
 ## Supported versions
 
-Fixes go into the newest release. Clauseo updates itself, so please check that the problem is
-still there in the newest version before you report it.
+Fixes go into the newest release. Please check that the problem is still there in the newest
+version before you report it.

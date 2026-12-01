@@ -1,8 +1,8 @@
 # AGENTS.md
 
 Clauseo is a desktop ACP client for lawyers: a Rust session host, a thin Tauri 2 shell and a React UI.
-The lawyer brings their own agent (Claude Code or Codex). It is for coding agents and people
-alike. `CLAUDE.md` imports it, so Claude Code and Codex read the same rules.
+The lawyer brings their own agent (Claude Code or Codex). This file is for coding agents and
+people alike. `CLAUDE.md` imports it, so Claude Code and Codex read the same rules.
 
 Words: "agent" is the lawyer's ACP agent (Claude Code, Codex); "you" is the coding agent reading this. Use `GLOSSARY.md`'s words exactly.
 
@@ -20,7 +20,7 @@ Words: "agent" is the lawyer's ACP agent (Claude Code, Codex); "you" is the codi
 - `cargo xtask check --quick`: changed crates only. Run it before every report.
 - `cargo xtask check`: exactly CI's fast lane plus this OS's tests.
 - `cargo xtask buildtime`: build-loop timings against `budgets.toml`.
-- `cargo xtask setup`: the pinned cargo tools; checks gitleaks and lefthook. `pnpm -C ui install --frozen-lockfile`: the frontend's.
+- `cargo xtask setup`: pinned cargo tools; checks gitleaks and lefthook. `pnpm -C ui install --frozen-lockfile`: the frontend's.
 - Run xtask from the repo root (the alias is in `.cargo/config.toml`).
 
 ## Map

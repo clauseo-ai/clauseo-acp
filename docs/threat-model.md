@@ -256,8 +256,8 @@ anything the agent starts.
 **What stops them.**
 
 None of the jail rows below constrains an agent in this release. The jail is built and tested in
-`crates/sandbox`, but the desktop starts agents without it (`PassthroughLauncher` in
-`crates/desktop/src/lib.rs`), and the Safe workspace is off for launch. Until it is wired, the
+`crates/sandbox`, but the desktop starts agents without it (`PassthroughLauncher`, in
+`crates/desktop/src/host_start.rs`), and the Safe workspace is off for launch. Until it is wired, the
 agent's limits are the ones under Agents.
 
 - `designed`: An OS jail per tier: tier A is Seatbelt (macOS) or MXC (Windows); tier B is a
