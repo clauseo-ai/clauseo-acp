@@ -1,9 +1,10 @@
 use super::render::{Contents, Entry, Group, Text, differences, index, normalize, render};
 use super::render::{REPO_URL, text_problems};
-use super::{ROOTS, Tree, cargo, check, compare, is_licence_name, npm, sidecars, standard};
-use crate::scratch::Scratch;
+use super::{ROOTS, Tree, cargo, check, compare, is_licence_name, npm, standard};
 use crate::workspace::workspace_root;
 use std::collections::{BTreeMap, BTreeSet};
+
+mod sidecars;
 
 /// The offline check of `cargo xtask notices check`, on the repo's own lock files and notices:
 /// the way it runs inside `cargo xtask check` (nextest), since xtask takes no new static check.
@@ -512,98 +513,4 @@ fn the_repository_url_is_the_source_pages() {
         home.contains(&format!("\"{REPO_URL}\"")),
         "crates/desktop/src/open/known_page.rs's repo! names another repository than {REPO_URL}"
     );
-}
-
-/// A pin that moved since the file was written fails, as the programs' crates may have; so does a
-/// file whose programs' list is empty.
-#[test]
-fn a_moved_pin_or_an_empty_programs_list_fails() {
-    let (bundled, crates, packages) = sample();
-    let text = written(&bundled, &crates, &packages);
-    let moved = ["stetdoc 0.9.7, tag v0.9.7, archives sha256 def, targets x".to_owned()];
-    let failure =
-        compare(&text, &bundled, &keys(&crates), &keys(&packages), &moved).expect_err("moved");
-    assert!(
-        failure.message.contains("no longer the pin files'"),
-        "{}",
-        failure.message
-    );
-    assert!(
-        failure.fix.contains("cargo xtask notices write"),
-        "{}",
-        failure.fix
-    );
-    let empty = render(&Contents {
-        bundled: &bundled,
-        crates: &crates,
-        packages: &packages,
-        programs: &[],
-        pinned: &pinned(),
-    });
-    let failure = compare(
-        &empty,
-        &bundled,
-        &keys(&crates),
-        &keys(&packages),
-        &pinned(),
-    )
-    .expect_err("empty");
-    assert!(
-        failure.message.contains("programs' list is empty"),
-        "{}",
-        failure.message
-    );
-}
-
-/// The pins name each program's version, source and targets, and change when its pin file or
-/// a patch changes.
-#[test]
-fn the_pins_follow_the_pin_files_and_the_patches() {
-    let real = sidecars::pins(&workspace_root()).expect("pins");
-    assert_eq!(real.len(), 2);
-    assert!(
-        real.first()
-            .is_some_and(|pin| pin.starts_with("agent-browser ")),
-        "{real:?}"
-    );
-    assert!(
-        real.get(1).is_some_and(|pin| pin.starts_with("stetdoc ")),
-        "{real:?}"
-    );
-
-    let root = Scratch::new("notices-pins");
-    let write = |path: &str, text: &str| {
-        let file = root.join(path);
-        Scratch::create_dir_all(file.parent().expect("a folder")).expect("folder");
-        Scratch::write(file, text).expect("write");
-    };
-    let browser = "version = \"1.0.0\"\nupstream_commit = \"c1\"\n\
-                   upstream_tarball_sha256 = \"s1\"\n[x86_64-unknown-linux-gnu]\nsha256 = \"b\"\n";
-    write("crates/desktop/agent-browser.toml", browser);
-    write("crates/desktop/agent-browser/patches/0001-a.patch", "one");
-    write(
-        "crates/desktop/stetdoc.toml",
-        "version = \"2.0.0\"\n[aarch64-apple-darwin]\nsha256 = \"a\"\n",
-    );
-    let first = sidecars::pins(&root).expect("pins");
-    assert!(
-        first.first().is_some_and(|pin| pin
-            .starts_with("agent-browser 1.0.0, commit c1, source sha256 s1, patches sha256 ")
-            && pin.ends_with(", targets x86_64-unknown-linux-gnu")),
-        "{first:?}"
-    );
-    assert!(
-        first.get(1).is_some_and(|pin| pin
-            .starts_with("stetdoc 2.0.0, tag v2.0.0, archives sha256 ")
-            && pin.ends_with(", targets aarch64-apple-darwin")),
-        "{first:?}"
-    );
-    write("crates/desktop/agent-browser/patches/0001-a.patch", "two");
-    write(
-        "crates/desktop/stetdoc.toml",
-        "version = \"2.0.0\"\n[aarch64-apple-darwin]\nsha256 = \"z\"\n",
-    );
-    let second = sidecars::pins(&root).expect("pins");
-    assert_ne!(first.first(), second.first(), "a patch changed");
-    assert_ne!(first.get(1), second.get(1), "an archive changed");
 }

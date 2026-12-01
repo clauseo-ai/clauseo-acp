@@ -25,8 +25,18 @@ enum Source {
         repo: &'static str,
         patches: &'static str,
     },
-    /// The repository's archive of the tag `v<version>`.
-    Tag { repo: &'static str },
+    /// The repository's archive of the commit its tag `v<version>` named when the notices were
+    /// written. The pin file holds the release binaries' hashes only (its format and its two
+    /// readers, `crates/desktop/sidecars/stetdoc.mjs` and the `stetdoc_pin` test, take no other
+    /// key), so the source's own pin is here: `write` checks the tag still names `commit` and the
+    /// archive's sha256 is `sha256`, and the recorded pin carries both, so `check` fails when the
+    /// pin file's version is no longer `version`.
+    Tag {
+        repo: &'static str,
+        version: &'static str,
+        commit: &'static str,
+        sha256: &'static str,
+    },
 }
 
 /// One bundled program.
@@ -64,6 +74,9 @@ const SIDECARS: [Sidecar; 2] = [
         manifest: "Cargo.toml",
         source: Source::Tag {
             repo: "https://github.com/clauseo-ai/stetdoc",
+            version: "0.9.6",
+            commit: "07bf29b72c80cff1a4fcd035deddef6d4257cd20",
+            sha256: "438831988c93f4a58aff8c122c56de4c8d62ce06af69c3e4e4b412137097a055",
         },
         note: "The Word program Clauseo bundles, from https://github.com/clauseo-ai/stetdoc at its \
                version's tag.",
@@ -128,7 +141,27 @@ pub(crate) fn pins(root: &Path) -> Result<Vec<String>, Failure> {
                     text(&pin.table, "upstream_tarball_sha256", sidecar.pin)?,
                     patches_sha256(root, patches)?,
                 ),
-                Source::Tag { .. } => {
+                Source::Tag {
+                    repo,
+                    version,
+                    commit,
+                    sha256: source,
+                } => {
+                    if pin.version != *version {
+                        return Err(Failure::new(
+                            format!(
+                                "{} pins {} {}, but its source's pin in \
+                                     xtask/src/notices/sidecars.rs is {version}",
+                                sidecar.pin, sidecar.name, pin.version
+                            ),
+                            format!(
+                                "set that source's version, commit (the tag v{}'s) and \
+                                     sha256 (of {repo}/archive/<commit>.tar.gz), then run \
+                                     `cargo xtask notices write`",
+                                pin.version
+                            ),
+                        ));
+                    }
                     let archives: Vec<String> = pin
                         .table
                         .iter()
@@ -140,7 +173,8 @@ pub(crate) fn pins(root: &Path) -> Result<Vec<String>, Failure> {
                         })
                         .collect();
                     format!(
-                        "{} {}, tag v{}, archives sha256 {}, targets {targets}",
+                        "{} {}, tag v{} at commit {commit}, source sha256 {source}, archives \
+                         sha256 {}, targets {targets}",
                         sidecar.name,
                         pin.version,
                         pin.version,
@@ -285,10 +319,18 @@ fn unpack(root: &Path, work: &Path, sidecar: &Sidecar, pin: &Pin) -> Result<Path
                 Some(text(&pin.table, "upstream_tarball_sha256", sidecar.pin)?),
             )
         }
-        Source::Tag { repo } => (
-            format!("{repo}/archive/refs/tags/v{}.tar.gz", pin.version),
-            None,
-        ),
+        Source::Tag {
+            repo,
+            version,
+            commit,
+            sha256,
+        } => {
+            tag_names(work, repo, version, commit)?;
+            (
+                format!("{repo}/archive/{commit}.tar.gz"),
+                Some((*sha256).to_owned()),
+            )
+        }
     };
     let archive = net::fetch(work, &format!("{}.tar.gz", sidecar.name), &url)?;
     if let Some(want) = want {
@@ -296,7 +338,7 @@ fn unpack(root: &Path, work: &Path, sidecar: &Sidecar, pin: &Pin) -> Result<Path
             .map_err(|error| Failure::io(&format!("reading {}", archive.display()), &error))?;
         if got != want {
             return Err(Failure::new(
-                format!("{url} has sha256 {got}; {} pins {want}", sidecar.pin),
+                format!("{url} has sha256 {got}; its pin is {want}"),
                 "check the pin",
             ));
         }
@@ -366,4 +408,34 @@ fn apply_patches(root: &Path, folder: &str, source: &Path) -> Result<(), Failure
 fn is_patch(path: &Path) -> bool {
     path.extension()
         .is_some_and(|extension| extension.eq_ignore_ascii_case("patch"))
+}
+
+/// Checks that `repo`'s tag `v<version>` still names `commit` (`git ls-remote`; an annotated
+/// tag's peeled commit counts), so a moved tag fails `write`.
+fn tag_names(work: &Path, repo: &str, version: &str, commit: &str) -> Result<(), Failure> {
+    let tag = format!("refs/tags/v{version}");
+    let cmd = Cmd::new(
+        Program::Git,
+        ["ls-remote".to_owned(), repo.to_owned(), tag.clone()],
+        TOOL_TIMEOUT,
+    );
+    let listed = net::run(
+        &cmd,
+        work,
+        &format!("reading {repo}'s {tag}"),
+        "check the network",
+    )?;
+    let named = listed.lines().any(|line| {
+        line.split_once('\t').is_some_and(|(sha, name)| {
+            sha == commit && (name == tag || name == format!("{tag}^{{}}"))
+        })
+    });
+    if named {
+        return Ok(());
+    }
+    Err(Failure::new(
+        format!("{repo}'s {tag} no longer names {commit}: {}", listed.trim()),
+        "check why the tag moved; if the new commit is right, set it and its archive's sha256 in \
+         xtask/src/notices/sidecars.rs",
+    ))
 }
