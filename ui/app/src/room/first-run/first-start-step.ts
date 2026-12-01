@@ -2,7 +2,9 @@
 // Three marks in the page's storage say how far the lawyer got: Get started pressed (`welcomed`), Continue pressed on
 // Plan with a plan that can answer (`connected`), and Continue pressed on Skills and tools (`extras`). The step is
 // what they leave: Welcome until the first, Plan until the second, Skills and tools until the third, then Matter, which stands until the first matter is made or the scratch matter opened (the room's
-// welcome, room.tsx). Storage that can't be read or written (a private window) costs only the marks: first start
+// welcome, room.tsx). A fourth, `done`, is kept when Matter's quick question opens the scratch matter: until then the
+// scratch matter opened from the rail (Quick questions) doesn't end first start, and Home goes back to the step
+// (first-start-hold.ts). Storage that can't be read or written (a private window) costs only the marks: first start
 // then begins at Welcome again next time, never stuck. The screen hears each change kept in this window
 // (subscribeMarks), so a step moves the moment its mark is kept.
 
@@ -10,7 +12,7 @@
 export type FirstStep = "welcome" | "plan" | "extras" | "matter";
 
 /** How far the lawyer got, as kept. */
-export type FirstMarks = { welcomed: boolean; connected: boolean; extras: boolean };
+export type FirstMarks = { welcomed: boolean; connected: boolean; extras: boolean; done?: true };
 
 /** The page storage's key. */
 export const FIRST_STEP_KEY = "clauseo.first-start";
@@ -48,6 +50,7 @@ function parse(raw: string | null): FirstMarks {
       welcomed: marks.welcomed === true,
       connected: marks.connected === true,
       extras: marks.extras === true,
+      ...(marks.done === true ? { done: true as const } : {}),
     };
   } catch {
     return NONE;

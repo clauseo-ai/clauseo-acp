@@ -55,7 +55,7 @@ const BUILT_IN: Record<string, { name: LibraryKey; line: LibraryKey }> = {
   },
   "legal-research": {
     name: "Legal research",
-    line: "Researches Indian law over several searches, reads the later judgments that cite a case, and ties every quote to a page it read.",
+    line: "Researches the law over several searches, reads the later judgments that cite a case, and ties every quote to a page it read.",
   },
   "matter-brief": {
     name: "Matter brief",
