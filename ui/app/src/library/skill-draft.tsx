@@ -143,21 +143,29 @@ export function SkillDraft({
   const blocks = draftSteps(steps);
   const fold = foldOf(blocks);
   const shown = unfolded || fold.at === null ? blocks : blocks.slice(0, fold.at);
-  // a reopened card whose skill was saved before shows Saved, not a second Save
+  // a reopened card whose skill was saved before shows Saved, not a second Save; Save holds until that check settles
   const [dName, dWhen, dSteps] = draft === null ? [] : [draft.name, draft.when, draft.steps];
+  const checkKey = draft === null ? null : `${dName}\u0000${dWhen}\u0000${dSteps}`;
+  const [checked, setChecked] = useState<string | null>(null);
+  const checking = checkKey !== null && checked !== checkKey;
   useEffect(() => {
     if (dName === undefined || dWhen === undefined || dSteps === undefined) return;
     let live = true;
+    const key = `${dName}\u0000${dWhen}\u0000${dSteps}`;
     savedBefore(transport, { name: dName, when: dWhen, steps: dSteps }).then(
-      (yes) => live && yes && setSaved((was) => was ?? dName),
-      () => {},
+      (yes) => {
+        if (!live) return;
+        if (yes) setSaved((was) => was ?? dName);
+        setChecked(key);
+      },
+      () => live && setChecked(key),
     );
     return () => {
       live = false;
     };
   }, [transport, dName, dWhen, dSteps]);
   const save = () => {
-    if (draft === null || sending.current || saved !== null) return;
+    if (draft === null || checking || sending.current || saved !== null) return;
     sending.current = true;
     setBusy(true);
     setFailed(false);
@@ -256,7 +264,7 @@ export function SkillDraft({
             <Button
               kind="primary"
               size="small"
-              disabled={draft === null}
+              disabled={draft === null || checking}
               aria-busy={busy ? true : undefined}
               onClick={save}
               data-testid="skill-draft-save"

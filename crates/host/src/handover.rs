@@ -267,11 +267,11 @@ fn render(item: &Item) -> String {
         }
         Item::Error(text) => format!("[Earlier: an error]\n{}", quote(text)),
         Item::Papers(paths) => {
-            format!("[Earlier: papers changed]\n{}", quote(&paths.join("\n")))
+            format!("[Earlier: documents changed]\n{}", quote(&paths.join("\n")))
         }
         Item::Undone(paths) => {
             let paths = quote(&paths.join("\n"));
-            format!("[Earlier: papers put back by Undo]\n{paths}")
+            format!("[Earlier: documents put back by Undo]\n{paths}")
         }
         Item::Restored => "[Earlier: the matter was restored to an earlier version]".to_owned(),
     }

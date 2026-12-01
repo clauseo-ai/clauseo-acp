@@ -317,8 +317,8 @@ export const HI = {
   "No documents needed.": "किसी दस्तावेज़ की ज़रूरत नहीं।",
   "Making the sample matter…": "नमूना मामला बन रहा है…",
   "Clauseo couldn't make the sample matter.": "Clauseo नमूना मामला नहीं बना सका।",
-  "Clauseo couldn't make the sample matter: it isn't allowed into the folder where new matters go. Allow Documents access above, then try again.":
-    "Clauseo नमूना मामला नहीं बना सका: उसे उस फ़ोल्डर में जाने की अनुमति नहीं है जहाँ नए मामले बनते हैं। ऊपर Documents की अनुमति दें, फिर से कोशिश करें।",
+  "Clauseo couldn't make the sample matter: it isn't allowed into the folder where new matters go. Allow access to the Documents folder above, then try again.":
+    "Clauseo नमूना मामला नहीं बना सका: उसे उस फ़ोल्डर में जाने की अनुमति नहीं है जहाँ नए मामले बनते हैं। ऊपर Documents फ़ोल्डर तक पहुँचने की अनुमति दें, फिर से कोशिश करें।",
   "Clauseo couldn't make the sample matter: it isn't allowed into the folder where new matters go.":
     "Clauseo नमूना मामला नहीं बना सका: उसे उस फ़ोल्डर में जाने की अनुमति नहीं है जहाँ नए मामले बनते हैं।",
   "Clauseo couldn't make the sample matter: there's no free folder for it where new matters go. Open a matter folder instead.":

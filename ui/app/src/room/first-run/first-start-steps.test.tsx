@@ -175,7 +175,7 @@ test("a sample refused Documents access names the Documents row only while that 
   ).not.toBeNull();
   await press(byId("try-sample"));
   expect(byId("sample-failed")?.textContent).toBe(
-    "Clauseo couldn't make the sample matter: it isn't allowed into the folder where new matters go. Allow Documents access above, then try again.",
+    "Clauseo couldn't make the sample matter: it isn't allowed into the folder where new matters go. Allow access to the Documents folder above, then try again.",
   );
 });
 

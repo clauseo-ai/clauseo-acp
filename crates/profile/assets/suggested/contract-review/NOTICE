@@ -5,5 +5,6 @@ copyright Anthropic, under the Apache License 2.0 in LICENSE.
 Clauseo changed this file:
 - Renamed, with the description rewritten.
 - Removed the slash-command invocation, the connectors note, the playbook file path and the contract-system routing step, which refer to tools Clauseo does not have.
-- A contract can come from the matter's papers in place of a link to a document system.
+- A contract can come from the matter's documents in place of a link to a document system.
 - Step 4 now says to read every point against the contract's governing law.
+- Version 2: Clauseo's own lines call the matter's files "documents", not "papers".

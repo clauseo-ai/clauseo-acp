@@ -48,9 +48,16 @@ export const CodeCopyContext = createContext<((copied: boolean) => string) | nul
  * A fenced block the host draws as something of its own, by the fence's language: the thread's answers draw a
  * `clauseo-skill` block, a skill the agent drafted, as a card the lawyer reviews and saves. It answers null for any
  * block it does not draw, which then shows as code. `finished` is false while the fence may still be open (the
- * streaming tail). With none (the default, and every surface but the thread's answers), every block is code.
+ * streaming tail). `closed` is true once the fence's closing line has arrived: a tail the turn ended (or the
+ * lawyer stopped) mid-block is finished but not closed. With none (the default, and every surface but the
+ * thread's answers), every block is code.
  */
-export type FenceView = (lang: string, text: string, finished: boolean) => ReactNode | null;
+export type FenceView = (
+  lang: string,
+  text: string,
+  finished: boolean,
+  closed: boolean,
+) => ReactNode | null;
 
 export const FenceViewContext = createContext<FenceView | null>(null);
 

@@ -344,11 +344,11 @@
     "note": "Home's first tasks (home/tasks.ts)"
   },
   "UC-1782": {
-    "en": "Clauseo couldn't make the sample matter: it isn't allowed into the folder where new matters go. Allow Documents access above, then try again.",
-    "hi": "Clauseo नमूना मामला नहीं बना सका: उसे उस फ़ोल्डर में जाने की अनुमति नहीं है जहाँ नए मामले बनते हैं। ऊपर Documents की अनुमति दें, फिर से कोशिश करें।",
+    "en": "Clauseo couldn't make the sample matter: it isn't allowed into the folder where new matters go. Allow access to the Documents folder above, then try again.",
+    "hi": "Clauseo नमूना मामला नहीं बना सका: उसे उस फ़ोल्डर में जाने की अनुमति नहीं है जहाँ नए मामले बनते हैं। ऊपर Documents फ़ोल्डर तक पहुँचने की अनुमति दें, फिर से कोशिश करें।",
     "status": "approved",
     "at": "2026-12-01",
-    "by": "Rohan (run 3 thread, 2026-12-01)",
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)",
     "note": "first start's steps (first-steps.tsx), after the review"
   },
   "UC-1783": {

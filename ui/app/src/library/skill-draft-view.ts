@@ -59,16 +59,17 @@ export function draftSoFar(text: string): { when: string | null; steps: string }
   };
 }
 
-/** The thread's fence view: a `clauseo-skill` block as a draft's card; every other block as code. `matter` is the
- * conversation's, which the card's Edit… offers the skill to alone. */
+/** The thread's fence view: a `clauseo-skill` block as a draft's card; every other block as code. A finished block
+ * whose closing fence never arrived (the turn was stopped mid-draft) is code too: a cut draft is never savable.
+ * `matter` is the conversation's, which the card's Edit… offers the skill to alone. */
 export function skillDraftView(
   transport: HostTransport,
   matter: { id: MatterId; name: string } | null = null,
 ): FenceView {
-  return (lang, text, finished) => {
+  return (lang, text, finished, closed) => {
     if (lang !== DRAFT_LANG) return null;
     const draft = parseDraft(text);
-    if (finished && draft === null) return null;
+    if (finished && (draft === null || !closed)) return null;
     return createElement(SkillDraft, {
       transport,
       draft: finished ? draft : null,

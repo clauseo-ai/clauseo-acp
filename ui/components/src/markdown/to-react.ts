@@ -200,8 +200,26 @@ function textOf(nodes: readonly ElementContent[], skip?: ReadonlySet<string>): s
   return text;
 }
 
+/** A `pre`'s data once markOpenFence marks it: its fence's closing line has not arrived. */
+type FenceData = { fenceOpen?: boolean };
+
 /**
- * What a code block (`pre`) shows: its `code` child's text and language, as CodeBlock takes them. The
+ * Marks a block's last element, a `pre` whose fence's closing line has not arrived (parse.ts's
+ * endsInOpenFence), so CodeBlock can tell the fence view a block the turn cut off from one that closed. It
+ * goes in the node's data, which no HTML shows.
+ */
+export function markOpenFence(hast: Root): void {
+  for (let i = hast.children.length - 1; i >= 0; i--) {
+    const node = hast.children[i];
+    if (node?.type !== "element") continue;
+    if (node.tagName === "pre") node.data = { ...node.data, fenceOpen: true } as Element["data"];
+    return;
+  }
+}
+
+/**
+ * What a code block (`pre`) shows: its `code` child's text and language, and whether its fence is still open,
+ * as CodeBlock takes them. The
  * elements keep these strings, not the hast: a finished block's view lets its hast go (answer.ts).
  */
 function codeOf(node: Element, props: Record<string, unknown>): void {
@@ -214,6 +232,7 @@ function codeOf(node: Element, props: Record<string, unknown>): void {
     : undefined;
   props["text"] = textOf(code ? code.children : []);
   if (language) props["lang"] = language.slice("language-".length);
+  if ((node.data as FenceData | undefined)?.fenceOpen === true) props["open"] = true;
 }
 
 function elementOf(node: Element, key: string, continues = false): ReactNode {

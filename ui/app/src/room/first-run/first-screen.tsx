@@ -115,15 +115,15 @@ const keyUnreadable = (setup: AgentSetup | undefined): boolean => {
 const answers = (setup: AgentSetup | undefined): boolean =>
   (isReady(setup?.install) || setup?.install === "managed") && isSignedIn(setup?.signIn);
 
-/** Why the sample wasn't made, in words the lawyer can act on: Documents access, naming the step's own row above
- * only while it is drawn with its Allow (`documentsRow`; no row on Linux, nor once nothing needs the lawyer); no place
+/** Why the sample wasn't made, in words the lawyer can act on: access to the Documents folder, naming the step's own
+ * row above only while it is drawn with its Allow (`documentsRow`; no row on Linux, nor once nothing needs the lawyer); no place
  * for new matters, where their own folder still works; else the host's own words for its code. */
 function sampleRefusal(lang: Lang, code: string, documentsRow: boolean): string {
   if (code === "matter.folder_unreadable" || code === "matter.folder_permission")
     return documentsRow
       ? fl(
           lang,
-          "Clauseo couldn't make the sample matter: it isn't allowed into the folder where new matters go. Allow Documents access above, then try again.",
+          "Clauseo couldn't make the sample matter: it isn't allowed into the folder where new matters go. Allow access to the Documents folder above, then try again.",
         )
       : fl(
           lang,

@@ -91,6 +91,14 @@ function markerAt(source: string, offset: number): string {
   return source[at] ?? "";
 }
 
+/**
+ * Whether `root`, parsed from `source`, ends in a fenced code block whose closing fence has not arrived. Only
+ * the last node can be: an open fence runs to the end.
+ */
+export function endsInOpenFence(source: string, root: Root): boolean {
+  return root.children.at(-1)?.type === "code" && endOf(source, root).open;
+}
+
 /** What `root`, parsed from `source` alone, says about the end of `source`. */
 export function endOf(source: string, root: Root): BlockEnd {
   const last = root.children.at(-1);

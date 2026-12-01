@@ -53,9 +53,10 @@ import {
   paragraphNotingStart,
 } from "./inline-tags.ts";
 import { createAppender } from "./append.ts";
-import { endOf, parse } from "./parse.ts";
+import { endOf, endsInOpenFence, parse } from "./parse.ts";
 import { repairTail } from "./repair.ts";
 import { CLOBBER_PREFIX, SCHEMA } from "./schema.ts";
+import { markOpenFence } from "./to-react.ts";
 import { anchorHeadings, createSlugNumbering, headingId, withSlugs } from "./slugs.ts";
 import { createSplitter, joinParts, MAX_PARAGRAPH } from "./split.ts";
 import type { BlockEnd } from "./split.ts";
@@ -214,7 +215,10 @@ export function createAnswer(scope: string): Answer {
         if (hasStandIns(input)) restoreText(hast);
         const lost = tags ? pairTags(hast, tail) : [];
         const slugs = anchorHeadings(hast, scope);
-        return { hast: sanitize(hast, SCHEMA) as Hast, slugs, lost };
+        const clean = sanitize(hast, SCHEMA) as Hast;
+        // after the sanitizer, which keeps no node's data: the fence view's cut-off check (to-react.ts)
+        if (endsInOpenFence(input, root)) markOpenFence(clean);
+        return { hast: clean, slugs, lost };
       } catch {
         return undefined;
       }

@@ -267,11 +267,11 @@ fn each_item_renders_with_its_label() {
     );
     assert_eq!(
         render(&papers(&["a.docx", "b.docx"])),
-        "[Earlier: papers changed]\n> a.docx\n> b.docx"
+        "[Earlier: documents changed]\n> a.docx\n> b.docx"
     );
     assert_eq!(
         render(&Item::Undone(vec!["a.docx".to_owned()])),
-        "[Earlier: papers put back by Undo]\n> a.docx"
+        "[Earlier: documents put back by Undo]\n> a.docx"
     );
     assert_eq!(
         render(&Item::Restored),

@@ -74,8 +74,9 @@ pub const CATALOGUE: [Suggested; 61] = [
         "Anthropic",
         "Apache-2.0",
         "https://github.com/anthropics/knowledge-work-plugins/tree/\
-0f9465302d18cc503f46846404d270678dc2e971/legal/skills/review-contract",
-        true
+    0f9465302d18cc503f46846404d270678dc2e971/legal/skills/review-contract",
+        true,
+        version: "2"
     ),
     ananya!(
         SynopsisIn,
@@ -410,7 +411,8 @@ pub const CATALOGUE: [Suggested; 61] = [
         "Anthropic",
         "Apache-2.0",
         "https://github.com/anthropics/claude-for-legal/tree/4a6c651889c97cc9140580363c73e0eb17379c2b/commercial-legal/skills/amendment-history",
-        false
+        false,
+        version: "2"
     ),
     skill!(
         NdaTriage,

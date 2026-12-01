@@ -129,7 +129,7 @@ const ENTRIES: Entry[] = [
   steps("UC-1766", "Clauseo couldn't make the sample matter.", MATTER_S),
   steps(
     "UC-1782",
-    "Clauseo couldn't make the sample matter: it isn't allowed into the folder where new matters go. Allow Documents access above, then try again.",
+    "Clauseo couldn't make the sample matter: it isn't allowed into the folder where new matters go. Allow access to the Documents folder above, then try again.",
     MATTER_S,
   ),
   steps(

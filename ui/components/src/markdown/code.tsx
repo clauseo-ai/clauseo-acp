@@ -14,10 +14,19 @@ import { CodeCopyContext, FenceViewContext, InertLinksContext } from "./host.ts"
  * the last block (it runs to the end of the text), so every other block's fence is closed, and the tail's is
  * final once the turn ends. A closed fence that is still the tail colours when the next block starts.
  */
-export function CodeBlock({ text = "", lang }: { text?: string; lang?: string | undefined }) {
+export function CodeBlock({
+  text = "",
+  lang,
+  open = false,
+}: {
+  text?: string;
+  lang?: string | undefined;
+  /** The fence's closing line has not arrived (to-react.ts's markOpenFence). */
+  open?: boolean;
+}) {
   const finished = !useContext(InertLinksContext);
   const view = useContext(FenceViewContext);
-  const drawn = view === null || lang === undefined ? null : view(lang, text, finished);
+  const drawn = view === null || lang === undefined ? null : view(lang, text, finished, !open);
   if (drawn !== null) return drawn;
   return <Code text={text} lang={lang} finished={finished} />;
 }

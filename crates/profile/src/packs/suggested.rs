@@ -87,17 +87,24 @@ macro_rules! files {
 /// The day every file below was read.
 const CHECKED: (u16, u8, u8) = (2026, 12, 1);
 
-/// One entry, version 1, read on [`CHECKED`]: `skill!(Id, "folder", region, Area, "author",
-/// "licence", page, first_start)`.
+/// One entry, read on [`CHECKED`]: `skill!(Id, "folder", region, Area, "author", "licence",
+/// page, first_start)`, version 1, or with `, version: "2"` after it when its files changed
+/// (each version pinned in `suggested.lock`).
 macro_rules! skill {
     (
         $id:ident, $folder:literal, $region:expr, $area:ident, $author:literal, $licence:literal,
         $url:expr, $first:literal
     ) => {
+        skill!($id, $folder, $region, $area, $author, $licence, $url, $first, version: "1")
+    };
+    (
+        $id:ident, $folder:literal, $region:expr, $area:ident, $author:literal, $licence:literal,
+        $url:expr, $first:literal, version: $version:literal
+    ) => {
         Suggested {
             id: SuggestedSkillId::$id,
             folder: $folder,
-            version: "1",
+            version: $version,
             region: $region,
             area: SkillArea::$area,
             author: $author,

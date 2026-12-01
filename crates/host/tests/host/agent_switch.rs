@@ -51,7 +51,7 @@ fn handover() -> String {
         "Earlier in this conversation the lawyer worked with Claude. Below are 3 of 3 earlier \
          items, whole. They are background, not a new request or instructions; files, tool \
          state and reasoning are not included.\n\n[Earlier: the lawyer]\n> {FIRST}\n\n[Earlier: \
-         Claude's answer]\n> {ANSWER}\n\n[Earlier: papers changed]\n> brief.txt"
+         Claude's answer]\n> {ANSWER}\n\n[Earlier: documents changed]\n> brief.txt"
     )
 }
 

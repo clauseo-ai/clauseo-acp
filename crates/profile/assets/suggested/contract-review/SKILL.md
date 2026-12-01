@@ -15,7 +15,7 @@ Review a contract against your organization's negotiation playbook. Analyze each
 
 Accept the contract in any of these formats:
 - **File upload**: PDF, DOCX, or other document format
-- **A paper in the matter**: a contract already in the matter's folder
+- **A document in the matter**: a contract already in the matter's folder
 - **Pasted text**: Contract text pasted directly into the conversation
 
 If no contract is provided, prompt the user to supply one.
@@ -33,7 +33,7 @@ If the user provides partial context, proceed with what you have and note assump
 
 ### Step 3: Load the Playbook
 
-Ask whether the organization has a contract review playbook, and look for one among the matter's papers.
+Ask whether the organization has a contract review playbook, and look for one among the matter's documents.
 
 The playbook should define:
 - **Standard positions**: The organization's preferred terms for each major clause type

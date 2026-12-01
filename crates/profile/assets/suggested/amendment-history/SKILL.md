@@ -11,7 +11,7 @@ controlling language.
 
 ## Instructions
 
-1. **Get the documents:** From the matter's papers, files the lawyer adds, or pasted text. Accept several documents at once. If none
+1. **Get the documents:** From the matter's documents, files the lawyer adds, or pasted text. Accept several documents at once. If none
    provided, ask.
 
 2. **Marking:** if the lawyer has a saved skill that sets how their internal work is marked, follow it. Otherwise use the marking in "Reference: marking and next steps", choosing by the jurisdiction of the matter; ask only if that is unclear, and then offer to keep the answer as a skill draft (the `clauseo-skill` block) so it need not be asked again.
