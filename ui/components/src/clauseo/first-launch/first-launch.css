@@ -28,8 +28,20 @@
   .fl-refusal-head {
     @apply text-ui font-chip text-primary;
   }
+  /* Welcome's anonymous counts: a quiet heading, two sentences, the switch's row, and where to turn it off */
   .fl-counts {
-    align-items: flex-start;
+    display: grid;
+    gap: var(--s1);
+    max-width: var(--measure);
+  }
+  .fl-counts-head {
+    @apply text-ui font-chip text-primary;
+  }
+  .fl-counts-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s1) var(--s2);
   }
   .fl-counts-switch {
     flex: none;

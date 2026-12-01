@@ -39,11 +39,29 @@ test("welcome: the one question, the lede, and the counts switch on by default; 
   expect(text().split("No matters yet").length - 1).toBe(1);
 });
 
-test("welcome: the counts line says a crash report goes with the counts (0060, UC-750)", async () => {
+const WHY =
+  "Clauseo is new. Anonymous counts tell us which features lawyers use, how long answers take and when Clauseo crashes, so we fix what matters first.";
+const NEVER =
+  "They never include your papers, your questions, the answers, or the names of your clients, matters or files, so nothing can touch client confidentiality.";
+const OFF = "You can turn this off any time in Settings › Privacy.";
+/** The counts block on the welcome: its group, named by its heading. */
+const countsBlock = () => byId("counts-switch")?.closest<HTMLElement>('[role="group"]') ?? null;
+
+test("welcome: the counts block asks to keep counts on, says why, what they never hold (crashes too, 0060), and where to turn them off", async () => {
   await mountFirstRun({ step: "welcome", matters: [] });
-  expect(text()).toContain(
-    "How many questions, which features, how long answers take, and a short report if Clauseo crashes. Never your papers, your questions or the answers.",
+  const block = countsBlock() as HTMLElement;
+  const head = block.querySelector("h2") as HTMLElement;
+  expect(head.textContent).toBe("Help a small team make Clauseo better");
+  expect(block.getAttribute("aria-labelledby")).toBe(head.id);
+  expect([...block.querySelectorAll("p")].map((p) => p.textContent)).toEqual([WHY, NEVER, OFF]);
+  // the switch keeps its name, seen beside it and heard once, on the switch
+  expect(toggle()?.getAttribute("aria-label")).toBe("Send anonymous counts");
+  expect(block.querySelector('.fl-counts-row > [aria-hidden="true"]')?.textContent).toBe(
+    "Send anonymous counts",
   );
+  // the old line is gone: its sentence and UC-750's
+  expect(text()).not.toContain("Send anonymous counts.");
+  expect(text()).not.toContain("How many questions");
 });
 
 test("counts: before the first act the switch is the window's alone: no command, no settings write", async () => {
@@ -122,8 +140,10 @@ test("counts: a locked privacy.counts shows the switch off, with no control: not
   await press(control);
   expect(onOf()).toBe("off");
   expect(sent(t, "set_privacy_settings")).toEqual([]);
-  expect(text()).toContain("Send anonymous counts.");
+  expect(text()).toContain("Help a small team make Clauseo better");
   expect(text()).toContain("Managed by firm");
+  // the firm keeps counts off, so the block never offers to turn them off
+  expect(text()).not.toContain(OFF);
   await toStep("matter");
   await press(byId("open-folder"));
   expect(sent(t, "first_act")).toEqual([{ counts: false }]);

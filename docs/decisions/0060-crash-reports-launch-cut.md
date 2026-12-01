@@ -16,7 +16,8 @@ symbols job and no new crates.
   on and saving (after the welcome's first act), with no prompt of their own. The welcome's
   counts line says so (UC-750, in place of UD1-08), and Settings, Privacy adds one sentence under
   the counts switch (UC-261). Turning counts off deletes every stored report, and cancels a
-  report's POST in flight.
+  report's POST in flight. Since run 4 the welcome's counts block (UD1-103 to UD1-106) says it in
+  "when Clauseo crashes", and UC-750 is retired.
 - **`privacy.crash_reports` is firm IT's lock alone.** The off-only security key from 0036 gets
   no UI. A policy `false` turns crash reports off while counts stay on, and deletes every stored
   report; an unreadable policy source locks it off, as for every security key. The lawyer's own

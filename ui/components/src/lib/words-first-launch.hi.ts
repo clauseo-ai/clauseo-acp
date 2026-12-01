@@ -5,12 +5,17 @@ import type { Hindi } from "./words-core.ts";
 export const HI = {
   // the first screen (design)
   "Send anonymous counts": "गुमनाम गिनती भेजें",
-  "Send anonymous counts.": "गुमनाम गिनती भेजें।",
   "How many questions, which features, how long answers take. Never your papers, your questions or the answers.":
     "कितने प्रश्न, कौन-सी सुविधाएँ, और उत्तर कितना समय लेते हैं। आपके दस्तावेज़, आपके प्रश्न या उत्तर कभी नहीं।",
-  // the welcome's counts line, crash reports with them (0060, UC-750); the line above is Settings'
-  "How many questions, which features, how long answers take, and a short report if Clauseo crashes. Never your papers, your questions or the answers.":
-    "कितने प्रश्न, कौन-सी सुविधाएँ, उत्तर कितना समय लेते हैं, और Clauseo क्रैश हो तो एक छोटी रिपोर्ट। आपके दस्तावेज़, आपके प्रश्न या उत्तर कभी नहीं।",
+  // the welcome's counts block (run 4, proposal A; UD1-103 to UD1-106), crash reports in "when Clauseo crashes" (0060);
+  // the line above is Settings › Privacy's, under the switch
+  "Help a small team make Clauseo better": "एक छोटी टीम को Clauseo बेहतर बनाने में मदद करें",
+  "Clauseo is new. Anonymous counts tell us which features lawyers use, how long answers take and when Clauseo crashes, so we fix what matters first.":
+    "Clauseo नया है। गुमनाम गिनती से हमें पता चलता है कि वकील कौन-सी सुविधाएँ इस्तेमाल करते हैं, उत्तर कितना समय लेते हैं और Clauseo कब क्रैश होता है, ताकि हम सबसे ज़रूरी चीज़ें पहले ठीक करें।",
+  "They never include your papers, your questions, the answers, or the names of your clients, matters or files, so nothing can touch client confidentiality.":
+    "इनमें आपके दस्तावेज़, आपके प्रश्न, उत्तर, या आपके मुवक्किलों, मामलों या फ़ाइलों के नाम कभी नहीं होते, इसलिए मुवक्किल की गोपनीयता पर कोई आँच नहीं आ सकती।",
+  "You can turn this off any time in Settings › Privacy.":
+    "आप इसे कभी भी सेटिंग्स › निजता में बंद कर सकते हैं।",
   "What's sent": "क्या भेजा जाता है",
 
   // getting the agent ready, on the working line (design): its size first, then the download's

@@ -128,8 +128,8 @@ const SCENES: ([FirstLaunchKey, Scene, string] | null)[] = [
   null,
   null,
   ["Send anonymous counts", COUNTS, "welcome"],
-  ["Send anonymous counts.", COUNTS, "welcome"],
-  // UD1-08, retired: the welcome's counts line names crash reports too (UC-750, registry-ud1-crash.tsx)
+  // UD1-07 and UD1-08, retired in run 4: the welcome's counts block (UD1-103 to UD1-106) says it, as did UC-750
+  null,
   null,
   ["What's sent", COUNTS, "welcome"],
   // UD1-10, retired: a locked counts switch stands off with Settings' own words, no sentence of its own
@@ -434,6 +434,19 @@ const SCENES: ([FirstLaunchKey, Scene, string] | null)[] = [
   ["Windows blocked Clauseo's document tools on this computer.", T.TOOLS_BLOCKED, "tools-blocked"],
   // UD1-102: the document tools offline, in the plans' own offline words (TOOLS_OFFLINE, below)
   null,
+  // UD1-103 to UD1-106: the welcome's counts block (run 4, proposal A), in place of UD1-07 and UC-750
+  ["Help a small team make Clauseo better", COUNTS, "welcome"],
+  [
+    "Clauseo is new. Anonymous counts tell us which features lawyers use, how long answers take and when Clauseo crashes, so we fix what matters first.",
+    COUNTS,
+    "welcome",
+  ],
+  [
+    "They never include your papers, your questions, the answers, or the names of your clients, matters or files, so nothing can touch client confidentiality.",
+    COUNTS,
+    "welcome",
+  ],
+  ["You can turn this off any time in Settings › Privacy.", COUNTS, "welcome"],
 ];
 
 /** The gate's refusal line for any other code: its code's own sentence, here a sign-in refused while a key is in use.

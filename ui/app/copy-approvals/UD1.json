@@ -6,13 +6,6 @@
     "at": "2026-11-02",
     "by": "design"
   },
-  "UD1-07": {
-    "en": "Send anonymous counts.",
-    "hi": "गुमनाम गिनती भेजें।",
-    "status": "approved",
-    "at": "2026-11-02",
-    "by": "design"
-  },
   "UD1-09": {
     "en": "What's sent",
     "hi": "क्या भेजा जाता है",
@@ -655,5 +648,49 @@
     "status": "approved",
     "at": "2026-11-05",
     "by": "Rohan (U3's entry for these words, reused for the document tools 2026-11-10)"
+  },
+  "UD1-103": {
+    "en": "Help a small team make Clauseo better",
+    "hi": "एक छोटी टीम को Clauseo बेहतर बनाने में मदद करें",
+    "hi_status": "provisional",
+    "hi_at": "2026-12-01",
+    "hi_by": "run 4 fixes (provisional; Hindi-speaking lawyer to review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (run 4 report, proposal A, 2026-12-01)",
+    "note": "First run, the welcome's counts block (welcome.tsx), in place of UD1-07 and UC-750"
+  },
+  "UD1-104": {
+    "en": "Clauseo is new. Anonymous counts tell us which features lawyers use, how long answers take and when Clauseo crashes, so we fix what matters first.",
+    "hi": "Clauseo नया है। गुमनाम गिनती से हमें पता चलता है कि वकील कौन-सी सुविधाएँ इस्तेमाल करते हैं, उत्तर कितना समय लेते हैं और Clauseo कब क्रैश होता है, ताकि हम सबसे ज़रूरी चीज़ें पहले ठीक करें।",
+    "hi_status": "provisional",
+    "hi_at": "2026-12-01",
+    "hi_by": "run 4 fixes (provisional; Hindi-speaking lawyer to review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (run 4 report, proposal A, 2026-12-01)",
+    "note": "First run, the welcome's counts block (welcome.tsx), in place of UD1-07 and UC-750"
+  },
+  "UD1-105": {
+    "en": "They never include your papers, your questions, the answers, or the names of your clients, matters or files, so nothing can touch client confidentiality.",
+    "hi": "इनमें आपके दस्तावेज़, आपके प्रश्न, उत्तर, या आपके मुवक्किलों, मामलों या फ़ाइलों के नाम कभी नहीं होते, इसलिए मुवक्किल की गोपनीयता पर कोई आँच नहीं आ सकती।",
+    "hi_status": "provisional",
+    "hi_at": "2026-12-01",
+    "hi_by": "run 4 fixes (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-12-01",
+    "by": "run 4 fixes (provisional; proposal A's \"or any names\" narrowed for truth: a crash report names Clauseo's own source file, and the counts name the plan)",
+    "note": "First run, the welcome's counts block (welcome.tsx), in place of UD1-07 and UC-750"
+  },
+  "UD1-106": {
+    "en": "You can turn this off any time in Settings › Privacy.",
+    "hi": "आप इसे कभी भी सेटिंग्स › निजता में बंद कर सकते हैं।",
+    "hi_status": "provisional",
+    "hi_at": "2026-12-01",
+    "hi_by": "run 4 fixes (provisional; Hindi-speaking lawyer to review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (run 4 report, proposal A, 2026-12-01); the place named as Settings names it, per the brief",
+    "note": "First run, the welcome's counts block (welcome.tsx), in place of UD1-07 and UC-750"
   }
 }

@@ -34,7 +34,6 @@ import { ME } from "./registry-me.tsx";
 import { UTC } from "./registry-utc.tsx";
 import { WEB_SOURCES } from "./registry-web-sources.tsx";
 import { UD1 } from "./registry-ud1.tsx";
-import { UD1_CRASH } from "./registry-ud1-crash.tsx";
 import { UD2 } from "./registry-ud2.tsx";
 import { UD2_PLANS } from "./registry-ud2-plans.tsx";
 import { UC_ALL } from "./registry-uc-word.tsx";
@@ -419,7 +418,6 @@ export const REGISTRY: readonly Entry[] = [
   ...WEB_SOURCES,
   ...ME,
   ...UD1,
-  ...UD1_CRASH,
   ...UD2,
   ...UD2_PLANS,
   ...UC_ALL,
