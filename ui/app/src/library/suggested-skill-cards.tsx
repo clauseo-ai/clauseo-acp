@@ -71,10 +71,13 @@ export function SuggestedSkillCards({
   // a kind of work the list no longer has (it changed under the select) shows every card
   const picked = area !== "all" && areas.includes(area) ? area : null;
   const [whole, setWhole] = useState(false);
-  // the few are first start's, and every card stands when there are none of them or no fewer
-  const fewer = list.filter((s) => s.first_start).length;
-  const folds = few && picked === null && fewer > 0 && fewer < list.length;
-  const groups = skillGroups(list, region, firstStart || (folds && !whole), picked);
+  // the few are first start's and every one the lawyer has added (from here or before), so folding never hides an
+  // added skill or its Undo; every card stands when there are no first-start ones or no fewer
+  const kept = (s: SuggestedSkill) => s.first_start || added.has(s.id) || mine.has(s.id);
+  const fewer = list.filter(kept).length;
+  const folds = few && picked === null && list.some((s) => s.first_start) && fewer < list.length;
+  const shown = folds && !whole ? list.filter(kept) : list;
+  const groups = skillGroups(shown, region, firstStart, picked);
   if (groups.length === 0) return null;
   const undo = (id: SuggestedSkillId, pack: string) => {
     if (undoing !== null) return;

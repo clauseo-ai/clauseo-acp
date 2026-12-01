@@ -144,3 +144,10 @@ test("a suggestion the lawyer added earlier says Added, and the rest offer Addâ€
     card("bail_application_in").querySelector('[data-testid="suggested-skill-added"]'),
   ).toBeNull();
 });
+
+test("folded, a suggestion added earlier that first start doesn't offer still shows, as Added", async () => {
+  await open(["writ_petition_in"]);
+  expect(
+    card("writ_petition_in").querySelector('[data-testid="suggested-skill-added"]'),
+  ).not.toBeNull();
+});
