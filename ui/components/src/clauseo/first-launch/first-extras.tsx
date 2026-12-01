@@ -51,7 +51,10 @@ export function FirstExtrasStep({
       <p className="fs-sub">
         <Say>{sk(lang, "Both are optional. Add any now, or later.")}</Say>
       </p>
-      <div className="fs-extras-cols">
+      <div
+        className="fs-extras-cols"
+        data-count={(skills === null ? 0 : 1) + (tools === null ? 0 : 1)}
+      >
         {skills !== null && (
           <section
             className="fs-extras-col"

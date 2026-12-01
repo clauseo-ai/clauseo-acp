@@ -102,9 +102,12 @@ function Clicking({ clicks, children }: { clicks: readonly string[]; children: R
 function Cards({
   firstStart = false,
   refuse,
+  bare = false,
 }: {
   firstStart?: boolean;
   refuse?: "preview" | "add";
+  /** In a screen of its own (first start's step): no frame of the review's own around it. */
+  bare?: boolean;
 }) {
   const [transport] = useState(() => skillsHost(refuse));
   const [added, setAdded] = useState<ReadonlyMap<"bail_application_in", string>>(new Map());
@@ -118,18 +121,17 @@ function Cards({
             : new Map(),
         ),
       );
-  return (
-    <div style={{ padding: 24, maxWidth: 720 }}>
-      <SuggestedSkillCards
-        transport={transport}
-        list={SUGGESTED}
-        added={added}
-        region="india"
-        firstStart={firstStart}
-        onChanged={read}
-      />
-    </div>
+  const cards = (
+    <SuggestedSkillCards
+      transport={transport}
+      list={SUGGESTED}
+      added={added}
+      region="india"
+      firstStart={firstStart}
+      onChanged={read}
+    />
   );
+  return bare ? cards : <div style={{ padding: 24, maxWidth: 720 }}>{cards}</div>;
 }
 
 const BAIL_ADD =
@@ -271,8 +273,8 @@ const UC_SKILLS_SUGGESTED: Entry[] = [
     skillsWords(
       "Skills Clauseo suggests for your practice, each written by a lawyer or a legal team and shared for anyone to use.",
     ),
-    "room/library",
-    addPanel,
+    "settings/skills",
+    settingsOwn,
   ),
   e(
     "UC-1902",

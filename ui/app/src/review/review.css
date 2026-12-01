@@ -15,6 +15,8 @@
 @import "../library/add-skill.css";
 /* the helper card: the room ships it in styles/index.css, which this page doesn't import */
 @import "../room/thread/helper-card.css";
+/* a skill the agent drafted, as styles/index.css carries it */
+@import "../library/skill-draft.css";
 @source "../room";
 @source "../settings";
 @source not "../room/**/*.test.*";
