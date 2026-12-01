@@ -136,20 +136,45 @@ fn hash_of(files: &[(&str, &[u8])]) -> String {
         })
 }
 
+/// The lock's lines as `(skill, version, hash)`; `Err` naming the line when one is not
+/// `<skill> <version> <hash>`, or pins a skill's version already pinned to another hash.
+fn pins(lock: &str) -> Result<BTreeSet<(String, String, String)>, String> {
+    let mut lines = BTreeSet::new();
+    let mut hashes = std::collections::BTreeMap::new();
+    for line in lock
+        .lines()
+        .filter(|line| !line.starts_with('#') && !line.trim().is_empty())
+    {
+        let parts: Vec<&str> = line.split(' ').collect();
+        let [skill, version, hash] = parts[..] else {
+            return Err(format!("`{line}` is not `<skill> <version> <hash>`"));
+        };
+        let earlier = hashes.insert((skill.to_owned(), version.to_owned()), hash.to_owned());
+        if earlier.is_some_and(|earlier| earlier != hash) {
+            return Err(format!(
+                "`{line}` pins {skill} {version} again, to another hash"
+            ));
+        }
+        lines.insert((skill.to_owned(), version.to_owned(), hash.to_owned()));
+    }
+    Ok(lines)
+}
+
+#[test]
+fn a_lock_that_pins_one_version_to_two_hashes_is_refused() {
+    let lock = "# head\nnda-review 1 aaaa\nnda-review 2 bbbb\nnda-review 1 aaaa\n";
+    assert_eq!(pins(lock).map(|lines| lines.len()), Ok(2));
+    let twice = "nda-review 1 aaaa\nnda-review 1 cccc\n";
+    assert_eq!(
+        pins(twice),
+        Err("`nda-review 1 cccc` pins nda-review 1 again, to another hash".to_owned())
+    );
+}
+
 #[test]
 fn suggested_lock_pins_each_skills_files_at_its_version() {
     let lock = std::fs::read_to_string(assets().join("suggested.lock")).unwrap();
-    let lines: BTreeSet<(String, String, String)> = lock
-        .lines()
-        .filter(|line| !line.starts_with('#') && !line.trim().is_empty())
-        .map(|line| {
-            let parts: Vec<&str> = line.split(' ').collect();
-            let [skill, version, hash] = parts[..] else {
-                panic!("`{line}` is not `<skill> <version> <hash>`");
-            };
-            (skill.to_owned(), version.to_owned(), hash.to_owned())
-        })
-        .collect();
+    let lines = pins(&lock).unwrap_or_else(|error| panic!("{error}"));
     for skill in &CATALOGUE {
         let line = (
             skill.folder.to_owned(),
