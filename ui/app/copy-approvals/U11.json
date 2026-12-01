@@ -207,22 +207,22 @@
   "U11-52": {
     "en": "Clauseo is open source, under the GNU General Public License, version 3 or later.",
     "hi": "Clauseo ओपन सोर्स है, GNU जनरल पब्लिक लाइसेंस, संस्करण 3 या उसके बाद के किसी संस्करण के तहत।",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-02",
-    "by": "launch-readiness-audit thread"
+    "by": "Rohan (\"approved the wording\", coordinator thread, 2026-12-02)"
   },
   "U11-53": {
     "en": "Source code",
     "hi": "सोर्स कोड",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-02",
-    "by": "launch-readiness-audit thread"
+    "by": "Rohan (\"approved the wording\", coordinator thread, 2026-12-02)"
   },
   "U11-54": {
     "en": "Open-source notices",
     "hi": "ओपन-सोर्स सूचनाएँ",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-02",
-    "by": "launch-readiness-audit thread"
+    "by": "Rohan (\"approved the wording\", coordinator thread, 2026-12-02)"
   }
 }
