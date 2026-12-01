@@ -72,4 +72,14 @@ export const U11: Entry[] = [
     ...entry("U11-51", uiWords("Test build"), "about"),
     render: (lang) => <TestBuildTag lang={lang} />,
   },
+  // About's licence line, the source code link and the open-source notices' button (provisional)
+  entry(
+    "U11-52",
+    settingsWords(
+      "Clauseo is open source, under the GNU General Public License, version 3 or later.",
+    ),
+    "about",
+  ),
+  entry("U11-53", settingsWords("Source code"), "about"),
+  entry("U11-54", settingsWords("Open-source notices"), "about"),
 ];

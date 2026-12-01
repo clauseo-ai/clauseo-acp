@@ -281,6 +281,12 @@
   .set-about .test-build {
     margin-inline: var(--s2) 0;
   }
+  /* the open-source notices (about-notices.tsx): the generated text as it is, wrapping in the pane, which scrolls */
+  .set-notices {
+    max-inline-size: 100%;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
 
   /* the window is the viewport: its side of sections stands at its own 960 px and down to where side and pane still
      fit in Hindi at text size 20 (breakpoint-side); narrower, the sections make a row over the pane */

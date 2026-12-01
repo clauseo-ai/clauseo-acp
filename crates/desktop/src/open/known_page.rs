@@ -11,9 +11,9 @@ use super::{Ask, LinkConfirm, Now, Opener, check_link, gate::Gate, open_external
 
 /// The page's URL. The two training pages are where each provider keeps its model training
 /// switch (checked 1 Dec 2026; the first start's and Privacy's training rows name the path in
-/// case the address ever stops opening it), the two pricing pages each provider's plans, and a
-/// tool's key page the one the host's suggested list holds for it: `command.invalid` for a tool
-/// that takes no key.
+/// case the address ever stops opening it), the two pricing pages each provider's plans, the
+/// source page Clauseo's own repository (Settings › About), and a tool's key page the one the
+/// host's suggested list holds for it: `command.invalid` for a tool that takes no key.
 pub(crate) fn known_page_url(page: KnownPage) -> Result<&'static str, HostError> {
     Ok(match page {
         // Not in OpenAI's help, but it opens Data controls (Rohan, 1 Dec 2026).
@@ -21,6 +21,7 @@ pub(crate) fn known_page_url(page: KnownPage) -> Result<&'static str, HostError>
         KnownPage::ClaudePrivacy => "https://claude.ai/settings/data-privacy-controls",
         KnownPage::ChatgptPricing => "https://chatgpt.com/pricing",
         KnownPage::ClaudePricing => "https://claude.com/pricing",
+        KnownPage::SourceCode => "https://github.com/clauseo-ai/clauseo-acp",
         KnownPage::ToolKeyPage { tool } => clauseo_host::suggested_key_page(tool)
             .ok_or_else(|| HostError::new(ErrorCode::CommandInvalid, "this tool takes no key"))?,
     })

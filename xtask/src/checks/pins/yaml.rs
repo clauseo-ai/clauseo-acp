@@ -1,5 +1,6 @@
 //! A small YAML tree with line numbers, built from `saphyr-parser`'s events, and the comments of a
 //! file, which every YAML tree drops.
+//! `notices` reads `ui/pnpm-lock.yaml` with it too.
 //!
 //! An alias is the same `Rc` as the node its anchor names, so a walk that remembers the nodes it
 //! has seen visits each once, however often aliases repeat them. Line numbers come from the
@@ -12,7 +13,7 @@ use std::rc::Rc;
 
 /// A node of the tree and the lines it spans.
 #[derive(Debug)]
-pub(super) struct Node {
+pub(crate) struct Node {
     /// The line it starts on, from 1.
     pub line: u32,
     /// The line it ends on: a block scalar spans several.
@@ -22,7 +23,7 @@ pub(super) struct Node {
 
 /// What a node holds. Keys of a mapping are nodes too, in the order they are written.
 #[derive(Debug)]
-pub(super) enum Value {
+pub(crate) enum Value {
     Scalar(String),
     Seq(Vec<Rc<Node>>),
     Map(Vec<(Rc<Node>, Rc<Node>)>),
@@ -30,7 +31,7 @@ pub(super) enum Value {
 
 impl Node {
     /// The text of a scalar, `None` for a sequence or a mapping.
-    pub(super) fn scalar(&self) -> Option<&str> {
+    pub(crate) fn scalar(&self) -> Option<&str> {
         match &self.value {
             Value::Scalar(text) => Some(text),
             Value::Seq(_) | Value::Map(_) => None,
@@ -39,7 +40,7 @@ impl Node {
 
     /// The entries of a mapping, with those a merge key (`<<: *anchor`) brings in, in order;
     /// empty for anything else.
-    pub(super) fn entries(&self) -> Vec<(Rc<Node>, Rc<Node>)> {
+    pub(crate) fn entries(&self) -> Vec<(Rc<Node>, Rc<Node>)> {
         let mut out = Vec::new();
         self.collect_entries(&mut out, 0);
         out
@@ -76,7 +77,7 @@ impl Node {
 const MAX_MERGE_DEPTH: usize = 64;
 
 /// A parsed file: the root node of each document, and where its scalars are.
-pub(super) struct Doc {
+pub(crate) struct Doc {
     roots: Vec<Rc<Node>>,
     /// The span and style of every scalar, so `comments` can tell a `#` in a string from a
     /// comment.
@@ -85,14 +86,14 @@ pub(super) struct Doc {
 
 /// Why a file is not YAML, at the line the parser stopped on.
 #[derive(Debug, PartialEq, Eq)]
-pub(super) struct NotYaml {
+pub(crate) struct NotYaml {
     pub line: u32,
     /// The parser's description, e.g. `did not find expected node content`.
     pub info: String,
 }
 
 /// Parses `text`, every document of it.
-pub(super) fn parse(text: &str) -> Result<Doc, NotYaml> {
+pub(crate) fn parse(text: &str) -> Result<Doc, NotYaml> {
     let mut builder = Builder::default();
     for event in Parser::new_from_str(text) {
         let (event, span) = event.map_err(|error| NotYaml {
@@ -205,7 +206,7 @@ impl Builder {
 
 impl Doc {
     /// The root node of each document, in order.
-    pub(super) fn roots(&self) -> &[Rc<Node>] {
+    pub(crate) fn roots(&self) -> &[Rc<Node>] {
         &self.roots
     }
 

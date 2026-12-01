@@ -19,6 +19,11 @@ export const HI = {
   "{theme}, text size {n}": "{theme}, अक्षरों का आकार {n}",
   "Version {version}": "संस्करण {version}",
   "Released {date}": "{date} को जारी",
+  // About's licence, its source and the open-source notices (2 Dec 2026; the Hindi is provisional)
+  "Clauseo is open source, under the GNU General Public License, version 3 or later.":
+    "Clauseo ओपन सोर्स है, GNU जनरल पब्लिक लाइसेंस, संस्करण 3 या उसके बाद के किसी संस्करण के तहत।",
+  "Source code": "सोर्स कोड",
+  "Open-source notices": "ओपन-सोर्स सूचनाएँ",
   // the note before 24 Nov, kept for its approved copy entries (U12-38, U12-39) until the sweep retires it
   "{n}% of the 5-hour limit left": "5 घंटे की सीमा का {n}% बाकी",
   "Pay as you go": "उपयोग के अनुसार भुगतान",

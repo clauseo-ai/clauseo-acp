@@ -19,6 +19,7 @@ fn a_known_page_is_admitted_from_settings_and_main_only() {
         ("claude_privacy", KnownPage::ClaudePrivacy),
         ("chatgpt_pricing", KnownPage::ChatgptPricing),
         ("claude_pricing", KnownPage::ClaudePricing),
+        ("source_code", KnownPage::SourceCode),
     ] {
         let open: HostCommand =
             serde_json::from_value(json!({"open_known_page": {"page": name}})).unwrap();

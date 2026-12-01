@@ -21,6 +21,10 @@ fn each_known_page_opens_its_own_url_with_no_confirm() {
         ),
         (KnownPage::ChatgptPricing, "https://chatgpt.com/pricing"),
         (KnownPage::ClaudePricing, "https://claude.com/pricing"),
+        (
+            KnownPage::SourceCode,
+            "https://github.com/clauseo-ai/clauseo-acp",
+        ),
         // A suggested tool's key page, by its id: a web tool's, then a program's.
         (
             KnownPage::ToolKeyPage {

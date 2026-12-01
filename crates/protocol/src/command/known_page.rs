@@ -24,6 +24,8 @@ pub enum KnownPage {
     ChatgptPricing,
     /// Claude's plans and prices.
     ClaudePricing,
+    /// Clauseo's own source code, which Settings › About links to: the app is GPL-3.0-or-later.
+    SourceCode,
     /// The page where the lawyer gets a suggested tool's key, from the host's built-in list;
     /// desktop refuses a tool that takes no key (`command.invalid`).
     ToolKeyPage {
