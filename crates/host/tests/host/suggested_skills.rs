@@ -1,8 +1,8 @@
 //! The skills Clauseo suggests and the skills a lawyer writes (decision record 0040, "Suggested
 //! skills" and "Skills the lawyer writes"): the built-in list, a suggested skill previewed from
 //! Clauseo's own copy (nothing downloaded), added, listed by its id and removed; a written skill
-//! saved, read back, edited in place and never written over another skill; and the boundary the
-//! agent cannot cross: a draft in its answer writes nothing, only the lawyer's Save does.
+//! saved, read back, edited in place and never written over another skill, nor a suggested skill
+//! over it; and that an answer holding a draft adds no skill: the lawyer's Save adds it.
 
 use clauseo_protocol::{
     AddonFromKind, AddonKind, AddonScope, ErrorCode, HostCommand, HostQuery, PackId, QueryResult,
@@ -120,7 +120,7 @@ fn the_suggested_list_comes_in_its_order_and_a_suggested_skill_adds_from_clauseo
 }
 
 #[test]
-fn a_draft_in_the_agents_answer_writes_nothing_and_only_the_lawyers_save_writes_the_skill() {
+fn an_answer_holding_a_draft_adds_no_skill_and_the_lawyers_save_adds_it() {
     let dir = Dir::new(
         "suggested_skills_draft",
         &[("claude-acp", Scenario::Bundled("claude-skill-draft"))],
@@ -193,5 +193,41 @@ fn a_written_skill_edits_in_place_and_a_new_one_never_writes_over_another() {
     };
     host.refused(save(marker, None), ErrorCode::SkillInvalid);
     assert_eq!(pack_folders(&dir).len(), 3);
+    host.shutdown();
+}
+
+#[test]
+fn a_suggested_skill_never_replaces_a_skill_the_lawyer_wrote_and_its_undo_leaves_it() {
+    let dir = Dir::new("suggested_skills_beside_written", &[]);
+    let host = dir.start(0);
+    let mine = WrittenSkill {
+        name: "Contract review".to_owned(),
+        when: "When a client sends a contract to review.".to_owned(),
+        steps: "1. Read the whole contract.\n2. Mark every indemnity.".to_owned(),
+    };
+    host.ok(save(mine.clone(), None));
+    assert_eq!(pack_folders(&dir), ["contract-review"]);
+
+    let shown = preview(&host, SuggestedSkillId::ContractReview);
+    assert_eq!(shown.skills[0].name, "contract-review");
+    assert!(!shown.skills[0].already_added, "it replaces nothing");
+    host.ok(HostCommand::AddSkills {
+        token: shown.token,
+        pick: vec!["contract-review".to_owned()],
+        scope: AddonScope::All,
+    });
+    assert_eq!(pack_folders(&dir), ["contract-review", "contract-review-2"]);
+    assert_eq!(written(&host, "contract-review"), Ok(mine.clone()));
+    let items = addons(&host);
+    let row = item(&items, AddonKind::Skill, "contract-review-2");
+    assert_eq!(row.from.as_ref().unwrap().kind, AddonFromKind::Suggested);
+
+    // Undo removes the suggested skill by its own id; the lawyer's stays as written.
+    host.ok(HostCommand::RemoveAddon(RemoveAddon {
+        kind: AddonKind::Skill,
+        id: "contract-review-2".to_owned(),
+    }));
+    assert_eq!(pack_folders(&dir), ["contract-review"]);
+    assert_eq!(written(&host, "contract-review"), Ok(mine));
     host.shutdown();
 }

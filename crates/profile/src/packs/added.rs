@@ -14,8 +14,9 @@
 //!   [`build_from`] records where it came from in `added_from` and `source_url`), and checks
 //!   them as a launch checks a pack (`render::check_and_render`), so what is written is a pack
 //!   that loads.
-//! - [`free_id`] picks the folder: the slug, or when a pack not added here holds it, the slug
-//!   with `-2`, `-3`, … So a skill added again replaces the one added before it.
+//! - [`free_id`] picks the folder: the slug, or when a pack not added here (or one the lawyer
+//!   wrote) holds it, the slug with `-2`, `-3`, … So a skill added again replaces the one added
+//!   before it, never one the lawyer wrote.
 //! - [`install`] writes the pack into a staging folder, then renames it over the old one.
 //! - [`is_added_here`] reads a pack folder's marker; [`remove`] deletes a pack added here.
 //!
@@ -420,15 +421,17 @@ pub fn build_from(
 }
 
 /// The folder name for a skill whose slug is `slug` under `packs_root`: the slug when no pack
-/// holds it or a pack added here does, else the first of `<slug>-2` to `<slug>-99` that is
-/// free or added here. Off the host thread.
+/// holds it or a pack added here (not one the lawyer wrote) does, else the first of `<slug>-2`
+/// to `<slug>-99` that is free or so added. A skill the lawyer wrote is never replaced. Off the
+/// host thread.
 pub fn free_id(packs_root: &Path, slug: &str) -> Result<String, AddError> {
     std::iter::once(slug.to_owned())
         .chain((2..100).map(|n| format!("{slug}-{n}")))
         .filter(|id| is_pack_id(id))
         .find(|id| {
             let folder = packs_root.join(id);
-            std::fs::symlink_metadata(&folder).is_err() || is_added_here(&folder)
+            std::fs::symlink_metadata(&folder).is_err()
+                || added_kind(&folder).is_some_and(|kind| kind != FromKind::Written)
         })
         .ok_or(AddError::Invalid(Refusal::BadId))
 }

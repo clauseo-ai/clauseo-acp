@@ -32,8 +32,8 @@ const LIST = [
   SKILL("contract_review", true),
 ];
 
-/** The lawyer's skills list: the bail skill once added. */
-function host() {
+/** The lawyer's skills list: the bail skill once added; `replaces` when adding it replaces one added before. */
+function host(replaces = false) {
   let added = false;
   const queries: HostQuery[] = [];
   const answer = (query: HostQuery): QueryResult | undefined => {
@@ -65,7 +65,7 @@ function host() {
               name: "bail-application",
               description: "Drafts bail applications.",
               has_scripts: false,
-              already_added: false,
+              already_added: replaces,
               body: "# BNSS Bail Application Drafter\n\nEvery output is a draft.",
             },
           ],
@@ -113,6 +113,8 @@ test("Add… asks first; Cancel adds nothing; Add skill adds it, and Undo takes 
   expect(h.queries).toContainEqual({
     preview_skill: { from: { suggested: "bail_application_in" } },
   });
+  // it replaces nothing, so it says nothing about replacing
+  expect(byId("suggested-skill-replaces")).toBeNull();
   await press(byId("suggested-skill-cancel"));
   expect(byId("suggested-skill-add")).toBeNull();
   expect(sent(t, "add_skills")).toEqual([]);
@@ -133,4 +135,16 @@ test("Add… asks first; Cancel adds nothing; Add skill adds it, and Undo takes 
   await settle();
   expect(sent(t, "remove_addon")).toEqual([{ kind: "skill", id: "bail-application" }]);
   expect(bail()?.querySelector('[data-testid="suggested-skill-add-open"]')).not.toBeNull();
+});
+
+test("Add… says so when adding the skill replaces one added before", async () => {
+  const h = host(true);
+  await mountFirstRun({ step: "extras", matters: [], skills: h.answer });
+  await settle();
+  const bail = document.querySelector('[data-suggested-skill="bail_application_in"]');
+  await press(bail?.querySelector('[data-testid="suggested-skill-add-open"]') as HTMLElement);
+  await settle();
+  expect(byId("suggested-skill-replaces")?.textContent).toBe(
+    "You have this one. Adding it again replaces yours.",
+  );
 });

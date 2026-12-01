@@ -1,7 +1,8 @@
 // Adding a suggested skill (UC-1900 on): Add… opens this question, which reads the skill from Clauseo's own copy
 // (`preview_skill {"suggested": id}`; nothing is downloaded) and says, before anything is added, what the skill does,
 // who wrote it, under what licence, that Clauseo read all of it and that it runs no programs, with the whole text to
-// read (Read the whole skill) and where it is on. Add skill sends `add_skills` with the preview's token; the screen
+// read (Read the whole skill) and where it is on; when adding it replaces a skill added here before (never one the
+// lawyer wrote), it says so. Add skill sends `add_skills` with the preview's token; the screen
 // that opened it then reads its list again, where the card says Added with Undo. Cancel adds nothing.
 import { useDisplay } from "@clauseo/components/lib/display.ts";
 import { lb } from "@clauseo/components/lib/words-library.ts";
@@ -161,6 +162,11 @@ export function AddSuggestedSkill({
           </Button>
         </span>
       </div>
+      {preview?.skills[0]?.already_added === true && (
+        <p className="skill-line" data-testid="suggested-skill-replaces">
+          <Say>{lb(lang, "You have this one. Adding it again replaces yours.")}</Say>
+        </p>
+      )}
       <ScopePick matter={matter} scope={scope} onScope={setScope} disabled={phase.k === "adding"} />
       {phase.k === "loading" && (
         <p className="skill-line" role="status">

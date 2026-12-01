@@ -166,8 +166,14 @@ fn capped(text: &str) -> String {
     text.get(..end).unwrap_or_default().to_owned()
 }
 
-/// The answer for `preview`: the skills that can be added, each with whether a skill added
-/// here holds its id; none left, the preview is closed and refused.
+/// Whether adding a skill with slug `slug` replaces a skill added here: the folder
+/// `added::free_id` picks for it is taken (never one the lawyer wrote).
+fn replaces(root: &Path, slug: &str) -> bool {
+    added::free_id(root, slug).is_ok_and(|id| std::fs::symlink_metadata(root.join(id)).is_ok())
+}
+
+/// The answer for `preview`: the skills that can be added, each with whether adding it
+/// replaces a skill added here; none left, the preview is closed and refused.
 fn shown(preview: Preview, root: &Path, adding: &Path) -> Result<SkillPreview, Error> {
     let too_big = preview
         .skills
@@ -181,10 +187,7 @@ fn shown(preview: Preview, root: &Path, adding: &Path) -> Result<SkillPreview, E
             name: skill.name.clone(),
             description: skill.description.chars().take(200).collect(),
             has_scripts: skill.has_scripts,
-            already_added: skill
-                .slug
-                .as_ref()
-                .is_some_and(|slug| added::is_added_here(&root.join(slug))),
+            already_added: skill.slug.as_ref().is_some_and(|slug| replaces(root, slug)),
             body: (!skill.body.is_empty()).then(|| capped(&skill.body)),
         })
         .collect();
