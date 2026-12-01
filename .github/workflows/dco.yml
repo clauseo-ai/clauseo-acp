@@ -50,6 +50,10 @@ jobs:
           for c in $(git rev-list --no-merges refs/dco/base..refs/dco/head); do
             count=$((count + 1))
             email=$(git log -1 --format=%ae "$c")
+            # Dependabot's commits (.github/dependabot.yml) cannot sign off; a person reviews them.
+            case "$email" in
+              *'+dependabot[bot]@users.noreply.github.com') continue ;;
+            esac
             if ! git log -1 --format='%(trailers:key=Signed-off-by,valueonly)' "$c" | grep -qiF "<${email}>"; then
               echo "::error::${c:0:12}: no Signed-off-by line matching the author <${email}>"
               echo "    fix: git rebase --signoff origin/${BASE_REF} && git push --force-with-lease"
