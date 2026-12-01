@@ -10,8 +10,9 @@
 // `add_credits` and notes the pay_url it saw before and the press's time. When a new, different pay_url arrives while
 // this same view is mounted, the packs not cancelled or changed, and within 30 s of the press, the section sends
 // `open_pay_link` once; the times are compared as the state arrives, so no timer runs. Otherwise "Open the payment
-// page" waits for a press, so the native confirm never comes up out of nowhere. `OutOfCredit.pay_url` is never a
-// control: after out of credit, "Add credits" makes a fresh link.
+// page" waits for a press, so the native confirm never comes up out of nowhere. After out of credit, "Add credits"
+// makes a fresh link; with no packs, "Open the payment page" sends `open_pay_link` by the connector's id, and the host
+// opens `OutOfCredit.pay_url` only if it is the connector's own pay-link form, behind the confirm (decision 0050).
 //
 // Out of credit by the one rule (store/case-law-credit.ts: the host says so, or the balance read is 0), the block says what the library and the composer say: "Not enough credits for a search. Add credits to keep
 // searching." with the figure left, or at 0 "No credits. Add credits to search.", never "Ready to search." or "Running
