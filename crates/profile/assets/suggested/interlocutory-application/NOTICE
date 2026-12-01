@@ -1,0 +1,11 @@
+This skill is adapted by Clauseo from `civil-interlocutory-application-drafter` in Dharmabot Legal Skills
+(https://github.com/AdvRahulAR/dharmabot-legal-skills-v1, commit 41b4d2df6c8e5f56fbafa0bd420ff472064d9279),
+copyright (c) 2026 Dharmabot AI, under the MIT licence in LICENSE.
+
+Dharmabot Legal Skills is an alpha release: no skill has yet been reviewed by an enrolled
+advocate. Every output is a draft for an advocate to check and sign.
+
+Clauseo's changes:
+- Renamed, with the description cut to what Clauseo needs.
+- The steps that ran Dharmabot's bundled date script now ask for the working to be shown by hand: Clauseo never runs a skill's scripts.
+- Names of other Dharmabot skills, which Clauseo does not bundle with this one, are replaced by plain words.

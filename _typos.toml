@@ -64,8 +64,12 @@ FOF = "FOF"
 # in crates/desktop/agent-browser/patches/ quote as context.
 udid = "udid"
 # Legal terms in the suggested skills (crates/profile/assets/suggested/): a payment in lieu of
-# notice (PILON, UK employment law), a subject-matter expert (SME), and a list of dates (LOD, an
-# Indian filing's chronology).
+# notice (PILON, UK employment law), a subject-matter expert (SME), a list of dates (LOD, an
+# Indian filing's chronology), the UK's transfer of undertakings rules (TUPE), the US Federal Rules
+# of Evidence (FRE), and a contract's catch-all clauses (catch-alls).
 PILON = "PILON"
 SME = "SME"
 LOD = "LOD"
+TUPE = "TUPE"
+FRE = "FRE"
+alls = "alls"

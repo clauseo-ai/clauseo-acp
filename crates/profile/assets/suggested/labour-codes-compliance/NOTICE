@@ -1,0 +1,12 @@
+This skill is adapted by Clauseo from `labour-codes-compliance-checker` in Dharmabot Legal Skills
+(https://github.com/AdvRahulAR/dharmabot-legal-skills-v1, commit 41b4d2df6c8e5f56fbafa0bd420ff472064d9279),
+copyright (c) 2026 Dharmabot AI, under the MIT licence in LICENSE.
+
+Dharmabot Legal Skills is an alpha release: no skill has yet been reviewed by an enrolled
+advocate. Every output is a draft for an advocate to check and sign.
+
+Clauseo's changes:
+- Renamed, with the description cut to what Clauseo needs.
+- The pointer to Dharmabot's bundled table of State statutes, which Clauseo does not bundle, now sends the agent to the official State sources.
+- Names of other Dharmabot skills, which Clauseo does not bundle with this one, are replaced by plain words.
+- The commencement of the four Labour Codes on 21 November 2025 is stated as fact, with the notifications of that date, not as reported.

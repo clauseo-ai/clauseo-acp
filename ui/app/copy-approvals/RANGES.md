@@ -115,6 +115,15 @@ leaving UC-1788 to UC-1899 for the threads working beside it.
 | ------------------------------------------------------------------------------------ | ------------------ | ---------- |
 | suggested skills, their question, writing a skill, a drafted skill, Skills and tools | UC-1900 to UC-1979 | 2026-12-01 |
 
+### More suggested skills: UC-2000 to UC-2199
+
+The more suggested skills thread (UC-more-suggested-skills.json) takes UC-2000 to UC-2199, handed out 2026-12-01:
+each new suggested skill's name and line, the new kinds of work, and the Kind of work select.
+
+| Part                                                                | UC ids             | Handed out |
+| ------------------------------------------------------------------- | ------------------ | ---------- |
+| more suggested skills, their kinds of work, the Kind of work select | UC-2000 to UC-2199 | 2026-12-01 |
+
 ## Other prefixes: closed to new ids
 
 **Every new lawyer-facing string takes a UC id from its thread's block, whatever screen it's on.**

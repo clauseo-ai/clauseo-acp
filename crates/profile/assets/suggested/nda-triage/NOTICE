@@ -1,0 +1,13 @@
+This skill is adapted by Clauseo from `nda-review` in Anthropic's Claude for Legal (commercial-legal plugin)
+(https://github.com/anthropics/claude-for-legal, commit 4a6c651889c97cc9140580363c73e0eb17379c2b),
+copyright (c) 2026 Anthropic PBC, under the Apache License 2.0 in LICENSE.
+
+Clauseo's changes:
+- Renamed nda-triage, with the description rewritten; the frontmatter keys Clauseo does not use are dropped.
+- The reads of the plugin's practice profile file are replaced by a "Positions to work from" step: follow the lawyer's saved NDA positions skill if one is in use, otherwise ask once for the positions, the approver, the closing action and the marking, then offer to keep the answers as a skill draft. The skill never writes a configuration file.
+- The common starting positions offered in that question are Clauseo's, and count only once the lawyer confirms them; GREEN still needs positions a lawyer has confirmed.
+- The matter-workspace paragraph, the contract-system (CLM) integration and the setup-command references are removed; outputs go in the matter folder.
+- The work-product marking, the reviewer note, the decision posture, the source rules and the next-steps decision tree, which lived in the plugin's shared profile, are copied into a final reference section.
+- The non-lawyer gate now applies when the person using the skill says they are not a lawyer; the regulator referral line is dropped.
+- "BigCo / Fortune 500" is worded as "large-company" for readers outside the US.
+- The plugin's README, evaluations and other skills are not bundled.

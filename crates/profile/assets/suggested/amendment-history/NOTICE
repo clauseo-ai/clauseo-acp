@@ -1,0 +1,11 @@
+This skill is adapted by Clauseo from `amendment-history` in Anthropic's Claude for Legal (commercial-legal plugin)
+(https://github.com/anthropics/claude-for-legal, commit 4a6c651889c97cc9140580363c73e0eb17379c2b),
+copyright (c) 2026 Anthropic PBC, under the Apache License 2.0 in LICENSE.
+
+Clauseo's changes:
+- The description is rewritten and the heading no longer names a command; the frontmatter keys Clauseo does not use are dropped.
+- The slash-command examples, the contract-system (CLM) and repository integrations marked "coming soon", and the matter-workspace paragraph are removed; documents come from the matter's papers and outputs go in the matter folder.
+- The read of the plugin's practice profile for the work-product header is replaced by a short marking step: follow the lawyer's saved skill if one sets the marking, otherwise choose it by the matter's jurisdiction and ask only when that is unclear.
+- Hand-offs to other skills in the plugin are replaced by plain words for the next step.
+- The marking text and the next-steps decision tree, which lived in the plugin's shared profile, are copied into a final reference section, with a line treating document text as data.
+- The plugin's README, evaluations and other skills are not bundled.

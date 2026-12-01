@@ -145,6 +145,110 @@ pub enum SuggestedSkillId {
     ContractReview,
     /// An employment settlement agreement (England and Wales).
     SettlementAgreementUk,
+    /// Synopsis (India).
+    SynopsisIn,
+    /// Plaint (India).
+    PlaintIn,
+    /// Replication (India).
+    ReplicationIn,
+    /// Interim injunction (India).
+    InterimInjunctionIn,
+    /// Application in a suit (India).
+    InterlocutoryApplicationIn,
+    /// Civil appeal or revision (India).
+    CivilAppealIn,
+    /// Execution petition (India).
+    ExecutionPetitionIn,
+    /// Quashing petition (India).
+    QuashingPetitionIn,
+    /// Criminal complaint (India).
+    CriminalComplaintIn,
+    /// Old or new criminal laws (India).
+    BnssTransitionIn,
+    /// Writ petition (India).
+    WritPetitionIn,
+    /// Special leave petition (India).
+    SpecialLeavePetitionIn,
+    /// Notice invoking arbitration (India).
+    ArbitrationNoticeIn,
+    /// Interim relief in arbitration (India).
+    ArbitrationInterimReliefIn,
+    /// Appointing an arbitrator (India).
+    ArbitratorAppointmentIn,
+    /// Challenging an award (India).
+    AwardChallengeIn,
+    /// Services agreement (India).
+    MsaSowIn,
+    /// SaaS agreement review (India).
+    SaasAgreementReviewIn,
+    /// Shareholders' agreement (India).
+    ShareholdersAgreementIn,
+    /// Board meeting papers (India).
+    BoardResolutionsIn,
+    /// Company filings check (India).
+    RocComplianceIn,
+    /// Due diligence (India).
+    DueDiligenceIn,
+    /// Insolvency application (India).
+    IbcApplicationIn,
+    /// SARFAESI action (India).
+    SarfaesiIn,
+    /// Consumer complaint (India).
+    ConsumerComplaintIn,
+    /// Lease or leave and licence (India).
+    LeaseLicenceIn,
+    /// Title report (India).
+    TitleDiligenceIn,
+    /// RERA complaint (India).
+    ReraComplaintIn,
+    /// Maintenance petition (India).
+    MaintenancePetitionIn,
+    /// Divorce by mutual consent (India).
+    MutualConsentDivorceIn,
+    /// Domestic violence application (India).
+    DomesticViolenceIn,
+    /// Employment contract (India).
+    EmploymentContractIn,
+    /// Labour codes check (India).
+    LabourCodesComplianceIn,
+    /// Ending employment (India).
+    TerminationRetrenchmentIn,
+    /// GST notice reply (India).
+    GstNoticeReplyIn,
+    /// Income-tax notice reply (India).
+    IncomeTaxNoticeReplyIn,
+    /// Trade mark objection reply (India).
+    TrademarkExamReplyIn,
+    /// IP infringement (India).
+    IpInfringementIn,
+    /// Compliance calendar (India).
+    ComplianceCalendarIn,
+    /// Research memo (India).
+    ResearchMemoIn,
+    /// Legal opinion (India).
+    LegalOpinionIn,
+    /// Chronology (any country's law).
+    ChronologyAny,
+    /// Particulars of claim review (England and Wales).
+    ParticularsOfClaimReviewUk,
+    /// Witness statement review (England and Wales).
+    WitnessStatementReviewUk,
+    /// Disclosure list review (England and Wales).
+    DisclosureListReviewUk,
+    /// Dismissal check (England and Wales).
+    TerminationReviewUk,
+    /// Contract amendments (any country's law).
+    AmendmentHistory,
+    /// NDA triage (any country's law).
+    NdaTriage,
+    /// SaaS contract review (the United States).
+    SaasContractReviewUs,
+    /// Copyright takedown (the United States).
+    CopyrightTakedownUs,
+    /// Subject access request (the European Union).
+    DsarResponseEu,
+    /// Privacy impact assessment (the European Union).
+    PrivacyImpactAssessmentEu,
 }
 
 /// What kind of work a suggested skill is for.
@@ -160,8 +264,32 @@ pub enum SkillArea {
     Criminal,
     /// Contracts and commercial work.
     Contracts,
-    /// Employment.
+    /// Company law: board papers, filings, due diligence.
+    Corporate,
+    /// Arbitration: notices, interim relief, appointment, challenges to an award.
+    Arbitration,
+    /// Insolvency and the recovery of debts (the IBC, SARFAESI, debts recovery tribunals).
+    Insolvency,
+    /// Consumer disputes.
+    Consumer,
+    /// Property, title and real estate.
+    Property,
+    /// Family law: maintenance, divorce, protection orders.
+    Family,
+    /// Employment and labour law.
     Employment,
+    /// Tax: notices, replies and appeals.
+    Tax,
+    /// Intellectual property.
+    IntellectualProperty,
+    /// Writ petitions and other constitutional remedies.
+    Writs,
+    /// Data protection and privacy.
+    Privacy,
+    /// Research memos, opinions and letters to clients.
+    Advice,
+    /// Compliance: calendars and checks against what the law requires.
+    Compliance,
 }
 
 /// One skill Clauseo suggests (`SuggestedSkills`): where it comes from, whose law it follows
