@@ -1,7 +1,7 @@
 //! Workspace automation: `cargo xtask check [--quick [--no-dependents]] [--skip-ui] [--no-tests]`,
 //! `cargo xtask setup [--binaries] [--only <tool>]... | --list`,
-//! `cargo xtask buildtime [rust|web|all|worktree] [--runs N] [--json]`, `cargo xtask mutants` and
-//! `cargo xtask python-runtime {check,bump,build}`.
+//! `cargo xtask buildtime [rust|web|all|worktree] [--runs N] [--json]`, `cargo xtask mutants`,
+//! `cargo xtask python-runtime {check,bump,build}` and `cargo xtask notices {check,write}`.
 //!
 //! For people and agents:
 //! - Add an external step: one `ToolStep` in `steps/plan.rs`, or `steps/policy.rs` for a
@@ -45,6 +45,9 @@
 //! - `python-runtime` checks, bumps and builds Clauseo's pinned Python runtime from
 //!   `python-runtime/lock.toml` (`python_runtime.rs` says how). It is not a check of
 //!   `cargo xtask check`: its offline lock check runs there as the xtask test `real_lock_passes`.
+//! - `notices` checks offline, or rewrites, the app's third-party notices (`notices.rs` says
+//!   how). Like `python-runtime`'s, its check runs in `cargo xtask check` only as the xtask test
+//!   `real_notices_pass`.
 //! - `mutants` runs cargo-mutants on the diff against origin/main and reads its `outcomes.json`
 //!   (`mutants/outcomes.rs`); exclusions live in `.cargo/mutants.toml`, each with its reason.
 
@@ -56,6 +59,7 @@ mod checks;
 mod clock;
 mod fix;
 mod mutants;
+mod notices;
 mod output;
 mod parse;
 mod process;
@@ -166,6 +170,12 @@ enum Commands {
     /// (settings in `.cargo/mutants.toml`). Each missed mutant fails as `path:line: what` and
     /// `fix:`. A run is capped at 20 minutes.
     Mutants,
+    /// Check offline, or rewrite, the app's third-party notices
+    /// (ui/app/src/settings/notices/third-party-notices.txt).
+    Notices {
+        #[command(subcommand)]
+        action: notices::Action,
+    },
     /// Check, bump or build Clauseo's pinned Python runtime (python-runtime/lock.toml).
     PythonRuntime {
         #[command(subcommand)]
@@ -226,6 +236,7 @@ fn main() -> ExitCode {
             buildtime::run(&workspace::workspace_root(), part, runs, json)
         }
         Commands::Mutants => mutants::run(&workspace::workspace_root()),
+        Commands::Notices { action } => notices::run(&workspace::workspace_root(), action),
         Commands::PythonRuntime { action } => {
             python_runtime::run(&workspace::workspace_root(), action)
         }

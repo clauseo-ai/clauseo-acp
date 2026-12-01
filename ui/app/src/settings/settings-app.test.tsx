@@ -428,6 +428,27 @@ test("About shows the build's version, and its line beside the section says it t
   );
 });
 
+test("About names the licence, opens the source by name, and shows the open-source notices only once opened", async () => {
+  history.replaceState(null, "", "/settings.html#about");
+  const { el, transport } = await mount();
+  expect(el.querySelector('[data-testid="settings-licence"]')?.textContent).toBe(
+    "Clauseo is open source, under the GNU General Public License, version 3 or later.",
+  );
+  await press(el.querySelector('[data-testid="settings-source"]'));
+  expect(transport.knownPages()).toEqual(["source_code"]);
+  const toggle = el.querySelector('[data-testid="settings-notices-toggle"]');
+  expect(toggle?.getAttribute("aria-expanded")).toBe("false");
+  expect(el.querySelector('[data-testid="settings-notices"]')).toBeNull();
+  await press(toggle);
+  await act(async () => settled());
+  expect(toggle?.getAttribute("aria-expanded")).toBe("true");
+  const notices = el.querySelector('[data-testid="settings-notices"]');
+  expect(notices?.textContent).toMatch(/^Third-party notices for Clauseo\n/);
+  expect(notices?.textContent).toContain("\n- react ");
+  await press(toggle);
+  expect(el.querySelector('[data-testid="settings-notices"]')).toBeNull();
+});
+
 test("About's release line shows the host's release date in the language, with Latin digits", async () => {
   history.replaceState(null, "", "/settings.html#about");
   const { el } = await mount(new FakeTransport({ releaseDate: "2026-11-03" }));

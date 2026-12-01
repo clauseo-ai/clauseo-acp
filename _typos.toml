@@ -8,7 +8,8 @@
 # crates/fake_agent/tests/stdio/scoreboard_prose.rs. The fuzz seeds are inputs libFuzzer mutated:
 # their words are cut and changed on purpose. The block list's keys and test signatures are base64.
 # The Python runtime's notices are third-party licence texts, written by `cargo xtask
-# python-runtime bump` word for word.
+# python-runtime bump` word for word; so are the app's (`cargo xtask notices write`) and the
+# standard SPDX texts that command falls back on.
 # The ik-*.json case-law fixtures are the live server's replies byte for byte, its quoted judgment
 # text included, misspellings and all; so are the real adapter transcripts under
 # crates/acp/src/tests/fixtures/, and the two scenarios built from live recordings
@@ -24,6 +25,8 @@ extend-exclude = [
   "crates/blocklist/tests/data/*.pub",
   "crates/blocklist/tests/data/*.minisig",
   "python-runtime/THIRD-PARTY-NOTICES.txt",
+  "ui/app/src/settings/notices/third-party-notices.txt",
+  "xtask/src/notices/standard/",
   "crates/connectors/fixtures/mcp/ik-*.json",
   "crates/acp/src/tests/fixtures/*.jsonl",
   "crates/fake_agent/scenarios/claude-prompt-too-long.jsonl",

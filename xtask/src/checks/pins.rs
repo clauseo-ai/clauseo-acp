@@ -31,7 +31,7 @@ mod forms;
 mod homes;
 mod lefthook;
 mod workflows;
-mod yaml;
+pub(crate) mod yaml;
 
 pub(crate) use fix::Fix;
 

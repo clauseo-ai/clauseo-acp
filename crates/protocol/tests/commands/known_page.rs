@@ -14,6 +14,7 @@ fn each_known_page_has_its_json_round_trips_and_passes_validate() {
         (KnownPage::ClaudePrivacy, "claude_privacy"),
         (KnownPage::ChatgptPricing, "chatgpt_pricing"),
         (KnownPage::ClaudePricing, "claude_pricing"),
+        (KnownPage::SourceCode, "source_code"),
     ] {
         let command = HostCommand::OpenKnownPage { page };
         let json = format!(r#"{{"open_known_page":{{"page":"{name}"}}}}"#);
