@@ -34,9 +34,9 @@ test("appearance's preview says the design's line, and its papers keep their fil
   ]);
 });
 
-test("privacy's design lines keep the design's Hindi; it says nothing of Indian Kanoon or anonymous counts", () => {
+test("privacy keeps its Hindi, fills a plan's name, and has no rows of Indian Kanoon or anonymous counts", () => {
   expect(st("hi", "Privacy")).toBe("निजता");
-  expect(st("hi", "To {name}, on your plan", { name: "Claude" })).toBe("Claude को, आपके प्लान से");
+  expect(st("hi", "{name}, on your own plan", { name: "Claude" })).toBe("Claude, आपके अपने प्लान पर");
   for (const left of ["To Indian Kanoon", "To Clauseo", "Anonymous counts", "Send crash reports"])
     expect(Object.keys(settingsWords)).not.toContain(left);
 });

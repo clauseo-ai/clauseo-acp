@@ -1,14 +1,14 @@
 // @vitest-environment happy-dom
 // Settings, Privacy and Web and views (run 3: the tools' switches moved there, atWeb) over FakeTransport: the section on
-// the side; one row per plan the window knows (both while it
-// knows none, Claude's alone with Claude's limits only), no button on either; Brave Search behind Web search's info icon,
-// opening below it, in plain words (D-068); the
-// websites' row with its visit sentence behind an info icon, unless both tools are off; the "On the web" group only
+// the side; the group's note leading with the calm truth; one row per plan the window knows (both while it knows none,
+// Claude's alone with Claude's limits only), each with its mark and exactly what goes to it, no button on any; Brave
+// Search behind Web search's info icon, opening below it, in plain words (D-068); the web's row with what goes there,
+// unless both tools are off; the case-law row only while that connector is on and signed in; the "On the web" group only
 // when the host sends the tools' switches (SettingsView.tools), each row led by its tool's glyph with the state on it and
 // one helper line at most, each switch showing its value and a flip sent as set_tool_settings with its key; a locked
 // key's switch disabled, showing the host's value, its glyph locked, U11-07's line in its helper's place; the Browser
 // switch's helper the same on or off (no "Not available yet" since #870), the Browser row on every platform, Windows
-// included, the websites' row following either tool; the nav's icon not the web's globe; no
+// included, the websites' row following either tool; the nav's icon not the web's globe; without the connector, no
 // Indian Kanoon. The anonymous counts' switch (D-052) only when the host sends SettingsView.privacy, in the first
 // run's words, a flip sent as set_privacy_settings, a firm's lock shown off and disabled, a host change shown live.
 import axe from "axe-core";
@@ -24,6 +24,7 @@ import { stubFonts } from "../../room/thread/testing.ts";
 import { FakeTransport } from "../../transport/fake-transport.ts";
 import type {
   AgentLimitsView,
+  ConnectorsState,
   LimitsView,
   PrivacySettings,
   ToolsSettingsView,
@@ -57,14 +58,17 @@ beforeEach(() => {
 /** The tools' switches stand in Web and views since run 3 (web.tsx): their tests open the window there. */
 const atWeb = () => history.replaceState(null, "", "/settings.html#web");
 
-afterEach(async () => {
+/** Takes the mounted window down, so a test can mount another. */
+async function unmount() {
   await act(async () => root?.unmount());
   host?.remove();
   store?.dispose();
   root = null;
   host = null;
   store = null;
-});
+}
+
+afterEach(unmount);
 
 const UI: Settings["ui"] = {
   theme: "system",
@@ -89,6 +93,7 @@ async function mount({
   limits,
   refuse = false,
   platform = "mac",
+  connectors,
 }: {
   tools?: ToolsSettingsView;
   privacy?: PrivacySettings;
@@ -96,6 +101,7 @@ async function mount({
   limits?: LimitsView;
   refuse?: boolean;
   platform?: Platform;
+  connectors?: ConnectorsState;
 } = {}) {
   const settings: Settings = {
     ui: UI,
@@ -113,6 +119,7 @@ async function mount({
       command: () => {
         if (refuse) throw { code: "settings.locked", message: "locked" };
       },
+      ...(connectors === undefined ? {} : { first: () => [{ connectors_changed: connectors }] }),
     },
   });
   if (limits !== undefined) transport.limitsChanged(limits);
@@ -146,23 +153,40 @@ test("Privacy shows on the side, its pane headed, with no lead that repeats its 
   expect(text.split("What leaves this computer").length - 1).toBe(1);
 });
 
-const WHAT = "Questions, the documents' parts they need, web searches.";
+const LEAD =
+  "Your files stay on this computer. To answer you, only the text it needs is sent, and only to the places below.";
+const PLAN_LINE = (name: string) =>
+  `Your question, and the parts of your documents ${name} reads to answer it, which can be a whole document. Your ${name} plan's terms cover them, as when you use ${name} yourself.`;
+const WEB_LINE = (names: string) =>
+  `Search words, and a visit to each page read for you. Clauseo tells ${names} never to put client names or confidential details in a search.`;
+const CASE_LAW_LINE =
+  "The words of each case-law search go to Clauseo's server, which looks them up in Indian Kanoon. Your documents aren't sent.";
 const BRAVE =
   "Claude's web searches go through Brave Search, a service Anthropic uses to run web searches.";
 const STARTS =
-  "When it starts, Clauseo asks Claude or ChatGPT how much of your plan is left. No documents or questions go with it.";
-const VISIT = "Websites see Clauseo's visits, as they see any browser's.";
+  "At start, Clauseo asks your plan how much of it is left. No documents or questions go with it.";
 const tipButton = (el: HTMLElement, label: string) =>
   el.querySelector<HTMLElement>(`button[aria-label="${label}"]`);
+const rowText = (el: HTMLElement, id: string) =>
+  el.querySelector<HTMLElement>(`[data-testid="dest-${id}"]`)?.textContent ?? null;
 
-test("knowing no plan, both plans' rows show their to-line alone, with no info icon", async () => {
+test("knowing no plan, both plans' rows show, each naming its plan and exactly what goes to it, with its mark", async () => {
   const { el } = await mount();
-  const claude = el.querySelector<HTMLElement>('[data-testid="dest-claude"]');
-  const chatgpt = el.querySelector<HTMLElement>('[data-testid="dest-codex"]');
-  expect(claude?.textContent).toBe("To Claude, on your plan");
-  expect(chatgpt?.textContent).toBe("To ChatGPT, on your plan");
-  expect(claude?.querySelector("button")).toBeNull();
-  expect(chatgpt?.querySelector("button")).toBeNull();
+  expect(rowText(el, "claude")).toBe(`Claude, on your own plan${PLAN_LINE("Claude")}`);
+  expect(rowText(el, "codex")).toBe(`ChatGPT, on your own plan${PLAN_LINE("ChatGPT")}`);
+  for (const [id, plan] of [
+    ["claude", "claude"],
+    ["codex", "chatgpt"],
+  ] as const) {
+    const row = el.querySelector<HTMLElement>(`[data-testid="dest-${id}"]`);
+    // the plan's own mark, hidden from assistive tech, and no button
+    expect(row?.querySelector(`svg[data-plan="${plan}"]`)?.getAttribute("aria-hidden")).toBe(
+      "true",
+    );
+    expect(row?.querySelector("button")).toBeNull();
+  }
+  // never the old bare rows
+  expect(pane(el).textContent).not.toContain("To Claude, on your plan");
 });
 
 test("Brave Search waits behind Web search's info icon, opens below it in plain words, and a press on it never flips the switch", async () => {
@@ -197,22 +221,24 @@ test("Brave Search waits behind Web search's info icon, opens below it in plain 
   expect(switchNamed(el, "Web search")?.getAttribute("aria-checked")).toBe("true");
 });
 
-test("with two plans, what goes to a plan shows once, as the group's note under its head", async () => {
+test("the group's note leads with the calm truth, once, under its head", async () => {
   const { el } = await mount();
   expect(el.querySelectorAll('[data-testid^="dest-"]').length).toBeGreaterThanOrEqual(2);
   const text = pane(el).textContent ?? "";
-  expect(text.split(WHAT).length - 1).toBe(1);
-  const note = [...el.querySelectorAll(".set-group-note")].find((n) => n.textContent === WHAT);
+  expect(text.split(LEAD).length - 1).toBe(1);
+  const note = [...el.querySelectorAll(".set-group-note")].find((n) => n.textContent === LEAD);
   expect(note?.closest("section")?.querySelector("h3")?.textContent).toBe(
     "What leaves this computer",
   );
-  expect(text).not.toContain("Each question");
+  expect(text).not.toContain("Questions, the documents' parts they need");
 });
 
 test("with Claude's limits alone, only Claude's row shows", async () => {
   const { el } = await mount({ limits: { claude: PLAN } });
   expect(el.querySelector('[data-testid="dest-claude"]')).not.toBeNull();
   expect(el.querySelector('[data-testid="dest-codex"]')).toBeNull();
+  // and the web's line names Claude alone
+  expect(rowText(el, "websites")).toBe(`Web search and websites${WEB_LINE("Claude")}`);
 });
 
 test("run 3: Privacy keeps what's about data; the tools' switches stand in Web and views, named on the side", async () => {
@@ -326,16 +352,15 @@ test("the websites' row follows the plans' rows, and shows without the tools or 
   ]) {
     const { el } = await mount(tools === undefined ? {} : { tools });
     const row = el.querySelector('[data-testid="dest-websites"]');
-    expect(row?.textContent).toBe("To the websites Clauseo visits");
-    expect(row?.previousElementSibling?.getAttribute("data-testid")).toMatch(
-      /^dest-(claude|codex)$/,
-    );
-    await act(async () => root?.unmount());
-    host?.remove();
-    store?.dispose();
-    root = null;
-    host = null;
-    store = null;
+    expect(row?.textContent).toBe(`Web search and websites${WEB_LINE("Claude and ChatGPT")}`);
+    expect(row?.querySelector("button")).toBeNull();
+    expect(
+      row
+        ?.closest(".set-row")
+        ?.previousElementSibling?.querySelector("[data-testid]")
+        ?.getAttribute("data-testid"),
+    ).toMatch(/^dest-(claude|codex)$/);
+    await unmount();
   }
 });
 
@@ -381,28 +406,48 @@ test("each tool row says one helper line at most, in every state", async () => {
       expect(row?.textContent?.startsWith(label)).toBe(true);
       expect([SEARCH_NOTE, BROWSER_NOTE, LOCKED]).toContain(row?.textContent?.slice(label.length));
     }
-    await act(async () => root?.unmount());
-    host?.remove();
-    store?.dispose();
-    root = null;
-    host = null;
-    store = null;
+    await unmount();
   }
-});
-
-test("the websites' visit sentence waits behind its info icon", async () => {
-  const { el } = await mount();
-  const row = el.querySelector<HTMLElement>('[data-testid="dest-websites"]');
-  expect(row?.textContent).toBe("To the websites Clauseo visits");
-  expect(document.body.textContent).not.toContain(VISIT);
-  await act(async () => tipButton(row!, "About websites")?.click());
-  await act(async () => settled());
-  expect(document.body.textContent).toContain(VISIT);
 });
 
 test("with both tools off, no websites' row", async () => {
   const { el } = await mount({ tools: { web_search: false, browser: false, views: true } });
   expect(el.querySelector('[data-testid="dest-websites"]')).toBeNull();
+  expect(pane(el).textContent).not.toContain("Search words");
+});
+
+/** Clauseo's case-law connector listed, in the given status, its switch on unless `available` is false. */
+const caseLaw = (
+  status: ConnectorsState["connectors"][number]["status"],
+  available = true,
+): ConnectorsState => ({
+  available,
+  locked: false,
+  connectors: [{ id: "case-law", name: "Clauseo Case Law", packs: [], status }],
+});
+
+test("Clauseo's case-law row shows only while that connector is on and signed in, after the web's", async () => {
+  const states: [ConnectorsState | undefined, boolean][] = [
+    [undefined, false],
+    [caseLaw("not_added"), false],
+    [caseLaw({ signed_in: { low: false } }, false), false],
+    [caseLaw({ signed_in: { low: false } }), true],
+  ];
+  for (const [connectors, shown] of states) {
+    const { el } = await mount(connectors === undefined ? {} : { connectors });
+    expect(rowText(el, "case-law")).toBe(
+      shown ? `Indian case law, by Clauseo${CASE_LAW_LINE}` : null,
+    );
+    if (shown)
+      expect(
+        el
+          .querySelector('[data-testid="dest-case-law"]')
+          ?.closest(".set-row")
+          ?.previousElementSibling?.querySelector("[data-testid]")
+          ?.getAttribute("data-testid"),
+      ).toBe("dest-websites");
+    await unmount();
+  }
 });
 
 test.each([true, false])(
@@ -442,12 +487,7 @@ test("the websites' row shows while either tool is on, on Windows as elsewhere",
   const websites = async (tools: ToolsSettingsView, platform: Platform) => {
     const { el } = await mount({ tools, platform });
     const shown = el.querySelector('[data-testid="dest-websites"]') !== null;
-    await act(async () => root?.unmount());
-    host?.remove();
-    store?.dispose();
-    root = null;
-    host = null;
-    store = null;
+    await unmount();
     return shown;
   };
   for (const platform of ["windows", "mac"] as const) {
@@ -469,16 +509,11 @@ test("Privacy's nav icon is neither the web's globe nor the Safe workspace's loc
   expect(privacy?.icon).not.toBe(IconSafeWorkspace);
 });
 
-test("the section says nothing of Indian Kanoon, in either state", async () => {
+test("without the case-law connector, the section says nothing of Indian Kanoon, in either state", async () => {
   for (const state of [{}, { tools: ON }]) {
     const { el } = await mount(state);
     expect(pane(el).textContent).not.toContain("Kanoon");
-    await act(async () => root?.unmount());
-    host?.remove();
-    store?.dispose();
-    root = null;
-    host = null;
-    store = null;
+    await unmount();
   }
 });
 
@@ -569,12 +604,7 @@ test("under What leaves this computer's rows, one line says what Clauseo fetches
     // after the plate of rows, not among them
     expect(foot?.previousElementSibling?.classList.contains("set-plate")).toBe(true);
     expect((pane(el).textContent ?? "").split(STARTS).length - 1).toBe(1);
-    await act(async () => root?.unmount());
-    host?.remove();
-    store?.dispose();
-    root = null;
-    host = null;
-    store = null;
+    await unmount();
   }
 });
 

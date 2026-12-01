@@ -23,22 +23,6 @@
     "by": "Rohan",
     "note": "Rohan, on the review page (web and browser, icon-first v2)"
   },
-  "UEP-14": {
-    "en": "To the websites Clauseo visits",
-    "hi": "Clauseo जिन वेबसाइटों पर जाता है, उन्हें",
-    "status": "approved",
-    "at": "2026-11-04",
-    "by": "Rohan",
-    "note": "Rohan, on the review page (web and browser, icon-first v2)"
-  },
-  "UEP-15": {
-    "en": "Websites see Clauseo's visits, as they see any browser's.",
-    "hi": "वेबसाइटें Clauseo का आना वैसे ही देखती हैं, जैसे किसी भी ब्राउज़र का।",
-    "status": "approved",
-    "at": "2026-11-04",
-    "by": "Rohan",
-    "note": "Rohan, on the review page (web and browser, icon-first v2)"
-  },
   "UEP-18": {
     "en": "Search the web and read pages.",
     "hi": "वेब पर खोजें और पेज पढ़ें।",
@@ -62,22 +46,6 @@
     "at": "2026-11-04",
     "by": "Rohan",
     "note": "Rohan, on the review page (web and browser, icon-first v2); D-068: now on Web search's row"
-  },
-  "UEP-22": {
-    "en": "About websites",
-    "hi": "वेबसाइटों के बारे में",
-    "status": "approved",
-    "at": "2026-11-04",
-    "by": "Rohan",
-    "note": "Rohan, on the review page (web and browser, icon-first v2)"
-  },
-  "UEP-23": {
-    "en": "Questions, the documents' parts they need, web searches.",
-    "hi": "प्रश्न, उनके लिए ज़रूरी दस्तावेज़ों के अंश, वेब खोजें।",
-    "status": "approved",
-    "at": "2026-11-04",
-    "by": "Rohan",
-    "note": "Rohan, on the review page (web and browser, icon-first v2)"
   },
   "UEP-24": {
     "en": "Managed by firm",
@@ -103,14 +71,6 @@
     "by": "design",
     "note": "the design's approved words and Hindi (design/03-system words-settings.ts, privacy)"
   },
-  "UEP-04": {
-    "en": "To {name}, on your plan",
-    "hi": "{name} को, आपके प्लान से",
-    "status": "approved",
-    "at": "2026-11-03",
-    "by": "design",
-    "note": "the design's approved words and Hindi (design/03-system words-settings.ts, privacy)"
-  },
   "UEP-25": {
     "en": "Send anonymous counts",
     "hi": "गुमनाम गिनती भेजें",
@@ -126,14 +86,6 @@
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
     "note": "D-052: the counts switch's line in Settings, Privacy; UD1-08's approved words and Hindi, reused"
-  },
-  "UEP-27": {
-    "en": "When it starts, Clauseo asks Claude or ChatGPT how much of your plan is left. No documents or questions go with it.",
-    "hi": "शुरू होने पर Clauseo, Claude या ChatGPT से पूछता है कि आपके प्लान में कितना बाकी है। इसके साथ कोई दस्तावेज़ या प्रश्न नहीं जाते।",
-    "status": "approved",
-    "at": "2026-11-16",
-    "by": "Rohan (review page, 2026-11-16)",
-    "note": "D-064: under What leaves this computer, what Clauseo fetches by itself at start; the orchestrator's English"
   },
   "UEP-28": {
     "en": "Claude's web searches go through Brave Search, a service Anthropic uses to run web searches.",

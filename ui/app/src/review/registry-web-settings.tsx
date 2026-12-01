@@ -73,13 +73,12 @@ const entry = (id: string, words: WordsRef, state: State = {}): Entry => ({
  * UEP-02 (the pane's lead, which repeated its first heading); UEP-16 (Not available yet under the Browser switch,
  * wrong once #870's browser runs without a website check); UEP-06 (Brave Search as Anthropic's "subprocessor", on
  * Claude's row; UEP-28 on Web search's row says it plainly, D-068); UEP-19 (the browser's note, now UC-213 with ChatGPT in
- * it). */
+ * it). Retired for the privacy explainer (auto/registry-uc-privacy-explainer.tsx, UC-2400 to UC-2406): UEP-04 (a plan's
+ * bare row), UEP-23 (the group's note), UEP-14, UEP-15 and UEP-22 (the websites' row and its info tip), UEP-27 (the
+ * line on the plan check at start). */
 export const WEB_SETTINGS: Entry[] = [
   entry("UEP-01", settingsWords("Privacy")),
   entry("UEP-03", settingsWords("What leaves this computer")),
-  entry("UEP-04", settingsWords("To {name}, on your plan")),
-  // what goes to a plan, once, as the group's note over both plans' rows
-  entry("UEP-23", settingsWords("Questions, the documents' parts they need, web searches.")),
   // behind Web search's info icon, the tip open below it (D-068: it sat on Claude's row and said "subprocessor")
   entry(
     "UEP-28",
@@ -120,20 +119,6 @@ export const WEB_SETTINGS: Entry[] = [
   }),
   // the group's note, the room's words (UET's popover tooltip says them too)
   entry("UEP-20", toolWords("Changes apply to new conversations."), { web: true, tools: ON }),
-  entry("UEP-14", settingsWords("To the websites Clauseo visits")),
-  entry("UEP-15", settingsWords("Websites see Clauseo's visits, as they see any browser's."), {
-    tip: "About websites",
-  }),
-  entry("UEP-22", settingsWords("About websites"), {
-    tip: "About websites",
-  }),
-  // D-064: under the group's rows, what Clauseo fetches by itself when it starts
-  entry(
-    "UEP-27",
-    settingsWords(
-      "When it starts, Clauseo asks Claude or ChatGPT how much of your plan is left. No documents or questions go with it.",
-    ),
-  ),
   // D-052: the anonymous counts' switch, in the first run's words (UD1-06, UD1-08), on
   entry("UEP-25", firstLaunchWords("Send anonymous counts"), { tools: ON, privacy: COUNTS }),
   entry(
