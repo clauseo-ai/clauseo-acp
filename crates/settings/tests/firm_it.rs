@@ -105,7 +105,7 @@ fn named(warnings: &[Warning]) -> BTreeSet<String> {
 fn path_warnings() -> BTreeSet<String> {
     [
         "matters.default_location",
-        "agents.claude",
+        "agents.claude-acp",
         "mcp.servers.firm-docs",
         "install.bundle",
     ]

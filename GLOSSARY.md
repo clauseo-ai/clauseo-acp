@@ -49,8 +49,8 @@ the same thing. Lawyer-facing words are marked (UI).
 | Sandbox | The OS-level jail around the agent process. | VM, container |
 | Tier A, B, C | Protection levels: A needs no admin, B uses a sandbox user (Windows, one admin prompt), C has no sandbox. | |
 | Not protected (UI) | What a matter shows when it runs in tier C. | unsafe, insecure |
-| Auto mode | The adapter preset that acts without asking; on by default only where the sandbox is active. | YOLO, full access |
-| Egress proxy | Clauseo's local CONNECT-only proxy, the agent's only route to the network. | firewall |
+| Auto mode | The adapter preset that acts without asking, with the agent's own checks; every Claude session outside forced ask starts in it. | YOLO, full access |
+| Egress proxy | Clauseo's local CONNECT-only proxy. Today only the guarded browser goes through it; it becomes the agent's only route to the network once the jail holds the agent. | firewall |
 | Permission request | The agent asking before a tool action, logged as `PermissionRequested`; any client may answer, the first valid answer wins, and it can expire unanswered. | approval prompt, confirmation |
 | Elicitation | The agent asking the lawyer for input, as a form Clauseo renders or a page opened outside the app (`ElicitationRequest`); the answer's values are not logged. | input request, question |
 | Notice | A message for the lawyer from the agent or the host, with a level (`Notice`, `NoticeEntry`). | toast, alert |

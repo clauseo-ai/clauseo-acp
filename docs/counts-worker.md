@@ -113,10 +113,10 @@ in the future is refused):
    `204` and leaves both the object and the row as first stored.
 
 There is no edge rate-limit rule: `t.clauseo.chat` runs with WAF and rate-limiting rules off
-(Rohan's decision), and the hourly cap is the only limit. A flood of valid reports can hold real
+(the maintainers' decision), and the hourly cap is the only limit. A flood of valid reports can hold real
 ones back for that hour, but none is lost: the app keeps each report and retries it, on `429`,
 `503` or a network error, for up to 30 days. Forged reports can add a group to `v_crash`, which
-only the owner and his agents read.
+only the maintainers and their agents read.
 
 R2 keeps each object's exact upload time for the 90 days the object lives, which can show to
 the second when a report arrived. S22's random delay of 1 to 24 hours before a report is sent
@@ -208,24 +208,24 @@ part of their days. The under-5 rule holds for each view on its own, not for a q
 combines views: subtracting one view from another (`v_monthly` minus `v_daily`'s days, or a
 total row minus its visible groups) can still give the size of hidden groups, as decision 0059
 says. In `v_crash` this is direct: a group's `_all` row minus its visible signature rows is the
-total of its hidden signatures. That is accepted because only Rohan and his agents can read the
+total of its hidden signatures. That is accepted because only the maintainers and their agents can read the
 views at all, and no row names a report.
 
 ## Reading the counts
 
 Two more routes read the views, never the tables, each behind its own Cloudflare Access
-application. They are for Rohan and his agents only, no one else: `/v1/query` can combine
+application. They are for the maintainers and their agents only, no one else: `/v1/query` can combine
 views, so the under-5 rule does not protect its answers the way it protects each view
 ([The views](#the-views)).
 
 | Request | Who | Answer |
 | --- | --- | --- |
-| `GET /dash` | Rohan, signed in through Access with his email | one HTML page, six charts |
+| `GET /dash` | A maintainer, signed in through Access with their email | one HTML page, six charts |
 | `POST /v1/query` | an agent with the service token `clauseo-counts-agent` | the rows of one query, JSON |
 
 **Fail closed.** Each route answers `404` to everything unless the Worker knows the Access team
 (`ACCESS_TEAM`), the route's application AUD tag (`DASH_AUD`, `QUERY_AUD`) and the route's one
-caller: Rohan's email (`DASH_EMAIL`) for `/dash`, the client id of the service token
+caller: the maintainer's email (`DASH_EMAIL`) for `/dash`, the client id of the service token
 `clauseo-counts-agent` (`QUERY_CLIENT_ID`) for `/v1/query`. So `/v1/query` is `404` until that
 token exists. These reach the Worker at deploy as `wrangler deploy --var` values
 ([Access](#access)), never through `wrangler.toml`.
@@ -278,7 +278,7 @@ the query in D1. D1's own per-query time limit is what bounds a query's cost.
 
 ### Querying
 
-For an agent on Rohan's Mac. The service token's two halves live in the Keychain under the
+For an agent on a maintainer's Mac. The service token's two halves live in the Keychain under the
 service `clauseo-counts-query`, as `client-id` and `client-secret`. Read them inside the command,
 at call time, so they never reach a file, a variable you print, or a log:
 
@@ -296,7 +296,7 @@ pair into the JWT the Worker checks. To cut an agent off, revoke the token in Ze
 ### Checking Access live
 
 After the one-time set-up, and before the deploy that turns Access on is approved, run on
-Rohan's Mac:
+a maintainer's Mac:
 
 ```sh
 node services/counts-worker/scripts/check-access.mjs
@@ -370,7 +370,7 @@ Two workflows, so no workflow that holds the Cloudflare token runs for a pull re
 - `.github/workflows/counts-deploy.yml` runs on the same pushes to `main`, and by hand from
   `main`. It is skipped until the repository variable `COUNTS_DEPLOY_ENABLED` is `true`, and on
   any other ref. It runs in the environment `counts-deploy`. That environment's branch rule
-  allows `main` only, and Rohan is its required reviewer. Its steps:
+  allows `main` only, and a maintainer is its required reviewer. Its steps:
   1. in the job `bundle`, with no secret and no environment: the schema snapshot test,
      `cargo test`, `pnpm test`, `check-deploy.mjs` on `wrangler.toml`, and the wasm build
      (`worker-build --release`). Then one sha256 (`scripts/bundle-hash.mjs`) over what the
@@ -473,17 +473,17 @@ live check runs `check` right after its own POSTs, and deletes the rows each tim
 
 ### One-time set-up
 
-Before the first deploy, Rohan creates the token and saves it; no secret is ever committed.
+Before the first deploy, a maintainer creates the token and saves it; no secret is ever committed.
 
 1. In the Cloudflare dashboard: My Profile, API Tokens, Create Token, Custom token. Name it
    `counts-deploy`, with three permissions: Account / D1 / Edit, Account / Workers Scripts / Edit,
-   and Zone / Workers Routes / Edit. Account Resources: include his one account (not all
+   and Zone / Workers Routes / Edit. Account Resources: include the one account (not all
    accounts), so wrangler can find the account without an id. Zone Resources: include the
    specific zone `clauseo.chat`. No DNS or SSL right is needed: Cloudflare makes the custom
    domain's record and certificate itself. Without Zone / Workers Routes, every deploy after the
    first fails (workers-sdk issue 15863).
 2. On GitHub: the repository's Settings, Environments, `counts-deploy`. Set its deployment
-   branch rule to `main` only and Rohan as its required reviewer. Then Add environment secret,
+   branch rule to `main` only and a maintainer as its required reviewer. Then Add environment secret,
    named `CLOUDFLARE_API_TOKEN`. Only if the token can see more than one account, add the
    account's ID as the environment secret `CLOUDFLARE_ACCOUNT_ID`.
 3. The repository variable `COUNTS_DEPLOY_ENABLED` is set to `true`, and each deploy is approved
@@ -494,7 +494,7 @@ Before the first deploy, Rohan creates the token and saves it; no secret is ever
    90-day rule and binds it.
 5. For `/dash` and `/v1/query` (until then both answer `404`):
    - In Zero Trust, choose the team name. Set it as the repository variable `ACCESS_TEAM` (not a
-     secret), and his login email as the `counts-deploy` environment secret `ACCESS_DASH_EMAIL`.
+     secret), and their login email as the `counts-deploy` environment secret `ACCESS_DASH_EMAIL`.
    - Add two permissions to the `counts-deploy` token: Account / Access: Apps and Policies /
      Edit, and Account / Access: Service Tokens / Read.
    - In Zero Trust, Access, Service credentials, Service Tokens: create `clauseo-counts-agent`

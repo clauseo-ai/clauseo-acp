@@ -5,12 +5,9 @@ check your download, and the clicks to get past it.
 
 ## Why the warning appears
 
-Clauseo is a small open-source project with no funding yet. Windows trusts an installer more when
-it carries a digital signature, a seal bought from a certificate company that names who made the
-file. Clauseo's installer has no signature, so Windows can't say who made it and warns you.
-
-Signing certificates cost money every year. We will buy one once there is funding for it. Until then,
-every version shows this warning.
+Windows trusts an installer more when it carries a digital signature, a seal bought from a
+certificate company that names who made the file. Clauseo's Windows installer has no signature, so
+Windows can't say who made it and warns you. Every version shows this warning.
 
 ## What the warning means
 
@@ -45,8 +42,7 @@ the file. Delete it and write to us as the last section says.
 The source code is public at <https://github.com/clauseo-ai/clauseo-acp>, for you or your IT team
 to read.
 
-> Screenshot to come: PowerShell printing the code, beside the matching line of `SHA256SUMS.txt`.
-<!-- img/windows-hash-check.png -->
+<!-- screenshot to come: PowerShell printing the code, beside the matching line of `SHA256SUMS.txt`. (img/windows-hash-check.png) -->
 
 ## The clicks
 
@@ -60,23 +56,20 @@ Your browser may hold the download back. If it doesn't, go on to 2.
 2. Click **Keep**.
 3. If Edge asks again, click **Show more**, then **Keep anyway**.
 
-Check on the laptop pass: Edge's wording and menus.
+<!-- check on a laptop: Edge's wording and menus. -->
 
-> Screenshot to come: Edge's download bar with "Keep".
-<!-- img/windows-edge-keep.png -->
+<!-- screenshot to come: Edge's download bar with "Keep". (img/windows-edge-keep.png) -->
 
-> Screenshot to come: Edge's "Show more" with "Keep anyway".
-<!-- img/windows-edge-keep-anyway.png -->
+<!-- screenshot to come: Edge's "Show more" with "Keep anyway". (img/windows-edge-keep-anyway.png) -->
 
 **Google Chrome** may call the file suspicious or unverified.
 
 1. Open the downloads list: the arrow at the top right, or Ctrl+J.
 2. Next to the Clauseo file, click **Keep** or **Download suspicious file**, whichever it shows.
 
-Check on the laptop pass: Chrome's wording and buttons.
+<!-- check on a laptop: Chrome's wording and buttons. -->
 
-> Screenshot to come: Chrome's downloads list with "Download suspicious file".
-<!-- img/windows-chrome-keep.png -->
+<!-- screenshot to come: Chrome's downloads list with "Download suspicious file". (img/windows-chrome-keep.png) -->
 
 ### 2. "Windows protected your PC"
 
@@ -86,38 +79,33 @@ Check on the laptop pass: Chrome's wording and buttons.
 4. The box now shows "Publisher: Unknown publisher" and a **Run anyway** button. Click
    **Run anyway**.
 
-Check on the laptop pass: the box's wording on Windows 11.
+<!-- check on a laptop: the box's wording on Windows 11. -->
 
-> Screenshot to come: "Windows protected your PC" before "More info".
-<!-- img/windows-smartscreen.png -->
+<!-- screenshot to come: "Windows protected your PC" before "More info". (img/windows-smartscreen.png) -->
 
-> Screenshot to come: the same box with "Run anyway".
-<!-- img/windows-smartscreen-run.png -->
+<!-- screenshot to come: the same box with "Run anyway". (img/windows-smartscreen-run.png) -->
 
-### 3. Windows asks once
+### 3. The per-machine installer asks once
 
-The usual installer, `Clauseo_<version>_x64-setup.exe`, installs for you alone. It also sets up
-the Safe workspace, which keeps Clauseo inside each matter's folder, and that needs Windows'
-permission once. The installer says so first, then Windows asks:
+The usual installer, `Clauseo_<version>_x64-setup.exe` (`Clauseo_<version>_arm64-setup.exe` on a
+Windows on ARM computer), installs for you alone. It asks for no administrator permission, so skip
+to 4.
+
+The per-machine installer, `Clauseo_<version>_x64-machine-setup.exe` (or
+`Clauseo_<version>_arm64-machine-setup.exe`), is the one firms use. It installs for everyone on the
+computer, so Windows asks:
 
 > Do you want to allow this app from an unknown publisher to make changes to your device?
-
-The per-machine installer, `Clauseo_<version>_x64-machine-setup.exe`, is the one firms use. It
-installs for everyone on the computer, so Windows asks the same question.
 
 It shows "Publisher: Unknown". Click **Yes**. If you aren't an administrator, Windows asks for
 one's name and password; someone who is can type theirs.
 
-If you click **No**, Clauseo still installs and works, but without the Safe workspace: Claude and ChatGPT change files in the matter's folder without asking.
-Undo takes back each answer's changes. In a matter on a network drive, on a drive
-without permissions, or in a folder Clauseo couldn't check, Clauseo asks before every change. To
-set the Safe workspace up later, run the Clauseo installer again. On the usual installer, Clauseo's Settings, under Safe workspace, has a
-button that opens the download page for your version; on the per-machine one, ask your IT team.
+<!-- screenshot to come: the UAC prompt with "Publisher: Unknown" and "Yes" (img/windows-uac.png) -->
 
-Check on the laptop pass: the prompt's wording.
-
-> Screenshot to come: the UAC prompt with "Publisher: Unknown" and "Yes".
-<!-- img/windows-uac.png -->
+On Windows, this version of Clauseo has no Safe workspace: Claude and ChatGPT change files in the
+matter's folder without asking each time, and undo takes back each answer's changes. In a matter on
+a network drive, on a drive without permissions, or in a folder Clauseo couldn't check, Clauseo
+asks before every change.
 
 ### 4. The installer
 
@@ -137,12 +125,12 @@ Microsoft doesn't know it yet, so Smart App Control blocks it outright.
 You can tell it apart from "Windows protected your PC": its message names Smart App Control, and
 there is no **More info** and no **Run anyway**. It has no way to allow just one app.
 
-Check on the laptop pass: the exact wording of Smart App Control's message.
+<!-- check on a laptop: the exact wording of Smart App Control's message. -->
 
 If **Smart App Control settings** shows **Evaluation**, it isn't blocking anything yet. Leave it as
 it is. Turn it off only if it blocks Clauseo.
 
-Check on the laptop pass: that the setting's label reads **Evaluation**.
+<!-- check on a laptop: that the setting's label reads **Evaluation**. -->
 
 Clauseo can't be installed or run while Smart App Control is on. You can turn it off yourself:
 
@@ -151,8 +139,7 @@ Clauseo can't be installed or run while Smart App Control is on. You can turn it
 3. Choose **Off**. If Windows asks for an administrator's password, whoever looks after this
    computer can enter it.
 
-Check on the laptop pass: the settings' wording, that **Off** asks you to confirm, and whether it
-asks for an administrator's password.
+<!-- check on a laptop: the settings' wording, that **Off** asks you to confirm, and whether it asks for an administrator's password. -->
 
 Turning it off lowers protection for every app on the computer, not only Clauseo. On an up-to-date
 Windows 11, with updates from March 2026 or later, you can turn it back on later in the same place.

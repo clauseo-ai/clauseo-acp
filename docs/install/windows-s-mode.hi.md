@@ -24,11 +24,9 @@ S mode, Windows की एक सीमित सेटिंग है। इ�
 
 (यानी: सुरक्षा और परफ़ॉर्मेंस के लिए Windows का यह मोड केवल Microsoft से जाँचे गए ऐप चलाता है।)
 
-Check on the laptop pass: the exact wording and buttons of this message on Windows 11 and
-Windows 10.
+<!-- check on a laptop: the exact wording and buttons of this message on Windows 11 and Windows 10. -->
 
-> Screenshot to come: the "only runs Microsoft-verified apps" message.
-<!-- img/windows-s-mode-blocked.png -->
+<!-- screenshot to come: the "only runs Microsoft-verified apps" message. (img/windows-s-mode-blocked.png) -->
 
 यह नीला "Windows protected your PC" बॉक्स नहीं है, जिसमें **Run anyway** बटन होता है। यह Smart
 App Control भी नहीं है, जिसके संदेश में Smart App Control का नाम लिखा होता है। इन दोनों के बारे
@@ -38,7 +36,7 @@ App Control भी नहीं है, जिसके संदेश मे�
 specifications** के नीचे **Edition** वाली पंक्ति में "in S mode" लिखा होता है, जैसे "Windows 11
 Home in S mode"।
 
-Check on the laptop pass: where the edition shows "in S mode".
+<!-- check on a laptop: where the edition shows "in S mode". -->
 
 ## Clauseo के लिए S mode बंद क्यों होना चाहिए
 
@@ -57,7 +55,7 @@ Clauseo का कोई संस्करण होता, तब भी क�
   आपसे Microsoft खाते से साइन इन करने को कह सकता है, इसलिए उस खाते का ईमेल पता और पासवर्ड
   तैयार रखें।
 
-Check on the laptop pass: whether the Store asks you to sign in.
+<!-- check on a laptop: whether the Store asks you to sign in. -->
 
 ## Windows 11 पर क्या करें
 
@@ -77,14 +75,11 @@ Check on the laptop pass: whether the Store asks you to sign in.
    गया है, तो आपने जो Clauseo इंस्टॉलर डाउनलोड किया था, उसे फिर से चलाएँ, और
    [Windows पर Clauseo इंस्टॉल करना](windows.md) में दिए तरीके से आगे बढ़ें।
 
-Check on the laptop pass: the Activation page's wording, the Store page and its confirmation, and
-whether Windows asks for an administrator's password or a restart.
+<!-- check on a laptop: the Activation page's wording, the Store page and its confirmation, and whether Windows asks for an administrator's password or a restart. -->
 
-> Screenshot to come: Settings, Activation, with "Go to the Store" or "Open Store".
-<!-- img/windows-s-mode-activation.png -->
+<!-- screenshot to come: Settings, Activation, with "Go to the Store" or "Open Store". (img/windows-s-mode-activation.png) -->
 
-> Screenshot to come: the Store's "Switch out of S mode" page with "Get".
-<!-- img/windows-s-mode-store.png -->
+<!-- screenshot to come: the Store's "Switch out of S mode" page with "Get". (img/windows-s-mode-store.png) -->
 
 ## Windows 10 पर क्या करें
 
@@ -103,11 +98,9 @@ whether Windows asks for an administrator's password or a restart.
    गया है, तो आपने जो Clauseo इंस्टॉलर डाउनलोड किया था, उसे फिर से चलाएँ, और
    [Windows पर Clauseo इंस्टॉल करना](windows.md) में दिए तरीके से आगे बढ़ें।
 
-Check on the laptop pass: the Windows 10 Activation page's wording, and whether Windows asks for an
-administrator's password or a restart.
+<!-- check on a laptop: the Windows 10 Activation page's wording, and whether Windows asks for an administrator's password or a restart. -->
 
-> Screenshot to come: Windows 10 Settings, Activation, with "Go to the Store".
-<!-- img/windows-10-s-mode-activation.png -->
+<!-- screenshot to come: Windows 10 Settings, Activation, with "Go to the Store". (img/windows-10-s-mode-activation.png) -->
 
 ## अगर Get बटन न दिखे, या Windows बदलने न दे
 

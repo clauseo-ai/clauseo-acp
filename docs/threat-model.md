@@ -1,6 +1,6 @@
 # Threat model
 
-A stub. It says what Clauseo protects, where the trust boundaries are, and what stops an attacker
+It says what Clauseo protects, where the trust boundaries are, and what stops an attacker
 at each one. Each control has a status: `built` means code and a check exist on `main`; `designed`
 means the design is decided and the code is not written yet. The record of the Rust-to-webview
 boundary is [0001](decisions/0001-rust-webview-boundary.md).
@@ -19,9 +19,13 @@ boundary is [0001](decisions/0001-rust-webview-boundary.md).
    wrote (agent output, document contents). Everything it sends to Rust is untrusted.
 2. **Agent to host.** The agent and its adapter run as a separate process and speak ACP over
    stdio. A prompt injection in a document can steer the agent, so its messages are untrusted.
-3. **Agent to the machine.** The sandbox stands between the agent process and the lawyer's other
-   files.
-4. **Agent to the network.** The egress proxy is the agent's only route out.
+3. **Agent to the machine.** Clauseo's OS jail is to stand between the agent process and the
+   lawyer's other files. It is built for macOS but not yet wired to agents (see Sandbox), so today
+   the agent's own controls hold this boundary: Claude Code's shell sandbox where it runs, the
+   deny rules and Clauseo's pre-write guard.
+4. **Agent to the network.** The egress proxy is to be the agent's only route out, once the jail
+   holds the agent. Today only the guarded browser goes through it; the agent's own fetches and
+   shell reach the network directly, limited by the controls under Agents.
 
 ## Webview
 
@@ -30,8 +34,9 @@ converted document. From there they can call any IPC command the page can reach.
 
 **What stops them.**
 
-- `built`: The release context names one capability, `main`, which grants only the thirteen bridge
-  commands, one permission each ([0012](decisions/0012-desktop-bridge.md),
+- `built`: The release context names three capabilities, each with one permission per command it
+  grants: `main` (the main window's bridge commands), `settings` (the settings window's, a
+  smaller set) and `counts` (the usage-count command, main window only) ([0012](decisions/0012-desktop-bridge.md),
   [0019](decisions/0019-app-stream-to-the-window.md), [0026](decisions/0026-open-and-reveal.md)), and the two core
   window commands of Tauri's drag script, granted in every build: start a drag, and maximise or
   restore on a double-click ([0015](decisions/0015-window-frame.md)). The frame adds
@@ -40,21 +45,23 @@ converted document. From there they can call any IPC command the page can reach.
   builds add `e2e.json` and `marks.json` at setup (`e2e::grant_scoreboard`), and their permissions
   exist only in those builds; the `capabilities` check reads all four files and fails on
   `remote`, `core:default`, `fs:`, `shell:`, `http:`, `opener:` or `dialog:`
-- `built`: Tauri's window commands take a `label`, so those granted reach every window of the
-  app; `main` is the only one, and a test fails when a second window is built
+- `built`: Tauri's window commands take a `label`, so those granted reach the windows their
+  capability names: `main` and the settings window. The hidden check window of interactive views
+  is named by no capability, so its pages can call no command, and a test reads every capability
+  file to keep it so (`crates/desktop/src/view_check/window.rs`)
   ([0015](decisions/0015-window-frame.md))
 - `built`: A pinned CSP: no remote images or connections, no `unsafe-eval`, `object-src 'none'`,
   `base-uri 'none'`, Trusted Types enforced with one allowed policy, `clauseo-sanitize` (defence in
   depth: engines without support ignore it); the `tauri-config` check pins the string
 - `built`: An `AppManifest` in `build.rs`, so app commands go through the access check; it lists
-  the thirteen commands in release (the `e2e` and `marks` builds add theirs), and a test checks it
+  the release build's commands (`COMMANDS` in `crates/desktop/src/commands.rs`) (the `e2e` and `marks` builds add theirs), and a test checks it
   against the code and the capabilities
 - `built`: `quit_app` takes no arguments and only `main` and the settings window are granted it.
   It calls `app.exit(0)`, which goes through `RunEvent::ExitRequested` and `stop_host_then_exit`:
   the agents' stop steps and the sign-in cancel run first, the same graceful quit as Cmd+Q, never
   an exit without the stop. The worst script can do with it is quit the app, which closing the
   window already allows. The Get the installer button calls it once the release page opened, so
-  no agent's Job Object is left while the elevated installer runs (design B)
+  no agent's Job Object is left while the elevated installer runs
 - `built`: `open_privacy_settings` takes no arguments and only `main` is granted it: it opens
   macOS's Files and Folders privacy pane, a URL fixed in Rust, and nothing else (`command.invalid`
   off macOS). The worst script can do with it is show that pane
@@ -102,10 +109,9 @@ converted document. From there they can call any IPC command the page can reach.
   the user's name under `C:\Users` among them (no files, hidden, system or link folders), and
   list shares on servers the machine already uses. The CSP keeps fetch, XHR, WebSocket, images
   and forms on the app's own origins, and `window.open` is denied (wry's default with no
-  new-window handler), but an XSS can still carry those names off the machine by navigating the
-  window to an outside address (no navigation guard: neither window builder sets `on_navigation`,
-  `crates/desktop/src/lib.rs` `open_main_window`) and likely through a `dns-prefetch` link, which
-  no CSP directive covers
+  new-window handler). The two routes that remained, navigating the window to an outside address
+  and a `dns-prefetch` link, are closed on Windows by the navigation guard and the host-resolver
+  rule (both below)
 - `built`: Links go through one `open_external`: https or http to a public host (no credentials,
   no localhost, loopback, private or link-local address, no overlong name), or mailto to plain
   `local@domain` addresses with at most a subject and a body, after a native confirm that names the
@@ -141,8 +147,8 @@ converted document. From there they can call any IPC command the page can reach.
   set one, and the app logs a warning naming the hive (never the value) when one is set. Known
   gap: on macOS (WKWebView) a refused navigation's host and
   `dns-prefetch`/`preconnect` targets can still put a name of the page's choosing into a DNS
-  query (and, for preconnect, a TLS handshake), with no WKWebView API to turn that off, to be
-  closed before the Mac release
+  query (and, for preconnect, a TLS handshake), with no WKWebView API to turn that off. This gap
+  is open in this release
 - `built`: An interactive view is script the agent wrote, so it is treated as an attacker's page
   from the start ([0063](decisions/0063-interactive-views.md)). It runs in a frame with
   `sandbox="allow-scripts"` alone, an opaque origin, from the `clauseo-page` scheme
@@ -172,8 +178,8 @@ converted document. From there they can call any IPC command the page can reach.
   class) is not ruled out, accepted for this release; and on macOS `<link rel=dns-prefetch>`,
   which a page's script can add, is looked up even with WebKit's DNS prefetching switch off, so
   a view can put a name of its choosing into a DNS query (refused navigations, preconnect and
-  prefetch made no lookup in a probe of mDNSResponder's log, 2026-11-30). That must be closed
-  before the Mac release; until then `tools.views` defaults to off in a release build
+  prefetch made no lookup in a probe of mDNSResponder's log, 2026-11-30). This gap is open in
+  this release, so `tools.views` defaults to off in a release build
   (`CLAUSEO_RELEASE_MODE=release`) and on in test and dry builds
 - `designed`: Markdown renders without raw HTML; DOMPurify only on the few HTML-string paths
 
@@ -200,13 +206,13 @@ any ACP message, including permission requests with misleading text.
   (`host/src/browser/seed_sites.rs` `WEB_FETCH_SITES`, exact host names); there is no bare
   `WebFetch` allow. A fetch from any other host is judged by Anthropic's auto-mode check in auto
   mode, with no card, and asks once per new site in an ask mode (one card per site per session
-  until stage B's per-matter store remembers it). Limits: this layer covers `WebFetch` only. The
+  until a per-matter store remembers it). Limits: this layer covers `WebFetch` only. The
   fetch runs in the Claude process, outside the Bash sandbox and the guard hook, so in auto mode
   that check is the only thing between a poisoned document and a `WebFetch` that carries matter
   text in its URL. The sandboxed shell is a separate path: on macOS today it reaches every host
-  without asking (`allowedDomains: ["*"]` with auto-allow); its reach is the subject of the
-  shell-network change, decided for launch on 16 Nov (a strict allowlist in auto mode, plus the
-  Windows belt in the shell scan). Claude Code also fetches its own short list of
+  without asking (`allowedDomains: ["*"]` with auto-allow); limiting its reach (a strict
+  allowlist in auto mode, plus the Windows belt in the shell scan) is deferred until after
+  launch. Claude Code also fetches its own short list of
   developer-documentation hosts without asking ("Preapproved host", about 100 hosts such as
   docs.python.org; Clauseo doesn't set `CLAUDE_CODE_EVAL_CONFINED`). The drop of open fetch rules
   covers the hook's rules only, not other settings sources (managed settings can allow anything
@@ -224,7 +230,8 @@ any ACP message, including permission requests with misleading text.
   `CLAUDE_CODE_USE_POWERSHELL_TOOL=1` and denies the whole `Bash` tool (decision record 0030,
   2026-11-16); every Windows acceptance row runs on a Git-free machine with 5.1 only and with
   `pwsh` 7 installed
-- `designed`: The launch self-test (#1167) refuses a launch whose pre-write guard cannot start
+- `built`: The launch check (#1167) refuses a Claude launch whose sandbox or pre-write guard hook
+  would be silently weaker
 - `built`: In the guarded browser (Codex, through `clauseo-mcp browser-guard`) a page whose
   certificate does not verify shows Chrome's warning with no way past it: the guard's own
   profile sets `ssl.error_override_allowed` false and an empty allow-list at every start, with
@@ -247,11 +254,16 @@ anything the agent starts.
 
 **What stops them.**
 
+None of the jail rows below constrains an agent in this release. The jail is built and tested in
+`crates/sandbox`, but the desktop starts agents without it (`PassthroughLauncher` in
+`crates/desktop/src/lib.rs`), and the Safe workspace is off for launch. Until it is wired, the
+agent's limits are the ones under Agents.
+
 - `designed`: An OS jail per tier: tier A is Seatbelt (macOS) or MXC (Windows); tier B is a
   sandbox user on Windows; tier C has no sandbox, and Linux stays at tier C (bubblewrap is Later)
 - `built` (macOS): Seatbelt through `/usr/bin/sandbox-exec`, with a profile generated from the
   policy in which every path is a parameter, never profile text
-  ([0038](decisions/0038-sandbox.md)); `designed`: the host runs every agent through it (R17)
+  ([0038](decisions/0038-sandbox.md)); `designed`: the host runs every agent through it
 - `built` (macOS): The agent reads and writes only the matter folder, its state folder and the
   matter's notes folder; it reads and runs its own runtime, reads listed system locations (nothing
   under `/Users`, `/private/var/folders`, `/private/tmp` or `/Volumes`), and reaches the network
@@ -259,9 +271,9 @@ anything the agent starts.
   the version store are denied after every allow
 - `built` (macOS): Its credential file is linked into the state folder and only the link is
   allowed; for Claude only the store's own files and lock folders are allowed, and the folder
-  cannot be listed; `designed`: the link itself and sign-in outside the sandbox (R17). Limit: the
+  cannot be listed; `designed`: the link itself and sign-in outside the sandbox. Limit: the
   link is a hard link, which an agent's temp-file-and-rename save breaks (the lawyer's copy keeps a
-  stale token); stage D's split rule handles it, and G7 row 17 records how Claude saves its store
+  stale token); a later split rule is to handle it
 - `built` (macOS): The matter, state and notes folders themselves cannot be removed or replaced,
   and `build()` refuses one that is a symbolic link, so an agent cannot point its next launch at
   another folder; paths allowed again after the hidden paths (state, notes, credential link,
@@ -289,7 +301,7 @@ anything the agent starts.
   the folder only after the launch's process tree has exited, and names are random
 - `built` (macOS): A refused file read or write reaches a denial sink through the unified log
   watcher; `designed`: the denial event and card, and widening access restarts the agent only if
-  the lawyer accepts (R18)
+  the lawyer accepts
 - `built` (macOS; the Windows code is built but its tests have not run on Windows): A file or
   folder from elsewhere on the computer reaches the agent
   only as a copy in the matter, never by widening the jail: the lawyer drops it on the window or
@@ -316,7 +328,7 @@ anything the agent starts.
   Clauseo-only paths, every other session's run folder, every other conversation's work folder
   and every other matter's notes, later ones included ([0030](decisions/0030-launch-profile.md)).
   Gaps: `run.old-*` when the data folder's path holds a glob character; none of it on Windows,
-  where Codex's unelevated sandbox can't enforce a read deny (until S15). On Windows, a Codex
+  where Codex's unelevated sandbox can't enforce a read deny (until the Safe workspace). On Windows, a Codex
   command's write roots are its own conversation's folders
 - `built` (Windows, Codex): Codex runs Clauseo's guard hook as one PowerShell statement
   (`agent/loads/codex.rs`, `ps_command`) naming `clauseo-guard.exe`, a console program installed
@@ -360,7 +372,7 @@ anything the agent starts.
 - `built` (macOS, Windows): ChatGPT's commands run as the lawyer. On a Mac, a sandboxed command
   writes only the matter folder, the conversation's run, work and notes folders and `/tmp`, and
   reads the rest; a command Codex's reviewer approves runs unsandboxed, as in plain Codex
-  ([0030](decisions/0030-launch-profile.md)); on Windows, see the tier C bullet above (S15).
+  ([0030](decisions/0030-launch-profile.md)); on Windows, see the tier C bullet above.
 - `built` (Windows): Codex's sandbox puts an explicit `(OI)(CI)(M)` entry with a SID of its own on
   each work and notes folder it is given, one SID per folder. Clauseo never removes it: it stays
   until the folder is deleted by hand, and deleting the folder removes it. Checked on Windows 11
@@ -386,9 +398,10 @@ lawyer's documents somewhere.
 - `designed`: The sandbox allows no network except Clauseo's local proxy; raw sockets are refused
 - `built`: One proxy per agent launch on one or two loopback listeners. It carries CONNECT to
   port 443 and plain `http://` to port 80 of a host on the launch's allowlist, and refuses every
-  other form, scheme and port; `designed`: the allowlists measured per agent and login kind (G8b)
+  other form, scheme and port; `designed`: the allowlists measured per agent and login kind
 - `built`: The agent listener takes only its launch's token (32 random bytes, compared in
-  constant time, never logged or sent upstream); the browser listener takes no token, is bound
+  constant time, never logged or sent upstream); the browser listener has a token of its own (one
+  listener never takes the other's, `crates/sandbox/src/proxy.rs`), is bound
   only for a launch with the browser (never on tier B), and is held to its matter by the jail's
   port rule
 - `built`: Loopback ports for the browser are claimed per session (`ports::claim_port`, and
@@ -399,7 +412,7 @@ lawyer's documents somewhere.
   retired set is in memory, so after a host restart a survivor of the last run can meet a later
   launch on its old port; and another process, such as another user's host, can bind a claimed
   port before the browser does (it binds at its first tool call), and the agent's jail then
-  reaches that listener. S15's listener rule closes the second on Windows; on macOS both are
+  reaches that listener. The Safe workspace's listener rule is to close the second on Windows; on macOS both are
   residual risks
 - `built`: Before the allowlist it refuses an IP literal that is not public and `localhost` or
   any name under it, on both listeners, so no allowlist entry lets one through
@@ -410,7 +423,7 @@ lawyer's documents somewhere.
   that resolves only through the proxy) the name goes on unchecked, and whoever controls the
   name's DNS can choose that branch (fail or stall the desktop's query, answer the upstream's
   with a private address); the upstream may also resolve it differently (split DNS, or rebinding
-  on each request). Refusing that branch when the upstream is on loopback is G10's call
+  on each request). Refusing that branch when the upstream is on loopback is not decided yet
 - `built`: Open mode's browser listener lets in names no list vouched for. Behind a firm's
   proxy, local DNS is asked first and a non-public answer is refused. When it gives no answer,
   the name is refused (`DnsUnavailable`) unless a probe that Clauseo runs, not the page, finds
@@ -430,8 +443,8 @@ lawyer's documents somewhere.
   Clauseo, resolves the name, so a public name that points at a private address (or rebinds to
   one) reaches whatever the firm's proxy lets it reach on port 443, and so does an intranet host
   whose name is under no suffix listed above (PAC rules cannot be listed). What limits it: port
-  443 only, the firm's own proxy rules, and the refusals above. An agent can still proceed past
-  Chrome's certificate warning; a separate change closes that before launch
+  443 only, the firm's own proxy rules, and the refusals above. Chrome's certificate warning
+  cannot be passed in the guarded browser (see Agents)
 - `built`: It decides by host name and never intercepts TLS: it holds no CA. Gap: a CONNECT to
   an allowed host can carry TLS whose SNI or `Host` names another site on the same address
   (domain fronting)
@@ -442,6 +455,6 @@ lawyer's documents somewhere.
 - `built`: One launch cannot take the host's file descriptors: per listener, 64 connections
   still sending their head; per launch, 192 sockets; across every launch, 1024 sockets or half
   the soft open-file limit; at most 4 OS proxy lookups at once; tunnels idle for 15 minutes are
-  closed; `designed`: the host raising its open-file limit at start (R17)
+  closed; `designed`: the host raising its open-file limit at start
 - `built`: A blocked domain becomes a denial (rate-capped per launch); `designed`: the denial
   event and an "Allow this site?" card that opens a native dialog

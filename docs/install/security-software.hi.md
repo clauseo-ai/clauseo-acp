@@ -63,8 +63,7 @@ Clauseo, AI टूल की फ़ाइलें `agents` नाम के फ
 रोका। अगर आप कोई दूसरा एंटीवायरस इस्तेमाल करते हैं, तो नीचे बताए तरीके से उसमें देखें। अगर नहीं,
 तो हमें लिखें ("किसे लिखें" देखें)।
 
-> Screenshot to come: Windows Security's Protection history, with a Clauseo file.
-<!-- img/windows-protection-history.png -->
+<!-- screenshot to come: Windows Security's Protection history, with a Clauseo file. (img/windows-protection-history.png) -->
 
 अगर Windows पर आप कोई दूसरा एंटीवायरस इस्तेमाल करते हैं, तो उसे खोलें और **Quarantine**,
 **History** या **Recent activity** जैसी किसी सूची को देखें। वहाँ ऐसी फ़ाइल ढूँढें जिसकी लोकेशन
@@ -134,9 +133,7 @@ Inside it:
    `C:\Users\<user>\AppData\Local\ai.clauseo.desktop\agents\runtime\`.
 
 [Clauseo for firm IT](../firm-it.md) has the rest: AppLocker and WDAC rules for this folder in
-[section 3](../firm-it.md#3-applocker-and-wdac), and what to do when Windows security removes
-Clauseo's own set-up program in
-[section 10](../firm-it.md#10-if-windows-security-removed-clauseos-set-up-program).
+[section 3](../firm-it.md#3-applocker-and-wdac).
 
 ## किसे लिखें
 

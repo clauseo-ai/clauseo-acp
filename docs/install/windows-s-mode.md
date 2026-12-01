@@ -19,11 +19,9 @@ starts:
 
 > For security and performance, this mode of Windows only runs Microsoft-verified apps
 
-Check on the laptop pass: the exact wording and buttons of this message on Windows 11 and
-Windows 10.
+<!-- check on a laptop: the exact wording and buttons of this message on Windows 11 and Windows 10. -->
 
-> Screenshot to come: the "only runs Microsoft-verified apps" message.
-<!-- img/windows-s-mode-blocked.png -->
+<!-- screenshot to come: the "only runs Microsoft-verified apps" message. (img/windows-s-mode-blocked.png) -->
 
 This isn't the blue "Windows protected your PC" box, which has a **Run anyway** button. It isn't
 Smart App Control either, whose message names Smart App Control.
@@ -32,7 +30,7 @@ Smart App Control either, whose message names Smart App Control.
 To be sure, open the Start menu, then **Settings**, **System**, **About**. Under **Windows
 specifications**, the **Edition** line says "in S mode", for example "Windows 11 Home in S mode".
 
-Check on the laptop pass: where the edition shows "in S mode".
+<!-- check on a laptop: where the edition shows "in S mode". -->
 
 ## Why Clauseo needs S mode off
 
@@ -50,7 +48,7 @@ version of Clauseo in the Store wouldn't help, because those programs would stil
 - **You need the internet, and maybe a Microsoft account.** The Microsoft Store does the switch. It
   may ask you to sign in with a Microsoft account, so have its email address and password ready.
 
-Check on the laptop pass: whether the Store asks you to sign in.
+<!-- check on a laptop: whether the Store asks you to sign in. -->
 
 ## The clicks on Windows 11
 
@@ -69,14 +67,11 @@ Check on the laptop pass: whether the Store asks you to sign in.
    after this computer can enter it. When the page says you're done, run the Clauseo installer you
    downloaded again, and follow [Installing Clauseo on Windows](windows.md).
 
-Check on the laptop pass: the Activation page's wording, the Store page and its confirmation, and
-whether Windows asks for an administrator's password or a restart.
+<!-- check on a laptop: the Activation page's wording, the Store page and its confirmation, and whether Windows asks for an administrator's password or a restart. -->
 
-> Screenshot to come: Settings, Activation, with "Go to the Store" or "Open Store".
-<!-- img/windows-s-mode-activation.png -->
+<!-- screenshot to come: Settings, Activation, with "Go to the Store" or "Open Store". (img/windows-s-mode-activation.png) -->
 
-> Screenshot to come: the Store's "Switch out of S mode" page with "Get".
-<!-- img/windows-s-mode-store.png -->
+<!-- screenshot to come: the Store's "Switch out of S mode" page with "Get". (img/windows-s-mode-store.png) -->
 
 ## The clicks on Windows 10
 
@@ -94,11 +89,9 @@ whether Windows asks for an administrator's password or a restart.
    after this computer can enter it. When the page says you're done, run the Clauseo installer you
    downloaded again, and follow [Installing Clauseo on Windows](windows.md).
 
-Check on the laptop pass: the Windows 10 Activation page's wording, and whether Windows asks for an
-administrator's password or a restart.
+<!-- check on a laptop: the Windows 10 Activation page's wording, and whether Windows asks for an administrator's password or a restart. -->
 
-> Screenshot to come: Windows 10 Settings, Activation, with "Go to the Store".
-<!-- img/windows-10-s-mode-activation.png -->
+<!-- screenshot to come: Windows 10 Settings, Activation, with "Go to the Store". (img/windows-10-s-mode-activation.png) -->
 
 ## If there is no Get button, or Windows won't let you switch
 

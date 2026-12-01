@@ -1,6 +1,9 @@
 # Testing the case-law connector against staging
 
-The recipe for the release-checklist row "real Claude and Codex calling case law through the
+How Clauseo's maintainers test the case-law connector against a non-production server, and the
+build features that point the app at one. The connector's staging deploy and its test accounts are
+run by the maintainers, so outside contributors can read this but not run it end to end. The
+recipe is for the release-checklist row "real Claude and Codex calling case law through the
 connector on macOS and Windows". It **waits for the connector's staging deploy**
 (`https://data-staging.clauseo.chat`) **and a staging test account**; until both exist, the row
 stays open.
@@ -33,8 +36,8 @@ and keychain item with the release app.
 
 1. Open a matter, then Settings, Connectors, Case-law searches.
 2. **Sign in** opens the staging sign-in page in the browser. Sign in with the staging test
-   account (ask whoever holds the staging deploy for it; its credentials stay out of
-   `measurements/`, screenshots and logs).
+   account (a maintainer provides it; its credentials stay out of
+   records, screenshots and logs).
 3. The section reads "Ready to search." with the test account's balance. Staging credits are
    test credits: nothing here costs money.
 
@@ -65,10 +68,10 @@ Run each step for **Claude** and for **Codex**, each in a matter, on **macOS** a
    Close it without paying. The section keeps "Open the payment page again" until the recharge
    expires.
 
-## The local build (Mac mini)
+## The local build
 
-Before staging is up, the same row runs against the connector's local test server on the Mac
-mini, at exactly `http://127.0.0.1:8793` (on Windows, a port forward to it on the same
+Before staging is up, the same row runs against the connector's local test server on the test
+machine, at exactly `http://127.0.0.1:8793` (on Windows, a port forward to it on the same
 address). The `local-connector` feature, off by default and exclusive with
 `staging-connector` (the build fails with both), points the connector there. Like staging it
 is chosen only at compile time, and a build without it holds no `127.0.0.1:8793`
@@ -102,8 +105,8 @@ run the six steps. Record the runs as below, with `local` in the folder name for
 
 ## What to record
 
-In the private repo's `measurements/connector-staging/<date>-<os>-<agent>/` (one folder per
-run; `<date>-local-<os>-<agent>` for a local build), with no token, key, account id or e-mail in any of it:
+One folder per run, `<date>-<os>-<agent>` (`<date>-local-<os>-<agent>` for a local build), kept
+with the maintainers' release records, with no token, key, account id or e-mail in any of it:
 
 - `run.md`: the app commit, the build command, the OS and version, the agent and its version,
   and each step's pass or fail, with the exact text the agent got at steps 3 to 5;

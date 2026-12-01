@@ -57,8 +57,7 @@ can enter it.
 If no item's location includes `ai.clauseo.desktop`, Windows Security didn't block Clauseo. If you
 use another antivirus, look there as below. If not, write to us (see Who to write to).
 
-> Screenshot to come: Windows Security's Protection history, with a Clauseo file.
-<!-- img/windows-protection-history.png -->
+<!-- screenshot to come: Windows Security's Protection history, with a Clauseo file. (img/windows-protection-history.png) -->
 
 If you use a different antivirus on Windows, open it and look for a list called something like
 **Quarantine**, **History** or **Recent activity**. Look there for a file whose location includes
@@ -125,9 +124,7 @@ Inside it:
    `C:\Users\<user>\AppData\Local\ai.clauseo.desktop\agents\runtime\`.
 
 [Clauseo for firm IT](../firm-it.md) has the rest: AppLocker and WDAC rules for this folder in
-[section 3](../firm-it.md#3-applocker-and-wdac), and what to do when Windows security removes
-Clauseo's own set-up program in
-[section 10](../firm-it.md#10-if-windows-security-removed-clauseos-set-up-program).
+[section 3](../firm-it.md#3-applocker-and-wdac).
 
 ## Who to write to
 
