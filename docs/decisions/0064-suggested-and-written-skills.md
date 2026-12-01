@@ -29,8 +29,12 @@ hides the data folder, so the agent can never write a skill itself: the host mus
 - **Only licences that let Clauseo share them:** MIT or Apache-2.0, the copyright notice and
   licence kept (`LICENSE`), and a `NOTICE` saying where the skill came from and what Clauseo
   changed. Clauseo changes a skill only where it named a script (Clauseo runs no skill's scripts)
-  or another skill not bundled with it. The curation, with what was read and rejected, is kept in
-  the private repository's research notes.
+  or another skill not bundled with it; where it read or wrote outside the matter (a practice
+  profile kept under `~/.claude` becomes a few questions in the conversation, with an offer to
+  keep the answers as a skill draft the lawyer saves); where a reference file it read is folded
+  into its `SKILL.md`; and where the law it stated was wrong or out of date. Each change is in its
+  `NOTICE`. The curation, with what was read and rejected, is kept in the private repository's
+  research notes.
 - **Adding one is the add-from-a-link path** (0040, "Adding from a link"): `PreviewSkill` takes
   `{"suggested": <id>}` and stages Clauseo's own copy (`source::Tree::Files`); nothing is
   downloaded. `AddSkills` installs it as a pack added here, `added_from: suggested`, with the
@@ -70,6 +74,9 @@ hides the data folder, so the agent can never write a skill itself: the host mus
   line saying where to add more, write one's own or remove them later (Rohan, 1 Dec). Clauseo's
   own case-law card stays in Settings › Tools: in this step its words would split the thread's
   bare chunk (`vite-config.test.ts`).
+- Within a country the suggested skills stand by kind of work (`SkillArea`), and where the list
+  covers more than one kind (Settings and Skills and connectors; first start's list is short), a
+  **Kind of work** select above the cards shows one kind alone (1 Dec, as the list grew past 50).
 - Skills and connectors' Add a skill offers three ways: suggested skills, Write a skill, and a link
   or a file. Settings › Skills shows Write a skill and the suggested skills above Add a skill. A
   written skill's row says "Written by you" with Edit; a suggested one's, "Suggested by Clauseo".

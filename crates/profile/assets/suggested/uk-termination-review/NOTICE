@@ -1,0 +1,24 @@
+This skill is adapted by Clauseo from `termination-review` (employment-legal-uk) in uk-agents' uk-legal-plugins
+(https://github.com/uk-agents/uk-legal-plugins, commit 57ad8cb3a75f41618c05bf7c0ab52b563f930270),
+by uk-agents, under the Apache License 2.0 in LICENSE.
+
+uk-legal-plugins began as a UK contribution to Anthropic's claude-for-legal (Apache License 2.0), and this
+skill follows the structure of that collection's `termination-review` skill. Neither repository carries a
+copyright line in its licence or a NOTICE file. The plugin's own manifest declares "MIT"; the repository's
+LICENSE file, copied here, is the Apache License 2.0.
+
+Clauseo's changes:
+- Renamed, with the description rewritten as one line saying what it does, when to use it and what it is not for; the argument-hint field is dropped and the heading no longer names a command.
+- The reads of the plugin's practice profile in the user's configuration folder are replaced by a "Positions to work from" step: follow a saved positions skill if one is in use, otherwise ask a few questions with defaults (who is using this, jurisdiction, notice and severance practice, flags that always escalate and to whom, house memo format) and offer to keep the answers as a skill draft.
+- The work-product header, the reviewer note, the next-steps options and the "one question" line, which lived only in the plugin's profile template, are copied into the skill; the header for lawyers keeps "PRIVILEGED & CONFIDENTIAL" with the template's own note that work-product protection is a US doctrine, worded for the UK.
+- The matter-workspace paragraph, the dashboard offer and the hand-off to the worker-classification skill are removed; the status gate now says to assess employment status before proceeding.
+- The research-connector pre-flight and source tags no longer name particular MCP servers: they refer to a research tool, the official source or web search, and otherwise to model knowledge to verify.
+- The web addresses for the SRA's Find a Solicitor register and ACAS are removed; both are named in words.
+- Legal fix: collective consultation is 30 days for 20 to 99 redundancies and 45 days for 100 or more, with no collective duty below 20 (the source said 45 days for 20 or more and 30 days for 1 to 19); HR1 timing follows the same periods.
+- Legal fix: the protective award maximum is 180 days' pay from 6 April 2026 (90 days before), under the Employment Rights Act 2025.
+- Legal fix: the ordinary unfair dismissal qualifying period is 2 years for dismissals before 1 January 2027 and 6 months from that date, when the compensatory award cap is also removed (Employment Rights Act 2025), with a pointer to the statutory notice extension of the EDT.
+- Legal fix: Employment Tribunal time limits are six months less one day where the EDT or act is on or after 1 October 2026 (three months less one day before), in the EDT research point and the non-lawyer gate.
+- Legal fix: holiday pay. The source said the Brazel 12.07% approach "was overruled" by Employment Rights Act amendments; in fact Harpur Trust v Brazel rejected the 12.07% method and the Working Time Regulations were amended (leave years from 1 April 2024) to reintroduce 12.07% accrual for irregular-hours and part-year workers.
+- Legal fix: PILON. The breach-of-contract point is stated as current rather than historical, and the tax point now describes the post-employment notice pay rules (ITEPA 2003 ss.402A to 402E) rather than saying all PILON payments are taxable under s.402D.
+- Legal fix: the pregnancy flag no longer says automatic unfair dismissal protection runs 18 months after birth; the 18-month period is redundancy priority for suitable alternative vacancies under the Protection from Redundancy (Pregnancy and Family Leave) Act 2023.
+- Legal fix: the ACAS Code uplift is "up to 25%" on tribunal awards, not a fixed 25%; disclosures about sexual harassment qualify as protected disclosures from 6 April 2026; and the research list notes the consulted-on organisation-wide collective redundancy threshold.

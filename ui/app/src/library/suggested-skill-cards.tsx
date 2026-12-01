@@ -3,7 +3,9 @@
 // which asks first (suggested-skill-add.tsx). Once the lawyer's list holds it the card says Added; a skill added from
 // this card while it stands also offers Undo, which removes it at once (it was just added, so nothing is asked). A
 // skill added earlier is removed from the list, behind its own question. Settings › Skills, Skills and connectors'
-// Add a skill and first start each show them, and each reads its list again after a change (`onChanged`).
+// Add a skill and first start each show them, and each reads its list again after a change (`onChanged`). Where the
+// list covers more than one kind of work (not in first start, whose list is short), a Kind of work select above the
+// groups shows one kind's cards alone; within a country the cards stand by kind of work.
 import {
   SuggestedSkillCard,
   SuggestedTools,
@@ -16,12 +18,18 @@ import { useDisplay } from "@clauseo/components/lib/display.ts";
 import { sg } from "@clauseo/components/lib/words-suggested-tools.ts";
 import { sk } from "@clauseo/components/lib/words-skills.ts";
 import { Button } from "@clauseo/components/ui/button.tsx";
+import { Select } from "@clauseo/components/ui/select.tsx";
 import { useState } from "react";
-import type { MatterId, SuggestedSkill, SuggestedSkillId } from "../transport/bindings.ts";
+import type {
+  MatterId,
+  SkillArea,
+  SuggestedSkill,
+  SuggestedSkillId,
+} from "../transport/bindings.ts";
 import type { HostTransport } from "../transport/host-transport.ts";
 import { regionName } from "../settings/sections/tools-suggested.ts";
 import { AddSuggestedSkill } from "./suggested-skill-add.tsx";
-import { areaWords, FACTS, nameOf, skillGroups } from "./suggested-skills.ts";
+import { areasOf, areaWords, FACTS, nameOf, skillGroups } from "./suggested-skills.ts";
 
 export function SuggestedSkillCards({
   transport,
@@ -54,7 +62,11 @@ export function SuggestedSkillCards({
   // the skills added from these cards while they stand: those offer Undo
   const [mine, setMine] = useState<ReadonlySet<SuggestedSkillId>>(new Set());
   const [undoing, setUndoing] = useState<SuggestedSkillId | null>(null);
-  const groups = skillGroups(list, region, firstStart);
+  const [area, setArea] = useState<SkillArea | "all">("all");
+  const areas = firstStart ? [] : areasOf(list);
+  // a kind of work the list no longer has (it changed under the select) shows every card
+  const picked = area !== "all" && areas.includes(area) ? area : null;
+  const groups = skillGroups(list, region, firstStart, picked);
   if (groups.length === 0) return null;
   const undo = (id: SuggestedSkillId, pack: string) => {
     if (undoing !== null) return;
@@ -73,6 +85,22 @@ export function SuggestedSkillCards({
   };
   return (
     <>
+      {areas.length > 1 && (
+        <div className="sg-skill-filter" data-testid="suggested-skill-filter">
+          <span aria-hidden="true">
+            <Say>{sk(lang, "Kind of work")}</Say>
+          </span>
+          <Select
+            label={sk(lang, "Kind of work")}
+            value={picked ?? "all"}
+            options={[
+              { value: "all", label: sk(lang, "All kinds of work") },
+              ...areas.map((a) => ({ value: a, label: areaWords(lang, a) })),
+            ]}
+            onValueChange={setArea}
+          />
+        </div>
+      )}
       <HeadingLevel level={level}>
         <SuggestedTools
           testId="suggested-skills"

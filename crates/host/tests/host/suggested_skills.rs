@@ -68,7 +68,12 @@ fn the_suggested_list_comes_in_its_order_and_a_suggested_skill_adds_from_clauseo
         QueryResult::SuggestedSkills(list) => list,
         other => panic!("SuggestedSkills answered {other:?}"),
     };
-    assert_eq!(list.len(), 9);
+    let ids: Vec<SuggestedSkillId> = list.iter().map(|s| s.id).collect();
+    let catalogue: Vec<SuggestedSkillId> = clauseo_profile::packs::suggested::CATALOGUE
+        .iter()
+        .map(|s| s.id)
+        .collect();
+    assert_eq!(ids, catalogue);
     assert_eq!(list[0].id, SuggestedSkillId::LegalNoticeIn);
     assert!(
         list.iter()

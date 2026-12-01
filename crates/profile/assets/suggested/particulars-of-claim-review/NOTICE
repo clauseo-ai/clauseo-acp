@@ -1,0 +1,10 @@
+This skill is adapted by Clauseo from `uk-particulars-of-claim-review` in Legal Quants' lq-skills
+(https://github.com/LegalQuants/lq-skills, commit 884cf402949981ca2a4afb8ff88f19337005eecf),
+copyright (c) 2026 AnonLQ, under the Apache License 2.0 in LICENSE.
+
+Clauseo's changes:
+- Renamed, with the description rewritten as one line saying what it does, when to use it and what it is not for; the author, version, review-date, jurisdiction and tag fields are dropped from the front matter.
+- The live source mode no longer names a browser, MCP or API: it says to use web search or a research tool if one is available, and otherwise to mark the point to verify.
+- The user-supplied source mode reads the documents from the matter folder or from what the lawyer pastes.
+- The reference playbook the skill pointed to is copied into the end of this file, and the pointer now names that section.
+- The README, evals.yaml and examples/output.md from the source folder are not bundled, and the pointer to the example output is removed.

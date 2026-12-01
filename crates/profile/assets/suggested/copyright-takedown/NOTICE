@@ -1,0 +1,16 @@
+This skill is adapted by Clauseo from `takedown` in Anthropic's Claude for Legal (ip-legal plugin)
+(https://github.com/anthropics/claude-for-legal, commit 4a6c651889c97cc9140580363c73e0eb17379c2b),
+copyright (c) 2026 Anthropic PBC, under the Apache License 2.0 in LICENSE.
+
+Clauseo's changes:
+- Renamed copyright-takedown, with the description rewritten; the frontmatter keys Clauseo does not use are dropped.
+- The command preamble, its flags (--send, --respond, --counter), the examples and the setup stop are replaced by three plainly named modes, with the preamble's gate rules and notes kept.
+- The reads of the plugin's practice profile file are replaced by a "Positions to work from" step: follow the lawyer's saved enforcement skill if one is in use, otherwise ask once for the approvers, the automatic escalations and the marking, then offer to keep the answers as a skill draft. The skill never writes a configuration file.
+- The matter-workspace paragraph and config-folder paths are removed; drafts and records go in the matter folder.
+- The marking, reviewer note, source rules and next-steps decision tree, which lived in the plugin's shared profile, are copied into a final reference section; the referral lists in the non-lawyer gates are dropped.
+- The US Copyright Office directory link is named in words.
+- Legal fix: a counter-notice consents to the federal district court for the district of the subscriber's own address (or, for a subscriber outside the US, any district where the service provider may be found), as 17 U.S.C. §512(g)(3)(D) says, not the claimant's district; corrected in the notes, respond-mode option B, the counter-mode predicate, the gate, the closing note and the post-submission record.
+- Legal fix: Lenz v. Universal Music Corp. is cited to the amended opinion, 815 F.3d 1145 (9th Cir. 2016), noted as binding in the Ninth Circuit.
+- Legal fix: the gate cited Stephens v. Clash, 796 F.3d 281 (3d Cir. 2015), which is not a §512(f) case; it is removed, and the sentence no longer says Lenz was lost.
+- Legal fix: the UK Online Safety Act does not cover copyright infringement; the UK route is now the hosting defence in reg. 19 of the Electronic Commerce (EC Directive) Regulations 2002, and EU content-sharing platforms under Art. 17 of the DSM Copyright Directive are named.
+- The plugin's README, evaluations and other skills are not bundled.

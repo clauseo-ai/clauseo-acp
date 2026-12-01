@@ -1,0 +1,11 @@
+This skill is adapted by Clauseo from `building-chronologies` in Legal Quants' lq-skills
+(https://github.com/LegalQuants/lq-skills, commit 884cf402949981ca2a4afb8ff88f19337005eecf),
+copyright (c) 2026 AnonLQ, under the Apache License 2.0 in LICENSE.
+
+Clauseo's changes:
+- Renamed, with the description rewritten as one line saying what it does, when to use it and what it is not for; the author, version, review-date, jurisdiction and tag fields are dropped from the front matter.
+- The user-supplied source mode reads the documents from the matter folder or from what the lawyer pastes.
+- The reference file the skill pointed to (chronology-model.md) is copied into the end of this file, and the pointer now names that section.
+- The README, evals.yaml and examples/output.md from the source folder are not bundled, and the pointer to the example output is removed.
+- The live source mode no longer names a browser, MCP, API or storage folders: for public filings it says to retrieve them from an official source if web search or a research tool is available, and otherwise to list them as source requests.
+- The chronology table's divider row now has ten columns to match its header, so it shows as a table.

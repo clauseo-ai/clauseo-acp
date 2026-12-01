@@ -1,0 +1,13 @@
+This skill is adapted by Clauseo from `gst-notice-reply-drafter` in Dharmabot Legal Skills
+(https://github.com/AdvRahulAR/dharmabot-legal-skills-v1, commit 41b4d2df6c8e5f56fbafa0bd420ff472064d9279),
+copyright (c) 2026 Dharmabot AI, under the MIT licence in LICENSE.
+
+Dharmabot Legal Skills is an alpha release: no skill has yet been reviewed by an enrolled
+advocate. Every output is a draft for an advocate to check and sign.
+
+Clauseo's changes:
+- Renamed, with the description cut to what Clauseo needs.
+- The steps that ran Dharmabot's bundled date script now ask for the working to be shown by hand: Clauseo never runs a skill's scripts.
+- Names of other Dharmabot skills, which Clauseo does not bundle with this one, are replaced by plain words.
+- The show-cause provisions are named: sections 73 and 74 of the CGST Act for financial years up to 2023-24 and section 74A from 2024-25, with section 74A's own time limits (the source said only that a single provision applies to later years, and counted every time limit from the annual return due date).
+- The check on the extended period now applies to sections 73 and 74 only; under section 74A, which has no extended period, the check is on the higher penalty for fraud.

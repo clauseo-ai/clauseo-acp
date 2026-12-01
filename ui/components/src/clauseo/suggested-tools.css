@@ -85,3 +85,14 @@
     gap: var(--s2);
   }
 }
+@layer components {
+  /* above the suggested skills, where they cover more than one kind of work: Kind of work and its select */
+  .sg-skill-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s2) var(--s3);
+    margin-bottom: var(--s3);
+    @apply text-small text-muted;
+  }
+}

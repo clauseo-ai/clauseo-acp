@@ -1,0 +1,15 @@
+This skill is adapted by Clauseo from `saas-msa-review` in Anthropic's Claude for Legal (commercial-legal plugin)
+(https://github.com/anthropics/claude-for-legal, commit 4a6c651889c97cc9140580363c73e0eb17379c2b),
+copyright (c) 2026 Anthropic PBC, under the Apache License 2.0 in LICENSE.
+
+Clauseo's changes:
+- The description is rewritten; the frontmatter keys Clauseo does not use are dropped.
+- The reads of the plugin's practice profile file are replaced by a "Positions to work from" step: follow the lawyer's saved contract positions skill if one is in use, otherwise ask once for the deal-breaker, the liability cap, the SaaS terms, the AI-training stance and the approvers (or run a provisional review), then offer to keep the answers as a skill draft. The skill never writes a configuration file.
+- The source runs the core checks and memo of its sibling `vendor-agreement-review` skill (same repository and licence); the parts needed (orient, deal-breaker check, deviation block, severity scale, approval routing, memo) are condensed into a final "Reference: core contract review" section, with its provisional mode as the no-positions option.
+- The hand-offs to the renewal-tracker and escalation-flagger skills are replaced by a renewal record set out in the memo and a line in the approval routing; the matter-workspace paragraph and named research products are removed (a research tool is used if the lawyer has added one).
+- The marking, destination check, reviewer note, decision posture and next-steps decision tree, which lived in the plugin's shared profile, are copied into a final reference section.
+- Legal fix: the California automatic renewal law was cited as "CA GBL"; it is Cal. Bus. & Prof. Code §17600-17606.
+- Legal fix: the auto-renewal line now also points to New York General Obligations Law §5-903 for business-to-business service contracts, since NY GBL §527-a is a consumer provision.
+- Legal fix: the jurisdiction check adds the EU Data Act (Regulation (EU) 2023/2854), applicable since 12 September 2025, whose switching and data-export rules bear directly on SaaS data exit.
+- The FTC OkCupid reference is named as the FTC's action against Humor Rainbow / OkCupid and tagged for verification.
+- The plugin's README, evaluations and other skills are not bundled.

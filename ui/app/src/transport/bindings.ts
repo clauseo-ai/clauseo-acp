@@ -8011,8 +8011,32 @@ export type SkillArea =
 "criminal" | 
 /**  Contracts and commercial work. */
 "contracts" | 
-/**  Employment. */
-"employment";
+/**  Company law: board papers, filings, due diligence. */
+"corporate" | 
+/**  Arbitration: notices, interim relief, appointment, challenges to an award. */
+"arbitration" | 
+/**  Insolvency and the recovery of debts (the IBC, SARFAESI, debts recovery tribunals). */
+"insolvency" | 
+/**  Consumer disputes. */
+"consumer" | 
+/**  Property, title and real estate. */
+"property" | 
+/**  Family law: maintenance, divorce, protection orders. */
+"family" | 
+/**  Employment and labour law. */
+"employment" | 
+/**  Tax: notices, replies and appeals. */
+"tax" | 
+/**  Intellectual property. */
+"intellectual_property" | 
+/**  Writ petitions and other constitutional remedies. */
+"writs" | 
+/**  Data protection and privacy. */
+"privacy" | 
+/**  Research memos, opinions and letters to clients. */
+"advice" | 
+/**  Compliance: calendars and checks against what the law requires. */
+"compliance";
 
 /**
  *  Where a preview reads from. JSON: `{"skills_sh": "anthropics/skills"}`,
@@ -8444,7 +8468,111 @@ export type SuggestedSkillId =
 /**  A commercial contract reviewed against a playbook (any country's law). */
 "contract_review" | 
 /**  An employment settlement agreement (England and Wales). */
-"settlement_agreement_uk";
+"settlement_agreement_uk" | 
+/**  Synopsis (India). */
+"synopsis_in" | 
+/**  Plaint (India). */
+"plaint_in" | 
+/**  Replication (India). */
+"replication_in" | 
+/**  Interim injunction (India). */
+"interim_injunction_in" | 
+/**  Application in a suit (India). */
+"interlocutory_application_in" | 
+/**  Civil appeal or revision (India). */
+"civil_appeal_in" | 
+/**  Execution petition (India). */
+"execution_petition_in" | 
+/**  Quashing petition (India). */
+"quashing_petition_in" | 
+/**  Criminal complaint (India). */
+"criminal_complaint_in" | 
+/**  Old or new criminal laws (India). */
+"bnss_transition_in" | 
+/**  Writ petition (India). */
+"writ_petition_in" | 
+/**  Special leave petition (India). */
+"special_leave_petition_in" | 
+/**  Notice invoking arbitration (India). */
+"arbitration_notice_in" | 
+/**  Interim relief in arbitration (India). */
+"arbitration_interim_relief_in" | 
+/**  Appointing an arbitrator (India). */
+"arbitrator_appointment_in" | 
+/**  Challenging an award (India). */
+"award_challenge_in" | 
+/**  Services agreement (India). */
+"msa_sow_in" | 
+/**  SaaS agreement review (India). */
+"saas_agreement_review_in" | 
+/**  Shareholders' agreement (India). */
+"shareholders_agreement_in" | 
+/**  Board meeting papers (India). */
+"board_resolutions_in" | 
+/**  Company filings check (India). */
+"roc_compliance_in" | 
+/**  Due diligence (India). */
+"due_diligence_in" | 
+/**  Insolvency application (India). */
+"ibc_application_in" | 
+/**  SARFAESI action (India). */
+"sarfaesi_in" | 
+/**  Consumer complaint (India). */
+"consumer_complaint_in" | 
+/**  Lease or leave and licence (India). */
+"lease_licence_in" | 
+/**  Title report (India). */
+"title_diligence_in" | 
+/**  RERA complaint (India). */
+"rera_complaint_in" | 
+/**  Maintenance petition (India). */
+"maintenance_petition_in" | 
+/**  Divorce by mutual consent (India). */
+"mutual_consent_divorce_in" | 
+/**  Domestic violence application (India). */
+"domestic_violence_in" | 
+/**  Employment contract (India). */
+"employment_contract_in" | 
+/**  Labour codes check (India). */
+"labour_codes_compliance_in" | 
+/**  Ending employment (India). */
+"termination_retrenchment_in" | 
+/**  GST notice reply (India). */
+"gst_notice_reply_in" | 
+/**  Income-tax notice reply (India). */
+"income_tax_notice_reply_in" | 
+/**  Trade mark objection reply (India). */
+"trademark_exam_reply_in" | 
+/**  IP infringement (India). */
+"ip_infringement_in" | 
+/**  Compliance calendar (India). */
+"compliance_calendar_in" | 
+/**  Research memo (India). */
+"research_memo_in" | 
+/**  Legal opinion (India). */
+"legal_opinion_in" | 
+/**  Chronology (any country's law). */
+"chronology_any" | 
+/**  Particulars of claim review (England and Wales). */
+"particulars_of_claim_review_uk" | 
+/**  Witness statement review (England and Wales). */
+"witness_statement_review_uk" | 
+/**  Disclosure list review (England and Wales). */
+"disclosure_list_review_uk" | 
+/**  Dismissal check (England and Wales). */
+"termination_review_uk" | 
+/**  Contract amendments (any country's law). */
+"amendment_history" | 
+/**  NDA triage (any country's law). */
+"nda_triage" | 
+/**  SaaS contract review (the United States). */
+"saas_contract_review_us" | 
+/**  Copyright takedown (the United States). */
+"copyright_takedown_us" | 
+/**  Subject access request (the European Union). */
+"dsar_response_eu" | 
+/**  Privacy impact assessment (the European Union). */
+"privacy_impact_assessment_eu";
 
 /**
  *  What a client asks of a suggested tool. Unknown fields and kinds are refused, as in every

@@ -1,0 +1,13 @@
+This skill is adapted by Clauseo from `dsar-response` in Anthropic's Claude for Legal (privacy-legal plugin)
+(https://github.com/anthropics/claude-for-legal, commit 4a6c651889c97cc9140580363c73e0eb17379c2b),
+copyright (c) 2026 Anthropic PBC, under the Apache License 2.0 in LICENSE.
+
+Clauseo's changes:
+- The description is rewritten and the heading no longer names a command; the frontmatter keys Clauseo does not use are dropped.
+- The reads of the plugin's practice profile file are replaced by a "Positions to work from" step: follow the lawyer's saved DSAR process skill if one is in use, otherwise ask once for the systems list, the verification method, the internal deadline and escalation, and the marking, then offer to keep the answers as a skill draft. The skill never writes a configuration file.
+- The slash-command example, the matter-workspace paragraph, named vendor products and named research products are removed; a research tool is used if the lawyer has added one, and the log goes in the matter folder.
+- The marking, reviewer note, source rules and next-steps decision tree, which lived in the plugin's shared profile, are copied into a final reference section; the regulator referral line in the non-lawyer gate is dropped.
+- Legal fix: the clock-start rule, the verification step and the acknowledgment letter now reflect the UK GDPR as amended by the Data (Use and Access) Act 2025 (Art. 12A, in force from 5 February 2026), under which the period runs from receipt of requested identity information and can be paused; the letter's "does not pause our deadline" line is now conditional on the regime.
+- Legal fix: the locate step notes the UK GDPR's reasonable and proportionate search standard (Art. 15(1A)).
+- Legal fix: the access response template adds the information GDPR and UK GDPR Art. 15 require that it lacked: automated decision-making, transfer safeguards and the right to complain to the supervisory authority.
+- The plugin's README, evaluations and other skills are not bundled.

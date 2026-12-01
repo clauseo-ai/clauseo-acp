@@ -118,6 +118,15 @@ leaving UC-1788 to UC-1899 for the threads working beside it.
 Run 4's skill writer (UC-skill-writer.json) takes UC-1974 to UC-1979 from this block (the draft card's one-press
 save, and the skill-writer built-in's name, line and guide), and retires UC-1962, UC-1963, UC-1965 and UC-1966.
 
+### More suggested skills: UC-2000 to UC-2199
+
+The more suggested skills thread (UC-more-suggested-skills.json) takes UC-2000 to UC-2199, handed out 2026-12-01:
+each new suggested skill's name and line, the new kinds of work, and the Kind of work select.
+
+| Part                                                                | UC ids             | Handed out |
+| ------------------------------------------------------------------- | ------------------ | ---------- |
+| more suggested skills, their kinds of work, the Kind of work select | UC-2000 to UC-2199 | 2026-12-01 |
+
 ## Other prefixes: closed to new ids
 
 **Every new lawyer-facing string takes a UC id from its thread's block, whatever screen it's on.**

@@ -30,6 +30,58 @@ fn all_ids() -> Vec<SuggestedSkillId> {
         S::NdaReviewIn,
         S::ContractReview,
         S::SettlementAgreementUk,
+        S::SynopsisIn,
+        S::PlaintIn,
+        S::ReplicationIn,
+        S::InterimInjunctionIn,
+        S::InterlocutoryApplicationIn,
+        S::CivilAppealIn,
+        S::ExecutionPetitionIn,
+        S::QuashingPetitionIn,
+        S::CriminalComplaintIn,
+        S::BnssTransitionIn,
+        S::WritPetitionIn,
+        S::SpecialLeavePetitionIn,
+        S::ArbitrationNoticeIn,
+        S::ArbitrationInterimReliefIn,
+        S::ArbitratorAppointmentIn,
+        S::AwardChallengeIn,
+        S::MsaSowIn,
+        S::SaasAgreementReviewIn,
+        S::ShareholdersAgreementIn,
+        S::BoardResolutionsIn,
+        S::RocComplianceIn,
+        S::DueDiligenceIn,
+        S::IbcApplicationIn,
+        S::SarfaesiIn,
+        S::ConsumerComplaintIn,
+        S::LeaseLicenceIn,
+        S::TitleDiligenceIn,
+        S::ReraComplaintIn,
+        S::MaintenancePetitionIn,
+        S::MutualConsentDivorceIn,
+        S::DomesticViolenceIn,
+        S::EmploymentContractIn,
+        S::LabourCodesComplianceIn,
+        S::TerminationRetrenchmentIn,
+        S::GstNoticeReplyIn,
+        S::IncomeTaxNoticeReplyIn,
+        S::TrademarkExamReplyIn,
+        S::IpInfringementIn,
+        S::ComplianceCalendarIn,
+        S::ResearchMemoIn,
+        S::LegalOpinionIn,
+        S::ChronologyAny,
+        S::ParticularsOfClaimReviewUk,
+        S::WitnessStatementReviewUk,
+        S::DisclosureListReviewUk,
+        S::TerminationReviewUk,
+        S::AmendmentHistory,
+        S::NdaTriage,
+        S::SaasContractReviewUs,
+        S::CopyrightTakedownUs,
+        S::DsarResponseEu,
+        S::PrivacyImpactAssessmentEu,
     ];
     for id in ids {
         match id {
@@ -41,7 +93,59 @@ fn all_ids() -> Vec<SuggestedSkillId> {
             | S::PreFilingCheckIn
             | S::NdaReviewIn
             | S::ContractReview
-            | S::SettlementAgreementUk => {}
+            | S::SettlementAgreementUk
+            | S::SynopsisIn
+            | S::PlaintIn
+            | S::ReplicationIn
+            | S::InterimInjunctionIn
+            | S::InterlocutoryApplicationIn
+            | S::CivilAppealIn
+            | S::ExecutionPetitionIn
+            | S::QuashingPetitionIn
+            | S::CriminalComplaintIn
+            | S::BnssTransitionIn
+            | S::WritPetitionIn
+            | S::SpecialLeavePetitionIn
+            | S::ArbitrationNoticeIn
+            | S::ArbitrationInterimReliefIn
+            | S::ArbitratorAppointmentIn
+            | S::AwardChallengeIn
+            | S::MsaSowIn
+            | S::SaasAgreementReviewIn
+            | S::ShareholdersAgreementIn
+            | S::BoardResolutionsIn
+            | S::RocComplianceIn
+            | S::DueDiligenceIn
+            | S::IbcApplicationIn
+            | S::SarfaesiIn
+            | S::ConsumerComplaintIn
+            | S::LeaseLicenceIn
+            | S::TitleDiligenceIn
+            | S::ReraComplaintIn
+            | S::MaintenancePetitionIn
+            | S::MutualConsentDivorceIn
+            | S::DomesticViolenceIn
+            | S::EmploymentContractIn
+            | S::LabourCodesComplianceIn
+            | S::TerminationRetrenchmentIn
+            | S::GstNoticeReplyIn
+            | S::IncomeTaxNoticeReplyIn
+            | S::TrademarkExamReplyIn
+            | S::IpInfringementIn
+            | S::ComplianceCalendarIn
+            | S::ResearchMemoIn
+            | S::LegalOpinionIn
+            | S::ChronologyAny
+            | S::ParticularsOfClaimReviewUk
+            | S::WitnessStatementReviewUk
+            | S::DisclosureListReviewUk
+            | S::TerminationReviewUk
+            | S::AmendmentHistory
+            | S::NdaTriage
+            | S::SaasContractReviewUs
+            | S::CopyrightTakedownUs
+            | S::DsarResponseEu
+            | S::PrivacyImpactAssessmentEu => {}
         }
     }
     ids.to_vec()

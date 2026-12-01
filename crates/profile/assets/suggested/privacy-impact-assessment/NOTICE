@@ -1,0 +1,13 @@
+This skill is adapted by Clauseo from `pia-generation` in Anthropic's Claude for Legal (privacy-legal plugin)
+(https://github.com/anthropics/claude-for-legal, commit 4a6c651889c97cc9140580363c73e0eb17379c2b),
+copyright (c) 2026 Anthropic PBC, under the Apache License 2.0 in LICENSE.
+
+Clauseo's changes:
+- Renamed privacy-impact-assessment, with the description rewritten and the heading no longer naming a command; the frontmatter keys Clauseo does not use are dropped.
+- The reads of the plugin's practice profile file are replaced by a "Positions to work from" step: follow the lawyer's saved PIA house-style skill if one is in use, otherwise ask once for the regulatory footprint, the trigger and sign-off, a model PIA, the privacy policy and the marking, then offer to keep the answers as a skill draft. The skill never writes a configuration file.
+- The slash-command examples and the matter-workspace paragraph are removed; prior triage, PIA and DPA review outputs are looked for in the matter folder, and the PIA goes there.
+- Hand-offs to other skills in the plugin are replaced by plain words for the next step.
+- The destination check, severity-floor rule, marking, reviewer note, decision posture, source rules and next-steps decision tree, which lived in the plugin's shared profile, are copied into the skill; the regulator referral line in the non-lawyer gate is dropped.
+- Legal fix: the default template adds a necessity and proportionality section, and the skill says which elements GDPR and UK GDPR Art. 35(7) require (and the DPO's advice under Art. 35(2)) when the PIA is to serve as a DPIA.
+- Legal fix: "doesn't write a DPIA for a supervisory authority" is corrected to prior consultation under Art. 36; a DPIA itself is an internal document.
+- The plugin's README, evaluations and other skills are not bundled.
