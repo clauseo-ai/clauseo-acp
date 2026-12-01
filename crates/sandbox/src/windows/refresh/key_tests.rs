@@ -116,5 +116,22 @@ fn the_pinned_key_is_never_one_that_signs_no_release() {
     assert_eq!(KEY_ID_VERSION_STRING, "UpdaterKeyId");
 }
 
+/// The app's own config, whose `plugins.updater.pubkey` is the production key.
+const TAURI_CONF: &str = include_str!("../../../../desktop/tauri.conf.json");
+
+#[test]
+fn the_pinned_key_is_the_one_the_app_ships() {
+    let (_, rest) = TAURI_CONF
+        .split_once("\"pubkey\": \"")
+        .expect("tauri.conf.json has plugins.updater.pubkey");
+    let (pubkey, _) = rest.split_once('"').expect("the pubkey string ends");
+    let shipped = format!(
+        "{:016X}",
+        key_id(pubkey).expect("the pubkey is a minisign key")
+    );
+    assert_eq!(PRODUCTION_KEY_ID, Some(shipped.as_str()));
+    assert!(release_guard(Some("release"), key_id(pubkey).expect("a key")).is_ok());
+}
+
 /// Any key id that isn't the placeholder's or the test key's.
 const PRODUCTION_KEY_SAMPLE: u64 = 0x0123_4567_89AB_CDEF;

@@ -1855,8 +1855,9 @@ installer already moves an x64 copy to ARM64 on the version rule alone.
 `plugins.updater.pubkey` from `tauri.conf.json`, else the placeholder `AC986E7C6BA67AB9`. The
 placeholder has an all-zero key and is refused by its id. A release build
 (`CLAUSEO_RELEASE_MODE=release`, any profile) fails unless the key is the pinned production key,
-`PRODUCTION_KEY_ID` in `refresh/key.rs`. That id is unset until #527 adds the production key, so
-until then every release build fails. Two things enforce it:
+`PRODUCTION_KEY_ID` in `refresh/key.rs`: `F6A25D1511B92EBE`, the id of the production key in
+`plugins.updater.pubkey`, pinned for 0.1.0; a test fails when the two disagree. Two things
+enforce it:
 - `build.rs`, with the mode `release.yml` exports as `CLAUSEO_RELEASE_MODE` in its build
   legs' env (`release`, `test` or `dry`, from `check`'s mode; #648, which also exports the test
   key as `CLAUSEO_UPDATER_PUBKEY` in a test run). Any other value, the empty string included,

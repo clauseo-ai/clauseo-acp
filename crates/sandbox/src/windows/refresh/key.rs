@@ -49,10 +49,10 @@ pub fn key_id(tauri_key: &str) -> Result<u64, String> {
 }
 
 /// The production updater key's id, as minisign prints it (16 hex digits): the one key a
-/// release build may embed. `None` until #527 adds Rohan's production key; #527 must set it
-/// here, in the same change that sets `plugins.updater.pubkey`. Until then every release build
-/// fails [`release_guard`], by design.
-pub const PRODUCTION_KEY_ID: Option<&str> = None;
+/// release build may embed. It is the id of `plugins.updater.pubkey` in
+/// `crates/desktop/tauri.conf.json`; a test fails when the two disagree. `None` would make every
+/// release build fail [`release_guard`].
+pub const PRODUCTION_KEY_ID: Option<&str> = Some("F6A25D1511B92EBE");
 
 /// The name of the `VERSIONINFO` string that carries the embedded key's id (16 hex digits), so
 /// a release's assembly can check the key from the exe's file without running it (it asks for an
