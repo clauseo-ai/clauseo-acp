@@ -4,8 +4,9 @@
 //
 // ChatGPT: Settings › Data controls › "Improve the model for everyone". OpenAI says the ChatGPT training controls apply
 // to Codex's work too; on by default for Free, Plus and Pro (Business and Enterprise are not trained on). The
-// #settings/DataControls address is not documented: where it doesn't land on Data controls it still opens ChatGPT,
-// so the row shows the path. Claude: Settings › Privacy › "Help improve our AI models", from Rohan's own screen.
+// #settings/DataControls address is not in OpenAI's help, but it opens Data controls (Rohan, 1 Dec); the row shows the
+// path too, in case it ever stops. Claude: Settings › Privacy › "Help improve our AI models". Both rows' labels and lines
+// are copied from Rohan's own screens of each (1 Dec).
 import type { Plan } from "./gate.tsx";
 
 export type TrainingSwitch = {
@@ -23,7 +24,7 @@ export const TRAINING: Record<Plan, TrainingSwitch> = {
     url: "https://chatgpt.com/#settings/DataControls",
     path: "Settings › Data controls",
     label: "Improve the model for everyone",
-    line: "Allow your content to be used to train our models, which makes ChatGPT better for you and everyone who uses it.",
+    line: "Control whether your chats are used for model training",
   },
   claude: {
     url: "https://claude.ai/settings/data-privacy-controls",
