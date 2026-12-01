@@ -17,10 +17,10 @@ use clauseo_profile::packs::{PACK_MANIFEST, PACKS_DIR, manifest};
 
 const NOW: i64 = 1_800_000_000_000;
 
-/// Every id, by an exhaustive match: a new id does not compile until it is listed here.
-fn all_ids() -> Vec<SuggestedSkillId> {
+/// Every id, in the catalogue's order; `all_ids` checks none is missing by an exhaustive match.
+const IDS: [SuggestedSkillId; 61] = {
     use SuggestedSkillId as S;
-    let ids = [
+    [
         S::LegalNoticeIn,
         S::ChequeBounceIn,
         S::BailApplicationIn,
@@ -82,7 +82,13 @@ fn all_ids() -> Vec<SuggestedSkillId> {
         S::CopyrightTakedownUs,
         S::DsarResponseEu,
         S::PrivacyImpactAssessmentEu,
-    ];
+    ]
+};
+
+/// Every id, by an exhaustive match: a new id does not compile until it is listed here.
+fn all_ids() -> Vec<SuggestedSkillId> {
+    use SuggestedSkillId as S;
+    let ids = IDS;
     for id in ids {
         match id {
             S::LegalNoticeIn
