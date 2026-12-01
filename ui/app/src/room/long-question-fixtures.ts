@@ -89,7 +89,7 @@ export function longHindiQuestion(): string {
 }
 
 export const LONG_ANSWER = [
-  "**Short answer.** The reply's defences are arguable but thin on the papers you describe. The presumption that the cheque was for a debt stands until Kestrel Finance Ltd. shows a probable defence, and an unproved credit note is unlikely to be enough on its own.",
+  "**Short answer.** The reply's defences are arguable but thin on the documents you describe. The presumption that the cheque was for a debt stands until Kestrel Finance Ltd. shows a probable defence, and an unproved credit note is unlikely to be enough on its own.",
   "**The dispute clause.** A clause sending disputes to the managing directors first is a step before civil proceedings. It does not bar a criminal complaint for a dishonoured cheque, which is a statutory offence and not a claim under the agreement.",
   "**Security cheque.** A cheque given as security can still found a complaint if a debt was due on the date it was presented. The running account and the part payments help here: they show a balance outstanding when the cheque was deposited.",
   "**Next steps.** Collect the original challans, the ledger, the postal receipts for the demand notice, and an affidavit from the managing director. Trace the former warehouse manager now: a summons later is slower than a statement today.",

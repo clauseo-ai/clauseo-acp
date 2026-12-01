@@ -19,10 +19,10 @@ function cameBack(files: readonly string[], more: number, w: NoticeWords): strin
   if (more > 0) listed.push(w.t("{n} more", { n: more }));
   const papers = listOf(w.lang, listed);
   return n === 1
-    ? w.th("1 paper came back after the undo: {papers}. Clauseo didn't remove it again.", {
+    ? w.th("1 document came back after the undo: {papers}. Clauseo didn't remove it again.", {
         papers,
       })
-    : w.th("{n} papers came back after the undo: {papers}. Clauseo didn't remove them again.", {
+    : w.th("{n} documents came back after the undo: {papers}. Clauseo didn't remove them again.", {
         n,
         papers,
       });

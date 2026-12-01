@@ -98,7 +98,7 @@ const FORMS = state(
     row(1, "Fetch the judgment's details", F.JSON_RESULT),
     row(2, "Save the judgment", F.QUOTED),
     row(3, "Search Indian Kanoon again", F.OPAQUE_ERROR),
-    row(4, "Count the papers", F.NOT_JSON),
+    row(4, "Count the documents", F.NOT_JSON),
   ],
   [press(1), press(2), press(3), press(4), press(5)],
 );

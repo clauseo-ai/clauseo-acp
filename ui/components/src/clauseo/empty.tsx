@@ -14,19 +14,19 @@ export function EmptyPapers({ onAdd, body = true }: { onAdd?: () => void; body?:
   return (
     <div className="empty-papers">
       <p className="empty-title">
-        <Say>{w.t("No papers yet.")}</Say>
+        <Say>{w.t("No documents yet.")}</Say>
       </p>
       {body && (
         <p className="empty-body">
           <Say>
-            {w.t("Add the matter's papers and Clauseo reads them before your first question.")}
+            {w.t("Add the matter's documents and Clauseo reads them before your first question.")}
           </Say>
         </p>
       )}
       {onAdd !== undefined && (
         <Button kind="tone" className="empty-action" onClick={onAdd}>
           <IconAddPapers size={16} />
-          <span className="deva-nudge">{w.t("Add papers")}</span>
+          <span className="deva-nudge">{w.t("Add documents")}</span>
         </Button>
       )}
     </div>
@@ -40,11 +40,13 @@ export function FirstQuestion({ papers }: { papers: number }) {
   return (
     <div className="first-q">
       <p className="first-q-title">
-        <Say>{w.th("Clauseo has read this matter's {n} papers.", { n: papers })}</Say>
+        <Say>{w.th("Clauseo has read this matter's {n} documents.", { n: papers })}</Say>
       </p>
       <p className="first-q-body">
         <Say>
-          {w.th("Ask the first question below. Each answer cites the paper and page it relies on.")}
+          {w.th(
+            "Ask the first question below. Each answer cites the document and page it relies on.",
+          )}
         </Say>
       </p>
     </div>
@@ -62,7 +64,7 @@ export function SearchEmpty({ query }: { query: string }) {
           <Say>{w.th("Nothing in this matter matches '{q}'.", { q: query })}</Say>
         </p>
         <p className="search-empty-body">
-          <Say>{w.th("Search covers the papers, the answers and Versions.")}</Say>
+          <Say>{w.th("Search covers the documents, the answers and Versions.")}</Say>
         </p>
       </div>
     </div>

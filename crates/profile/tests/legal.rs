@@ -380,8 +380,8 @@ fn the_rendered_frontmatter_is_name_and_description_alone() {
         // clean edit when the lawyer asks for no tracked changes (23 Nov) is its version 2, and a
         // redline that changes only the words that need changing (1 Dec) its version 3.
         let version = match skill.name() {
-            "legal-research" => "11",
-            "legal-drafting" => "3",
+            "legal-research" => "12",
+            "legal-drafting" => "4",
             "matter-brief" => "2",
             _ => "1",
         };

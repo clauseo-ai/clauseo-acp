@@ -24,7 +24,7 @@ const REFUSAL = instructionWords(
 
 const MENTION = instructionWords(
   "tools.txt",
-  "When the lawyer mentions a paper with @, read it before you answer.",
+  "When the lawyer mentions a document with @, read it before you answer.",
 );
 
 const CLEAN_EDIT = instructionWords(
@@ -42,7 +42,7 @@ const CODEX_AGENTS = instructionWords(
   "codex-agents.md",
   // The profile crate's rules test finds this text JSON-encoded, so it keeps double quotes.
   // oxfmt-ignore
-  "In this workspace the user explicitly asks for sub-agents in two cases. First, legal research: when the `legal-research` skill says to split a research question into lines, start one sub-agent per line, all at once, with the brief it describes, and check their reports as it says. Second, when a task needs more than eight documents or about 300 pages read. Then, after converting the papers to text, put every text copy longer than about 15,000 characters into batches of similar size and start one sub-agent per batch, all at once, each on the fast, affordable model that spawn_agent lists for easier tasks, with reasoning_effort low. Give each the full paths of its text files and what the task needs from them, in a few lines, and tell it that it can read every file on this computer, so it opens each one before it answers. While they work, read the short papers yourself. Wait for them, treat each report as a lead, and check every quote, date and amount you rely on against the text copies. In both cases, start each sub-agent fresh, without your conversation history (fork_turns=\"none\"). Sub-agents never start sub-agents of their own. In every other case, editing papers included, do the work yourself, unless the lawyer asks for helpers in their message.",
+  "In this workspace the user explicitly asks for sub-agents in two cases. First, legal research: when the `legal-research` skill says to split a research question into lines, start one sub-agent per line, all at once, with the brief it describes, and check their reports as it says. Second, when a task needs more than eight documents or about 300 pages read. Then, after converting the documents to text, put every text copy longer than about 15,000 characters into batches of similar size and start one sub-agent per batch, all at once, each on the fast, affordable model that spawn_agent lists for easier tasks, with reasoning_effort low. Give each the full paths of its text files and what the task needs from them, in a few lines, and tell it that it can read every file on this computer, so it opens each one before it answers. While they work, read the short documents yourself. Wait for them, treat each report as a lead, and check every quote, date and amount you rely on against the text copies. In both cases, start each sub-agent fresh, without your conversation history (fork_turns=\"none\"). Sub-agents never start sub-agents of their own. In every other case, editing documents included, do the work yourself, unless the lawyer asks for helpers in their message.",
 );
 
 /** The line as the agent's instructions hold it, on a card of its own. */

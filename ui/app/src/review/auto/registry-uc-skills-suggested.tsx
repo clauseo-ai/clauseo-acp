@@ -343,7 +343,7 @@ const UC_SKILLS_SUGGESTED: Entry[] = [
   card("UC-1908", "List of dates"),
   card(
     "UC-1909",
-    "Builds the list of dates and events for a filing from the papers, with the source of every date.",
+    "Builds the list of dates and events for a filing from the documents, with the source of every date.",
   ),
   card("UC-1910", "Cheque bounce case"),
   card(

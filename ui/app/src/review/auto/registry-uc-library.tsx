@@ -50,7 +50,7 @@ const UC_LIBRARY: Entry[] = [
   e("UC-1059", "Legal drafting", SKILLS),
   e(
     "UC-1060",
-    "Drafts and revises notices, replies, opinions and agreements from the matter's papers, and checks every citation before handing the draft over.",
+    "Drafts and revises notices, replies, opinions and agreements from the matter's documents, and checks every citation before handing the draft over.",
     SKILLS,
   ),
   e("UC-1061", "Legal research", SKILLS),
@@ -117,7 +117,7 @@ const UC_LIBRARY: Entry[] = [
   e("UC-1087", "What a connector is", CONNECTORS),
   e(
     "UC-1088",
-    "A connector lets {who} reach something outside the matter's papers: a case-law database, a website, a program your firm runs. When one is used, the conversation shows it as a step.",
+    "A connector lets {who} reach something outside the matter's documents: a case-law database, a website, a program your firm runs. When one is used, the conversation shows it as a step.",
     CONNECTORS,
   ),
   e("UC-1089", "Your own connectors are MCP servers", CONNECTORS),

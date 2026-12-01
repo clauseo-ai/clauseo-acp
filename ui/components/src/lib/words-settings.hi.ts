@@ -13,7 +13,8 @@ export const HI = {
   // run 3: the section the web tools, interactive views and the unsafe sites let through moved to from Privacy, and
   // the line under its head (provisional)
   "Web and views": "वेब और व्यू",
-  "What Clauseo can use beyond your papers.": "आपके दस्तावेज़ों के अलावा Clauseo क्या इस्तेमाल कर सकता है।",
+  "What Clauseo can use beyond your documents.":
+    "आपके दस्तावेज़ों के अलावा Clauseo क्या इस्तेमाल कर सकता है।",
   // what each section says beside its name, at a glance
   "{theme}, text size {n}": "{theme}, अक्षरों का आकार {n}",
   "Version {version}": "संस्करण {version}",
@@ -27,7 +28,7 @@ export const HI = {
   // a row the firm's policy locks (the old Hindi said "your organisation")
   "Managed by firm": "फ़र्म द्वारा प्रबंधित",
   // each section's one line
-  "The language of every word on screen. Papers, quotes and case names stay as filed.":
+  "The language of every word on screen. Documents, quotes and case names stay as filed.":
     "स्क्रीन के हर शब्द की भाषा। दस्तावेज़, उद्धरण और मामलों के नाम वैसे ही रहते हैं जैसे दर्ज हैं।",
   "How Clauseo looks on this computer.": "इस कंप्यूटर पर Clauseo कैसा दिखे।",
   "What each plan has left, and when it resets.": "हर प्लान में कितना बाकी है, और वह कब रीसेट होता है।",
@@ -50,14 +51,14 @@ export const HI = {
   "What leaves this computer": "इस कंप्यूटर से क्या बाहर जाता है",
   "To {name}, on your plan": "{name} को, आपके प्लान से",
   // the plans' group note: what goes to each plan, said once
-  "Questions, the papers' parts they need, web searches.":
+  "Questions, the documents' parts they need, web searches.":
     "प्रश्न, उनके लिए ज़रूरी दस्तावेज़ों के अंश, वेब खोजें।",
   // behind an info icon: the button's name, then what it holds
   "More about Brave Search": "Brave Search के बारे में और",
   "Claude's web searches go through Brave Search, a service Anthropic uses to run web searches.":
     "Claude की वेब खोजें Brave Search से होकर जाती हैं, एक सेवा जिसे Anthropic वेब खोज चलाने के लिए इस्तेमाल करता है।",
   // under the rows: what Clauseo fetches by itself when it starts (D-064)
-  "When it starts, Clauseo asks Claude or ChatGPT how much of your plan is left. No papers or questions go with it.":
+  "When it starts, Clauseo asks Claude or ChatGPT how much of your plan is left. No documents or questions go with it.":
     "शुरू होने पर Clauseo, Claude या ChatGPT से पूछता है कि आपके प्लान में कितना बाकी है। इसके साथ कोई दस्तावेज़ या प्रश्न नहीं जाते।",
   "To the websites Clauseo visits": "Clauseo जिन वेबसाइटों पर जाता है, उन्हें",
   "About websites": "वेबसाइटों के बारे में",
@@ -100,7 +101,7 @@ export const HI = {
   "Clauseo uses it to open web pages. Runs on this computer.":
     "Clauseo इससे वेब पेज खोलता है। यह इसी कंप्यूटर पर चलता है।",
   // the anonymous counts' switch: after the first run's line, the crash reports with it (0060)
-  "If Clauseo crashes, a short crash report goes with them, never anything from your papers.":
+  "If Clauseo crashes, a short crash report goes with them, never anything from your documents.":
     "अगर Clauseo क्रैश हो जाए, तो इनके साथ एक छोटी क्रैश रिपोर्ट जाती है, जिसमें आपके दस्तावेज़ों से कभी कुछ नहीं होता।",
   // Plans (UD2): each plan's block, its confirms, and the other ways in; English only for now
   Plans: "प्लान",

@@ -6,7 +6,7 @@ export const HI = {
   // UD2-21 to UD2-23: the plan's sign-in expired
   "Your {name} sign-in has expired. Your question is kept.":
     "आपका {name} साइन इन समाप्त हो गया है। आपका प्रश्न रखा गया है।",
-  "Sign in again opens {name}'s own sign-in in your browser. Only the sign-in repeats: this matter, its papers and your settings stay as they are.":
+  "Sign in again opens {name}'s own sign-in in your browser. Only the sign-in repeats: this matter, its documents and your settings stay as they are.":
     "दोबारा साइन इन करने पर आपके ब्राउज़र में {name} का अपना साइन इन खुलता है। केवल साइन इन दोहराया जाता है। यह मामला, इसके दस्तावेज़ और आपकी सेटिंग्स जैसे हैं वैसे रहते हैं।",
   "Sign in again": "दोबारा साइन इन करें",
   // PK: the plan chosen for a new conversation, its sign-in expired, before any question is held

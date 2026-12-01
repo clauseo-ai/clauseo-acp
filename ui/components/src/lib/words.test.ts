@@ -34,7 +34,7 @@ test("the versions view is Versions on screen: no words file says History or इ
     ).toBeNull();
   }
   // the pattern catches the string it should
-  expect('"Search covers the papers, the answers and History."').toMatch(HISTORY);
+  expect('"Search covers the documents, the answers and History."').toMatch(HISTORY);
   expect('"Version history is kept on this computer."').not.toMatch(HISTORY);
   expect('"Open the matter\'s history."').toMatch(HISTORY);
   expect('"Open Windows Security, choose Protection history."').not.toMatch(HISTORY);

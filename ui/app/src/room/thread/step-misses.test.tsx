@@ -95,7 +95,7 @@ test("the tester's card: nine pages that couldn't open and two held back, none o
     calls.map((tool_call) => ({ tool_call })),
     false,
   );
-  expect(line.line).toBe("Read 1 paper.");
+  expect(line.line).toBe("Read 1 document.");
   expect(line.trouble).toBe("");
   expect(line.more).toBe("Couldn't open 9 pages. 2 held back by Claude's safety check.");
   expect(markOf("en", heldOf())).toBe("Held back by Claude's safety check");
@@ -256,7 +256,7 @@ test("Claude's own tools say what they did, never their names", () => {
       claudeOwn("AskUserQuestion"),
     ]),
   ).toBe(
-    "Read 1 paper, planned the work, worked with a helper, stopped background work, asked you.",
+    "Read 1 document, planned the work, worked with a helper, stopped background work, asked you.",
   );
   expect(drawnKindOf(claudeOwn("TodoWrite"))).toBe("think");
 });
@@ -270,6 +270,6 @@ test("a failed Yield says it tried to wait, in the trouble line as any failure",
 
 test("in Hindi, a line whose parts fall back to English reads as English: a capital and a full stop", () => {
   expect(summaryOf("hi", [readOf("Claude", "a.pdf"), claudeOwn("AskUserQuestion")])).toBe(
-    "Read 1 paper, asked you.",
+    "Read 1 document, asked you.",
   );
 });

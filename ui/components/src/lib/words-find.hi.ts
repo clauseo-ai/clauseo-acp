@@ -7,12 +7,13 @@ export const HI = {
   "{matter}, {day}": "{matter}, {day}",
   today: "आज",
   // RO-22: what Find covers, behind the info icon at the results' foot
-  "Searches titles, paper names and conversations.": "शीर्षकों, दस्तावेज़ों के नामों और बातचीत में खोजता है।",
+  "Searches titles, document names and conversations.":
+    "शीर्षकों, दस्तावेज़ों के नामों और बातचीत में खोजता है।",
   // RO-24: whose words a content match is
   "You:": "आप:",
   "Clauseo:": "Clauseo:",
   // RO-25: a paper found by its file name, as its icon's accessible name
-  "Paper, {file}": "दस्तावेज़, {file}",
+  "Document, {file}": "दस्तावेज़, {file}",
   // RO-26: nothing found
   'Nothing found for "{words}".': '"{words}" के लिए कुछ नहीं मिला।',
   // RO-27: while the index is still being built

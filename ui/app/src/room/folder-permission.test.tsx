@@ -97,13 +97,15 @@ const row = (id: FolderPermissionId, state: FolderPermissionRow["state"]): Folde
 });
 
 const LINES: Record<FolderPermissionId, string> = {
-  files_desktop: "Clauseo needs macOS's permission to read and save papers in your Desktop folder.",
+  files_desktop:
+    "Clauseo needs macOS's permission to read and save documents in your Desktop folder.",
   files_downloads:
-    "Clauseo needs macOS's permission to read and save papers in your Downloads folder.",
+    "Clauseo needs macOS's permission to read and save documents in your Downloads folder.",
   files_removable:
-    "Clauseo needs macOS's permission to read and save papers on this external drive.",
-  files_network: "Clauseo needs macOS's permission to read and save papers on this network drive.",
-  files_cloud: "Clauseo needs macOS's permission to read and save papers in this cloud folder.",
+    "Clauseo needs macOS's permission to read and save documents on this external drive.",
+  files_network:
+    "Clauseo needs macOS's permission to read and save documents on this network drive.",
+  files_cloud: "Clauseo needs macOS's permission to read and save documents in this cloud folder.",
 };
 
 test.each(Object.entries(LINES) as [FolderPermissionId, string][])(
@@ -144,7 +146,7 @@ test("denied: the line says what won't work and where to change it, and Create s
   await press("folder-permission-allow");
   expect(asks).toEqual([["files_network", REF]]);
   expect(byId("folder-permission")?.textContent).toBe(
-    `Without it, Clauseo can't open or save papers in this folder. You can allow it later in ${PATH}.`,
+    `Without it, Clauseo can't open or save documents in this folder. You can allow it later in ${PATH}.`,
   );
   expect(byId("folder-permission-allow")).toBeNull();
   expect(document.activeElement).toBe(byId("folder-permission"));
@@ -164,7 +166,7 @@ test("dismissed (the ask fails): the same denied line, with System Settings' Pri
   await pick();
   await press("folder-permission-allow");
   expect(byId("folder-permission")?.textContent).toBe(
-    "Without it, Clauseo can't open or save papers in this folder. You can allow it later in System Settings › Privacy & Security.",
+    "Without it, Clauseo can't open or save documents in this folder. You can allow it later in System Settings › Privacy & Security.",
   );
   expect(byId<HTMLButtonElement>("create-matter")?.disabled).toBe(false);
 });

@@ -26,11 +26,11 @@ function useCounts(n: number) {
   const w = useThreadWords();
   return {
     changed:
-      n === 1 ? w.th("Clauseo changed 1 paper.") : w.th("Clauseo changed {n} papers.", { n }),
+      n === 1 ? w.th("Clauseo changed 1 document.") : w.th("Clauseo changed {n} documents.", { n }),
     undone:
       n === 1
-        ? w.th("You undid Clauseo's changes to 1 paper.")
-        : w.th("You undid Clauseo's changes to {n} papers.", { n }),
+        ? w.th("You undid Clauseo's changes to 1 document.")
+        : w.th("You undid Clauseo's changes to {n} documents.", { n }),
   };
 }
 

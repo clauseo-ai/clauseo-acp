@@ -153,10 +153,10 @@ const ONCE: ReadonlySet<Sort> = new Set<Sort>(["wait", "worked"]);
 
 /** The words of a sort counted, one and many. */
 const COUNTED: Partial<Record<Sort, [one: StepKey, many: StepKey]>> = {
-  read: ["read 1 paper", "read {n} papers"],
-  edit: ["changed 1 paper", "changed {n} papers"],
-  delete: ["deleted 1 paper", "deleted {n} papers"],
-  move: ["moved 1 paper", "moved {n} papers"],
+  read: ["read 1 document", "read {n} documents"],
+  edit: ["changed 1 document", "changed {n} documents"],
+  delete: ["deleted 1 document", "deleted {n} documents"],
+  move: ["moved 1 document", "moved {n} documents"],
   execute: ["ran 1 command", "ran {n} commands"],
   helper: ["asked a helper", "asked {n} helpers"],
   case_law_search: ["searched case law", "searched case law {n} times"],
@@ -182,7 +182,7 @@ function phraseOf(lang: Lang, sort: Sort, { n, names, unnamed }: Gathered): stri
     return n === 1 ? steps(lang, counted[0]) : steps(lang, counted[1], { n });
   switch (sort) {
     case "search":
-      return steps(lang, "searched the papers");
+      return steps(lang, "searched the documents");
     case "fetch":
       return names.length === 0
         ? steps(lang, "looked online")

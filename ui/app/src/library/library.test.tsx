@@ -236,7 +236,7 @@ test("Skills lists the built-ins, then the added skills, each with where it is o
   expect(rows()).toEqual([
     {
       name: "Legal drafting",
-      line: "Drafts and revises notices, replies, opinions and agreements from the matter's papers, and checks every citation before handing the draft over.",
+      line: "Drafts and revises notices, replies, opinions and agreements from the matter's documents, and checks every citation before handing the draft over.",
       tag: "Every matter",
     },
     {

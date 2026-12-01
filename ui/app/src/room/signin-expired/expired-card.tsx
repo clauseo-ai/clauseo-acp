@@ -156,7 +156,7 @@ export function ExpiredCard({
           title={label}
           sub={sx(
             lang,
-            "Sign in again opens {name}'s own sign-in in your browser. Only the sign-in repeats: this matter, its papers and your settings stay as they are.",
+            "Sign in again opens {name}'s own sign-in in your browser. Only the sign-in repeats: this matter, its documents and your settings stay as they are.",
             { name },
           )}
           actions={button(sx(lang, "Sign in again"), { act: "sign-in" })}

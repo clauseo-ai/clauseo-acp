@@ -129,12 +129,12 @@ describe("the limit's note", () => {
           body="Billed by use."
           action={<button type="button">Add a key</button>}
         />
-        <RoomBand title="Offline" rows={[{ label: "Still works", text: "Reading papers" }]} />
+        <RoomBand title="Offline" rows={[{ label: "Still works", text: "Reading documents" }]} />
       </>,
     );
     expect(txt(document.querySelector(".lim-day"))).toBe("Today");
     expect(document.querySelector(".lim-way-account")).toBeNull();
-    expect(txt(document.querySelector(".lim-band"))).toContain("Reading papers");
+    expect(txt(document.querySelector(".lim-band"))).toContain("Reading documents");
   });
 });
 

@@ -10,13 +10,13 @@ pub const UNCHECKED: &str = "Clauseo could not check this step, so it did not ru
 /// What the lawyer reads in place of a blocked step's text when Claude Code's guard hook could
 /// not answer: it crashed, timed out, ended with a code other than 0 or 2, or (its own line,
 /// [`COULD_NOT_CHECK_AGENT`]) caught an error of its own ([`could_not_answer`]).
-pub const COULD_NOT_CHECK: &str = "Clauseo couldn't check whether this paper is open elsewhere, so \
+pub const COULD_NOT_CHECK: &str = "Clauseo couldn't check whether this document is open elsewhere, so \
                                    nothing was changed. Try again.";
 
 /// What the agent reads when the guard catches an error of its own (Claude Code's hook): the
 /// lawyer's words, with one retry and then the lawyer, so a guard that keeps failing does not
 /// keep the agent retrying.
-pub const COULD_NOT_CHECK_AGENT: &str = "Clauseo couldn't check whether this paper is open \
+pub const COULD_NOT_CHECK_AGENT: &str = "Clauseo couldn't check whether this document is open \
                                          elsewhere, so nothing was changed. Try once more; if it \
                                          fails again, stop and tell the lawyer.";
 

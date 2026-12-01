@@ -192,7 +192,7 @@
     "note": "The right-hand pane: the close beside the tabs, its name and tooltip, while the view's tab is in front (or the only tab beside Papers); the pane goes back to the papers"
   },
   "UC-1695": {
-    "en": "Papers and the view",
+    "en": "Documents and the view",
     "hi": "दस्तावेज़ और व्यू",
     "status": "approved",
     "at": "2026-12-01",
@@ -200,7 +200,7 @@
     "note": "The right-hand pane: the row of tabs' accessible name with Papers and a view"
   },
   "UC-1696": {
-    "en": "Papers, the helper and the view",
+    "en": "Documents, the helper and the view",
     "hi": "दस्तावेज़, सहायक और व्यू",
     "status": "approved",
     "at": "2026-12-01",

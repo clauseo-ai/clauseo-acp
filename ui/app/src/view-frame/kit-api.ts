@@ -45,7 +45,7 @@ export function makeKit(win: Window): Clauseo {
   return {
     open: (path) => {
       if (typeof path !== "string" || path === "" || path.length > LIMITS.pathMax)
-        return problem("clauseo.open needs a paper's path inside the matter.");
+        return problem("clauseo.open needs a document's path inside the matter.");
       send("open", { path });
     },
     ask: (text) => {

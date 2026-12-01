@@ -43,7 +43,7 @@ export const ICON_NAMES = [
   { component: "IconHistory", source: "history", meaning: "Versions" },
   { component: "IconUndo", source: "undo", meaning: "Undo" },
   { component: "IconNewMatter", source: "plus", meaning: "New matter" },
-  { component: "IconAddPapers", source: "addPaper", meaning: "Add papers" },
+  { component: "IconAddPapers", source: "addPaper", meaning: "Add documents" },
   {
     component: "IconPaperBookPage",
     source: "paperBook",
@@ -109,7 +109,7 @@ export const ICON_NAMES = [
   {
     component: "IconImported",
     source: "fileInput",
-    meaning: "Papers imported",
+    meaning: "Documents imported",
   },
   {
     component: "IconCompare",
@@ -264,6 +264,6 @@ export const ICON_NAMES = [
   { component: "IconInfo", source: "info", meaning: "More about it: an info tip" },
   { component: "IconSettings", source: "settings", meaning: "Settings, at the rail's foot" },
   { component: "IconSidebarLeft", source: "panelLeft", meaning: "Show or hide the sidebar" },
-  { component: "IconSidebarRight", source: "panelRight", meaning: "Show or hide the papers" },
+  { component: "IconSidebarRight", source: "panelRight", meaning: "Show or hide the documents" },
   { component: "IconPhone", source: "smartphone", meaning: "Clauseo on your phone, in Settings" },
 ] as const;

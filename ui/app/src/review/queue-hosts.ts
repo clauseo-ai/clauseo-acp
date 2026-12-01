@@ -66,10 +66,10 @@ const SAY = {
     "अभियुक्त संख्या 2, श्री राकेश मेहता। बैंक मैंडेट में उन्हें उस खाते का एकमात्र हस्ताक्षरकर्ता बताया गया है जिससे चेक जारी हुआ, इसलिए श्री शर्मा उस पर हस्ताक्षर नहीं कर सकते थे।",
   ],
   steerChatgpt: [
-    "Say too who opened the account, if the papers show it.",
+    "Say too who opened the account, if the documents show it.",
     "यदि दस्तावेज़ों में हो, तो यह भी बताएँ कि खाता किसने खोला।",
   ],
-  afterSteer: ["Reading the matter's papers for this.", "इसके लिए मामले के दस्तावेज़ पढ़े जा रहे हैं।"],
+  afterSteer: ["Reading the matter's documents for this.", "इसके लिए मामले के दस्तावेज़ पढ़े जा रहे हैं।"],
   boardMinutes: [
     "The board minutes of 3 March 2023 record him present when the supply contract was approved.",
     "3 मार्च 2023 की बोर्ड बैठक के कार्यवृत्त में आपूर्ति अनुबंध के अनुमोदन के समय उनकी उपस्थिति दर्ज है।",

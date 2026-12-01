@@ -398,7 +398,7 @@ test.each([
   ["gone", true, BANK, "No longer waiting for an answer."],
   ["gone", false, null, "No longer waiting for an answer."],
   ["gone", undefined, BANK, "No longer waiting for an answer."],
-] as const)("answered %s, done %s, paper %s: %s", async (state, done, paper, line) => {
+] as const)("answered %s, done %s, document %s: %s", async (state, done, paper, line) => {
   await show({ state, done, paper });
   expect($(".perm-done").textContent).toBe(line);
 });

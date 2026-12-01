@@ -14,7 +14,7 @@ const HI = {
   "Lease.docx changed after Clauseo's edit.": "Clauseo के संपादन के बाद Lease.docx में बदलाव हुए हैं।",
   Plan: "प्लान",
   "Warn before adding a network folder": "नेटवर्क फ़ोल्डर जोड़ने से पहले चेतावनी दें",
-  "Papers on a network drive take longer to read and to keep.":
+  "Documents on a network drive take longer to read and to keep.":
     "नेटवर्क ड्राइव पर रखे दस्तावेज़ पढ़ने और सहेजने में अधिक समय लगता है।",
   "Lite mode": "सादा मोड",
   "Takes away every shadow and all motion.": "सभी छायाएँ और सारी हलचल हटा देता है।",
@@ -26,9 +26,9 @@ const HI = {
   "Never, even over a remote desktop": "कभी नहीं, रिमोट डेस्कटॉप पर भी नहीं",
   "Copy the list of citations": "उद्धृत निर्णयों की सूची कॉपी करें",
   "List of citations copied.": "उद्धृत निर्णयों की सूची कॉपी हो गई।",
-  "Reading papers, {n} of {total}": "दस्तावेज़ पढ़े जा रहे हैं, {total} में से {n}",
+  "Reading documents, {n} of {total}": "दस्तावेज़ पढ़े जा रहे हैं, {total} में से {n}",
   Folder: "फ़ोल्डर",
-  "Clauseo reads only the papers in this folder.": "Clauseo केवल इसी फ़ोल्डर के दस्तावेज़ पढ़ता है।",
+  "Clauseo reads only the documents in this folder.": "Clauseo केवल इसी फ़ोल्डर के दस्तावेज़ पढ़ता है।",
   "This folder has moved.": "यह फ़ोल्डर कहीं और ले जाया गया है।",
   Note: "टिप्पणी",
   "Shown under the matter's name in the list.": "सूची में मामले के नाम के नीचे दिखती है।",

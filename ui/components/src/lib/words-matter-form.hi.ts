@@ -14,7 +14,7 @@ export const HI = {
   // {folder}: where Clauseo keeps new matters, "~/Documents/Clauseo"
   "Use a new folder in {folder}": "{folder} में नया फ़ोल्डर इस्तेमाल करें",
   // under the folder row, once the new folder is chosen
-  "Clauseo creates this folder. Add papers to it any time.":
+  "Clauseo creates this folder. Add documents to it any time.":
     "Clauseo यह फ़ोल्डर बना देगा। इसमें कभी भी दस्तावेज़ जोड़ें।",
   // under the name, when Create is tried without one
   "Name the matter.": "मामले का नाम लिखें।",
@@ -25,9 +25,9 @@ export const HI = {
   Cancel: "रद्द करें",
   // New matter's first question: its two answers, each with what it means for the lawyer's files (Hindi later)
   "New folder": null,
-  "Clauseo makes an empty folder for this matter. Add papers to it any time.": null,
+  "Clauseo makes an empty folder for this matter. Add documents to it any time.": null,
   "Existing folder": null,
-  "Use a folder that already holds the papers. It stays where it is, and nothing is moved or copied.":
+  "Use a folder that already holds the documents. It stays where it is, and nothing is moved or copied.":
     null,
   // in the folder row once a folder is there: opens the computer's own folder picker for another
   "Change…": null,
@@ -37,14 +37,14 @@ export const HI = {
   "Choose where it goes.": null,
   // UC-1250 to UC-1254 (provisional; Hindi later): New matter, after a pick macOS guards apart from Documents, the
   // reason line beside Allow, one per kind (stage E's PickedFolder.permission)
-  "Clauseo needs macOS's permission to read and save papers in your Desktop folder.": null,
-  "Clauseo needs macOS's permission to read and save papers in your Downloads folder.": null,
-  "Clauseo needs macOS's permission to read and save papers on this external drive.": null,
-  "Clauseo needs macOS's permission to read and save papers on this network drive.": null,
-  "Clauseo needs macOS's permission to read and save papers in this cloud folder.": null,
+  "Clauseo needs macOS's permission to read and save documents in your Desktop folder.": null,
+  "Clauseo needs macOS's permission to read and save documents in your Downloads folder.": null,
+  "Clauseo needs macOS's permission to read and save documents on this external drive.": null,
+  "Clauseo needs macOS's permission to read and save documents on this network drive.": null,
+  "Clauseo needs macOS's permission to read and save documents in this cloud folder.": null,
   // UC-1255 (provisional; Hindi later): Allow turned down or dismissed; Create still works. {path}: where in System
   // Settings, as the desktop answers it ("System Settings › Privacy & Security › Files and Folders")
-  "Without it, Clauseo can't open or save papers in this folder. You can allow it later in {path}.":
+  "Without it, Clauseo can't open or save documents in this folder. You can allow it later in {path}.":
     null,
   // UC-1256 (provisional; Hindi later): the button beside UC-1250 to UC-1254, which raises macOS's dialog
   Allow: null,

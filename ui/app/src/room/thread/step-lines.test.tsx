@@ -43,13 +43,13 @@ const KINDS: [
   tried: string,
 ][] = [
   [
-    "a paper read",
+    "a document read",
     (a, s) => readOf(a, "Plaint.docx", s),
     "Read Plaint.docx.",
     "Tried to read Plaint.docx.",
   ],
   [
-    "a search of the papers",
+    "a search of the documents",
     (a, s) => searchOf(a, "notice period", s),
     "Searched for 'notice period'.",
     "Tried to search for 'notice period'.",
@@ -84,10 +84,10 @@ describe.each(AGENTS)("under %s", (agent) => {
   test("the folded line names each part in one sentence, never other things or a task", () => {
     const calls = sharmaSteps(agent).map((e) => e.tool_call!);
     const line = summaryOf("en", calls);
-    expect(line).toMatch(/^Read 3 papers, /);
+    expect(line).toMatch(/^Read 3 documents, /);
     expect(line).toContain("used Indian Kanoon");
     expect(line).toContain("used the legal drafting skill");
-    expect(line).toContain("searched the papers");
+    expect(line).toContain("searched the documents");
     expect(line).not.toMatch(/other thing|\btasks?\b|\bmore\b/);
   });
 });
@@ -148,7 +148,7 @@ test.each(AGENTS)(
     h.deliver([reset([ASKED, ...sharmaSteps(agent), agentText(30, 1, "The notice fell short.")])]);
     await h.settle();
     const group = h.one("step-group")!;
-    expect(group.textContent).toContain("Read 3 papers, ");
+    expect(group.textContent).toContain("Read 3 documents, ");
     expect(group.textContent).not.toMatch(/other thing|Ran 1 task/);
     await act(async () => group.querySelector<HTMLButtonElement>("button")!.click());
     await h.settle();
@@ -177,7 +177,7 @@ describe("Claude's Yield (tool_name Yield): a wait for its own background work",
       yieldStep(),
       yieldStep(),
     ]);
-    expect(line).toBe("Read 1 paper, asked a helper, waited for the background work.");
+    expect(line).toBe("Read 1 document, asked a helper, waited for the background work.");
     expect(line).not.toMatch(/other thing|used/);
   });
 
@@ -247,7 +247,7 @@ describe("ChatGPT's own helper steps (codex-acp 2.10.0: kind other, no tool name
     );
     expect(doingOf("en", titled("wait", {}, "in_progress"))).toBe("Waiting for helpers.");
     expect(summaryOf("en", [readOf("ChatGPT", "Plaint.docx"), wait])).toBe(
-      "Read 1 paper, waited for the background work.",
+      "Read 1 document, waited for the background work.",
     );
   });
 

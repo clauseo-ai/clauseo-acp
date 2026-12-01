@@ -90,7 +90,7 @@
     "note": "A built-in's name or its one line, on its row and in its detail (library/model.ts). Skills and connectors, library L1 (library-design.md). New; replaces nothing. Words are provisional"
   },
   "UC-1060": {
-    "en": "Drafts and revises notices, replies, opinions and agreements from the matter's papers, and checks every citation before handing the draft over.",
+    "en": "Drafts and revises notices, replies, opinions and agreements from the matter's documents, and checks every citation before handing the draft over.",
     "hi": null,
     "hi_status": "later",
     "status": "approved",
@@ -341,7 +341,7 @@
     "note": "The side panel on Connectors with nothing picked (library/detail.tsx Explainer). Skills and connectors, library L1 (library-design.md). New; replaces nothing. Words are provisional"
   },
   "UC-1088": {
-    "en": "A connector lets {who} reach something outside the matter's papers: a case-law database, a website, a program your firm runs. When one is used, the conversation shows it as a step.",
+    "en": "A connector lets {who} reach something outside the matter's documents: a case-law database, a website, a program your firm runs. When one is used, the conversation shows it as a step.",
     "hi": null,
     "hi_status": "later",
     "status": "approved",

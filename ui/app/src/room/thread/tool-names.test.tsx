@@ -41,10 +41,10 @@ const NAMES: [title: string, kind: ToolKind, line: ThreadKey | null, done: strin
     "Clauseo asks to let a command reach the internet.",
     "Let a task reach the internet.",
   ],
-  ["write_file", "edit", "Clauseo asks to change a paper.", "Changed a paper."],
+  ["write_file", "edit", "Clauseo asks to change a document.", "Changed a document."],
   ["mcp__browser__navigate", "fetch", "Clauseo asks to look online.", "Looked online."],
-  ["fs.read", "read", "Clauseo asks to read a paper.", "Read the papers."],
-  ["ApplyPatch", "edit", "Clauseo asks to change a paper.", "Changed a paper."],
+  ["fs.read", "read", "Clauseo asks to read a document.", "Read the documents."],
+  ["ApplyPatch", "edit", "Clauseo asks to change a document.", "Changed a document."],
   ["Bash", "execute", "Clauseo asks to run a task.", "Ran a command."],
   ["exec_command", "execute", "Clauseo asks to run a task.", "Ran a command."],
   // names Clauseo doesn't know: the plain ask, and once done the name made readable (issue 13), never as it came

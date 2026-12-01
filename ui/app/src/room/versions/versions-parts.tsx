@@ -464,8 +464,8 @@ function sinceOf(
     ? vt(lang, "Changed since {time} today", at)
     : vt(lang, "Changed since {time} on {date}", at);
 }
-const NOT_THEN = (lang: Lang) => vt(lang, "This paper wasn't in the matter then.");
-const NOT_NOW = (lang: Lang) => vt(lang, "This paper isn't in the matter now.");
+const NOT_THEN = (lang: Lang) => vt(lang, "This document wasn't in the matter then.");
+const NOT_NOW = (lang: Lang) => vt(lang, "This document isn't in the matter now.");
 
 /** "Open now", through H11's open_file, where the host has it and the room has the file's handle; a file added since
  * the version, whose handle the room's list may not hold yet, is looked for in a fresh list, and one in neither says

@@ -263,13 +263,13 @@ const U3: Entry[] = [
   },
   {
     id: "U3-12",
-    words: threadWords("Clauseo changed 1 paper."),
+    words: threadWords("Clauseo changed 1 document."),
     screen: "room/thread",
     render: thread({ entries: [QUESTION, ANSWER, paper(false)] }),
   },
   {
     id: "U3-13",
-    words: threadWords("You undid Clauseo's changes to 1 paper."),
+    words: threadWords("You undid Clauseo's changes to 1 document."),
     screen: "room/thread",
     render: thread({ entries: [QUESTION, ANSWER, paper(true)] }),
   },
@@ -382,7 +382,7 @@ export const REGISTRY: readonly Entry[] = [
   },
   {
     id: "U1-03",
-    words: shared("No papers yet."),
+    words: shared("No documents yet."),
     screen: "room/wall",
     render: () => <RoomOver host={() => roomHost([MATTER], [])} />,
   },
@@ -480,7 +480,7 @@ export const REGISTRY: readonly Entry[] = [
   // U2-20, retired: the next date's line went with the field (a matter is a name, a client and a folder)
   {
     id: "U2-21",
-    words: matterWords("A matter for quick questions, with no papers of its own."),
+    words: matterWords("A matter for quick questions, with no documents of its own."),
     screen: "matters/scratch",
     width: 640,
     height: 120,

@@ -20,11 +20,14 @@ const task = (raw: object | null, over: Partial<ToolCallEntry> = {}): ToolCallEn
 });
 
 test("Claude's own description leads, its command kept for the fold", () => {
-  const t = taskOf(task({ command: `ls ${ROOT}/papers`, description: "List the papers" }), FOLDER);
-  expect(t.own).toBe("List the papers");
+  const t = taskOf(
+    task({ command: `ls ${ROOT}/papers`, description: "List the documents" }),
+    FOLDER,
+  );
+  expect(t.own).toBe("List the documents");
   expect(t.command).toBe("ls papers");
-  expect(doneOf("en", task({ command: "ls", description: "List the papers" }))).toBe(
-    "Ran: list the papers.",
+  expect(doneOf("en", task({ command: "ls", description: "List the documents" }))).toBe(
+    "Ran: list the documents.",
   );
 });
 
@@ -37,8 +40,8 @@ test("a description that ends on a colon or a semicolon loses it, so the line ne
   expect(doneOf("en", refused)).toBe(
     "Tried to run: A step that was refused as a whole; nothing in it ran.",
   );
-  expect(doneOf("en", task({ command: "ls", description: "List the papers;" }))).toBe(
-    "Ran: list the papers.",
+  expect(doneOf("en", task({ command: "ls", description: "List the documents;" }))).toBe(
+    "Ran: list the documents.",
   );
 });
 

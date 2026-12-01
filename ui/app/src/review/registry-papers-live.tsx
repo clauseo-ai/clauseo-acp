@@ -11,13 +11,13 @@ import { matterWords } from "./words.ts";
 export const PAPERS_LIVE: Entry[] = [
   {
     id: "PL-01",
-    words: matterWords("A new conversation. It reads this matter's one paper."),
+    words: matterWords("A new conversation. It reads this matter's one document."),
     screen: "room/papers-live",
     render: () => <LiveRoom change="none" />,
   },
   {
     id: "PL-02",
-    words: matterWords("A new conversation. It reads this matter's {n} papers."),
+    words: matterWords("A new conversation. It reads this matter's {n} documents."),
     screen: "room/papers-live",
     render: () => <LiveRoom change="added" />,
   },

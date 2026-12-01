@@ -305,7 +305,7 @@ test("Open beside makes the view a tab of the right-hand pane, with every versio
   await r.click(press);
   await r.settle();
   // Papers | View: <title>, the view's tab in front, and the pane as wide as a view's
-  expect(tabs(r)).toEqual([expect.stringMatching(/^Papers/), "View: Chronology"]);
+  expect(tabs(r)).toEqual([expect.stringMatching(/^Documents/), "View: Chronology"]);
   expect(tabNamed(r, /^View/).getAttribute("aria-selected")).toBe("true");
   expect(r.host.querySelector("aside.room-pane")?.getAttribute("data-pane-tab")).toBe("view");
   expect(press.getAttribute("aria-pressed")).toBe("true");
@@ -342,7 +342,7 @@ test("the view's tab keeps its frame while the papers are in front, and its clos
   const frame = r.host.querySelector(".room-pane [data-testid=view-frame]");
   expect(frame).not.toBeNull();
   // the papers in front: the frame stays (its page keeps its state), the pane its papers' width
-  await r.click(tabNamed(r, /^Papers/));
+  await r.click(tabNamed(r, /^Documents/));
   expect(r.host.querySelector("aside.room-pane")?.getAttribute("data-pane-tab")).toBe("papers");
   expect(r.host.querySelector(".room-pane [data-testid=view-frame]")).toBe(frame);
   // with the papers in front and the view the one other tab, the close is the view's
@@ -371,24 +371,24 @@ test("beside a helper's tab: three tabs, the close for the tab in front, none wi
   await r.click(r.one("view-beside"));
   await r.settle();
   expect(tabs(r)).toEqual([
-    expect.stringMatching(/^Papers/),
+    expect.stringMatching(/^Documents/),
     "Helper: Trace the title to Plot 14",
     "View: Chronology",
   ]);
   expect(r.host.querySelector("aside.room-pane [role=tablist]")?.getAttribute("aria-label")).toBe(
-    "Papers, the helper and the view",
+    "Documents, the helper and the view",
   );
   expect(r.one("view-close")).not.toBeNull();
   await r.click(tabNamed(r, /^Helper/));
   expect(r.one("view-close")).toBeNull();
   expect(r.one("helper-close")).not.toBeNull();
-  await r.click(tabNamed(r, /^Papers/));
+  await r.click(tabNamed(r, /^Documents/));
   expect(r.one("view-close")).toBeNull();
   expect(r.one("helper-close")).toBeNull();
   // the helper closed, the view's tab stays
   await r.click(tabNamed(r, /^Helper/));
   await r.click(r.one("helper-close"));
-  expect(tabs(r)).toEqual([expect.stringMatching(/^Papers/), "View: Chronology"]);
+  expect(tabs(r)).toEqual([expect.stringMatching(/^Documents/), "View: Chronology"]);
 });
 
 test("the view's tab has Expand: it fills the window, and Esc gives the focus back to it", async () => {

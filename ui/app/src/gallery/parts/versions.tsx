@@ -123,17 +123,17 @@ export function VersionsParts() {
           />
         </Room>
       </Sample>
-      <Sample name="Paper not in the matter yet">
+      <Sample name="Document not in the matter yet">
         <Room>
           <MissingSheet title={LATE.title} first={LATE.first} />
         </Room>
       </Sample>
-      <Sample name="Papers wall, now" wide>
+      <Sample name="Documents wall, now" wide>
         <Room>
           <VersionWall version={at("v9")} looking={false} own={OWN} />
         </Room>
       </Sample>
-      <Sample name="Papers wall, looking back" wide>
+      <Sample name="Documents wall, looking back" wide>
         <Room>
           <VersionWall version={at("v4")} looking own={OWN} />
         </Room>

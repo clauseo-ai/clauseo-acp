@@ -204,9 +204,12 @@ test("beside a view alone, the papers are a tab's panel; alone means no helper a
   await mount();
   const panel = papers()?.parentElement;
   await putBeside("views/a.html");
-  expect(tabs().map((t) => t.textContent)).toEqual(["Papers 3", "View: Chronology views/a.html"]);
+  expect(tabs().map((t) => t.textContent)).toEqual([
+    "Documents 3",
+    "View: Chronology views/a.html",
+  ]);
   expect(panel?.getAttribute("role")).toBe("tabpanel");
-  expect(one("[role='tablist']")?.getAttribute("aria-label")).toBe("Papers and the view");
+  expect(one("[role='tablist']")?.getAttribute("aria-label")).toBe("Documents and the view");
   await click(one("[data-testid='view-close']"));
   expect(tabs()).toHaveLength(0);
   expect(panel?.hasAttribute("role")).toBe(false);
@@ -241,11 +244,14 @@ test("the helper's close beside a view gives the focus to the papers, and the vi
   await open("h1");
   expect(tabs()).toHaveLength(3);
   expect(one("[role='tablist']")?.getAttribute("aria-label")).toBe(
-    "Papers, the helper and the view",
+    "Documents, the helper and the view",
   );
   const close = one("[data-testid='helper-close']");
   close?.focus();
   await click(close);
-  expect(tabs().map((t) => t.textContent)).toEqual(["Papers 3", "View: Chronology views/a.html"]);
+  expect(tabs().map((t) => t.textContent)).toEqual([
+    "Documents 3",
+    "View: Chronology views/a.html",
+  ]);
   expect(document.activeElement).toBe(papers()?.parentElement);
 });

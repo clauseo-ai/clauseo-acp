@@ -47,7 +47,7 @@ export function NewMatterChoice({
         </span>
         <span className="matter-choice-line">
           <Say>
-            {w("Clauseo makes an empty folder for this matter. Add papers to it any time.")}
+            {w("Clauseo makes an empty folder for this matter. Add documents to it any time.")}
           </Say>
         </span>
       </button>
@@ -70,7 +70,7 @@ export function NewMatterChoice({
         <span className="matter-choice-line">
           <Say>
             {w(
-              "Use a folder that already holds the papers. It stays where it is, and nothing is moved or copied.",
+              "Use a folder that already holds the documents. It stays where it is, and nothing is moved or copied.",
             )}
           </Say>
         </span>

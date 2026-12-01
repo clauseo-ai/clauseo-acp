@@ -200,7 +200,7 @@ function MatterActions({
         <MenuItem
           label={ui(lang, "Remove from the list")}
           icon={<IconRemoveFromList size={16} />}
-          note={ui(lang, "The folder and its papers stay where they are.")}
+          note={ui(lang, "The folder and its documents stay where they are.")}
           onClick={onRemove}
         />
       )}

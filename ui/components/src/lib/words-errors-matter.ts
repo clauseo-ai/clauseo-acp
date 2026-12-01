@@ -8,7 +8,7 @@ import { WRITTEN } from "./words-errors-written.ts";
 /** The matter.* codes' words, spread into ERROR_WORDS in their place. */
 export const MATTER_WORDS = {
   "matter.checkpoint_failed":
-    "Clauseo couldn't save a version of this matter's papers, so this change can't be undone.",
+    "Clauseo couldn't save a version of this matter's documents, so this change can't be undone.",
   "matter.folder_missing":
     "This matter's folder can't be reached. It may have moved, or its drive or network isn't connected.",
   "matter.folder_not_a_matter":
@@ -18,7 +18,7 @@ export const MATTER_WORDS = {
   "matter.folder_refused": "A whole drive, your home folder or a system folder can't be a matter.",
   "matter.codex_folder":
     "This matter's folder holds a .codex folder. Rename or remove it to use ChatGPT here.",
-  "matter.file_locked": "A paper is open in another program. Close it, then try again.",
+  "matter.file_locked": "A document is open in another program. Close it, then try again.",
   // the folder refused a change to a file; its line is picked from the error's files and refusal (errorWordsOf,
   // words-errors-refused.ts). Draft English (Rohan to approve); the Hindi is to come
   "matter.file_refused": REFUSED.only.permissions,

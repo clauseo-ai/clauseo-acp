@@ -40,7 +40,7 @@ test("the line sits inside the one group, between the steps, and is not counted"
   const groups = h!.all("step-group");
   expect(groups).toHaveLength(1);
   const line = groups[0]!.querySelector("button")!.textContent ?? "";
-  expect(line).toContain("Read 3 papers, searched the papers.");
+  expect(line).toContain("Read 3 documents, searched the documents.");
   expect(line).not.toMatch(/failed|script|setback/i);
   await h!.click(groups[0]!.querySelector("button"));
   const rows = [...h!.one("step-group")!.querySelectorAll("li")].map((li) => li.textContent ?? "");

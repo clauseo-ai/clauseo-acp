@@ -2,82 +2,58 @@
   "PHONE-01": {
     "en": "Phone",
     "hi": "फ़ोन",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)",
     "note": "Settings › Phone, a coming-soon page (1 Dec): nothing on it works yet, and nothing on it is a control."
   },
   "PHONE-02": {
     "en": "Coming soon",
     "hi": "जल्द आ रहा है",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "PHONE-03": {
     "en": "Clauseo on your phone, when you're away from your desk.",
     "hi": "डेस्क से दूर हों, तब भी आपके फ़ोन पर Clauseo।",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "PHONE-04": {
     "en": "Your phone",
     "hi": "आपका फ़ोन",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "PHONE-05": {
     "en": "This computer",
     "hi": "यह कंप्यूटर",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "PHONE-06": {
     "en": "Soon you'll be able to reach Clauseo from your phone: ask a question, follow the answer as it comes in, and read what Clauseo wrote.",
     "hi": "जल्द ही आप अपने फ़ोन से Clauseo तक पहुँच सकेंगे: सवाल पूछें, जवाब आते-आते पढ़ें, और देखें कि Clauseo ने क्या लिखा।",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "PHONE-07": {
-    "en": "Your phone will talk to Clauseo on this computer. The work happens here, and your papers stay here.",
+    "en": "Your phone will talk to Clauseo on this computer. The work happens here, and your documents stay here.",
     "hi": "आपका फ़ोन इस कंप्यूटर पर चल रहे Clauseo से बात करेगा। काम यहीं होता है, और आपके दस्तावेज़ यहीं रहते हैं।",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "PHONE-08": {
     "en": "There's nothing to set up yet. When it's ready, you'll connect your phone here.",
     "hi": "अभी कुछ भी सेट अप नहीं करना है। तैयार होने पर, आप अपना फ़ोन यहीं जोड़ेंगे।",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   }
 }

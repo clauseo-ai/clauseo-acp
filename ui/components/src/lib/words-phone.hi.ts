@@ -16,7 +16,7 @@ export const HI = {
   // what it will do, and where the work happens
   "Soon you'll be able to reach Clauseo from your phone: ask a question, follow the answer as it comes in, and read what Clauseo wrote.":
     "जल्द ही आप अपने फ़ोन से Clauseo तक पहुँच सकेंगे: सवाल पूछें, जवाब आते-आते पढ़ें, और देखें कि Clauseo ने क्या लिखा।",
-  "Your phone will talk to Clauseo on this computer. The work happens here, and your papers stay here.":
+  "Your phone will talk to Clauseo on this computer. The work happens here, and your documents stay here.":
     "आपका फ़ोन इस कंप्यूटर पर चल रहे Clauseo से बात करेगा। काम यहीं होता है, और आपके दस्तावेज़ यहीं रहते हैं।",
   "There's nothing to set up yet. When it's ready, you'll connect your phone here.":
     "अभी कुछ भी सेट अप नहीं करना है। तैयार होने पर, आप अपना फ़ोन यहीं जोड़ेंगे।",

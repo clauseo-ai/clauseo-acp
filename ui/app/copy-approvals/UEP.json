@@ -72,7 +72,7 @@
     "note": "Rohan, on the review page (web and browser, icon-first v2)"
   },
   "UEP-23": {
-    "en": "Questions, the papers' parts they need, web searches.",
+    "en": "Questions, the documents' parts they need, web searches.",
     "hi": "प्रश्न, उनके लिए ज़रूरी दस्तावेज़ों के अंश, वेब खोजें।",
     "status": "approved",
     "at": "2026-11-04",
@@ -120,7 +120,7 @@
     "note": "D-052: the anonymous counts' switch in Settings, Privacy; UD1-06's approved words and Hindi, reused"
   },
   "UEP-26": {
-    "en": "How many questions, which features, how long answers take. Never your papers, your questions or the answers.",
+    "en": "How many questions, which features, how long answers take. Never your documents, your questions or the answers.",
     "hi": "कितने प्रश्न, कौन-सी सुविधाएँ, और उत्तर कितना समय लेते हैं। आपके दस्तावेज़, आपके प्रश्न या उत्तर कभी नहीं।",
     "status": "approved",
     "at": "2026-11-16",
@@ -128,7 +128,7 @@
     "note": "D-052: the counts switch's line in Settings, Privacy; UD1-08's approved words and Hindi, reused"
   },
   "UEP-27": {
-    "en": "When it starts, Clauseo asks Claude or ChatGPT how much of your plan is left. No papers or questions go with it.",
+    "en": "When it starts, Clauseo asks Claude or ChatGPT how much of your plan is left. No documents or questions go with it.",
     "hi": "शुरू होने पर Clauseo, Claude या ChatGPT से पूछता है कि आपके प्लान में कितना बाकी है। इसके साथ कोई दस्तावेज़ या प्रश्न नहीं जाते।",
     "status": "approved",
     "at": "2026-11-16",

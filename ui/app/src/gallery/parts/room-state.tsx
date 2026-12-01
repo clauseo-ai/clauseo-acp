@@ -58,7 +58,7 @@ export function StateSamples() {
       <Sample name="PermissionPrompt, allowed once">
         <PermissionPrompt paper={PERMISSION_PAPER} state="once" onAnswer={nothing} />
       </Sample>
-      <Sample name="ChangeNote, papers changed">
+      <Sample name="ChangeNote, documents changed">
         <ChangeNote papers={CHANGED} onUndo={nothing} onCompare={nothing} />
       </Sample>
       <Sample name="ChangeNote, a long path beside Open in Word and Undo">
@@ -68,7 +68,7 @@ export function StateSamples() {
           open={{ label: "Open in Word", onOpen: nothing }}
         />
       </Sample>
-      <Sample name="ChangeNote, a paper edited since, Undo asks first">
+      <Sample name="ChangeNote, a document edited since, Undo asks first">
         <ChangeNote
           papers={CHANGED}
           editedSince="Notice to the bank.docx"
@@ -79,7 +79,7 @@ export function StateSamples() {
       <Sample name="ChangeNote, undone">
         <ChangeNote papers={CHANGED} state="undone" />
       </Sample>
-      <Sample name="EmptyPapers, a matter with no papers yet">
+      <Sample name="EmptyPapers, a matter with no documents yet">
         <EmptyPapers onAdd={nothing} />
       </Sample>
       <Sample name="FirstQuestion, a new matter's thread">

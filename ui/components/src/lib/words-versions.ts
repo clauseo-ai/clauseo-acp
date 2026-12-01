@@ -81,7 +81,7 @@ export function edgeDialogWords(lang: Lang, ask: EdgeAsk) {
     ask.kind === "folder"
       ? ([
           v(
-            "If you allow it, Clauseo can read every file in {name} for this matter, and what it reads goes to Claude as your papers do.",
+            "If you allow it, Clauseo can read every file in {name} for this matter, and what it reads goes to Claude as your documents do.",
             { name: ask.name },
           ),
           v("If you don't, Clauseo keeps to this matter's folder and answers without {name}.", {
@@ -94,7 +94,7 @@ export function edgeDialogWords(lang: Lang, ask: EdgeAsk) {
             { place: ask.place },
           ),
           v(
-            "If you don't, Clauseo answers from your papers and Indian Kanoon, without this website.",
+            "If you don't, Clauseo answers from your documents and Indian Kanoon, without this website.",
           ),
         ] as const);
   return {

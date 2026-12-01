@@ -528,7 +528,7 @@ test("a new conversation says what it reads once the papers are counted; nothing
   });
   expect(draftLine()).toBeNull();
   await h.click(h.one("new-conversation"));
-  expect(draftLine()?.textContent).toBe("A new conversation. It reads this matter's 3 papers.");
+  expect(draftLine()?.textContent).toBe("A new conversation. It reads this matter's 3 documents.");
   await h.click(rowOf("Lease notice"));
   expect(draftLine()).toBeNull();
   await h.unmount();
@@ -545,7 +545,7 @@ test("with one paper the draft's line says so in the singular", async () => {
     next: fakeNext({ matters: () => [], papers: [paper(1, "lease.pdf")], parts: ["papers"] }),
   });
   await h.click(h.one("new-conversation"));
-  expect(draftLine()?.textContent).toBe("A new conversation. It reads this matter's one paper.");
+  expect(draftLine()?.textContent).toBe("A new conversation. It reads this matter's one document.");
 });
 
 test("the status line names the open conversation's plan, and a draft's", async () => {

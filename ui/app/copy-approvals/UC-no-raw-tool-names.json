@@ -16,7 +16,7 @@
     "note": "Permission prompt line for a request named only by a shell tool's name (Bash, exec_command, shell), with no task words of its own"
   },
   "UC-162": {
-    "en": "Clauseo asks to read a paper.",
+    "en": "Clauseo asks to read a document.",
     "hi": "Clauseo एक दस्तावेज़ पढ़ने की अनुमति माँगता है।",
     "status": "approved",
     "at": "2026-11-16",
@@ -24,7 +24,7 @@
     "note": "Permission prompt line for a request named only by a read tool's name (Read, read_file, fs.read)"
   },
   "UC-163": {
-    "en": "Clauseo asks to change a paper.",
+    "en": "Clauseo asks to change a document.",
     "hi": "Clauseo एक दस्तावेज़ बदलने की अनुमति माँगता है।",
     "status": "approved",
     "at": "2026-11-16",
@@ -32,7 +32,7 @@
     "note": "Permission prompt line for a request named only by a write tool's name (Write, write_file, ApplyPatch, MultiEdit)"
   },
   "UC-164": {
-    "en": "Clauseo asks to search the papers.",
+    "en": "Clauseo asks to search the documents.",
     "hi": "Clauseo दस्तावेज़ों में खोजने की अनुमति माँगता है।",
     "status": "approved",
     "at": "2026-11-16",

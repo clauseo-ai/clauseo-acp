@@ -97,7 +97,7 @@ test.each([
   ],
   ["failing", new Error("the host is gone")],
 ])(
-  "PreviewUndo %s with the flag set: Versions' undo dialog still asks, about the flagged paper",
+  "PreviewUndo %s with the flag set: Versions' undo dialog still asks, about the flagged document",
   async (_, failure) => {
     h = await mountRoom(
       previewUndoScript(() => {

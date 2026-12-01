@@ -16,7 +16,7 @@
     "note": "Room toolbar: the sidebar toggle's name and tooltip while the rail is hidden, or folded below 1200 px; replaces the old Matters button"
   },
   "UC-254": {
-    "en": "Hide the papers",
+    "en": "Hide the documents",
     "hi": "दस्तावेज़ छिपाएँ",
     "status": "approved",
     "at": "2026-11-18",
@@ -24,7 +24,7 @@
     "note": "Room toolbar, right end: the papers toggle's name and tooltip while the wall stands shown; दस्तावेज़ as the thread's Papers says it"
   },
   "UC-255": {
-    "en": "Show the papers",
+    "en": "Show the documents",
     "hi": "दस्तावेज़ दिखाएँ",
     "status": "approved",
     "at": "2026-11-18",

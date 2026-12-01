@@ -44,7 +44,7 @@ export function FolderPermissionLine({
             ? mf(lang, REASON[asked.id])
             : mf(
                 lang,
-                "Without it, Clauseo can't open or save papers in this folder. You can allow it later in {path}.",
+                "Without it, Clauseo can't open or save documents in this folder. You can allow it later in {path}.",
                 { path: denied },
               )}
         </Say>

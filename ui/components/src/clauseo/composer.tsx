@@ -567,7 +567,7 @@ export function Composer<V extends string = string>({
                   kind="quiet"
                   shape="icon"
                   className="room-field-add"
-                  aria-label={w.t("Add papers")}
+                  aria-label={w.t("Add documents")}
                   disabled={disabled}
                   onClick={onAddPapers}
                 >

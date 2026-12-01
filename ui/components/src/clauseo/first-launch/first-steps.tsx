@@ -80,7 +80,7 @@ export function WelcomeDemo() {
           <span className="fs-ic">
             <IconTick size={12} />
           </span>
-          <Say>{w("Read 14 papers, the scan too")}</Say>
+          <Say>{w("Read 14 documents, the scan too")}</Say>
         </p>
         <div className="fs-pages" data-t="1">
           {Array.from({ length: 14 }, (_, i) => (
@@ -93,7 +93,7 @@ export function WelcomeDemo() {
           </span>
           <Say>{w("Built a chronology")}</Say>
           <span className="fs-tag" data-warn="">
-            <Say>{w("2 papers disagree")}</Say>
+            <Say>{w("2 documents disagree")}</Say>
           </span>
         </p>
         <div className="fs-chrono" data-t="2" lang="en">
@@ -188,7 +188,7 @@ export function FirstWelcome({
         <div className="fs-fine">
           <p>
             <Say>
-              {w("Runs on your Claude or ChatGPT plan. Your papers stay on this computer.")}
+              {w("Runs on your Claude or ChatGPT plan. Your documents stay on this computer.")}
             </Say>
           </p>
           {counts}
@@ -567,7 +567,7 @@ export function FirstMatterStep({
             <Way
               kind="folder"
               title={w("Open a matter folder")}
-              line={w("A folder of your own papers.")}
+              line={w("A folder of your own documents.")}
               onPick={onFolder}
               busy={making}
               disabled={busy}
@@ -577,7 +577,7 @@ export function FirstMatterStep({
             <Way
               kind="sample"
               title={w("Try the sample matter")}
-              line={w("A made-up insurance claim dispute, 14 papers.")}
+              line={w("A made-up insurance claim dispute, 14 documents.")}
               onPick={onSample}
               busy={sampling}
               disabled={busy}
@@ -587,7 +587,7 @@ export function FirstMatterStep({
               <Way
                 kind="quick"
                 title={w("Just a quick question")}
-                line={w("No papers needed.")}
+                line={w("No documents needed.")}
                 onPick={onQuick}
                 busy={false}
                 disabled={busy}

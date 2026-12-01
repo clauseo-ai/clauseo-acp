@@ -96,7 +96,7 @@ test("the line is a button that opens its rows in place and folds them, with ari
       <StepGroup
         id="tool_call:1"
         kinds={["read", "search"]}
-        line="2 papers read. Searched once."
+        line="2 documents read. Searched once."
         trouble="1 failed."
       >
         <StepRow
@@ -120,7 +120,7 @@ test("the line is a button that opens its rows in place and folds them, with ari
   expect(line.querySelectorAll(".step-group-icons svg")).toHaveLength(2);
   expect(line.querySelector(".step-group-words")?.parentElement).toBe(line);
   expect(line.querySelector(".step-group-chev svg")).not.toBeNull();
-  expect(line.textContent).toBe("2 papers read. Searched once. 1 failed.");
+  expect(line.textContent).toBe("2 documents read. Searched once. 1 failed.");
   expect(host.querySelector('[data-testid="step-group"]')?.getAttribute("data-trouble")).toBe(
     "true",
   );
@@ -218,7 +218,7 @@ test("off the meta line the line keeps no title and its chevron is held to the l
   document.body.append(host);
   root = createRoot(host);
   const cases: [Partial<{ line: string; more: string; trouble: string }>, string][] = [
-    [{ line: "1 paper read." }, "read."],
+    [{ line: "1 document read." }, "read."],
     [{ line: "Reading Lease.pdf.", more: "2 done so far." }, "far."],
     [{ line: "", trouble: "Tried to read indiankanoon.org online." }, "online."],
   ];

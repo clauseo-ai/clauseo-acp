@@ -91,7 +91,7 @@ export const HI = {
   "What each search sends": "हर खोज क्या भेजती है",
   "The words of each search go to Clauseo's server, which sends them on to Indian Kanoon.":
     "हर खोज के शब्द Clauseo के सर्वर पर जाते हैं, जो उन्हें Indian Kanoon को भेजता है।",
-  "Papers aren't sent. Clauseo asks {name} to keep client names and confidential facts out of its searches.":
+  "Documents aren't sent. Clauseo asks {name} to keep client names and confidential facts out of its searches.":
     "दस्तावेज़ नहीं भेजे जाते। Clauseo {name} से कहता है कि वह अपनी खोजों में मुवक्किलों के नाम और गोपनीय तथ्य न डाले।",
   "Clauseo's server deletes the words of each search after 7 days.":
     "Clauseo का सर्वर हर खोज के शब्द 7 दिन बाद हटा देता है।",

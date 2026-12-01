@@ -45,7 +45,7 @@ export const FACTS: Record<SuggestedSkillId, Facts> = {
   },
   list_of_dates_in: {
     name: "List of dates",
-    does: "Builds the list of dates and events for a filing from the papers, with the source of every date.",
+    does: "Builds the list of dates and events for a filing from the documents, with the source of every date.",
   },
   pre_filing_check_in: {
     name: "Check before filing",

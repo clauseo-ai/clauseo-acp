@@ -88,10 +88,10 @@ type Scene = {
 const ASKED = userMessage(2, 1, "Tighten the notice to the bank.");
 
 const SCENES: Record<string, Scene> = {
-  "a matter with papers": { matters: true, papers: PAPERS },
+  "a matter with documents": { matters: true, papers: PAPERS },
   "a matter with none": { matters: true, papers: [] },
   // dimmed tiles among the papers: two files only in OneDrive and a folder not opened
-  "a matter with papers away from this computer": {
+  "a matter with documents away from this computer": {
     matters: true,
     papers: PAPERS,
     listing: {

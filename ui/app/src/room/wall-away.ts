@@ -132,14 +132,16 @@ export function allAwayWords(lang: Lang, place: FolderPlace, n: number, folders:
   const service = serviceName(place);
   if (service !== null)
     return n === 1
-      ? mt(lang, "A new conversation. This matter's one paper is only in {service}.", { service })
-      : mt(lang, "A new conversation. This matter's {n} papers are only in {service}.", {
+      ? mt(lang, "A new conversation. This matter's one document is only in {service}.", {
+          service,
+        })
+      : mt(lang, "A new conversation. This matter's {n} documents are only in {service}.", {
           n: count(n),
           service,
         });
   return n === 1
-    ? mt(lang, "A new conversation. This matter's one paper is only online.")
-    : mt(lang, "A new conversation. This matter's {n} papers are only online.", { n: count(n) });
+    ? mt(lang, "A new conversation. This matter's one document is only online.")
+    : mt(lang, "A new conversation. This matter's {n} documents are only online.", { n: count(n) });
 }
 
 /** What the new conversation's count adds: how many more papers are only online; null with none. */

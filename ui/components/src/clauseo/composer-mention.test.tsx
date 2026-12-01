@@ -52,18 +52,18 @@ test("@ asks the room for its papers as it opens, says it is loading, then lists
   expect(load).not.toHaveBeenCalled();
   await edit("@");
   expect(load).toHaveBeenCalledTimes(1);
-  expect(notes()).toEqual(["Loading papers…"]);
-  expect(said()).toBe("Loading papers…");
+  expect(notes()).toEqual(["Loading documents…"]);
+  expect(said()).toBe("Loading documents…");
   expect(menu()).toBeNull();
   expect(a.hasAttribute("data-menu")).toBe(true);
   expect(a.hasAttribute("aria-activedescendant")).toBe(false);
   expect(await key("Enter", { keyCode: 13 })).toBe(true);
   expect(onAsk).not.toHaveBeenCalled();
   await act(async () => answer({ items: PAPERS }));
-  expect(menu()?.getAttribute("aria-label")).toBe("Papers");
+  expect(menu()?.getAttribute("aria-label")).toBe("Documents");
   expect(names()).toEqual(["Lease deed.pdf", "Board minutes.pdf", "Notice.pdf"]);
   expect(rows()[1]?.textContent).toContain("Pleadings");
-  expect(said()).toBe("3 papers");
+  expect(said()).toBe("3 documents");
   expect(a.getAttribute("aria-activedescendant")).toBe(rows()[0]?.id);
   expect(notes()).toEqual([]);
 });
@@ -202,7 +202,7 @@ test("each new @ asks the room again, the last list standing meanwhile; a failed
   await mount(composer({ mentions }));
   await focus();
   await edit("@");
-  expect(notes()).toEqual(["Couldn't read this matter's papers."]);
+  expect(notes()).toEqual(["Couldn't read this matter's documents."]);
   await key("Escape");
   fail = false;
   await edit("@ @");
@@ -221,7 +221,7 @@ test("a matter with no papers says so; more than 50 matches show 50 with the cou
   await mount(composer({ mentions: empty.mentions }));
   await focus();
   await edit("@");
-  expect(notes()).toEqual(["No papers yet."]);
+  expect(notes()).toEqual(["No documents yet."]);
   await unmount();
   const many = Array.from({ length: 2000 }, (_, i) => paper(`f-${i}`, `Bundle/Exhibit ${i}.pdf`));
   const full = source({ items: many, partial: true });
@@ -229,7 +229,7 @@ test("a matter with no papers says so; more than 50 matches show 50 with the cou
   await focus();
   await edit("@exhibit");
   expect(rows()).toHaveLength(50);
-  expect(said()).toBe("2000 papers");
+  expect(said()).toBe("2000 documents");
   expect(notes()).toEqual([
     "First 50 of 2000. Type to narrow.",
     "Not every file in this folder is listed.",
@@ -330,12 +330,12 @@ test("as typing narrows the papers the live region says the new count once typin
   const pause = () => act(() => new Promise((r) => setTimeout(r, SAY_AFTER_MS + 50)));
   await edit("@");
   await act(async () => {});
-  expect(said()).toBe("3 papers");
+  expect(said()).toBe("3 documents");
   await edit("@not");
-  expect(said()).toBe("3 papers");
+  expect(said()).toBe("3 documents");
   await pause();
   expect(names()).toEqual(["Notice.pdf"]);
-  expect(said()).toBe("1 paper");
+  expect(said()).toBe("1 document");
   await edit("@notz");
   expect(menu()).toBeNull();
   await pause();

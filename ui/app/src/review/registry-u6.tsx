@@ -184,7 +184,7 @@ export const U6: Entry[] = [
   },
   {
     id: "U6-05",
-    words: matterWords("A new conversation. It reads this matter's {n} papers."),
+    words: matterWords("A new conversation. It reads this matter's {n} documents."),
     screen: "matters/new-conversation",
     render: fresh,
   },
@@ -196,7 +196,7 @@ export const U6: Entry[] = [
   },
   {
     id: "U6-07",
-    words: matterWords("A new conversation. It reads this matter's one paper."),
+    words: matterWords("A new conversation. It reads this matter's one document."),
     screen: "matters/new-conversation",
     render: freshOne,
   },

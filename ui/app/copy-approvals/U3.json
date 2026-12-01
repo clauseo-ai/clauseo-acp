@@ -88,7 +88,7 @@
     "note": "Rohan, on the review page (built from U3 53b4ca5d, approved as U3-11)"
   },
   "U3-12": {
-    "en": "Clauseo changed 1 paper.",
+    "en": "Clauseo changed 1 document.",
     "hi": "Clauseo ने 1 दस्तावेज़ बदला।",
     "status": "approved",
     "at": "2026-11-02",
@@ -96,7 +96,7 @@
     "note": "Rohan, on the review page (built from U3 53b4ca5d, approved as U3-12)"
   },
   "U3-13": {
-    "en": "You undid Clauseo's changes to 1 paper.",
+    "en": "You undid Clauseo's changes to 1 document.",
     "hi": "आपने 1 दस्तावेज़ में Clauseo के बदलाव पूर्ववत किए।",
     "status": "approved",
     "at": "2026-11-02",
@@ -288,7 +288,7 @@
     "note": "Rohan, on the review page (built from U3 53b4ca5d, approved as U3-39)"
   },
   "U3-err-matter.checkpoint_failed": {
-    "en": "Clauseo couldn't save a version of this matter's papers, so this change can't be undone.",
+    "en": "Clauseo couldn't save a version of this matter's documents, so this change can't be undone.",
     "hi": "Clauseo इस मामले के दस्तावेज़ों का संस्करण नहीं सहेज सका, इसलिए यह बदलाव पूर्ववत नहीं किया जा सकता।",
     "status": "approved",
     "at": "2026-11-02",
@@ -415,7 +415,7 @@
     "note": "Rohan, running-page batch 2026-11-05 (written by stage C)"
   },
   "U3-err-matter.file_locked": {
-    "en": "A paper is open in another program. Close it, then try again.",
+    "en": "A document is open in another program. Close it, then try again.",
     "hi": "कोई दस्तावेज़ किसी दूसरे प्रोग्राम में खुला है। उसे बंद करें, फिर दोबारा प्रयास करें।",
     "status": "approved",
     "at": "2026-11-02",
@@ -984,7 +984,7 @@
     "note": "matter.file_refused (one.saved_copy): the matter's folder refused a change to a file; {name} the first refused file's name"
   },
   "U3-err-matter.file_refused.many.permissions": {
-    "en": "Clauseo couldn't change {count} papers, including {name}, which is set so it can't be changed. Everything else was done.",
+    "en": "Clauseo couldn't change {count} documents, including {name}, which is set so it can't be changed. Everything else was done.",
     "hi": null,
     "hi_status": "later",
     "status": "approved",
@@ -993,7 +993,7 @@
     "note": "matter.file_refused (many.permissions): the matter's folder refused a change to a file; {name} the first refused file's name, {count} how many were refused"
   },
   "U3-err-matter.file_refused.many.second_name": {
-    "en": "Clauseo couldn't change {count} papers, including {name}, which also appears somewhere else on this computer. Everything else was done.",
+    "en": "Clauseo couldn't change {count} documents, including {name}, which also appears somewhere else on this computer. Everything else was done.",
     "hi": null,
     "hi_status": "later",
     "status": "approved",
@@ -1002,7 +1002,7 @@
     "note": "matter.file_refused (many.second_name): the matter's folder refused a change to a file; {name} the first refused file's name, {count} how many were refused"
   },
   "U3-err-matter.file_refused.many.saved_copy": {
-    "en": "Clauseo left {count} papers as they were, including {name}, because it couldn't first check its saved copies. Everything else was done; try again to change them too.",
+    "en": "Clauseo left {count} documents as they were, including {name}, because it couldn't first check its saved copies. Everything else was done; try again to change them too.",
     "hi": null,
     "hi_status": "later",
     "status": "approved",
@@ -1011,7 +1011,7 @@
     "note": "matter.file_refused (many.saved_copy): the matter's folder refused a change to a file; {name} the first refused file's name, {count} how many were refused"
   },
   "U3-err-matter.file_refused.many.mixed": {
-    "en": "Clauseo couldn't change {count} papers, including {name}, for different reasons. Everything else was done.",
+    "en": "Clauseo couldn't change {count} documents, including {name}, for different reasons. Everything else was done.",
     "hi": null,
     "hi_status": "later",
     "status": "approved",
@@ -1029,7 +1029,7 @@
     "note": "matter.file_write_failed (only.put_back): writing a file in place stopped partway and the file was put back whole; the act was on that file alone; shown after a restore, undo or decision; {name} the file's name"
   },
   "U3-err-matter.file_write_failed.others.put_back": {
-    "en": "Clauseo couldn't finish changing {name}, so it put that file back as it was. It may already have changed other papers. To put them back, restore the version from just before this in Versions.",
+    "en": "Clauseo couldn't finish changing {name}, so it put that file back as it was. It may already have changed other documents. To put them back, restore the version from just before this in Versions.",
     "hi": null,
     "hi_status": "later",
     "status": "approved",
@@ -1049,31 +1049,22 @@
   "U3-err-matter.bring_in_stale": {
     "en": "Something changed since Clauseo looked, so nothing was brought in. Try again.",
     "hi": "Clauseo के देखने के बाद कुछ बदल गया, इसलिए कुछ भी नहीं लाया गया। फिर से कोशिश करें।",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "U3-err-matter.bring_in_failed": {
     "en": "Clauseo couldn't finish copying it into the matter. The computer may be out of space, or the original couldn't be read. Try again.",
     "hi": "Clauseo इसे मामले में कॉपी करना पूरा नहीं कर सका। हो सकता है कंप्यूटर में जगह न हो, या मूल पढ़ा न जा सका हो। फिर से कोशिश करें।",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "U3-err-matter.bring_in_declined": {
     "en": "Nothing was brought in.",
     "hi": "कुछ भी नहीं लाया गया।",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   }
 }

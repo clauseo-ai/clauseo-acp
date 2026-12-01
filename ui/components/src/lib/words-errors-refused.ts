@@ -45,18 +45,18 @@ export const REFUSED: Readonly<Record<RefusedReach, Record<RefusedCause, ErrorKe
   },
   many: {
     permissions:
-      "Clauseo couldn't change {count} papers, including {name}, which is set so it can't be changed. Everything else was done.",
+      "Clauseo couldn't change {count} documents, including {name}, which is set so it can't be changed. Everything else was done.",
     second_name:
-      "Clauseo couldn't change {count} papers, including {name}, which also appears somewhere else on this computer. Everything else was done.",
+      "Clauseo couldn't change {count} documents, including {name}, which also appears somewhere else on this computer. Everything else was done.",
     saved_copy:
-      "Clauseo left {count} papers as they were, including {name}, because it couldn't first check its saved copies. Everything else was done; try again to change them too.",
+      "Clauseo left {count} documents as they were, including {name}, because it couldn't first check its saved copies. Everything else was done; try again to change them too.",
   },
 };
 
 /** matter.file_refused's sentence for several files refused for different reasons: it gives no reason. The app track's
  * English (provisional); the Hindi is to come. */
 export const REFUSED_MIXED: ErrorKey =
-  "Clauseo couldn't change {count} papers, including {name}, for different reasons. Everything else was done.";
+  "Clauseo couldn't change {count} documents, including {name}, for different reasons. Everything else was done.";
 
 /** The protocol's `WriteFailure`, copied as FileRefusal is: whether the file was put back as it was, and how many
  * files the act wrote, deleted or meant to (1: nothing else changed). */

@@ -2,21 +2,15 @@
   "UC-1890": {
     "en": "Show all {count} steps",
     "hi": "सभी {count} चरण दिखाएँ",
-    "hi_status": "provisional",
-    "hi_at": "2026-12-01",
-    "hi_by": "skill card polish (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "skill card polish (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1891": {
     "en": "See it in Skills and connectors",
     "hi": "इसे Skills and connectors में देखें",
-    "hi_status": "provisional",
-    "hi_at": "2026-12-01",
-    "hi_by": "skill card polish (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "skill card polish (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   }
 }

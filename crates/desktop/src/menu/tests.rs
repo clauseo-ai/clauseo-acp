@@ -64,13 +64,13 @@ fn the_toggles_say_what_a_press_does_in_both_languages() {
         (
             PageCommand::TogglePapers,
             true,
-            "Hide the papers",
+            "Hide the documents",
             "दस्तावेज़ छिपाएँ",
         ),
         (
             PageCommand::TogglePapers,
             false,
-            "Show the papers",
+            "Show the documents",
             "दस्तावेज़ दिखाएँ",
         ),
     ];

@@ -28,7 +28,7 @@
     "by": "Rohan (review page, 2026-11-16)"
   },
   "UD2-06": {
-    "en": "This folder syncs with {service}, so changes to its papers sync too, including Clauseo's. Versions are kept on this computer, outside the folder.",
+    "en": "This folder syncs with {service}, so changes to its documents sync too, including Clauseo's. Versions are kept on this computer, outside the folder.",
     "hi": "यह फ़ोल्डर {service} से सिंक होता है, इसलिए इसके दस्तावेज़ों के बदलाव भी सिंक होते हैं, Clauseo के बदलाव भी। संस्करण इसी कंप्यूटर पर, फ़ोल्डर के बाहर रखे जाते हैं।",
     "status": "approved",
     "at": "2026-11-06",
@@ -140,7 +140,7 @@
     "by": "Rohan (review page, 2026-11-16)"
   },
   "UD2-22": {
-    "en": "Sign in again opens {name}'s own sign-in in your browser. Only the sign-in repeats: this matter, its papers and your settings stay as they are.",
+    "en": "Sign in again opens {name}'s own sign-in in your browser. Only the sign-in repeats: this matter, its documents and your settings stay as they are.",
     "hi": "दोबारा साइन इन करने पर आपके ब्राउज़र में {name} का अपना साइन इन खुलता है। केवल साइन इन दोहराया जाता है। यह मामला, इसके दस्तावेज़ और आपकी सेटिंग्स जैसे हैं वैसे रहते हैं।",
     "status": "approved",
     "at": "2026-11-16",
@@ -392,7 +392,7 @@
     "by": "Rohan (review page, 2026-11-16)"
   },
   "UD2-65": {
-    "en": "Read the papers",
+    "en": "Read the documents",
     "hi": "दस्तावेज़ पढ़ें",
     "status": "approved",
     "at": "2026-11-16",

@@ -31,7 +31,7 @@ export function RemoveConfirm({
         body={say(
           ui(
             lang,
-            "The matter and its conversations leave the list and Recent. Its folder and papers stay where they are.",
+            "The matter and its conversations leave the list and Recent. Its folder and documents stay where they are.",
           ),
         )}
         actions={

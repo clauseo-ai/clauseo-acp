@@ -90,12 +90,12 @@ test("at 1512 px the sidebar's toggle hides and shows the rail's column, says wh
 
 test("at 1512 px the papers' toggle hides and shows the wall, and the window keeps it", async () => {
   await mount(1512);
-  expect(nameOf(wallToggle())).toBe("Hide the papers");
+  expect(nameOf(wallToggle())).toBe("Hide the documents");
   expect(wallToggle()?.getAttribute("aria-controls")).toBe(pane()?.id);
   expect(wallToggle()?.closest(".room-tools")).not.toBeNull();
   await press(wallToggle());
   expect(win()?.getAttribute("data-wall")).toBe("hidden");
-  expect(nameOf(wallToggle())).toBe("Show the papers");
+  expect(nameOf(wallToggle())).toBe("Show the documents");
   expect(wallToggle()?.getAttribute("aria-expanded")).toBe("false");
   expect(readLayout("main")).toEqual({ sidebar: true, papers: false });
   await press(wallToggle());

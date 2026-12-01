@@ -583,7 +583,7 @@ test("without the heading the wait keeps its second line and Stop the other; it 
   await mount(<OtherConversationWait title="Draft plaint" heading={false} onStopOther={none} />);
   expect(document.querySelector(".queue-wait-head")).toBeNull();
   expect(txt(document.querySelector(".queue-say"))).toBe(
-    "One conversation changes a matter's papers at a time. Your message is ready to go.",
+    "One conversation changes a matter's documents at a time. Your message is ready to go.",
   );
   expect([...document.querySelectorAll("button")].map((x) => txt(x))).toEqual(["Stop the other"]);
   expect(document.querySelector(".queue-wait")?.getAttribute("aria-label")).toBeNull();

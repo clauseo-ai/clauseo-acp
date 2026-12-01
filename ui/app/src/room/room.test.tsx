@@ -270,7 +270,7 @@ test("with H8 the wall has one tile per file, named by its file name, with no pa
 
 test("with H8 and no files the wall says there are no papers yet, without the second sentence or a button", async () => {
   await mount(fake([NEWER], []));
-  expect(pane()?.textContent).toBe(t("en", "No papers yet."));
+  expect(pane()?.textContent).toBe(t("en", "No documents yet."));
   expect(pane()?.querySelector("button")).toBeNull();
 });
 
@@ -288,7 +288,7 @@ for (const lang of ["en", "hi"] as const) {
       expect(text).not.toContain(vt(lang, "Not protected"));
       expect(host?.querySelector(".np-mark")).toBeNull();
       expect(text).not.toContain(
-        t(lang, "Add the matter's papers and Clauseo reads them before your first question."),
+        t(lang, "Add the matter's documents and Clauseo reads them before your first question."),
       );
       expect(host?.querySelector(".empty-body")).toBeNull();
       await act(async () => root?.unmount());

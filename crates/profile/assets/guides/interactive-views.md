@@ -1,6 +1,6 @@
 # Interactive views
 
-An interactive view is a page you write and Clauseo shows inside the conversation, as part of your answer. The lawyer can filter it, sort it, open a source paper from it and keep it open beside the conversation. A table or list in your reply flattens structure into text the lawyer can only scroll; a view lets them work with it.
+An interactive view is a page you write and Clauseo shows inside the conversation, as part of your answer. The lawyer can filter it, sort it, open a source document from it and keep it open beside the conversation. A table or list in your reply flattens structure into text the lawyer can only scroll; a view lets them work with it.
 
 Build one when the answer has that structure: a chronology of dated events, deadlines and limitation dates, a comparison of two versions or several clauses, the parties and how they relate, figures that need a chart. Reply in plain text when the ask is quick or conversational, or when the deliverable is a document (a memo, a letter or a draft goes into a `.docx` as usual). Build views only when you have the show_view tool; without it, answer in text.
 
@@ -9,7 +9,7 @@ Build one when the answer has that structure: a chronology of dated events, dead
 | Place | Width | What the lawyer sees |
 |---|---|---|
 | In the conversation | 668 px | the whole page, at its own height, in the answer's column |
-| Beside, in the papers pane | 440 to 640 px | the same page, while they read the conversation |
+| Beside, in the documents pane | 440 to 640 px | the same page, while they read the conversation |
 | Expanded | the window, about 1280 px | the page over the whole room |
 
 The frame takes the page's height: never set heights in `vh`, never `height: 100%` on `html` or `body`, and never a page background, an outer card, a border or side padding around the whole page. The conversation is the page's ground. Keep reading text in a column of at most `var(--measure)` plus a little; use extra width only on purpose (a wide timeline, a second column above 900 px).
@@ -53,16 +53,16 @@ You write the page without seeing it until the check, so plan for the three widt
 
 ## Sources
 
-The lawyer must be able to check every fact against its paper.
+The lawyer must be able to check every fact against its document.
 
-- Link each event, figure or quote to the paper it came from, by its path in the matter, with spaces written `%20`, and name the page in the link's words when you know it: `<a href="Correspondence/Notice%20to%20the%20bank.pdf">Notice of 4 March, p. 3</a>`, inside a `cl-source`. A click opens that paper in its own app, at its start (Clauseo cannot open a paper at a page); Clauseo opens only papers the matter holds. `clauseo.open(path)` does the same from a button's click.
+- Link each event, figure or quote to the document it came from, by its path in the matter, with spaces written `%20`, and name the page in the link's words when you know it: `<a href="Correspondence/Notice%20to%20the%20bank.pdf">Notice of 4 March, p. 3</a>`, inside a `cl-source`. A click opens that document in its own app, at its start (Clauseo cannot open a document at a page); Clauseo opens only documents the matter holds. `clauseo.open(path)` does the same from a button's click.
 - Quote exactly what you read. Never retype or tidy a quote, and take a page or paragraph number only from the document itself.
 - A web source is an ordinary `https://` link; Clauseo opens it in the browser, asking first when it should.
 - Dates: write them in the data as `YYYY-MM-DD` and show them with `clauseo.date(iso)` ("4 March 2026"); say when a date is approximate or inferred and from what.
 
 ## `window.clauseo`
 
-- `open(path)`: opens a paper of the matter (path at most 1024 characters).
+- `open(path)`: opens a document of the matter (path at most 1024 characters).
 - `ask(text)`: puts a question for you in the lawyer's composer, after what they typed; it never sends. Use it for "Ask about this event" buttons. At most 2000 characters.
 - `copy(text)`: copies text for the lawyer, such as a table as tab-separated lines. At most 200000 characters.
 - `theme` (`"light"` or `"dark"`), `lang` (`"en"` or `"hi"`), `onTheme(callback)`: redraw a canvas or chart when the look changes; returns a function that stops it.
@@ -86,4 +86,4 @@ An action (open, ask, copy, a link) works only inside the lawyer's own click or 
 
 Two sentences of at most 50 words beside the view: the bottom line, then what the lawyer can do in the view. No caveat sentence, no description of the page, no file name or path.
 
-"The notice period ran out on 4 April, two days before the bank replied. The chronology shows every step with its paper; filter it by party or open any notice from its row."
+"The notice period ran out on 4 April, two days before the bank replied. The chronology shows every step with its document; filter it by party or open any notice from its row."

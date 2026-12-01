@@ -16,7 +16,7 @@
     "note": "macOS View menu, first group, on ⌃⌘S: the sidebar's toggle while the room's sidebar is hidden; the label flips with the panel's state, as the page reports it"
   },
   "MN-28": {
-    "en": "Hide the papers",
+    "en": "Hide the documents",
     "hi": "दस्तावेज़ छिपाएँ",
     "status": "approved",
     "at": "2026-11-18",
@@ -24,7 +24,7 @@
     "note": "macOS View menu, first group, on ⌥⌘I: the papers panel's toggle while the room's papers panel is shown; the label flips with the panel's state, as the page reports it"
   },
   "MN-29": {
-    "en": "Show the papers",
+    "en": "Show the documents",
     "hi": "दस्तावेज़ दिखाएँ",
     "status": "approved",
     "at": "2026-11-18",

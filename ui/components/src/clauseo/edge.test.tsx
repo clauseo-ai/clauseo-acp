@@ -265,7 +265,7 @@ test("on the Mac the computer's alert asks in its own words, the box ticked, the
     "If you don't, Clauseo keeps to this matter's folder and answers without Precedents.",
   );
   // what is sent names the plan: it goes to Claude
-  expect(os.textContent).toContain("what it reads goes to Claude as your papers do.");
+  expect(os.textContent).toContain("what it reads goes to Claude as your documents do.");
   expect(one<HTMLInputElement>(".sysd-check-input").checked).toBe(true);
   const buttons = [...os.querySelectorAll(".sysd-button")].map((b) => b.textContent);
   expect(buttons).toEqual(["Don't allow", "Allow"]);

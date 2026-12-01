@@ -37,8 +37,8 @@ export const HISTORY: readonly HistoryRow[] = [
   { what: "You asked: Did the bank know about the notice?", at: "4:31 pm" },
   { what: "Clauseo answered, with 4 judgments checked", at: "4:31 pm" },
   { what: "You accepted the list of dates", at: "4:02 pm" },
-  { what: "Clauseo added the reply to the papers", at: "3:40 pm" },
-  { what: "You added 14 papers", at: "3:12 pm" },
+  { what: "Clauseo added the reply to the documents", at: "3:40 pm" },
+  { what: "You added 14 documents", at: "3:12 pm" },
 ];
 
 /** The question in the thread, and what Clauseo did for its answer. */
@@ -48,7 +48,7 @@ export const QUESTION = {
   text: "Did the bank know about the notice before it closed the account?",
 };
 export const ANSWER_WHO = { who: "Clauseo", time: "4:31 pm" };
-export const ANSWER_DONE = "Checked 4 judgments. 14 papers read.";
+export const ANSWER_DONE = "Checked 4 judgments. 14 documents read.";
 export const WORK: readonly WorkItem[] = [
   { at: "4:29 pm", what: "Read the notice, PB 1 to 4" },
   { at: "4:29 pm", what: "Read the reply, PB 5 to 7" },
@@ -292,7 +292,7 @@ export const LONG_PAPER = `C:\\Users\\Rohan\\Documents\\Matters\\${"a".repeat(20
 export const EARLIER = {
   at: "3:58 pm",
   question: "Make a list of the dates in the notice and the reply",
-  reply: "Here is a list of the dates in the papers, each with its page.",
+  reply: "Here is a list of the dates in the documents, each with its page.",
   made: {
     title: "List of dates",
     entries: "7 entries",

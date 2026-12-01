@@ -102,9 +102,9 @@ async function ask(text = QUESTION) {
 }
 /** The card's words for each hold the host names (TurnQueued.hold, folded into HeaderEntry.hold). */
 const CARDS = {
-  undo: "An undo is changing this matter's papers. Your message is queued and sends once it's done.",
+  undo: "An undo is changing this matter's documents. Your message is queued and sends once it's done.",
   restore:
-    "A restore is changing this matter's papers. Your message is queued and sends once it's done.",
+    "A restore is changing this matter's documents. Your message is queued and sends once it's done.",
   relocate:
     "This matter's folder is being moved. Your message is queued and sends once that's done.",
 } as const;
@@ -190,7 +190,7 @@ test("an older host's log: queued behind another conversation with no hold says 
   await h.settle();
   expect(working()).toBe("Waiting to answer.");
   expect(wait()?.textContent).toBe(OTHER_ANSWER);
-  expect(h.host.textContent).not.toContain("changing this matter's papers");
+  expect(h.host.textContent).not.toContain("changing this matter's documents");
   expect(h.host.textContent).not.toContain("being moved");
   expect(h.host.textContent).not.toContain(`'${TITLE}'`);
 });

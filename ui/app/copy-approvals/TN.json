@@ -7,14 +7,14 @@
     "by": "Rohan (review page, 2026-11-16)"
   },
   "TN-02": {
-    "en": "1 paper came back after the undo: {papers}. Clauseo didn't remove it again.",
+    "en": "1 document came back after the undo: {papers}. Clauseo didn't remove it again.",
     "hi": "पूर्ववत करने के बाद 1 दस्तावेज़ वापस आ गया: {papers}। Clauseo ने उसे फिर से नहीं हटाया।",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)"
   },
   "TN-03": {
-    "en": "{n} papers came back after the undo: {papers}. Clauseo didn't remove them again.",
+    "en": "{n} documents came back after the undo: {papers}. Clauseo didn't remove them again.",
     "hi": "पूर्ववत करने के बाद {n} दस्तावेज़ वापस आ गए: {papers}। Clauseo ने उन्हें फिर से नहीं हटाया।",
     "status": "approved",
     "at": "2026-11-16",

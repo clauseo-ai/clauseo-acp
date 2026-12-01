@@ -17,9 +17,9 @@ const AUTO_UNAVAILABLE =
   "Claude's automatic mode isn't available for this account, so Claude asks before running commands.";
 const AUTO_MODEL_LINE =
   "Claude's automatic mode isn't available with {model}, so Claude asks before running commands. To use it, start a new conversation with another model.";
-const ONE_BACK = "1 paper came back after the undo: {papers}. Clauseo didn't remove it again.";
+const ONE_BACK = "1 document came back after the undo: {papers}. Clauseo didn't remove it again.";
 const MANY_BACK =
-  "{n} papers came back after the undo: {papers}. Clauseo didn't remove them again.";
+  "{n} documents came back after the undo: {papers}. Clauseo didn't remove them again.";
 /** A skill pack the launch left out, one line per reason (TN-04 to TN-09); the pack is "nda-kit" in each. */
 const PACK_LINE: Record<Exclude<PackSkipReason, "unknown">, ThreadKey> = {
   not_turned_on:
@@ -64,7 +64,7 @@ const notice = (order: number, over: Partial<NoticeEntry>): ViewEntry => ({
     order,
     event: uuid(1, 10),
     level: "info",
-    text: "Papers came back after the undo.",
+    text: "Documents came back after the undo.",
     ts: 6000,
     ...over,
   },

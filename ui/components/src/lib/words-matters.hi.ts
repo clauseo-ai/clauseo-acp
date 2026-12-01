@@ -87,7 +87,7 @@ export const HI = {
     "इसकी बातचीत और संस्करण इसी कंप्यूटर पर रखे हैं, इसलिए फ़ोल्डर के न मिलने तक भी कुछ नहीं खोता।",
   "Locate the folder to ask about this matter": "इस मामले के बारे में पूछने के लिए फ़ोल्डर ढूँढें",
   /* ---------- the scratch matter's line ---------- */
-  "A matter for quick questions, with no papers of its own.":
+  "A matter for quick questions, with no documents of its own.":
     "त्वरित प्रश्नों के लिए एक मामला, जिसके अपने कोई दस्तावेज़ नहीं हैं।",
   "Every question asked here is kept, with its versions, like any matter's.":
     "यहाँ पूछा गया हर प्रश्न, अपने संस्करणों के साथ, किसी भी मामले की तरह रखा जाता है।",
@@ -107,10 +107,10 @@ export const HI = {
     "एक नई बातचीत, इस बातचीत के सारांश और इस पर लौटने की कड़ी के साथ।",
   "Waiting for '{title}'": "'{title}' की प्रतीक्षा में",
   // a new conversation before its first message, at the reading column's top
-  "A new conversation. It reads this matter's {n} papers.":
+  "A new conversation. It reads this matter's {n} documents.":
     "एक नई बातचीत। यह इस मामले के {n} दस्तावेज़ पढ़ती है।",
   // the same with one paper, which the design's line has no form for (U6's draft, QU.8)
-  "A new conversation. It reads this matter's one paper.":
+  "A new conversation. It reads this matter's one document.":
     "एक नई बातचीत। यह इस मामले का एक दस्तावेज़ पढ़ती है।",
   // after it, the papers it can't read because they are only online (the wall's dimmed tiles), by the service that
   // syncs the folder where it has a name; never with no paper to read. The two forms with a download sentence
@@ -121,13 +121,13 @@ export const HI = {
   "1 more is only online.": "1 और दस्तावेज़ केवल ऑनलाइन है।",
   // in its place with no paper to read, when the matter's papers are all only online (folders not opened aren't
   // counted). Hindi provisional (stage D, 2026-11-11)
-  "A new conversation. This matter's {n} papers are only in {service}.":
+  "A new conversation. This matter's {n} documents are only in {service}.":
     "एक नई बातचीत। इस मामले के {n} दस्तावेज़ केवल {service} में हैं।",
-  "A new conversation. This matter's one paper is only in {service}.":
+  "A new conversation. This matter's one document is only in {service}.":
     "एक नई बातचीत। इस मामले का एक दस्तावेज़ केवल {service} में है।",
-  "A new conversation. This matter's {n} papers are only online.":
+  "A new conversation. This matter's {n} documents are only online.":
     "एक नई बातचीत। इस मामले के {n} दस्तावेज़ केवल ऑनलाइन हैं।",
-  "A new conversation. This matter's one paper is only online.":
+  "A new conversation. This matter's one document is only online.":
     "एक नई बातचीत। इस मामले का एक दस्तावेज़ केवल ऑनलाइन है।",
   // with no paper and no file only online, only folders Clauseo couldn't open: one key each, the same Hindi
   "A new conversation. Clauseo couldn't open this matter's folders.":
@@ -211,7 +211,7 @@ export const HI = {
   /* ---------- another conversation is changing the matter ---------- */
   "Waiting for '{title}' to finish, by {time}": "'{title}' के पूरा होने की प्रतीक्षा, {time} बजे तक",
   "Waiting for '{title}' to finish.": "'{title}' के पूरा होने की प्रतीक्षा है।",
-  "One conversation changes a matter's papers at a time. Your message is ready to go.":
+  "One conversation changes a matter's documents at a time. Your message is ready to go.":
     "किसी मामले के दस्तावेज़ एक समय में एक ही बातचीत बदलती है। आपका संदेश भेजने के लिए तैयार है।",
   "Stop the other": "दूसरी रोकें",
   // the open matter's line where Windows' Controlled folder access protects its folder (issue 5; the app track's
@@ -243,9 +243,9 @@ export const HI = {
   "You were signed out of {agent}. This message waits in the queue and goes once you're signed in.":
     null,
   // the card over the composer while the message waits: the hold the host names. hi: later
-  "An undo is changing this matter's papers. Your message is queued and sends once it's done.":
+  "An undo is changing this matter's documents. Your message is queued and sends once it's done.":
     null,
-  "A restore is changing this matter's papers. Your message is queued and sends once it's done.":
+  "A restore is changing this matter's documents. Your message is queued and sends once it's done.":
     null,
   "This matter's folder is being moved. Your message is queued and sends once that's done.": null,
   // today's host (no hold named) queues behind another conversation's answer. hi: later

@@ -159,7 +159,12 @@ const UC_HELPER_CARD: Entry[] = [
   },
   { id: "UC-1557", words: roomWords("Helper: {task}"), screen: "room/pane", render: opened },
   { id: "UC-1558", words: roomWords("Close the helper"), screen: "room/pane", render: opened },
-  { id: "UC-1559", words: roomWords("Papers and the helper"), screen: "room/pane", render: opened },
+  {
+    id: "UC-1559",
+    words: roomWords("Documents and the helper"),
+    screen: "room/pane",
+    render: opened,
+  },
   {
     id: "UC-1560",
     words: stepWords("The helper working on {task} asks:"),

@@ -28,7 +28,7 @@
     "by": "design"
   },
   "U6-05": {
-    "en": "A new conversation. It reads this matter's {n} papers.",
+    "en": "A new conversation. It reads this matter's {n} documents.",
     "hi": "एक नई बातचीत। यह इस मामले के {n} दस्तावेज़ पढ़ती है।",
     "status": "approved",
     "at": "2026-11-02",
@@ -42,7 +42,7 @@
     "by": "design"
   },
   "U6-07": {
-    "en": "A new conversation. It reads this matter's one paper.",
+    "en": "A new conversation. It reads this matter's one document.",
     "hi": "एक नई बातचीत। यह इस मामले का एक दस्तावेज़ पढ़ती है।",
     "status": "approved",
     "at": "2026-11-02",

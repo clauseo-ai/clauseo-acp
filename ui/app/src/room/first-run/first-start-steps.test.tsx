@@ -58,7 +58,7 @@ test("a fresh start opens at Welcome, shown at work; Get started moves to Plan, 
   expect(byId("first-welcome")).not.toBeNull();
   expect(byId("welcome-demo")).not.toBeNull();
   expect(text()).toContain(
-    "Runs on your Claude or ChatGPT plan. Your papers stay on this computer.",
+    "Runs on your Claude or ChatGPT plan. Your documents stay on this computer.",
   );
   expect(byId("first-plans")).toBeNull();
   await press(byId("get-started"));
@@ -113,14 +113,14 @@ test("Matter offers the lawyer's folder, the sample and a quick question; the sa
   expect(byId("home")?.querySelector("h2")?.textContent).toBe("Give it a first task");
   expect(tasks()).toEqual([
     "Prepare the consumer complaint against the insurer: a chronology, the case law on pre-existing disease, the claim amount from the bills, and an annexure index.",
-    "Build a dated chronology from every paper, and flag each place two papers disagree.",
+    "Build a dated chronology from every document, and flag each place two documents disagree.",
     "Redline the junior's draft legal notice with tracked changes, and explain each change in a comment.",
   ]);
   // a task fills the composer and sends nothing: the lawyer reads it, edits it or not, and asks
   await press(allById("home-task")[1] as HTMLElement);
   const field = byId<HTMLTextAreaElement>("composer");
   expect(field?.value ?? field?.textContent).toBe(
-    "Build a dated chronology from every paper, and flag each place two papers disagree.",
+    "Build a dated chronology from every document, and flag each place two documents disagree.",
   );
   expect(sent(t, "send_prompt")).toEqual([]);
   expect(sent(t, "create_thread")).toEqual([]);
@@ -224,7 +224,9 @@ test("a matter of the lawyer's own named like the sample gets a folder's first t
   });
   await press(byId("open-folder"));
   await home();
-  expect(tasks()[0]).toBe("Summarise these papers in a page, with the key dates and who is who.");
+  expect(tasks()[0]).toBe(
+    "Summarise these documents in a page, with the key dates and who is who.",
+  );
 });
 
 test("a new step's heading takes the focus: Get started, Continue and Back never leave it on a button that's gone", async () => {

@@ -38,7 +38,7 @@ for (const lang of ["en", "hi"] as const) {
     expect(text).toContain(
       ph(
         lang,
-        "Your phone will talk to Clauseo on this computer. The work happens here, and your papers stay here.",
+        "Your phone will talk to Clauseo on this computer. The work happens here, and your documents stay here.",
       ),
     );
     expect(el.querySelectorAll("svg")).toHaveLength(2);

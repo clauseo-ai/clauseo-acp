@@ -15,7 +15,7 @@ export const HI = {
   "Reading the folder. Now {title}.": "फ़ोल्डर पढ़ा जा रहा है। अभी {title}।",
   "Reading the folder.": "फ़ोल्डर पढ़ा जा रहा है।",
   // UD2-06, UD2-07: a folder a cloud service syncs
-  "This folder syncs with {service}, so changes to its papers sync too, including Clauseo's. Versions are kept on this computer, outside the folder.":
+  "This folder syncs with {service}, so changes to its documents sync too, including Clauseo's. Versions are kept on this computer, outside the folder.":
     "यह फ़ोल्डर {service} से सिंक होता है, इसलिए इसके दस्तावेज़ों के बदलाव भी सिंक होते हैं, Clauseo के बदलाव भी। संस्करण इसी कंप्यूटर पर, फ़ोल्डर के बाहर रखे जाते हैं।",
   "Got it": "ठीक है",
   // UD2-08 to UD2-11: files kept only online

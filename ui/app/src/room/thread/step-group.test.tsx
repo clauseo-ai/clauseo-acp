@@ -91,8 +91,8 @@ test("everything between two of the agent's texts folds into one group: one line
   const [first, second] = groups();
   expect(groups()).toHaveLength(2);
   // the thought folded with the tool calls; the answer's words stand outside
-  expect(first?.textContent).toBe("Read 2 papers, searched the papers.");
-  expect(second?.textContent).toBe("Read 1 paper.");
+  expect(first?.textContent).toBe("Read 2 documents, searched the documents.");
+  expect(second?.textContent).toBe("Read 1 document.");
   expect(h.all("message-agent")).toHaveLength(2);
   expect(h.all("tool-call")).toHaveLength(0);
   expect(h.all("thought")).toHaveLength(0);
@@ -248,7 +248,7 @@ test("a failure stays visible on the folded line", async () => {
   const g = groups()[0]!;
   expect(g.dataset["trouble"]).toBe("true");
   expect(h.one("step-group-trouble")?.textContent).toBe("1 failed.");
-  expect(lineOf(g)?.textContent).toBe("Read 1 paper. 1 failed.");
+  expect(lineOf(g)?.textContent).toBe("Read 1 document. 1 failed.");
 });
 
 test("two failed tasks with nothing to tell them apart say Tried to run a command. once (D-077)", async () => {
@@ -341,7 +341,7 @@ test("while the agent works, the live group and the working line say what is bei
   // the answer starts after it: the group settles to its summary, the working line to "Answering."
   h.deliver([upsert(search(9, 203, "notice")), upsert(agentText(10, 3, "Clause nine"))]);
   expect(g().dataset["live"]).toBeUndefined();
-  expect(lineOf(g())?.textContent).toBe("Read 2 papers, searched the papers.");
+  expect(lineOf(g())?.textContent).toBe("Read 2 documents, searched the documents.");
   expect(h.one("working")?.textContent).toContain(frame("en", "Answering."));
   expect(pen()).not.toBeNull();
   // the turn ends: the working line goes, and the pen with it
@@ -399,7 +399,7 @@ test("while a permission prompt or a question waits on the lawyer, the working l
   expect(lead()).toBe("question");
   expect(working().textContent).toContain(`${frame("en", "A question for you")}.`);
   // no step is in hand here, so the group says what finished
-  expect(groupLine()).toBe("Read 1 paper.");
+  expect(groupLine()).toBe("Read 1 document.");
 });
 
 test("in Hindi, the line and the rows in Hindi, the paper's name as filed", async () => {
@@ -413,7 +413,7 @@ test("in Hindi, the line and the rows in Hindi, the paper's name as filed", asyn
     ]),
   ]);
   // the summary's parts have no Hindi yet (hi: later): read as English, a capital and a full stop
-  expect(lineOf(groups()[0])?.textContent).toBe("Read 2 papers.");
+  expect(lineOf(groups()[0])?.textContent).toBe("Read 2 documents.");
   await h.click(lineOf(groups()[0]));
   expect(h.all("tool-call")[0]?.querySelector(".step-row-text")?.textContent).toBe(
     "Lease deed.pdf पढ़ा गया।",

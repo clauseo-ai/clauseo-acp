@@ -70,7 +70,7 @@ function PaperCard({
           )}
         </Popover.Description>
         <div className="card-foot">
-          <span className="card-where">{w.t("Verbatim from the paper")}</span>
+          <span className="card-where">{w.t("Verbatim from the document")}</span>
           <Button
             ref={openRef}
             kind="tone"

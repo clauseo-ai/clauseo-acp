@@ -116,10 +116,10 @@ describe("a helper in the folded line", () => {
     expect(groupKindOf(spawn(TASK))).toBe("other");
     expect(summaryOf("en", [agent(TASK)])).toBe("Asked a helper.");
     expect(summaryOf("en", [read("Lease.pdf"), read("Notice.pdf"), agent(TASK)])).toBe(
-      "Read 2 papers, asked a helper.",
+      "Read 2 documents, asked a helper.",
     );
     expect(summaryOf("en", [read("Lease.pdf"), spawn(TASK), agent(TASK)])).toBe(
-      "Asked 2 helpers, read 1 paper.",
+      "Asked 2 helpers, read 1 document.",
     );
   });
 

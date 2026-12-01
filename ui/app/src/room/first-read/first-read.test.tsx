@@ -185,7 +185,7 @@ test("D-015: a sign-in sends no turn; the read is offered, and Read the papers s
   await settle();
   // signed in: nothing sent by itself, the button offered
   expect(order(t)).toEqual([]);
-  expect(offer()?.textContent).toBe("Read the papers");
+  expect(offer()?.textContent).toBe("Read the documents");
   // the action after the new-conversation line's sentence: under it
   const line = byId("new-conversation-line");
   expect(line).not.toBeNull();

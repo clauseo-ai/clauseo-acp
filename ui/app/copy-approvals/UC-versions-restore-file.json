@@ -88,7 +88,7 @@
     "by": "Rohan (standing approval of all copy, 2026-11-22)"
   },
   "U3-err-matter.file_folder_clash": {
-    "en": "Clauseo can't restore this paper: a folder now has its name, or the folder it was in is now a file. Nothing has changed. Rename or move that folder or file, then try again.",
+    "en": "Clauseo can't restore this document: a folder now has its name, or the folder it was in is now a file. Nothing has changed. Rename or move that folder or file, then try again.",
     "hi": "Clauseo यह दस्तावेज़ पुनर्स्थापित नहीं कर सकता: अब एक फ़ोल्डर का यही नाम है, या जिस फ़ोल्डर में यह था वह अब एक फ़ाइल है। कुछ नहीं बदला है। उस फ़ोल्डर या फ़ाइल का नाम बदलें या उसे कहीं और ले जाएँ, फिर दोबारा प्रयास करें।",
     "status": "approved",
     "at": "2026-11-22",
@@ -128,7 +128,7 @@
     "note": "Versions' line after undoing a one-document restore whose marker lists the paper neither written nor removed, or that answered with no marker: the host left the paper (changed since, online-only, a case-only twin). Chosen from the marker, never the dialog's preview. English final (app track)"
   },
   "UC-396": {
-    "en": "Clauseo can't restore this paper: there's now a folder called '{name}' where it was. Nothing has changed. Rename or move that folder, then try again.",
+    "en": "Clauseo can't restore this document: there's now a folder called '{name}' where it was. Nothing has changed. Rename or move that folder, then try again.",
     "hi": "Clauseo यह दस्तावेज़ पुनर्स्थापित नहीं कर सकता: जहाँ यह था, वहाँ अब '{name}' नाम का एक फ़ोल्डर है। कुछ नहीं बदला है। उस फ़ोल्डर का नाम बदलें या उसे कहीं और ले जाएँ, फिर दोबारा प्रयास करें।",
     "status": "approved",
     "at": "2026-11-22",
@@ -136,7 +136,7 @@
     "note": "matter.file_folder_clash naming the paper's own path (HostError.files): a folder now has its name; {name} is that folder's own name. Older hosts that name nothing get U3-err-matter.file_folder_clash"
   },
   "UC-397": {
-    "en": "Clauseo can't restore this paper: '{name}', the folder it was in, is now a file. Nothing has changed. Rename or move that file, then try again.",
+    "en": "Clauseo can't restore this document: '{name}', the folder it was in, is now a file. Nothing has changed. Rename or move that file, then try again.",
     "hi": "Clauseo यह दस्तावेज़ पुनर्स्थापित नहीं कर सकता: '{name}', जिस फ़ोल्डर में यह था, अब एक फ़ाइल है। कुछ नहीं बदला है। उस फ़ाइल का नाम बदलें या उसे कहीं और ले जाएँ, फिर दोबारा प्रयास करें।",
     "status": "approved",
     "at": "2026-11-22",

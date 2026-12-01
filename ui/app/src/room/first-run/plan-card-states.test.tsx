@@ -35,7 +35,7 @@ const bar = (agent: string) => status(agent)?.querySelector('[role="progressbar"
 const within = (agent: string, id: string) =>
   row(agent)?.querySelector<HTMLElement>(`[data-testid="${id}"]`) ?? null;
 const BOTH =
-  "Your papers stay on this computer. Claude or ChatGPT sees the parts it reads to answer you.";
+  "Your documents stay on this computer. Claude or ChatGPT sees the parts it reads to answer you.";
 
 test("downloading: the words and how far on one row, the bar the card's width, and Cancel; no well, no clock", async () => {
   const t = await mountFirstRun({ matters: [], first: FRESH });
@@ -145,6 +145,6 @@ test("the papers line names the one plan with a card where the firm's policy kee
   });
   expect(allById("plan-row").map((r) => (r as HTMLElement).dataset["agent"])).toEqual([CODEX]);
   expect(text()).toContain(
-    "Your papers stay on this computer. ChatGPT sees the parts it reads to answer you.",
+    "Your documents stay on this computer. ChatGPT sees the parts it reads to answer you.",
   );
 });

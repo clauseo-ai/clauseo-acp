@@ -169,7 +169,7 @@ impl Undone {
     }
 }
 
-const ONE: &str = "1 paper came back after the undo. Clauseo didn't remove it again.";
+const ONE: &str = "1 document came back after the undo. Clauseo didn't remove it again.";
 const NOTES: [(&str, &str); 1] = [("brief.txt", "Clause 4 draft\n")];
 const BOTH: [&str; 2] = ["notes/a.txt", "notes/b.txt"];
 
@@ -340,7 +340,7 @@ fn came_back_names_five_and_counts_the_rest() {
         [(
             first_five.map(path_of).to_vec(),
             2,
-            "7 papers came back after the undo. Clauseo didn't remove them again.".to_owned()
+            "7 documents came back after the undo. Clauseo didn't remove them again.".to_owned()
         )]
     );
     undone.advance(BETWEEN);

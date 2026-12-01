@@ -35,7 +35,7 @@ export const U11: Entry[] = [
   entry(
     "U11-08",
     settingsWords(
-      "The language of every word on screen. Papers, quotes and case names stay as filed.",
+      "The language of every word on screen. Documents, quotes and case names stay as filed.",
     ),
     "language",
   ),

@@ -223,9 +223,9 @@ pub(super) fn notice(mut files: Vec<MatterPath>) -> Notice {
     let more = u32::try_from(n.saturating_sub(NAMED)).unwrap_or(u32::MAX);
     files.truncate(NAMED);
     let text = if n == 1 {
-        "1 paper came back after the undo. Clauseo didn't remove it again.".to_owned()
+        "1 document came back after the undo. Clauseo didn't remove it again.".to_owned()
     } else {
-        format!("{n} papers came back after the undo. Clauseo didn't remove them again.")
+        format!("{n} documents came back after the undo. Clauseo didn't remove them again.")
     };
     Notice {
         level: NoticeLevel::Info,

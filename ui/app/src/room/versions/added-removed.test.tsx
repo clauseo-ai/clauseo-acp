@@ -62,7 +62,7 @@ test("a file added since says Added since, has no paper then, and opens as it is
   const time = /Added since (.+) today/.exec(state() ?? "")?.[1] ?? "";
   expect(state()).toBe(vt("en", "Added since {time} today", { time }));
   expect(state()).not.toMatch(/Changed since/);
-  expect(side("then")).toBe("This paper wasn't in the matter then.");
+  expect(side("then")).toBe("This document wasn't in the matter then.");
   expect(side("now")).toBe("");
   // the room's list predates the file: Open now asks for a fresh one, which holds it
   papers.push({ file: REF, path: "Reply notes.md", size: 10, modified: 0 });
@@ -76,13 +76,13 @@ test("an added file the folder no longer holds says so, rather than doing nothin
   await h.click(h.button("Open now"));
   await h.settle();
   expect(h.transport.only("open_file")).toEqual([]);
-  expect(document.body.textContent).toContain("This paper is no longer in the matter's folder.");
+  expect(document.body.textContent).toContain("This document is no longer in the matter's folder.");
 });
 
 test("a file removed since says Removed since, has no paper now, and offers nothing to open", async () => {
   h = await compared([REMOVED], [{ file: REF, path: "other.txt", size: 1, modified: 0 }]);
   expect(state()).toMatch(/^Removed since .+ today$/);
-  expect(side("now")).toBe("This paper isn't in the matter now.");
+  expect(side("now")).toBe("This document isn't in the matter now.");
   expect(side("then")).toBe("");
   expect(h.button("Open now")).toBeNull();
 });

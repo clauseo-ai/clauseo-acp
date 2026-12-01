@@ -72,7 +72,7 @@ const OVER_LIMITS: AskForm = {
       branch: { type: "string", title: "Branch code letter", maxLength: 1, default: "DL" },
       papers: {
         type: "array",
-        title: "Papers to annex",
+        title: "Documents to annex",
         maxItems: 1,
         items: { enum: ["Notice", "Reply"] },
         default: ["Notice", "Reply"],

@@ -52,7 +52,7 @@ const UC_FOLDER_PERMISSION: Entry[] = [
   {
     id: "UC-1255",
     words: matterFormWords(
-      "Without it, Clauseo can't open or save papers in this folder. You can allow it later in {path}.",
+      "Without it, Clauseo can't open or save documents in this folder. You can allow it later in {path}.",
     ),
     screen: "matters/new-matter",
     render: () => <RoomAfter host={host("files_desktop")} steps={DENIED} />,

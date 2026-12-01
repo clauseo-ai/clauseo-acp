@@ -278,7 +278,7 @@ export const U9: Entry[] = [
   // an answer's relative link to a paper the matter's folder no longer holds (D-034), pressed
   {
     id: "U9-15",
-    words: errorWords("This paper is no longer in the matter's folder."),
+    words: errorWords("This document is no longer in the matter's folder."),
     screen: "room/thread",
     ...WINDOW,
     render: () => (

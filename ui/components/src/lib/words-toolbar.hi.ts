@@ -16,6 +16,6 @@ export const HI = {
   // flips with its panel. The papers are the wall's दस्तावेज़, as the thread's "Papers" says them
   "Hide the sidebar": "साइडबार छिपाएँ",
   "Show the sidebar": "साइडबार दिखाएँ",
-  "Hide the papers": "दस्तावेज़ छिपाएँ",
-  "Show the papers": "दस्तावेज़ दिखाएँ",
+  "Hide the documents": "दस्तावेज़ छिपाएँ",
+  "Show the documents": "दस्तावेज़ दिखाएँ",
 } as const;

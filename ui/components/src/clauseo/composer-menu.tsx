@@ -181,10 +181,10 @@ export function ComposerMenu({
       const n = o.items.length;
       return n === 1 ? w.th("1 command") : w.th("{n} commands", { n });
     }
-    if (o.note === "loading") return w.th("Loading papers…");
-    if (o.note === "failed") return w.th("Couldn't read this matter's papers.");
-    if (o.note === "none") return w.t("No papers yet.");
-    return o.total === 1 ? w.th("1 paper") : w.th("{n} papers", { n: o.total });
+    if (o.note === "loading") return w.th("Loading documents…");
+    if (o.note === "failed") return w.th("Couldn't read this matter's documents.");
+    if (o.note === "none") return w.t("No documents yet.");
+    return o.total === 1 ? w.th("1 document") : w.th("{n} documents", { n: o.total });
   };
 
   /** Opens, moves or closes the menu. `unmatched`: it closes because the query typed into it matches nothing. */
@@ -491,7 +491,7 @@ export function ComposerMenu({
                 id={list}
                 className="min-h-0 max-h-menu-list overflow-y-auto"
                 role="listbox"
-                aria-label={open.kind === "command" ? w.th("Commands") : w.th("Papers")}
+                aria-label={open.kind === "command" ? w.th("Commands") : w.th("Documents")}
                 data-testid={testIds?.menu}
               >
                 {ids.map((id, i) => (

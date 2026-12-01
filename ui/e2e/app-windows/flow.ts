@@ -95,7 +95,7 @@ export const FILES_SCENARIO = fileURLToPath(
 );
 
 /** What the scenarios in scenarios/ answer the first-read prompt with. */
-export const FIRST_READ_ANSWER = "A plain summary of the papers.";
+export const FIRST_READ_ANSWER = "A plain summary of the documents.";
 
 /**
  * A matter made on the first screen that starts with papers is offered its first read once the

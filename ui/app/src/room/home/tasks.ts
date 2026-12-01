@@ -17,7 +17,7 @@ const SAMPLE: readonly FirstTask[] = [
   },
   {
     kind: "Analyse",
-    task: "Build a dated chronology from every paper, and flag each place two papers disagree.",
+    task: "Build a dated chronology from every document, and flag each place two documents disagree.",
   },
   {
     kind: "Review",
@@ -28,15 +28,15 @@ const SAMPLE: readonly FirstTask[] = [
 const FOLDER: readonly FirstTask[] = [
   {
     kind: "Analyse",
-    task: "Summarise these papers in a page, with the key dates and who is who.",
+    task: "Summarise these documents in a page, with the key dates and who is who.",
   },
   {
     kind: "Analyse",
-    task: "Build a dated chronology from every paper, and flag each place two papers disagree.",
+    task: "Build a dated chronology from every document, and flag each place two documents disagree.",
   },
   {
     kind: "Review",
-    task: "List the open issues in this matter, and what each paper says about them.",
+    task: "List the open issues in this matter, and what each document says about them.",
   },
 ];
 

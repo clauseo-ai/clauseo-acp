@@ -2,332 +2,233 @@
   "BRING-30": {
     "en": "Bring a copy into “{matter}”?",
     "hi": "“{matter}” में एक कॉपी लाएँ?",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "BRING-31": {
     "en": "Clauseo will put a copy in this matter's folder, where it can read it and work on it. The original stays where it is, unchanged.",
     "hi": "Clauseo इसकी एक कॉपी इस मामले के फ़ोल्डर में रखेगा, जहाँ वह इसे पढ़ सकेगा और इस पर काम कर सकेगा। मूल जहाँ है वहीं रहेगा, बिना बदले।",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "BRING-32": {
     "en": "“{path}”",
     "hi": "“{path}”",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "BRING-33": {
     "en": "“{path}”, a folder with 1 file",
     "hi": "“{path}”, 1 फ़ाइल वाला फ़ोल्डर",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "BRING-34": {
     "en": "“{path}”, a folder with {n} files",
     "hi": "“{path}”, {n} फ़ाइलों वाला फ़ोल्डर",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "BRING-35": {
     "en": "Bring in",
     "hi": "ले आएँ",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "BRING-36": {
     "en": "Cancel",
     "hi": "रद्द करें",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "BRING-01": {
     "en": "“{name}” is outside this matter. Bring in a copy so Clauseo can read it.",
     "hi": "“{name}” इस मामले के बाहर है। एक कॉपी ले आएँ ताकि Clauseo इसे पढ़ सके।",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)",
     "note": "Bringing a file or folder from elsewhere on the computer into the open matter (1 Dec): the line over the composer, and BRING-30 on the native confirm Rust draws before anything is copied."
   },
   "BRING-02": {
     "en": "This path is outside this matter. Bring in a copy so Clauseo can read it.",
     "hi": "यह पाथ इस मामले के बाहर है। एक कॉपी ले आएँ ताकि Clauseo इसे पढ़ सके।",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "BRING-03": {
     "en": "Bring in a copy",
     "hi": "एक कॉपी ले आएँ",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "BRING-04": {
     "en": "To use a file or folder from your computer, drag it here or paste its full path.",
     "hi": "अपने कंप्यूटर की कोई फ़ाइल या फ़ोल्डर इस्तेमाल करने के लिए, उसे यहाँ खींचकर लाएँ या उसका पूरा पाथ चिपकाएँ।",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "BRING-05": {
     "en": "Drop to bring a copy into this matter.",
     "hi": "इस मामले में कॉपी लाने के लिए यहाँ छोड़ें।",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "BRING-06": {
     "en": "Open a matter first, then drop files on it.",
     "hi": "पहले कोई मामला खोलें, फिर उस पर फ़ाइलें छोड़ें।",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "BRING-07": {
     "en": "Drop up to 20 at a time.",
     "hi": "एक बार में 20 तक छोड़ें।",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "BRING-08": {
     "en": "Checking…",
     "hi": "जाँच हो रही है…",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "BRING-09": {
     "en": "Bringing it in…",
     "hi": "लाया जा रहा है…",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "BRING-10": {
     "en": "Brought in “{name}”. The original stays where it was.",
     "hi": "“{name}” ले आए। मूल जहाँ था वहीं है।",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "BRING-11": {
     "en": "Brought in {n} items. The originals stay where they were.",
     "hi": "{n} चीज़ें ले आए। मूल जहाँ थे वहीं हैं।",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "BRING-12": {
     "en": "Left out {n} hidden or program files.",
     "hi": "{n} छिपी हुई या प्रोग्राम की फ़ाइलें छोड़ दी गईं।",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "BRING-13": {
     "en": "Clauseo can't find “{name}”. Check the path, or drag it here.",
     "hi": "Clauseo को “{name}” नहीं मिला। पाथ जाँचें, या उसे यहाँ खींचकर लाएँ।",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "BRING-14": {
     "en": "“{name}” is a shortcut. Drag in the file or folder itself.",
     "hi": "“{name}” एक शॉर्टकट है। असली फ़ाइल या फ़ोल्डर खींचकर लाएँ।",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "BRING-15": {
     "en": "“{name}” is hidden or belongs to a program, so Clauseo leaves it alone.",
     "hi": "“{name}” छिपा हुआ है या किसी प्रोग्राम का है, इसलिए Clauseo इसे नहीं छूता।",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "BRING-16": {
     "en": "“{name}” holds instructions for AI agents, so Clauseo won't bring it in.",
     "hi": "“{name}” में AI एजेंट के लिए निर्देश हैं, इसलिए Clauseo इसे नहीं लाएगा।",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "BRING-17": {
     "en": "“{name}” is already in this matter.",
     "hi": "“{name}” पहले से इस मामले में है।",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "BRING-18": {
     "en": "“{name}” belongs to another matter or to Clauseo itself, so it can't come in here.",
     "hi": "“{name}” किसी दूसरे मामले का या ख़ुद Clauseo का है, इसलिए यह यहाँ नहीं आ सकता।",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "BRING-19": {
     "en": "“{name}” is too broad to bring in. Choose a file, or a smaller folder.",
     "hi": "“{name}” लाने के लिए बहुत बड़ा दायरा है। कोई फ़ाइल, या छोटा फ़ोल्डर चुनें।",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "BRING-20": {
     "en": "“{name}” is too big to bring in at once: up to 1,000 files and 2 GB.",
     "hi": "“{name}” एक बार में लाने के लिए बहुत बड़ा है: 1,000 फ़ाइलें और 2 GB तक।",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "BRING-21": {
     "en": "“{name}” has nothing in it Clauseo can use.",
     "hi": "“{name}” में ऐसा कुछ नहीं है जिसे Clauseo इस्तेमाल कर सके।",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "BRING-22": {
     "en": "Clauseo can't read “{name}”.",
     "hi": "Clauseo “{name}” को पढ़ नहीं सकता।",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "BRING-23": {
     "en": "Dismiss",
     "hi": "हटाएँ",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "BRING-24": {
     "en": "Left out {n} files over Clauseo's size limit.",
     "hi": "Clauseo की आकार सीमा से बड़ी {n} फ़ाइलें छोड़ दी गईं।",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "BRING-25": {
     "en": "Left out {n} items with names Clauseo can't use.",
     "hi": "ऐसे नामों वाली {n} चीज़ें छोड़ दी गईं जिन्हें Clauseo इस्तेमाल नहीं कर सकता।",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "BRING-26": {
     "en": "Brought in {n} of {of}: {names}. Clauseo couldn't copy the rest.",
     "hi": "{of} में से {n} ले आए: {names}। Clauseo बाकी की कॉपी नहीं कर सका।",
-    "hi_status": "provisional",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "app track (provisional, 1 Dec)",
-    "hi_at": "2026-12-01",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   }
 }

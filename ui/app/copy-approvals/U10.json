@@ -29,7 +29,7 @@
     "note": "Rohan, on the review page, 15:35 (built from U10 4cb9f249)"
   },
   "U10-05": {
-    "en": "Clauseo couldn't open. A newer version of Clauseo saved its data, so this version can't read it. Your papers stay in their folders.",
+    "en": "Clauseo couldn't open. A newer version of Clauseo saved its data, so this version can't read it. Your documents stay in their folders.",
     "hi": "Clauseo नहीं खुल सका। इसका डेटा Clauseo के नए संस्करण ने सहेजा है, इसलिए यह संस्करण उसे पढ़ नहीं सकता। आपके दस्तावेज़ अपने फ़ोल्डरों में ही हैं।",
     "status": "approved",
     "at": "2026-11-02",
@@ -37,7 +37,7 @@
     "note": "Rohan, on the review page, 15:35 (built from U10 4cb9f249)"
   },
   "U10-06": {
-    "en": "Clauseo couldn't open. Its saved data doesn't read back. Your papers stay in their folders.",
+    "en": "Clauseo couldn't open. Its saved data doesn't read back. Your documents stay in their folders.",
     "hi": "Clauseo नहीं खुल सका। इसका सहेजा गया डेटा वापस नहीं पढ़ा जा रहा। आपके दस्तावेज़ अपने फ़ोल्डरों में ही हैं।",
     "status": "approved",
     "at": "2026-11-02",

@@ -75,7 +75,7 @@ export function FirstReadOffer({
   return (
     <div className="room-column flex justify-center pb-s4">
       <Button kind="tone" disabled={pressed} onClick={read} data-testid="first-read-offer">
-        {frd(lang, "Read the papers")}
+        {frd(lang, "Read the documents")}
       </Button>
     </div>
   );

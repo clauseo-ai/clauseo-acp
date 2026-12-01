@@ -151,7 +151,7 @@ test("files changed: the change note names each paper and Undo sends undo for ev
   const note = h.one("files-changed");
   expect(note?.closest('[data-testid="turn-stopped"]')).not.toBeNull();
   expect(h.all("file-changed").map((p) => p.textContent)).toEqual(["Notice.docx", "Reply.docx"]);
-  expect(note?.textContent).toContain(th("en", "Clauseo changed {n} papers.", { n: 2 }));
+  expect(note?.textContent).toContain(th("en", "Clauseo changed {n} documents.", { n: 2 }));
   await h.click(h.one("undo"));
   expect(h.sent("undo_step")).toEqual([
     {
@@ -166,7 +166,7 @@ test("files changed: the change note names each paper and Undo sends undo for ev
   // the host says when it is undone
   h.deliver([upsert(changed({ undone: true }))]);
   expect(h.one("files-changed")?.textContent).toContain(
-    th("en", "You undid Clauseo's changes to {n} papers.", { n: 2 }),
+    th("en", "You undid Clauseo's changes to {n} documents.", { n: 2 }),
   );
   expect(h.one("undo")).toBeNull();
 });
@@ -174,7 +174,7 @@ test("files changed: the change note names each paper and Undo sends undo for ev
 test("one paper reads in the singular", async () => {
   h = await mountRoom();
   h.deliver([reset([changed({ files: [file("Notice.docx")] })])]);
-  expect(h.one("files-changed")?.textContent).toContain(th("en", "Clauseo changed 1 paper."));
+  expect(h.one("files-changed")?.textContent).toContain(th("en", "Clauseo changed 1 document."));
 });
 
 test("a paper edited since asks first: Keep current sends nothing, Undo anyway undoes every file", async () => {

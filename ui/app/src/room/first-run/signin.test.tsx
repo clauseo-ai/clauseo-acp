@@ -70,7 +70,7 @@ test("plan: the composer offers Claude and ChatGPT, and Sign in with Claude send
   expect(text()).toContain("Connect your Claude or ChatGPT plan to start work in this matter");
   // both offered, nothing chosen, neither signed in: the gate's foot names both plans (UD1-93)
   expect(text()).toContain(
-    "Your papers stay on this computer. Claude or ChatGPT sees the parts it reads to answer you.",
+    "Your documents stay on this computer. Claude or ChatGPT sees the parts it reads to answer you.",
   );
   expect(text()).not.toContain("Claude sees the parts");
   expect(text()).not.toMatch(/Opus|Sonnet|Haiku|GPT-\d|o\d-/);
@@ -585,12 +585,12 @@ test("papers line: the gate's foot names one plan only once it is in play (picke
     ],
   });
   expect(text()).toContain(
-    "Your papers stay on this computer. Claude or ChatGPT sees the parts it reads to answer you.",
+    "Your documents stay on this computer. Claude or ChatGPT sees the parts it reads to answer you.",
   );
   await press("Sign in with ChatGPT");
   expect(byId("signin")?.dataset["agent"]).toBe("chatgpt");
   expect(text()).toContain(
-    "Your papers stay on this computer. ChatGPT sees the parts it reads to answer you.",
+    "Your documents stay on this computer. ChatGPT sees the parts it reads to answer you.",
   );
   expect(text()).not.toContain("Claude or ChatGPT sees");
 });

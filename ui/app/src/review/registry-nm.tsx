@@ -68,7 +68,11 @@ export const NM: Entry[] = [
   firstForm("NM-05", matterFormWords("Choose folder…")),
   // offered only where the host has a place for new matters: the first screen's form, in the app
   firstForm("NM-06", matterFormWords("Use a new folder in {folder}")),
-  form("NM-07", matterFormWords("Clauseo creates this folder. Add papers to it any time."), MADE),
+  form(
+    "NM-07",
+    matterFormWords("Clauseo creates this folder. Add documents to it any time."),
+    MADE,
+  ),
   form("NM-08", matterFormWords("Name the matter."), TRIED, undefined, null),
   form("NM-09", matterFormWords("Choose a folder for the matter."), TRIED, undefined, null),
   // the long path, cut short in its middle, the whole of it under the pointer

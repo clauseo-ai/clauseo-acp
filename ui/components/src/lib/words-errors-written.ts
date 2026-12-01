@@ -17,7 +17,7 @@ export const WRITTEN: Readonly<Record<WrittenCase, ErrorKey>> = {
   "only.put_back":
     "Clauseo couldn't finish changing {name}, so it put the file back as it was. Nothing else was changed.",
   "others.put_back":
-    "Clauseo couldn't finish changing {name}, so it put that file back as it was. It may already have changed other papers. To put them back, restore the version from just before this in Versions.",
+    "Clauseo couldn't finish changing {name}, so it put that file back as it was. It may already have changed other documents. To put them back, restore the version from just before this in Versions.",
   damaged:
     "Clauseo couldn't finish changing {name}, and the file may be damaged. To put it right, restore the version from just before this in Versions.",
 };

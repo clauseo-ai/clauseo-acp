@@ -100,7 +100,7 @@ export function FolderRow({
   const labelId = useId();
   const pathId = useId();
   const madeId = useId();
-  const madeNote = made ? w("Clauseo creates this folder. Add papers to it any time.") : null;
+  const madeNote = made ? w("Clauseo creates this folder. Add documents to it any time.") : null;
   const below = note === undefined ? madeNote : note;
   return (
     <div

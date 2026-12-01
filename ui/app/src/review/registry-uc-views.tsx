@@ -226,6 +226,6 @@ export const UC_VIEWS: Entry[] = [
   // the view's tab of the right-hand pane (room-pane.tsx), alone with the papers, and beside a helper's tab
   pane("UC-1693", "View: {title}", clicking(two, "view-beside")),
   pane("UC-1694", "Close the view", clicking(two, "view-beside")),
-  pane("UC-1695", "Papers and the view", clicking(two, "view-beside")),
-  pane("UC-1696", "Papers, the helper and the view", withHelper),
+  pane("UC-1695", "Documents and the view", clicking(two, "view-beside")),
+  pane("UC-1696", "Documents, the helper and the view", withHelper),
 ];

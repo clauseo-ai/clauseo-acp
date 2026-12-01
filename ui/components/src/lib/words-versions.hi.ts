@@ -78,8 +78,8 @@ const OWN = {
   "Added since {time} today": "आज {time} बजे के बाद जोड़ा गया",
   "Removed since {time} on {date}": "{date} को {time} बजे के बाद हटाया गया",
   "Removed since {time} today": "आज {time} बजे के बाद हटाया गया",
-  "This paper wasn't in the matter then.": "यह दस्तावेज़ तब मामले में नहीं था।",
-  "This paper isn't in the matter now.": "यह दस्तावेज़ अब मामले में नहीं है।",
+  "This document wasn't in the matter then.": "यह दस्तावेज़ तब मामले में नहीं था।",
+  "This document isn't in the matter now.": "यह दस्तावेज़ अब मामले में नहीं है।",
   "As it was at {time} on {date}": "जैसा {date} को {time} बजे था",
   "As it was at {time} today": "जैसा आज {time} बजे था",
   // a Word document's changes, marked up by the host's Word tool (UC-113 to UC-116); provisional, English and Hindi
@@ -212,9 +212,9 @@ const OWN = {
     "कुछ पूर्ववत नहीं हुआ: Clauseo '{paper}' को सुरक्षित रूप से वापस नहीं ला सका, इसलिए उसे जैसा है वैसा ही छोड़ दिया।",
   "Nothing was restored: Clauseo couldn't safely bring back that version of '{paper}', so it left it as it is.":
     "कुछ पुनर्स्थापित नहीं हुआ: Clauseo '{paper}' का वह संस्करण सुरक्षित रूप से वापस नहीं ला सका, इसलिए उसे जैसा है वैसा ही छोड़ दिया।",
-  "Clauseo can't restore this paper: there's now a folder called '{name}' where it was. Nothing has changed. Rename or move that folder, then try again.":
+  "Clauseo can't restore this document: there's now a folder called '{name}' where it was. Nothing has changed. Rename or move that folder, then try again.":
     "Clauseo यह दस्तावेज़ पुनर्स्थापित नहीं कर सकता: जहाँ यह था, वहाँ अब '{name}' नाम का एक फ़ोल्डर है। कुछ नहीं बदला है। उस फ़ोल्डर का नाम बदलें या उसे कहीं और ले जाएँ, फिर दोबारा प्रयास करें।",
-  "Clauseo can't restore this paper: '{name}', the folder it was in, is now a file. Nothing has changed. Rename or move that file, then try again.":
+  "Clauseo can't restore this document: '{name}', the folder it was in, is now a file. Nothing has changed. Rename or move that file, then try again.":
     "Clauseo यह दस्तावेज़ पुनर्स्थापित नहीं कर सकता: '{name}', जिस फ़ोल्डर में यह था, अब एक फ़ाइल है। कुछ नहीं बदला है। उस फ़ाइल का नाम बदलें या उसे कहीं और ले जाएँ, फिर दोबारा प्रयास करें।",
   "Restored {paper} to how it was at {time} today.":
     "{paper} को वैसा पुनर्स्थापित किया गया जैसा वह आज {time} बजे था।",
@@ -280,7 +280,7 @@ const OWN = {
   // FileChange.also_changed_by (parallel answers, 24 Nov): a paper another conversation's answer also changed, on its
   // row in the undo dialog (kept by default); the changed-paper card's line is the thread's (words-thread.hi.ts). hi:
   // later
-  "Another conversation also changed this paper; undoing takes its change away too.": null,
+  "Another conversation also changed this document; undoing takes its change away too.": null,
   "Undid the change at {time}. {papers} went back, and the undo is a version of its own.":
     "{time} बजे का बदलाव पूर्ववत किया गया। {papers} पहले जैसे हो गए, और यह पूर्ववत करना एक अलग संस्करण है।",
   // after an undo, a file it kept because Clauseo had no earlier copy (Hindi provisional,
@@ -372,9 +372,9 @@ const EDGE = {
   "This matter's folder": "इस मामले का फ़ोल्डर",
   "Read and change": "पढ़ना और बदलना",
   "Your Claude plan": "आपका Claude प्लान",
-  "Your questions, and the parts of the papers they need":
+  "Your questions, and the parts of the documents they need":
     "आपके प्रश्न, और दस्तावेज़ों के वे अंश जो उनके लिए ज़रूरी हैं",
-  "Searches for judgments, without your papers": "निर्णयों की खोज, आपके दस्तावेज़ों के बिना",
+  "Searches for judgments, without your documents": "निर्णयों की खोज, आपके दस्तावेज़ों के बिना",
   Remove: "हटाएँ",
   "Removed. Clauseo asks again before using it.":
     "हटा दिया गया। इस्तेमाल करने से पहले Clauseo फिर पूछेगा।",
@@ -415,13 +415,13 @@ const EDGE = {
     "बनाए रखने पर Clauseo इस मामले के फ़ोल्डर के भीतर रहता है, और स्कैन किए गए अनुलग्नक बिना पढ़े रहते हैं।",
   "You can switch it back on from the line under the question box.":
     "आप इसे प्रश्न बॉक्स के नीचे वाली पंक्ति से फिर चालू कर सकते हैं।",
-  "If you allow it, Clauseo can read every file in {name} for this matter, and what it reads goes to Claude as your papers do.":
+  "If you allow it, Clauseo can read every file in {name} for this matter, and what it reads goes to Claude as your documents do.":
     "अनुमति देने पर Clauseo इस मामले के लिए {name} की हर फ़ाइल पढ़ सकता है, और जो वह पढ़ता है वह आपके दस्तावेज़ों की तरह Claude को जाता है।",
   "If you don't, Clauseo keeps to this matter's folder and answers without {name}.":
     "अनुमति न देने पर Clauseo इस मामले के फ़ोल्डर तक ही रहता है और {name} के बिना उत्तर देता है।",
   "If you allow it, Clauseo can read pages on {place} and send it searches for this matter.":
     "अनुमति देने पर Clauseo इस मामले के लिए {place} के पृष्ठ पढ़ सकता है और उसे खोज भेज सकता है।",
-  "If you don't, Clauseo answers from your papers and Indian Kanoon, without this website.":
+  "If you don't, Clauseo answers from your documents and Indian Kanoon, without this website.":
     "अनुमति न देने पर Clauseo इस वेबसाइट के बिना, आपके दस्तावेज़ों और Indian Kanoon से उत्तर देता है।",
   "Allow Clauseo to read the folder '{name}'?": "Clauseo को फ़ोल्डर '{name}' पढ़ने की अनुमति दें?",
   "Allow Clauseo to open {place}?": "Clauseo को {place} खोलने की अनुमति दें?",

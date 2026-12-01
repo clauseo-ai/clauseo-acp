@@ -76,7 +76,7 @@ test("the check finds words written into JSX, as text, as a child string and as 
     [
       "export const A = () => <div>",
       "  Safe workspace",
-      '  <b>{"Papers"}</b>',
+      '  <b>{"Documents"}</b>',
       '  <aside aria-label="Papers" title={`Hint`} className="room-pane" />',
       '  <h1 title="">{name}</h1>',
       "</div>;",

@@ -75,7 +75,7 @@ test("first screen: ChatGPT signed in from Settings shows in the main window, fr
   expect(text()).not.toContain("Claude is ready");
   // Claude's card still stands beside ChatGPT's: the fine print names both
   expect(text()).toContain(
-    "Your papers stay on this computer. Claude or ChatGPT sees the parts it reads to answer you.",
+    "Your documents stay on this computer. Claude or ChatGPT sees the parts it reads to answer you.",
   );
   expect(sent(main, "send_prompt")).toEqual([]);
 });

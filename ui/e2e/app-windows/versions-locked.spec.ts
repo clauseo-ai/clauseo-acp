@@ -33,7 +33,7 @@ const STAYS_LINE = /'\u2068?a\.txt\u2069?', added since, stays\./;
 const OWNER = "~$brief.txt";
 const OWNER_BYTES = "owner file: open in Word";
 /** matter.file_locked's line (words-errors.ts). */
-const LOCKED_LINE = "A paper is open in another program. Close it, then try again.";
+const LOCKED_LINE = "A document is open in another program. Close it, then try again.";
 
 test.use({ scenario: FILES_SCENARIO, matterFiles: BEFORE });
 

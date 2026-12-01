@@ -153,7 +153,7 @@ export const UC_ONE_FILE: Entry[] = [
   state(
     "UC-396",
     versionWords(
-      "Clauseo can't restore this paper: there's now a folder called '{name}' where it was. Nothing has changed. Rename or move that folder, then try again.",
+      "Clauseo can't restore this document: there's now a folder called '{name}' where it was. Nothing has changed. Rename or move that folder, then try again.",
     ),
     { ...MODIFIED, clash: NOTICE },
     [...ASK_EARLIER, CONFIRM],
@@ -161,7 +161,7 @@ export const UC_ONE_FILE: Entry[] = [
   state(
     "UC-397",
     versionWords(
-      "Clauseo can't restore this paper: '{name}', the folder it was in, is now a file. Nothing has changed. Rename or move that file, then try again.",
+      "Clauseo can't restore this document: '{name}', the folder it was in, is now a file. Nothing has changed. Rename or move that file, then try again.",
     ),
     { ...MODIFIED, compare: [changed("modified", `Drafts/${NOTICE}`)], clash: "Drafts" },
     [...ASK_EARLIER, CONFIRM],

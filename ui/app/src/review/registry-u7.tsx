@@ -125,7 +125,7 @@ export const U7: Entry[] = [
   {
     id: "U7-02",
     words: matterWords(
-      "One conversation changes a matter's papers at a time. Your message is ready to go.",
+      "One conversation changes a matter's documents at a time. Your message is ready to go.",
     ),
     screen: "matters/other",
     render: queued,

@@ -72,7 +72,7 @@
     "note": "the wall's dimmed tiles for files only online and folders not opened, and the new conversation's count"
   },
   "WA-14": {
-    "en": "A new conversation. This matter's {n} papers are only in {service}.",
+    "en": "A new conversation. This matter's {n} documents are only in {service}.",
     "hi": "एक नई बातचीत। इस मामले के {n} दस्तावेज़ केवल {service} में हैं।",
     "status": "approved",
     "at": "2026-11-16",
@@ -80,7 +80,7 @@
     "note": "the new conversation's line in a matter with no paper to read: its papers all only online, or only folders not opened"
   },
   "WA-15": {
-    "en": "A new conversation. This matter's one paper is only in {service}.",
+    "en": "A new conversation. This matter's one document is only in {service}.",
     "hi": "एक नई बातचीत। इस मामले का एक दस्तावेज़ केवल {service} में है।",
     "status": "approved",
     "at": "2026-11-16",
@@ -88,7 +88,7 @@
     "note": "the new conversation's line in a matter with no paper to read: its papers all only online, or only folders not opened"
   },
   "WA-16": {
-    "en": "A new conversation. This matter's {n} papers are only online.",
+    "en": "A new conversation. This matter's {n} documents are only online.",
     "hi": "एक नई बातचीत। इस मामले के {n} दस्तावेज़ केवल ऑनलाइन हैं।",
     "status": "approved",
     "at": "2026-11-16",
@@ -96,7 +96,7 @@
     "note": "the new conversation's line in a matter with no paper to read: its papers all only online, or only folders not opened"
   },
   "WA-17": {
-    "en": "A new conversation. This matter's one paper is only online.",
+    "en": "A new conversation. This matter's one document is only online.",
     "hi": "एक नई बातचीत। इस मामले का एक दस्तावेज़ केवल ऑनलाइन है।",
     "status": "approved",
     "at": "2026-11-16",

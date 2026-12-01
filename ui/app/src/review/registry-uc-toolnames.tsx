@@ -48,19 +48,19 @@ export const UC_TOOLNAMES: Entry[] = [
   },
   {
     id: "UC-162",
-    words: threadWords("Clauseo asks to read a paper."),
+    words: threadWords("Clauseo asks to read a document."),
     screen: "room/thread",
     render: asking("read_file", "read"),
   },
   {
     id: "UC-163",
-    words: threadWords("Clauseo asks to change a paper."),
+    words: threadWords("Clauseo asks to change a document."),
     screen: "room/thread",
     render: asking("write_file", "edit"),
   },
   {
     id: "UC-164",
-    words: threadWords("Clauseo asks to search the papers."),
+    words: threadWords("Clauseo asks to search the documents."),
     screen: "room/thread",
     render: asking("Grep", "search"),
   },

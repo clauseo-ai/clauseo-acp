@@ -161,7 +161,7 @@ describe("how it ended, live and after the answer", () => {
     await h!.settle();
     expect(cards()[0]!.dataset["state"]).toBe("stopped");
     expect(text(h!.one("helper-state"))).toBe("Stopped after 3 min");
-    expect(text(h!.one("helper-found"))).toMatch(/paper/);
+    expect(text(h!.one("helper-found"))).toMatch(/document/);
     expect(h!.one("helper-now")).toBeNull();
   });
 

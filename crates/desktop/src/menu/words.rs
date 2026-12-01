@@ -157,8 +157,8 @@ fn en(key: Key) -> &'static str {
         Key::Help => "Help",
         Key::HideSidebar => "Hide the sidebar",
         Key::ShowSidebar => "Show the sidebar",
-        Key::HidePapers => "Hide the papers",
-        Key::ShowPapers => "Show the papers",
+        Key::HidePapers => "Hide the documents",
+        Key::ShowPapers => "Show the documents",
     }
 }
 

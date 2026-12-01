@@ -162,20 +162,20 @@ test("the count with no named service keeps its fallback, and none at 0", () => 
 
 test("with no paper to read, the new conversation's line says the papers are all only online, in its four forms", () => {
   expect(allAwayWords("en", ONE_DRIVE, 3, 0)).toBe(
-    "A new conversation. This matter's 3 papers are only in OneDrive.",
+    "A new conversation. This matter's 3 documents are only in OneDrive.",
   );
   expect(allAwayWords("en", ONE_DRIVE, 1, 0)).toBe(
-    "A new conversation. This matter's one paper is only in OneDrive.",
+    "A new conversation. This matter's one document is only in OneDrive.",
   );
   expect(allAwayWords("en", "local", 2, 0)).toBe(
-    "A new conversation. This matter's 2 papers are only online.",
+    "A new conversation. This matter's 2 documents are only online.",
   );
   expect(allAwayWords("en", { synced: { service: "other" } }, 1, 0)).toBe(
-    "A new conversation. This matter's one paper is only online.",
+    "A new conversation. This matter's one document is only online.",
   );
   // folders not opened are never counted, and files only online come first
   expect(allAwayWords("en", ONE_DRIVE, 2, 3)).toBe(
-    "A new conversation. This matter's 2 papers are only in OneDrive.",
+    "A new conversation. This matter's 2 documents are only in OneDrive.",
   );
   expect(allAwayWords("hi", ONE_DRIVE, 2, 0)).toBe(
     "एक नई बातचीत। इस मामले के 2 दस्तावेज़ केवल OneDrive में हैं।",

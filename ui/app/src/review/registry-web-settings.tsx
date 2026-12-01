@@ -79,7 +79,7 @@ export const WEB_SETTINGS: Entry[] = [
   entry("UEP-03", settingsWords("What leaves this computer")),
   entry("UEP-04", settingsWords("To {name}, on your plan")),
   // what goes to a plan, once, as the group's note over both plans' rows
-  entry("UEP-23", settingsWords("Questions, the papers' parts they need, web searches.")),
+  entry("UEP-23", settingsWords("Questions, the documents' parts they need, web searches.")),
   // behind Web search's info icon, the tip open below it (D-068: it sat on Claude's row and said "subprocessor")
   entry(
     "UEP-28",
@@ -131,7 +131,7 @@ export const WEB_SETTINGS: Entry[] = [
   entry(
     "UEP-27",
     settingsWords(
-      "When it starts, Clauseo asks Claude or ChatGPT how much of your plan is left. No papers or questions go with it.",
+      "When it starts, Clauseo asks Claude or ChatGPT how much of your plan is left. No documents or questions go with it.",
     ),
   ),
   // D-052: the anonymous counts' switch, in the first run's words (UD1-06, UD1-08), on
@@ -139,7 +139,7 @@ export const WEB_SETTINGS: Entry[] = [
   entry(
     "UEP-26",
     firstLaunchWords(
-      "How many questions, which features, how long answers take. Never your papers, your questions or the answers.",
+      "How many questions, which features, how long answers take. Never your documents, your questions or the answers.",
     ),
     { tools: ON, privacy: COUNTS },
   ),
@@ -147,7 +147,7 @@ export const WEB_SETTINGS: Entry[] = [
   entry(
     "UC-261",
     settingsWords(
-      "If Clauseo crashes, a short crash report goes with them, never anything from your papers.",
+      "If Clauseo crashes, a short crash report goes with them, never anything from your documents.",
     ),
     { tools: ON, privacy: COUNTS },
   ),

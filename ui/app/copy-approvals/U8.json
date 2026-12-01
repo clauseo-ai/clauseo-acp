@@ -261,7 +261,7 @@
     "note": "D-032: Compare with now for a file added or removed since the version, shaped like U8-07/08"
   },
   "U8-34": {
-    "en": "This paper wasn't in the matter then.",
+    "en": "This document wasn't in the matter then.",
     "hi": "यह दस्तावेज़ तब मामले में नहीं था।",
     "status": "approved",
     "at": "2026-11-16",
@@ -269,7 +269,7 @@
     "note": "D-032: the then side of a file added since the version"
   },
   "U8-35": {
-    "en": "This paper isn't in the matter now.",
+    "en": "This document isn't in the matter now.",
     "hi": "यह दस्तावेज़ अब मामले में नहीं है।",
     "status": "approved",
     "at": "2026-11-16",

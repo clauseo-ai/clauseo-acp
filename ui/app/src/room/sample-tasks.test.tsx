@@ -23,7 +23,7 @@ const MADE = uuid(9, 1);
 const COMPLAINT =
   "Prepare the consumer complaint against the insurer: a chronology, the case law on pre-existing disease, the claim amount from the bills, and an annexure index.";
 const CHRONOLOGY =
-  "Build a dated chronology from every paper, and flag each place two papers disagree.";
+  "Build a dated chronology from every document, and flag each place two documents disagree.";
 
 const used: ThreadSummary = {
   thread: T1,
@@ -68,7 +68,7 @@ const kinds = () =>
 test("the sample's new conversation shows its tasks under the line; a press fills the composer and sends nothing", async () => {
   await mount(true);
   expect(h!.one("new-conversation-line")?.textContent).toBe(
-    "A new conversation. It reads this matter's 2 papers.",
+    "A new conversation. It reads this matter's 2 documents.",
   );
   expect(words()).toEqual([
     COMPLAINT,

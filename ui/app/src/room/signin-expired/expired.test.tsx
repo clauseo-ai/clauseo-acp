@@ -144,7 +144,7 @@ test("expired: the words, Sign in again sending start_sign_in, and the gate leav
   expect(card()?.dataset["state"]).toBe("expired");
   expect(words()).toContain("Your Claude sign-in has expired. Your question is kept.");
   expect(words()).toContain(
-    "Sign in again opens Claude's own sign-in in your browser. Only the sign-in repeats: this matter, its papers and your settings stay as they are.",
+    "Sign in again opens Claude's own sign-in in your browser. Only the sign-in repeats: this matter, its documents and your settings stay as they are.",
   );
   expect(byId("signin")).toBeNull();
   // the failed step's row keeps its words in the history; the working line under the field doesn't repeat them

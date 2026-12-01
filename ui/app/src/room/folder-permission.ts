@@ -14,13 +14,15 @@ import type { Matters } from "./matters.ts";
 
 /** Each kind's reason line. */
 export const REASON: Record<FolderPermissionId, MatterFormKey> = {
-  files_desktop: "Clauseo needs macOS's permission to read and save papers in your Desktop folder.",
+  files_desktop:
+    "Clauseo needs macOS's permission to read and save documents in your Desktop folder.",
   files_downloads:
-    "Clauseo needs macOS's permission to read and save papers in your Downloads folder.",
+    "Clauseo needs macOS's permission to read and save documents in your Downloads folder.",
   files_removable:
-    "Clauseo needs macOS's permission to read and save papers on this external drive.",
-  files_network: "Clauseo needs macOS's permission to read and save papers on this network drive.",
-  files_cloud: "Clauseo needs macOS's permission to read and save papers in this cloud folder.",
+    "Clauseo needs macOS's permission to read and save documents on this external drive.",
+  files_network:
+    "Clauseo needs macOS's permission to read and save documents on this network drive.",
+  files_cloud: "Clauseo needs macOS's permission to read and save documents in this cloud folder.",
 };
 
 /** Where the denied line sends the lawyer when the desktop gave no path. */

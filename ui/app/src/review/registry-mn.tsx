@@ -43,8 +43,8 @@ const ZOOM = word("Zoom", "ज़ूम करें");
 const HELP = word("Help", "सहायता");
 const HIDE_SIDEBAR = word("Hide the sidebar", "साइडबार छिपाएँ");
 const SHOW_SIDEBAR = word("Show the sidebar", "साइडबार दिखाएँ");
-const HIDE_PAPERS = word("Hide the papers", "दस्तावेज़ छिपाएँ");
-const SHOW_PAPERS = word("Show the papers", "दस्तावेज़ दिखाएँ");
+const HIDE_PAPERS = word("Hide the documents", "दस्तावेज़ छिपाएँ");
+const SHOW_PAPERS = word("Show the documents", "दस्तावेज़ दिखाएँ");
 
 /** A menu's row: its words and its key, or a separator. */
 type Row = readonly [WordsRef, string?] | "-";

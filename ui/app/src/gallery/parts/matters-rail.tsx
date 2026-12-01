@@ -122,7 +122,7 @@ export function RailSamples() {
               </button>
             </>
           }
-          line="Nothing in it names a matter or a paper."
+          line="Nothing in it names a matter or a document."
           actions={
             <>
               <Button kind="tone" size="small">

@@ -569,12 +569,12 @@ export const U8: Entry[] = [
     TODAY,
     COMPARE,
   ]),
-  state("U8-34", versionWords("This paper wasn't in the matter then."), { compare: ADDED }, [
+  state("U8-34", versionWords("This document wasn't in the matter then."), { compare: ADDED }, [
     OPEN,
     TODAY,
     COMPARE,
   ]),
-  state("U8-35", versionWords("This paper isn't in the matter now."), { compare: REMOVED }, [
+  state("U8-35", versionWords("This document isn't in the matter now."), { compare: REMOVED }, [
     OPEN,
     TODAY,
     COMPARE,

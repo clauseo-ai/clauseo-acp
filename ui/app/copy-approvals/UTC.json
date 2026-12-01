@@ -8,7 +8,7 @@
     "note": "Rohan, via the orchestrator (UTC #261)"
   },
   "UTC-02": {
-    "en": "Read the papers.",
+    "en": "Read the documents.",
     "hi": "दस्तावेज़ पढ़े गए।",
     "status": "approved",
     "at": "2026-11-03",
@@ -24,7 +24,7 @@
     "note": "Rohan, via the orchestrator (UTC #261)"
   },
   "UTC-04": {
-    "en": "Changed a paper.",
+    "en": "Changed a document.",
     "hi": "एक दस्तावेज़ बदला गया।",
     "status": "approved",
     "at": "2026-11-03",
@@ -40,7 +40,7 @@
     "note": "Rohan, via the orchestrator (UTC #261)"
   },
   "UTC-06": {
-    "en": "Deleted a paper.",
+    "en": "Deleted a document.",
     "hi": "एक दस्तावेज़ हटाया गया।",
     "status": "approved",
     "at": "2026-11-03",
@@ -56,7 +56,7 @@
     "note": "Rohan, via the orchestrator (UTC #261)"
   },
   "UTC-08": {
-    "en": "Moved a paper.",
+    "en": "Moved a document.",
     "hi": "एक दस्तावेज़ की जगह बदली गई।",
     "status": "approved",
     "at": "2026-11-03",
@@ -72,7 +72,7 @@
     "note": "Rohan, via the orchestrator (UTC #261)"
   },
   "UTC-10": {
-    "en": "Searched the papers.",
+    "en": "Searched the documents.",
     "hi": "दस्तावेज़ों में खोजा गया।",
     "status": "approved",
     "at": "2026-11-03",
@@ -138,7 +138,7 @@
     "note": "Rohan, via the orchestrator (UTC #261)"
   },
   "UTC-19": {
-    "en": "read 1 paper",
+    "en": "read 1 document",
     "hi": null,
     "hi_status": "later",
     "status": "approved",
@@ -147,7 +147,7 @@
     "note": "Part of the folded line's one sentence, joined with commas, first letter a capital (\"Read 1 paper, searched the papers.\"). Was \"1 paper read.\" (issue 13: steps name what ran)."
   },
   "UTC-20": {
-    "en": "read {n} papers",
+    "en": "read {n} documents",
     "hi": null,
     "hi_status": "later",
     "status": "approved",
@@ -156,7 +156,7 @@
     "note": "Part of the folded line's one sentence (\"Read 3 papers, used Indian Kanoon.\"). Was \"{n} papers read.\" (issue 13: steps name what ran)."
   },
   "UTC-21": {
-    "en": "changed 1 paper",
+    "en": "changed 1 document",
     "hi": null,
     "hi_status": "later",
     "status": "approved",
@@ -165,7 +165,7 @@
     "note": "Part of the folded line's one sentence. Was \"1 paper changed.\" (issue 13: steps name what ran)."
   },
   "UTC-22": {
-    "en": "changed {n} papers",
+    "en": "changed {n} documents",
     "hi": null,
     "hi_status": "later",
     "status": "approved",
@@ -174,7 +174,7 @@
     "note": "Part of the folded line's one sentence. Was \"{n} papers changed.\" (issue 13: steps name what ran)."
   },
   "UTC-23": {
-    "en": "deleted 1 paper",
+    "en": "deleted 1 document",
     "hi": null,
     "hi_status": "later",
     "status": "approved",
@@ -183,7 +183,7 @@
     "note": "Part of the folded line's one sentence. Was \"1 paper deleted.\" (issue 13: steps name what ran)."
   },
   "UTC-24": {
-    "en": "deleted {n} papers",
+    "en": "deleted {n} documents",
     "hi": null,
     "hi_status": "later",
     "status": "approved",
@@ -192,7 +192,7 @@
     "note": "Part of the folded line's one sentence. Was \"{n} papers deleted.\" (issue 13: steps name what ran)."
   },
   "UTC-25": {
-    "en": "moved 1 paper",
+    "en": "moved 1 document",
     "hi": null,
     "hi_status": "later",
     "status": "approved",
@@ -201,7 +201,7 @@
     "note": "Part of the folded line's one sentence. Was \"1 paper moved.\" (issue 13: steps name what ran)."
   },
   "UTC-26": {
-    "en": "moved {n} papers",
+    "en": "moved {n} documents",
     "hi": null,
     "hi_status": "later",
     "status": "approved",
@@ -210,7 +210,7 @@
     "note": "Part of the folded line's one sentence. Was \"{n} papers moved.\" (issue 13: steps name what ran)."
   },
   "UTC-27": {
-    "en": "searched the papers",
+    "en": "searched the documents",
     "hi": null,
     "hi_status": "later",
     "status": "approved",
@@ -321,7 +321,7 @@
     "note": "Rohan, via the orchestrator (UTC #261)"
   },
   "UTC-47": {
-    "en": "Reading the papers.",
+    "en": "Reading the documents.",
     "hi": "दस्तावेज़ पढ़े जा रहे हैं।",
     "status": "approved",
     "at": "2026-11-03",
@@ -337,7 +337,7 @@
     "note": "Rohan, via the orchestrator (UTC #261)"
   },
   "UTC-49": {
-    "en": "Changing a paper.",
+    "en": "Changing a document.",
     "hi": "एक दस्तावेज़ बदला जा रहा है।",
     "status": "approved",
     "at": "2026-11-03",
@@ -353,7 +353,7 @@
     "note": "Rohan, via the orchestrator (UTC #261)"
   },
   "UTC-51": {
-    "en": "Deleting a paper.",
+    "en": "Deleting a document.",
     "hi": "एक दस्तावेज़ हटाया जा रहा है।",
     "status": "approved",
     "at": "2026-11-03",
@@ -369,7 +369,7 @@
     "note": "Rohan, via the orchestrator (UTC #261)"
   },
   "UTC-53": {
-    "en": "Moving a paper.",
+    "en": "Moving a document.",
     "hi": "एक दस्तावेज़ की जगह बदली जा रही है।",
     "status": "approved",
     "at": "2026-11-03",
@@ -385,7 +385,7 @@
     "note": "Rohan, via the orchestrator (UTC #261)"
   },
   "UTC-55": {
-    "en": "Searching the papers.",
+    "en": "Searching the documents.",
     "hi": "दस्तावेज़ों में खोजा जा रहा है।",
     "status": "approved",
     "at": "2026-11-03",
@@ -473,7 +473,7 @@
     "note": "Rohan, via the orchestrator (UTC #261)"
   },
   "UTC-66": {
-    "en": "Tried to read the papers.",
+    "en": "Tried to read the documents.",
     "hi": "दस्तावेज़ पढ़ने की कोशिश की गई।",
     "status": "approved",
     "at": "2026-11-03",
@@ -489,7 +489,7 @@
     "note": "Rohan, via the orchestrator (UTC #261)"
   },
   "UTC-68": {
-    "en": "Tried to change a paper.",
+    "en": "Tried to change a document.",
     "hi": "एक दस्तावेज़ बदलने की कोशिश की गई।",
     "status": "approved",
     "at": "2026-11-03",
@@ -505,7 +505,7 @@
     "note": "Rohan, via the orchestrator (UTC #261)"
   },
   "UTC-70": {
-    "en": "Tried to delete a paper.",
+    "en": "Tried to delete a document.",
     "hi": "एक दस्तावेज़ हटाने की कोशिश की गई।",
     "status": "approved",
     "at": "2026-11-03",
@@ -521,7 +521,7 @@
     "note": "Rohan, via the orchestrator (UTC #261)"
   },
   "UTC-72": {
-    "en": "Tried to move a paper.",
+    "en": "Tried to move a document.",
     "hi": "एक दस्तावेज़ की जगह बदलने की कोशिश की गई।",
     "status": "approved",
     "at": "2026-11-03",
@@ -537,7 +537,7 @@
     "note": "Rohan, via the orchestrator (UTC #261)"
   },
   "UTC-74": {
-    "en": "Tried to search the papers.",
+    "en": "Tried to search the documents.",
     "hi": "दस्तावेज़ों में खोजने की कोशिश की गई।",
     "status": "approved",
     "at": "2026-11-03",

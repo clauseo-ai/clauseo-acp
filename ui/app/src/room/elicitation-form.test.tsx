@@ -114,7 +114,7 @@ test("two questions: radios and checkboxes, each with its Other; the values in s
   expect(second.getAttribute("role")).toBeNull();
   // each question's words describe its group
   expect(document.getElementById(second.getAttribute("aria-describedby")!)?.textContent).toBe(
-    "Which papers should be annexed?",
+    "Which documents should be annexed?",
   );
   expect(first.contains(el(T.input("question_0_custom")))).toBe(true);
   expect(second.contains(el(T.input("question_1_custom")))).toBe(true);
@@ -277,7 +277,7 @@ test("a field over a limit the schema gives names it; with none to name, the gen
       ref: { type: "string", title: "Ref", maxLength: 4 },
       grounds: { type: "string", title: "Grounds", minLength: 10 },
       initial: { type: "string", title: "Initial", minLength: 1, maxLength: 1 },
-      papers: { type: "array", title: "Papers", maxItems: 1, items: { enum: ["A", "B"] } },
+      papers: { type: "array", title: "Documents", maxItems: 1, items: { enum: ["A", "B"] } },
       witnesses: { type: "array", title: "Witnesses", minItems: 2, items: { enum: ["C", "D"] } },
       amount: { type: "number", title: "Amount", minimum: 1, maximum: 100 },
       days: { type: "integer", title: "Days", minimum: 15 },
@@ -415,14 +415,14 @@ test("minItems and maxItems: too few or too many ticks hold Send and say so", as
     properties: {
       papers: {
         type: "array",
-        title: "Papers",
+        title: "Documents",
         minItems: 2,
         maxItems: 2,
         items: { enum: ["Notice", "Reply", "Minutes"] },
       },
     },
   };
-  h = await ask({ message: "Which two papers?", schema });
+  h = await ask({ message: "Which two documents?", schema });
   await h.click(el(T.choice("papers", 0)));
   expect(held(T.send)).toBe(true);
   expect(h.one(T.problem("papers"))).not.toBeNull();

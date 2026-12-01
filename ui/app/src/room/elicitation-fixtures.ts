@@ -66,7 +66,7 @@ export const TWO_QUESTIONS: AskForm = {
       question_1: {
         type: "array",
         title: "Annexures",
-        description: "Which papers should be annexed?",
+        description: "Which documents should be annexed?",
         items: {
           anyOf: [
             {

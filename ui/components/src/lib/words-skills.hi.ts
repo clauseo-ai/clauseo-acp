@@ -32,7 +32,7 @@ export const HI = {
   "Drafts a bail or anticipatory bail application under the BNSS, checking first whether default bail is due.":
     null,
   "List of dates": null,
-  "Builds the list of dates and events for a filing from the papers, with the source of every date.":
+  "Builds the list of dates and events for a filing from the documents, with the source of every date.":
     null,
   "Cheque bounce case": null,
   "Takes a bounced cheque from the demand notice to the section 138 complaint, with every deadline.":

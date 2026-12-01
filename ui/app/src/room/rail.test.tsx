@@ -366,7 +366,7 @@ test("D-054: Remove from the list asks first; Cancel sends nothing, and Remove s
   const ask = () => document.querySelector<HTMLElement>('[data-testid="remove-confirm"]');
   expect(ask()?.textContent).toContain(`Remove ${A.name} from the list?`);
   expect(ask()?.textContent).toContain(
-    "The matter and its conversations leave the list and Recent. Its folder and papers stay where they are.",
+    "The matter and its conversations leave the list and Recent. Its folder and documents stay where they are.",
   );
   expect(sent.some((c) => "forget_matter" in c)).toBe(false);
   const button = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);

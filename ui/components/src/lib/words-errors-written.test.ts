@@ -39,7 +39,7 @@ test("the lines as they read, the file's bare name filled in", () => {
     `Clauseo couldn't finish changing ${shown("Lease.docx")}, so it put the file back as it was. Nothing else was changed.`,
   );
   expect(say(FILE, { put_back: true, of: 2 })).toBe(
-    `Clauseo couldn't finish changing ${shown("Lease.docx")}, so it put that file back as it was. It may already have changed other papers. To put them back, restore the version from just before this in Versions.`,
+    `Clauseo couldn't finish changing ${shown("Lease.docx")}, so it put that file back as it was. It may already have changed other documents. To put them back, restore the version from just before this in Versions.`,
   );
   expect(say(FILE, { put_back: false, of: 2 })).toBe(
     `Clauseo couldn't finish changing ${shown("Lease.docx")}, and the file may be damaged. To put it right, restore the version from just before this in Versions.`,

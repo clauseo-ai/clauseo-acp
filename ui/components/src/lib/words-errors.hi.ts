@@ -67,7 +67,7 @@ export const HI = {
     "Clauseo अपना डेटा पढ़ या लिख नहीं सका। फिर से प्रयास करें।",
   "Clauseo is already open in another window.": "Clauseo पहले से किसी दूसरी विंडो में खुला है।",
   "This data comes from a newer version of Clauseo.": "यह डेटा Clauseo के नए संस्करण से है।",
-  "Clauseo couldn't save a version of this matter's papers, so this change can't be undone.":
+  "Clauseo couldn't save a version of this matter's documents, so this change can't be undone.":
     "Clauseo इस मामले के दस्तावेज़ों का संस्करण नहीं सहेज सका, इसलिए यह बदलाव पूर्ववत नहीं किया जा सकता।",
   "This matter's folder can't be reached. It may have moved, or its drive or network isn't connected.":
     "इस मामले के फ़ोल्डर तक पहुँचा नहीं जा सकता। हो सकता है वह कहीं और ले जाया गया हो, या उसकी ड्राइव या नेटवर्क जुड़ा न हो।",
@@ -81,7 +81,7 @@ export const HI = {
     "पूरी ड्राइव, आपका होम फ़ोल्डर या कोई सिस्टम फ़ोल्डर मामला नहीं बन सकता।",
   "This matter's folder holds a .codex folder. Rename or remove it to use ChatGPT here.":
     "इस मामले के फ़ोल्डर में एक .codex फ़ोल्डर है। यहाँ ChatGPT का उपयोग करने के लिए उसका नाम बदलें या उसे हटाएँ।",
-  "A paper is open in another program. Close it, then try again.":
+  "A document is open in another program. Close it, then try again.":
     "कोई दस्तावेज़ किसी दूसरे प्रोग्राम में खुला है। उसे बंद करें, फिर दोबारा प्रयास करें।",
   // matter.turn_running, reworded 24 Nov (several answers at once). hi: later
   "Wait for the answers in this matter to finish.": null,
@@ -183,7 +183,7 @@ export const HI = {
   "The AI was downloaded, but setting it up didn't finish. Try again.":
     "AI डाउनलोड हो गया, लेकिन उसका सेटअप पूरा नहीं हुआ। फिर से प्रयास करें।",
   // the app's own: an answer's link to a paper the matter's folder no longer holds (provisional Hindi)
-  "This paper is no longer in the matter's folder.": "यह दस्तावेज़ अब मामले के फ़ोल्डर में नहीं है।",
+  "This document is no longer in the matter's folder.": "यह दस्तावेज़ अब मामले के फ़ोल्डर में नहीं है।",
   // a Word file's tracked changes (provisional Hindi)
   "Clauseo's Word tool is missing. Reinstall Clauseo to accept or reject changes.":
     "Clauseo का Word टूल मौजूद नहीं है। बदलाव स्वीकार या अस्वीकार करने के लिए Clauseo फिर से इंस्टॉल करें।",
@@ -342,7 +342,7 @@ export const HI = {
     null,
   "This computer stopped a program the AI needs from starting, so the AI didn't start. If your antivirus blocked it, allow it there, then try again. Otherwise, whoever looks after this computer can allow it. Your question is kept.":
     null,
-  "Clauseo can't restore this paper: a folder now has its name, or the folder it was in is now a file. Nothing has changed. Rename or move that folder or file, then try again.":
+  "Clauseo can't restore this document: a folder now has its name, or the folder it was in is now a file. Nothing has changed. Rename or move that folder or file, then try again.":
     "Clauseo यह दस्तावेज़ पुनर्स्थापित नहीं कर सकता: अब एक फ़ोल्डर का यही नाम है, या जिस फ़ोल्डर में यह था वह अब एक फ़ाइल है। कुछ नहीं बदला है। उस फ़ोल्डर या फ़ाइल का नाम बदलें या उसे कहीं और ले जाएँ, फिर दोबारा प्रयास करें।",
   // agent.home_failed: the agent's own folder not prepared. App-track English; hi: later, so each ships in English
   "Claude didn't start, because Clauseo couldn't set up the folder it keeps for Claude on this computer. Your question is kept. If Try again doesn't help, quit Clauseo and open it again. If it keeps happening, show this to whoever looks after this computer.":
@@ -367,22 +367,22 @@ export const HI = {
     null,
   "Clauseo left {name} as it was because it couldn't first check its saved copy of the file. Everything else was done; try again to change this one too.":
     null,
-  "Clauseo couldn't change {count} papers, including {name}, which is set so it can't be changed. Everything else was done.":
+  "Clauseo couldn't change {count} documents, including {name}, which is set so it can't be changed. Everything else was done.":
     null,
-  "Clauseo couldn't change {count} papers, including {name}, which also appears somewhere else on this computer. Everything else was done.":
+  "Clauseo couldn't change {count} documents, including {name}, which also appears somewhere else on this computer. Everything else was done.":
     null,
-  "Clauseo left {count} papers as they were, including {name}, because it couldn't first check its saved copies. Everything else was done; try again to change them too.":
+  "Clauseo left {count} documents as they were, including {name}, because it couldn't first check its saved copies. Everything else was done; try again to change them too.":
     null,
   // matter.file_refused, several files refused for different reasons (REFUSED_MIXED). The app track's English
   // (provisional); the Hindi is to come (hi: later)
-  "Clauseo couldn't change {count} papers, including {name}, for different reasons. Everything else was done.":
+  "Clauseo couldn't change {count} documents, including {name}, for different reasons. Everything else was done.":
     null,
   // matter.file_write_failed: writing a file in place stopped partway (words-errors-written.ts), by whether the file
   // was put back and whether other papers changed. The app track's English (provisional); the Hindi is to come
   // (hi: later)
   "Clauseo couldn't finish changing {name}, so it put the file back as it was. Nothing else was changed.":
     null,
-  "Clauseo couldn't finish changing {name}, so it put that file back as it was. It may already have changed other papers. To put them back, restore the version from just before this in Versions.":
+  "Clauseo couldn't finish changing {name}, so it put that file back as it was. It may already have changed other documents. To put them back, restore the version from just before this in Versions.":
     null,
   "Clauseo couldn't finish changing {name}, and the file may be damaged. To put it right, restore the version from just before this in Versions.":
     null,

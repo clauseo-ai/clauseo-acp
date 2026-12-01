@@ -5,14 +5,14 @@ import type { Hindi } from "./words-core.ts";
 export const HI = {
   // the first screen (design)
   "Send anonymous counts": "गुमनाम गिनती भेजें",
-  "How many questions, which features, how long answers take. Never your papers, your questions or the answers.":
+  "How many questions, which features, how long answers take. Never your documents, your questions or the answers.":
     "कितने प्रश्न, कौन-सी सुविधाएँ, और उत्तर कितना समय लेते हैं। आपके दस्तावेज़, आपके प्रश्न या उत्तर कभी नहीं।",
   // the welcome's counts block (run 4, proposal A; UD1-103 to UD1-106), crash reports in "when Clauseo crashes" (0060);
   // the line above is Settings › Privacy's, under the switch
   "Help a small team make Clauseo better": "एक छोटी टीम को Clauseo बेहतर बनाने में मदद करें",
   "Clauseo is new. Anonymous counts tell us which features lawyers use, how long answers take and when Clauseo crashes, so we fix what matters first.":
     "Clauseo नया है। गुमनाम गिनती से हमें पता चलता है कि वकील कौन-सी सुविधाएँ इस्तेमाल करते हैं, उत्तर कितना समय लेते हैं और Clauseo कब क्रैश होता है, ताकि हम सबसे ज़रूरी चीज़ें पहले ठीक करें।",
-  "They never include your papers, your questions, the answers, or the names of your clients, matters or files.":
+  "They never include your documents, your questions, the answers, or the names of your clients, matters or files.":
     "इनमें आपके दस्तावेज़, आपके प्रश्न, उत्तर, या आपके मुवक्किलों, मामलों या फ़ाइलों के नाम कभी नहीं होते।",
   "You can turn this off any time in Settings › Privacy.":
     "आप इसे कभी भी सेटिंग्स › निजता में बंद कर सकते हैं।",
@@ -59,7 +59,7 @@ export const HI = {
     "Clauseo अभी डाउनलोड तक नहीं पहुँच पा रहा। यह अपने-आप फिर से कोशिश करेगा।",
 
   // the fine print, up front (design)
-  "Your papers stay on this computer. {name} sees the parts it reads to answer you.":
+  "Your documents stay on this computer. {name} sees the parts it reads to answer you.":
     "आपके दस्तावेज़ इसी कंप्यूटर पर रहते हैं। {name} उतना ही देखता है, जितना वह आपको जवाब देने के लिए पढ़ता है।",
 
   // the plan, in the composer (design)
@@ -197,7 +197,7 @@ export const HI = {
   Settings: "सेटिंग्स",
 
   // both plans side by side on the first screen and in the matter's sign-in box (new; provisional)
-  "Your papers stay on this computer. Claude or ChatGPT sees the parts it reads to answer you.":
+  "Your documents stay on this computer. Claude or ChatGPT sees the parts it reads to answer you.":
     "आपके दस्तावेज़ इसी कंप्यूटर पर रहते हैं। Claude या ChatGPT उतना ही देखता है, जितना वह आपको जवाब देने के लिए पढ़ता है।",
   "Sign in with {name}": "{name} से साइन इन करें",
   // the plan chosen for a conversation, not set up on this computer (PK): its one act, in the composer
@@ -224,7 +224,7 @@ export const HI = {
   "Before your first matter": null,
   "Answer here first, so macOS doesn't stop you in the middle of a matter.": null,
   "Your Documents folder": null,
-  "Your matters' papers live here. Clauseo reads them and saves its work beside them.": null,
+  "Your matters' documents live here. Clauseo reads them and saves its work beside them.": null,
   "Your keychain": null,
   "Clauseo keeps your sign-ins and connector passwords in your Mac's keychain. macOS asks once for each and wants your Mac's login password. Choose Always Allow. Plain Allow means macOS asks again next time.":
     null,
@@ -289,14 +289,14 @@ export const HI = {
   "Whole tasks, start to finish, in your matter's own folder. Every change is saved and can be undone.":
     "पूरे काम, शुरू से आख़िर तक, आपके मामले के अपने फ़ोल्डर में। हर बदलाव सहेजा जाता है और वापस लिया जा सकता है।",
   "Get started": "शुरू करें",
-  "Runs on your Claude or ChatGPT plan. Your papers stay on this computer.":
+  "Runs on your Claude or ChatGPT plan. Your documents stay on this computer.":
     "आपके Claude या ChatGPT प्लान पर चलता है। आपके दस्तावेज़ इसी कंप्यूटर पर रहते हैं।",
   "Play again": "फिर से दिखाएँ",
   "Prepare the consumer complaint against the insurer, with a chronology and case law":
     "बीमा कंपनी के ख़िलाफ़ उपभोक्ता शिकायत तैयार करें, घटनाक्रम और केस लॉ के साथ",
-  "Read 14 papers, the scan too": "14 दस्तावेज़ पढ़े, स्कैन भी",
+  "Read 14 documents, the scan too": "14 दस्तावेज़ पढ़े, स्कैन भी",
   "Built a chronology": "घटनाक्रम बनाया",
-  "2 papers disagree": "2 दस्तावेज़ों में अंतर",
+  "2 documents disagree": "2 दस्तावेज़ों में अंतर",
   "Found 6 judgments on pre-existing disease": "पहले से मौजूद बीमारी पर 6 फ़ैसले मिले",
   "Two helpers at once: the annexures and the claim amount":
     "एक साथ दो सहायक: अनुलग्नक और दावे की राशि",
@@ -310,11 +310,11 @@ export const HI = {
   "A matter is the folder for one piece of work, such as a client's dispute or a deal.":
     "मामला एक काम का फ़ोल्डर है, जैसे किसी मुवक्किल का विवाद या कोई सौदा।",
   "Open a matter folder": "किसी मामले का फ़ोल्डर खोलें",
-  "A folder of your own papers.": "आपके अपने दस्तावेज़ों का फ़ोल्डर।",
+  "A folder of your own documents.": "आपके अपने दस्तावेज़ों का फ़ोल्डर।",
   "Try the sample matter": "नमूना मामला आज़माएँ",
-  "A made-up insurance claim dispute, 14 papers.": "बीमा दावे का एक काल्पनिक विवाद, 14 दस्तावेज़।",
+  "A made-up insurance claim dispute, 14 documents.": "बीमा दावे का एक काल्पनिक विवाद, 14 दस्तावेज़।",
   "Just a quick question": "बस एक छोटा सवाल",
-  "No papers needed.": "किसी दस्तावेज़ की ज़रूरत नहीं।",
+  "No documents needed.": "किसी दस्तावेज़ की ज़रूरत नहीं।",
   "Making the sample matter…": "नमूना मामला बन रहा है…",
   "Clauseo couldn't make the sample matter.": "Clauseo नमूना मामला नहीं बना सका।",
   "Clauseo couldn't make the sample matter: it isn't allowed into the folder where new matters go. Allow Documents access above, then try again.":

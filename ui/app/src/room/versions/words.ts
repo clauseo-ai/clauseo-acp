@@ -311,7 +311,7 @@ export function undoAskOf(lang: Lang, cal: Calendar, u: StepUndo): RestoreAsk {
               : alsoChanged(f)
                 ? vt(
                     lang,
-                    "Another conversation also changed this paper; undoing takes its change away too.",
+                    "Another conversation also changed this document; undoing takes its change away too.",
                   )
                 : vt(
                     lang,
@@ -535,12 +535,12 @@ export function refusalWords(lang: Lang, code: string, clash: Clash | null): str
   return clash.folder
     ? vt(
         lang,
-        "Clauseo can't restore this paper: there's now a folder called '{name}' where it was. Nothing has changed. Rename or move that folder, then try again.",
+        "Clauseo can't restore this document: there's now a folder called '{name}' where it was. Nothing has changed. Rename or move that folder, then try again.",
         { name },
       )
     : vt(
         lang,
-        "Clauseo can't restore this paper: '{name}', the folder it was in, is now a file. Nothing has changed. Rename or move that file, then try again.",
+        "Clauseo can't restore this document: '{name}', the folder it was in, is now a file. Nothing has changed. Rename or move that file, then try again.",
         { name },
       );
 }

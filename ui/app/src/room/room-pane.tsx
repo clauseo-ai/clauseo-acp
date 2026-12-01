@@ -54,7 +54,7 @@ export function RoomPane({
 }) {
   const { lang } = useDisplay();
   const { id, nodes } = useRoom();
-  const papersWord = rt(lang, "Papers");
+  const papersWord = rt(lang, "Documents");
   // alone: no helper and no view, so no tabs
   const alone = shown === null && view === null;
   const papersPanel = useRef<HTMLDivElement>(null);
@@ -132,10 +132,10 @@ export function RoomPane({
                 label={rt(
                   lang,
                   shown === null
-                    ? "Papers and the view"
+                    ? "Documents and the view"
                     : view === null
-                      ? "Papers and the helper"
-                      : "Papers, the helper and the view",
+                      ? "Documents and the helper"
+                      : "Documents, the helper and the view",
                 )}
                 className="pane-tab-list flex-nowrap"
                 tabs={tabs}

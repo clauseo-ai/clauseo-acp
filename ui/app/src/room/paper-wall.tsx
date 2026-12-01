@@ -115,7 +115,7 @@ export function PaperWall({
           nodes={nodes}
           open={folders}
           onToggle={toggle}
-          label={t(lang, "Papers")}
+          label={t(lang, "Documents")}
           awayFolder={() => awayWords(lang, platform, papers.place, true)}
           file={({ item, name }) => {
             if (item.kind === "away") {

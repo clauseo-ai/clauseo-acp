@@ -285,7 +285,7 @@ test("a restore stopped partway says so by the error's file and write failure, n
   await h.click(h.one("dialog-confirm"));
   expect(dialog()).toBeNull();
   expect(document.body.textContent).toContain(
-    "Clauseo couldn't finish changing \u2068notes.docx\u2069, so it put that file back as it was. It may already have changed other papers. To put them back, restore the version from just before this in Versions.",
+    "Clauseo couldn't finish changing \u2068notes.docx\u2069, so it put that file back as it was. It may already have changed other documents. To put them back, restore the version from just before this in Versions.",
   );
   expect(document.body.textContent).not.toContain("write failed");
 });

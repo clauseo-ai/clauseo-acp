@@ -77,8 +77,8 @@ function CountsRow({ ctx }: { ctx: SectionContext }) {
           label={fl(w.lang, "Send anonymous counts")}
           note={`${fl(
             w.lang,
-            "How many questions, which features, how long answers take. Never your papers, your questions or the answers.",
-          )} ${w.s("If Clauseo crashes, a short crash report goes with them, never anything from your papers.")}`}
+            "How many questions, which features, how long answers take. Never your documents, your questions or the answers.",
+          )} ${w.s("If Clauseo crashes, a short crash report goes with them, never anything from your documents.")}`}
           managed={locked ? w.s("Managed by firm") : undefined}
           checked={on}
           disabled={locked}
@@ -129,9 +129,9 @@ export function Privacy({ ctx }: { ctx: SectionContext }) {
       {/* what goes to a plan, said once for every plan, as the group's note */}
       <Group
         title={w.s("What leaves this computer")}
-        note={w.s("Questions, the papers' parts they need, web searches.")}
+        note={w.s("Questions, the documents' parts they need, web searches.")}
         foot={w.s(
-          "When it starts, Clauseo asks Claude or ChatGPT how much of your plan is left. No papers or questions go with it.",
+          "When it starts, Clauseo asks Claude or ChatGPT how much of your plan is left. No documents or questions go with it.",
         )}
       >
         {plansOf(ctx).map((kind) => (

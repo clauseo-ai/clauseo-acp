@@ -51,7 +51,7 @@ export function haveCount(
 const BUILT_IN: Record<string, { name: LibraryKey; line: LibraryKey }> = {
   "legal-drafting": {
     name: "Legal drafting",
-    line: "Drafts and revises notices, replies, opinions and agreements from the matter's papers, and checks every citation before handing the draft over.",
+    line: "Drafts and revises notices, replies, opinions and agreements from the matter's documents, and checks every citation before handing the draft over.",
   },
   "legal-research": {
     name: "Legal research",

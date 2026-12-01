@@ -112,10 +112,10 @@ test("New matter asks one thing first: New folder or Existing folder, each sayin
   await ask();
   expect(byId("matter-name")).toBeNull();
   expect(byId("matter-made")?.textContent).toBe(
-    "New folderClauseo makes an empty folder for this matter. Add papers to it any time.",
+    "New folderClauseo makes an empty folder for this matter. Add documents to it any time.",
   );
   expect(byId("matter-existing")?.textContent).toBe(
-    "Existing folderUse a folder that already holds the papers. It stays where it is, and nothing is moved or copied.",
+    "Existing folderUse a folder that already holds the documents. It stays where it is, and nothing is moved or copied.",
   );
   expect(transport.only("pick_folder")).toEqual([]);
 });
@@ -270,7 +270,7 @@ test("with a NextHost: New folder makes it in the default location, and create_m
   expect(document.activeElement).toBe(byId("matter-name"));
   expect(dialog()?.textContent).toContain(`Documents › Clauseo › ${NAME}`);
   expect(dialog()?.textContent).toContain(
-    "Clauseo creates this folder. Add papers to it any time.",
+    "Clauseo creates this folder. Add documents to it any time.",
   );
   const fields = [...(dialog()?.querySelectorAll<HTMLInputElement>("input") ?? [])];
   // name and client: no next date, no other field

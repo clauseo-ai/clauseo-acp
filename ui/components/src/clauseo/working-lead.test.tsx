@@ -181,7 +181,7 @@ test("every lead is 16 px, the pen's empty slot too, so the words start at the p
 
 test("the room's band leads with the offline mark, not the clock", async () => {
   await mount(
-    <RoomBand title="Offline" rows={[{ label: "Still works", text: "Reading papers" }]} />,
+    <RoomBand title="Offline" rows={[{ label: "Still works", text: "Reading documents" }]} />,
   );
   expect(host!.querySelector(".lim-band-icon")?.outerHTML).toBe(
     markup(<IconOffline size={16} className="lim-band-icon" />),

@@ -311,19 +311,19 @@ test("a refused undo says why beside Undo, with its code", async () => {
       papers={PAPERS}
       testIds={NOTE_IDS}
       onUndo={() => {}}
-      error={{ words: "A paper is open in another program.", code: "matter.file_locked" }}
+      error={{ words: "A document is open in another program.", code: "matter.file_locked" }}
     />,
   );
   const line = byId("error");
   expect(line?.getAttribute("role")).toBe("alert");
   expect(line?.getAttribute("data-code")).toBe("matter.file_locked");
-  expect(txt(line)).toBe("A paper is open in another program.");
+  expect(txt(line)).toBe("A document is open in another program.");
   expect(line?.parentElement).toBe(byId("undo")?.parentElement);
 });
 
 test("one paper reads in the singular, changed and undone, in both languages", async () => {
   await mount(<ChangeNote papers={["Notice.docx"]} />);
-  expect(txt(document.querySelector(".change-what"))).toBe("Clauseo changed 1 paper.");
+  expect(txt(document.querySelector(".change-what"))).toBe("Clauseo changed 1 document.");
   await act(async () => root?.unmount());
   host?.remove();
   await mount(<ChangeNote papers={["Notice.docx"]} state="undone" />, "hi");

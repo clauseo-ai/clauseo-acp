@@ -13,8 +13,8 @@ export function NewConversationLine({ papers }: { papers: Papers }) {
   const n = papers.papers.length;
   const reads =
     n === 1
-      ? mt(lang, "A new conversation. It reads this matter's one paper.")
-      : mt(lang, "A new conversation. It reads this matter's {n} papers.", { n });
+      ? mt(lang, "A new conversation. It reads this matter's one document.")
+      : mt(lang, "A new conversation. It reads this matter's {n} documents.", { n });
   const away = cloudOnlyCount(papers);
   const more = moreWords(lang, papers.place, away);
   const line =

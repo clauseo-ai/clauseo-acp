@@ -35,7 +35,7 @@ export const HI = {
   "Other matters": "बाकी मामले",
   "No matters yet": "अभी कोई मामला नहीं",
   "Add a matter's folder.": "मामले का फ़ोल्डर जोड़ें।",
-  "Add a matter's folder. Clauseo reads its papers before your first question.":
+  "Add a matter's folder. Clauseo reads its documents before your first question.":
     "मामले का फ़ोल्डर जोड़ें। आपके पहले प्रश्न से पहले Clauseo उसके दस्तावेज़ पढ़ लेता है।",
   // settings: how Clauseo looks
   Theme: "थीम",

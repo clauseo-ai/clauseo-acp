@@ -36,7 +36,7 @@ const UC_PHONE: Entry[] = [
   ),
   e(
     "PHONE-07",
-    "Your phone will talk to Clauseo on this computer. The work happens here, and your papers stay here.",
+    "Your phone will talk to Clauseo on this computer. The work happens here, and your documents stay here.",
   ),
   e("PHONE-08", "There's nothing to set up yet. When it's ready, you'll connect your phone here."),
 ];

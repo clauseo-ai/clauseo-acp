@@ -150,13 +150,13 @@ export function Fields() {
       <div className="grid grid-cols-2 items-start gap-s5 w-full">
         <TextField
           label={w.ui("Folder")}
-          note={w.ui("Clauseo reads only the papers in this folder.")}
+          note={w.ui("Clauseo reads only the documents in this folder.")}
           defaultValue="Documents/Lease"
           lang="en"
         />
         <TextField
           label={w.ui("Folder")}
-          note={w.ui("Clauseo reads only the papers in this folder.")}
+          note={w.ui("Clauseo reads only the documents in this folder.")}
           defaultValue="Documents/Lease"
           lang="en"
           invalid
@@ -237,14 +237,14 @@ export function Settings() {
         <SettingRow
           control="switch"
           label={w.ui("Warn before adding a network folder")}
-          note={w.ui("Papers on a network drive take longer to read and to keep.")}
+          note={w.ui("Documents on a network drive take longer to read and to keep.")}
           checked={warn}
           onCheckedChange={setWarn}
         />
         <SettingRow
           control="checkbox"
           label={w.ui("Warn before adding a network folder")}
-          note={w.ui("Papers on a network drive take longer to read and to keep.")}
+          note={w.ui("Documents on a network drive take longer to read and to keep.")}
           checked={warn}
           onCheckedChange={setWarn}
         />
@@ -290,7 +290,7 @@ export function Measures() {
         <Progress
           value={3}
           max={8}
-          label={w.ui("Reading papers, {n} of {total}", { n: 3, total: 8 })}
+          label={w.ui("Reading documents, {n} of {total}", { n: 3, total: 8 })}
         />
         <PlanMeter
           name={w.ui("Plan")}
@@ -331,7 +331,7 @@ export function Folds() {
           ]}
         />
         <TabsPanel value="settings" className="text-small text-muted">
-          {w.say(w.ui("Clauseo reads only the papers in this folder."))}
+          {w.say(w.ui("Clauseo reads only the documents in this folder."))}
         </TabsPanel>
         <TabsPanel value="plan" className="text-small text-muted">
           {w.say(w.ui("Questions go to this plan, which you already pay for."))}

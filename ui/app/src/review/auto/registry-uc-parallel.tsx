@@ -59,7 +59,7 @@ const UC_PARALLEL: Entry[] = [
   {
     id: "UC-1263",
     words: matterWords(
-      "An undo is changing this matter's papers. Your message is queued and sends once it's done.",
+      "An undo is changing this matter's documents. Your message is queued and sends once it's done.",
     ),
     screen: "matters/other",
     render: held("undo"),
@@ -67,7 +67,7 @@ const UC_PARALLEL: Entry[] = [
   {
     id: "UC-1264",
     words: matterWords(
-      "A restore is changing this matter's papers. Your message is queued and sends once it's done.",
+      "A restore is changing this matter's documents. Your message is queued and sends once it's done.",
     ),
     screen: "matters/other",
     render: held("restore"),
@@ -92,7 +92,7 @@ const UC_PARALLEL: Entry[] = [
   state(
     "UC-1148",
     versionWords(
-      "Another conversation also changed this paper; undoing takes its change away too.",
+      "Another conversation also changed this document; undoing takes its change away too.",
     ),
     SHARED,
     UNDOING,

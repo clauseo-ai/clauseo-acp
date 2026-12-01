@@ -259,7 +259,7 @@ test("what each search sends shows in every state, naming both agents when the w
   const sends = r.el.querySelector('[data-testid="connectors-sends"]');
   expect([...(sends?.querySelectorAll("li") ?? [])].map((li) => li.textContent)).toEqual([
     "The words of each search go to Clauseo's server, which sends them on to Indian Kanoon.",
-    "Papers aren't sent. Clauseo asks Claude and ChatGPT to keep client names and confidential facts out of its searches.",
+    "Documents aren't sent. Clauseo asks Claude and ChatGPT to keep client names and confidential facts out of its searches.",
     "Clauseo's server deletes the words of each search after 7 days.",
     "Indian Kanoon sees Clauseo's server, never you.",
     "Each search and each judgment read costs credits.",

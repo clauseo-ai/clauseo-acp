@@ -40,7 +40,7 @@
     "note": "Rohan, on the review page (U16a-rail)"
   },
   "RO-22": {
-    "en": "Searches titles, paper names and conversations.",
+    "en": "Searches titles, document names and conversations.",
     "hi": "शीर्षकों, दस्तावेज़ों के नामों और बातचीत में खोजता है।",
     "status": "approved",
     "at": "2026-11-04",
@@ -64,7 +64,7 @@
     "note": "Rohan, on the review page (U16a-rail)"
   },
   "RO-25": {
-    "en": "Paper, {file}",
+    "en": "Document, {file}",
     "hi": "दस्तावेज़, {file}",
     "status": "approved",
     "at": "2026-11-04",

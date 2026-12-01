@@ -18,11 +18,11 @@ export function MatterHoldWait({ reason, testId }: { reason: HoldReason; testId?
   const words =
     reason === "undo"
       ? w.m(
-          "An undo is changing this matter's papers. Your message is queued and sends once it's done.",
+          "An undo is changing this matter's documents. Your message is queued and sends once it's done.",
         )
       : reason === "restore"
         ? w.m(
-            "A restore is changing this matter's papers. Your message is queued and sends once it's done.",
+            "A restore is changing this matter's documents. Your message is queued and sends once it's done.",
           )
         : reason === "relocate"
           ? w.m(
@@ -79,7 +79,7 @@ export function OtherConversationWait({
       ? w.m("Waiting for '{title}' to finish.", { title })
       : w.m("Waiting for '{title}' to finish, by {time}", { title, time: w.clock(by) });
   const ready = w.m(
-    "One conversation changes a matter's papers at a time. Your message is ready to go.",
+    "One conversation changes a matter's documents at a time. Your message is ready to go.",
   );
   return (
     <section className="queue queue-wait" data-testid={testIds?.section}>

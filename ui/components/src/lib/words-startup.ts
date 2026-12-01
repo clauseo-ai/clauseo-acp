@@ -21,9 +21,9 @@ export type StartupKey = keyof typeof HI;
 /** One line per start-up code: a code with no line fails typecheck. */
 export const STARTUP_WORDS: Record<StartupCode, StartupKey> = {
   "store.newer_version":
-    "Clauseo couldn't open. A newer version of Clauseo saved its data, so this version can't read it. Your papers stay in their folders.",
+    "Clauseo couldn't open. A newer version of Clauseo saved its data, so this version can't read it. Your documents stay in their folders.",
   "store.corrupt":
-    "Clauseo couldn't open. Its saved data doesn't read back. Your papers stay in their folders.",
+    "Clauseo couldn't open. Its saved data doesn't read back. Your documents stay in their folders.",
   "store.disk_full":
     "Clauseo couldn't open. The computer's disk is full. Free some space, then open Clauseo again.",
   "store.io": "Clauseo couldn't open. It couldn't read or write its data. Open Clauseo again.",

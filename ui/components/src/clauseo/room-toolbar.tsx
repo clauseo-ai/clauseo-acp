@@ -170,7 +170,7 @@ export function RoomToolbar(p: RoomToolbarProps) {
   const room = useRoom();
   const papers = p.papers;
   const railLabel = vw.v(p.railOpen ? "Hide the sidebar" : "Show the sidebar");
-  const papersLabel = vw.v(papers?.shown === false ? "Show the papers" : "Hide the papers");
+  const papersLabel = vw.v(papers?.shown === false ? "Show the documents" : "Hide the documents");
   const undo = useRef<HTMLButtonElement>(null);
   // Versions opens under the pair, its right edge on the pair's: Undo's own group
   const pairOf = () => undo.current?.parentElement ?? null;

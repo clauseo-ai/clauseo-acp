@@ -9,7 +9,7 @@
     "note": "New matter's first question, its first answer (a choice with a line under it). New: before, New matter opened one form with the name, client and folder all at once."
   },
   "UC-1031": {
-    "en": "Clauseo makes an empty folder for this matter. Add papers to it any time.",
+    "en": "Clauseo makes an empty folder for this matter. Add documents to it any time.",
     "hi": null,
     "hi_status": "later",
     "status": "approved",
@@ -27,7 +27,7 @@
     "note": "New matter's first question, its second answer: opens the folder picker at once. New; replaces reaching for Choose folder… inside the old form."
   },
   "UC-1033": {
-    "en": "Use a folder that already holds the papers. It stays where it is, and nothing is moved or copied.",
+    "en": "Use a folder that already holds the documents. It stays where it is, and nothing is moved or copied.",
     "hi": null,
     "hi_status": "later",
     "status": "approved",

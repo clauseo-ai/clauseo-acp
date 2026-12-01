@@ -40,7 +40,7 @@ const OWNER_BYTES = "owner file: open in Word";
  * matter.file_locked's line (words-errors.ts). The lock block shows the general line, not the one
  * that names Word: the undo writes three files, so no single file is the one held.
  */
-const LOCKED_LINE = "A paper is open in another program. Close it, then try again.";
+const LOCKED_LINE = "A document is open in another program. Close it, then try again.";
 
 /** The one-`.docx` scenario, read from its file: a path, so fake_agent loads it as one. */
 const WORD_SCENARIO = fileURLToPath(new URL("scenarios/word-one-docx.jsonl", import.meta.url));

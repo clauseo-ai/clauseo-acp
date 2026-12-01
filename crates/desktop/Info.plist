@@ -10,16 +10,16 @@
 <plist version="1.0">
 <dict>
 	<key>NSDocumentsFolderUsageDescription</key>
-	<string>Clauseo opens the matter folders you choose, so Claude and ChatGPT can read and edit the papers in them.</string>
+	<string>Clauseo opens the matter folders you choose, so Claude and ChatGPT can read and edit the documents in them.</string>
 	<key>NSDesktopFolderUsageDescription</key>
-	<string>Clauseo opens the matter folders you choose, so Claude and ChatGPT can read and edit the papers in them.</string>
+	<string>Clauseo opens the matter folders you choose, so Claude and ChatGPT can read and edit the documents in them.</string>
 	<key>NSDownloadsFolderUsageDescription</key>
-	<string>Clauseo opens the matter folders you choose, so Claude and ChatGPT can read and edit the papers in them.</string>
+	<string>Clauseo opens the matter folders you choose, so Claude and ChatGPT can read and edit the documents in them.</string>
 	<key>NSRemovableVolumesUsageDescription</key>
-	<string>Clauseo opens the matter folders you choose, so Claude and ChatGPT can read and edit the papers in them.</string>
+	<string>Clauseo opens the matter folders you choose, so Claude and ChatGPT can read and edit the documents in them.</string>
 	<key>NSNetworkVolumesUsageDescription</key>
-	<string>Clauseo opens the matter folders you choose, so Claude and ChatGPT can read and edit the papers in them.</string>
+	<string>Clauseo opens the matter folders you choose, so Claude and ChatGPT can read and edit the documents in them.</string>
 	<key>NSFileProviderDomainUsageDescription</key>
-	<string>Clauseo opens the matter folders you choose, so Claude and ChatGPT can read and edit the papers in them.</string>
+	<string>Clauseo opens the matter folders you choose, so Claude and ChatGPT can read and edit the documents in them.</string>
 </dict>
 </plist>

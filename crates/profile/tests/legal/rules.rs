@@ -87,7 +87,7 @@ fn each_agent_is_told_it_is_clauseo_on_its_own_account() {
 fn each_agent_names_a_saved_file_with_no_download_link() {
     const RULE: &str = "Name a file you saved or changed plainly (\"I saved it as Reply to legal \
         notice.docx in the matter.\"), with no download link, `file://` or `sandbox:` link or \
-        full path: the lawyer opens it from the papers list.";
+        full path: the lawyer opens it from the documents list.";
     let bullet = LEGAL
         .lines()
         .find(|line| line.starts_with("- Never put tool names"))
@@ -155,7 +155,7 @@ fn each_agent_makes_a_new_document_clean_with_pandoc() {
 #[test]
 fn both_agents_read_a_mentioned_paper_in_the_reviewed_words() {
     use clauseo_profile::instructions::TOOLS;
-    const LINE: &str = "When the lawyer mentions a paper with @, read it before you answer.";
+    const LINE: &str = "When the lawyer mentions a document with @, read it before you answer.";
     assert_eq!(TOOLS.matches(LINE).count(), 1);
     let root = std::env::temp_dir().join("rules-mention-read");
     for stetdoc in [false, true] {
@@ -337,7 +337,7 @@ fn codex_agents_md_asks_for_helpers_on_research_and_long_matters_only() {
         "Sub-agents never start sub-agents of their own.",
         "tell it that it can read every file on this computer, so it opens each one before it \
          answers.",
-        "In every other case, editing papers included, do the work yourself, unless the lawyer \
+        "In every other case, editing documents included, do the work yourself, unless the lawyer \
          asks for helpers in their message.",
     ] {
         assert!(CODEX_AGENTS_MD.contains(pinned), "{pinned}");
@@ -440,7 +440,7 @@ fn research_never_goes_to_the_paper_reader() {
             .any(|tool| tool.starts_with("Web"))
     );
     for line in [
-        "Never send research to the `paper-reader`: it reads the matter's papers and has no web \
+        "Never send research to the `paper-reader`: it reads the matter's documents and has no web \
          or case-law tools.",
         "If this session has no research helper (Claude without the `researcher`, as when web \
          search is off), work the lines yourself",

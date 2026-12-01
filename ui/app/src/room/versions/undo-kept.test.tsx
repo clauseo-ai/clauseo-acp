@@ -141,7 +141,7 @@ test("one kept file, only in OneDrive before: the band names it apart, never as 
   expect(lines[1]?.text).toContain("OneDrive may still have an earlier version.");
   // the thread's note counts the one that went back, and says why the other stayed
   await vi.waitFor(() => expect(h?.all("cant-undo")).toHaveLength(1));
-  expect(noteLines()).toContain("You undid Clauseo's changes to 1 paper.");
+  expect(noteLines()).toContain("You undid Clauseo's changes to 1 document.");
   expect(plain(h.one("cant-undo")?.textContent)).toBe(lines[1]?.text);
 }, 30_000);
 
@@ -176,12 +176,14 @@ test("a marker without unversioned keeps the lines as they were", async () => {
   expect(notices()).toHaveLength(1);
   expect(notices()[0]?.text).toContain("brief.txt went back");
   expect(h.all("cant-undo")).toHaveLength(0);
-  expect(noteLines()).toContain("You undid Clauseo's changes to 1 paper.");
+  expect(noteLines()).toContain("You undid Clauseo's changes to 1 document.");
 }, 30_000);
 
 test("the note counts the files the host says went back, not the ones the turn changed", async () => {
   // old.txt stayed as the lawyer chose: not put back, and not one Clauseo lacked a copy of
   h = await undone(["brief.txt", "old.txt"], ONE_DRIVE);
   await hostUndid(h, ["brief.txt", "old.txt"], ["brief.txt"], []);
-  await vi.waitFor(() => expect(noteLines()).toContain("You undid Clauseo's changes to 1 paper."));
+  await vi.waitFor(() =>
+    expect(noteLines()).toContain("You undid Clauseo's changes to 1 document."),
+  );
 }, 30_000);

@@ -3,560 +3,560 @@
     "en": "Suggested skills",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1901": {
     "en": "Skills Clauseo suggests for your practice, each written by a lawyer or a legal team and shared for anyone to use.",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1902": {
     "en": "A skill is a saved way of doing a task. Clauseo follows it every time that task comes up.",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1903": {
     "en": "By {author}",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1904": {
     "en": "Legal notice",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1905": {
     "en": "Drafts a legal notice, or a reply to one, with the facts, the demand and what not to admit.",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1906": {
     "en": "Bail application",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1907": {
     "en": "Drafts a bail or anticipatory bail application under the BNSS, checking first whether default bail is due.",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1908": {
     "en": "List of dates",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1909": {
-    "en": "Builds the list of dates and events for a filing from the papers, with the source of every date.",
+    "en": "Builds the list of dates and events for a filing from the documents, with the source of every date.",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1910": {
     "en": "Cheque bounce case",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1911": {
     "en": "Takes a bounced cheque from the demand notice to the section 138 complaint, with every deadline.",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1912": {
     "en": "Written statement",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1913": {
     "en": "Drafts a written statement that answers each paragraph of the plaint, and flags the time to file.",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1914": {
     "en": "NDA review",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1915": {
     "en": "Rates an incoming NDA as sign, negotiate or escalate under Indian law, with a fix for each problem.",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1916": {
     "en": "Check before filing",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1917": {
     "en": "Checks every case, section and quotation in a draft against its source, and lists what is still unchecked.",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1918": {
     "en": "Contract review",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1919": {
     "en": "Reviews a contract clause by clause against your standard positions, with redlines and fallbacks.",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1920": {
     "en": "Settlement agreement review",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1921": {
     "en": "Reviews an employment settlement agreement, and flags the conditions that make it binding.",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1922": {
     "en": "Litigation",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1923": {
     "en": "Civil",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1924": {
     "en": "Criminal",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1925": {
     "en": "Contracts",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1926": {
     "en": "Employment",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1927": {
     "en": "Add…",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1928": {
     "en": "Undo",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1929": {
     "en": "Add {name}?",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1930": {
     "en": "What it does",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1931": {
     "en": "Clauseo follows it whenever you ask for this kind of work.",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1932": {
     "en": "Where it comes from",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1933": {
     "en": "{author} wrote it and shared it under the {licence} licence. Clauseo read all of it on {date}, and changed only what it needs to work here. It runs no programs.",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1934": {
     "en": "See where it was published",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1935": {
     "en": "Use it in",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1936": {
     "en": "Read the whole skill",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1937": {
     "en": "You can turn it off or remove it at any time.",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1938": {
     "en": "Add skill",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1939": {
     "en": "Getting the skill ready…",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1940": {
     "en": "Clauseo couldn't get this skill ready.",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1941": {
     "en": "Clauseo couldn't add this skill. Your skills are as they were.",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1942": {
     "en": "Suggested by Clauseo",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1943": {
     "en": "Written by you",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1944": {
     "en": "Edit",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1945": {
     "en": "Write a skill",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1946": {
     "en": "Save as a skill",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1947": {
     "en": "Edit {name}",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1948": {
     "en": "Name",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1949": {
     "en": "A name you'll know it by, such as Reply to a cheque-bounce notice.",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1950": {
     "en": "When should Clauseo use it?",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1951": {
     "en": "The kind of task it is for, so Clauseo knows when it applies.",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1952": {
     "en": "What should Clauseo do?",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1953": {
     "en": "The steps, in order, as you would brief a junior: what to read, what to check, what to produce.",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1954": {
     "en": "Nothing is saved until you press Save skill.",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1955": {
     "en": "Save skill",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1956": {
     "en": "Fill in all three parts to save the skill.",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1957": {
     "en": "Clauseo can't save a skill that holds !` . Take it out and save again.",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1958": {
     "en": "Clauseo couldn't save the skill. Your skills are as they were.",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1959": {
     "en": "Saved. Clauseo follows {name} from your next message.",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1960": {
     "en": "Or ask Clauseo in a conversation: turn what we just did into a skill.",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1961": {
     "en": "From a link or a file",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1964": {
     "en": "Saved as a skill",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1967": {
     "en": "Add skills and tools for your work",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1968": {
     "en": "Both are optional. Add any now, or later.",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1969": {
     "en": "Tools",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1970": {
     "en": "A tool lets Clauseo look things up for you, such as case law.",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1971": {
     "en": "You can add more, write your own, or remove these at any time in Skills and connectors, at the foot of the list on the left.",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1972": {
     "en": "Back to skills and tools",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-1973": {
     "en": "Read the whole skill",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   }
 }

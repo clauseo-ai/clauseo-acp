@@ -23,7 +23,7 @@ export const HI = {
   "MCP servers": null,
   // UC-1059 to UC-1068: the built-ins' names and their one line each
   "Legal drafting": null,
-  "Drafts and revises notices, replies, opinions and agreements from the matter's papers, and checks every citation before handing the draft over.":
+  "Drafts and revises notices, replies, opinions and agreements from the matter's documents, and checks every citation before handing the draft over.":
     null,
   "Legal research": null,
   "Researches Indian law over several searches, reads the later judgments that cite a case, and ties every quote to a page it read.":
@@ -68,7 +68,7 @@ export const HI = {
     "skills.sh पर लोगों के साझा किए स्किल हैं। किसी को उसके skills.sh नाम या GitHub लिंक से जोड़ें, या किसी सहकर्मी की भेजी zip फ़ाइल या फ़ोल्डर से।",
   // UC-1087 to UC-1089, UC-1215, UC-1216: the side panel on Connectors with nothing picked
   "What a connector is": null,
-  "A connector lets {who} reach something outside the matter's papers: a case-law database, a website, a program your firm runs. When one is used, the conversation shows it as a step.":
+  "A connector lets {who} reach something outside the matter's documents: a case-law database, a website, a program your firm runs. When one is used, the conversation shows it as a step.":
     null,
   "Your own connectors are MCP servers": null,
   "MCP is the common way apps such as Claude Desktop connect to outside tools, so one made for those apps works here too. You add it by its address on the internet, or by the command that starts it on this computer.":

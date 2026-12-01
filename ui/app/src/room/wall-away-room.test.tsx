@@ -155,7 +155,7 @@ test("files only online and a folder not opened show dimmed among the papers, op
   expect(tiles()[2]?.querySelector(".paper-open")?.getAttribute("aria-disabled")).toBeNull();
   // the count adds the two files only online; the folder isn't counted
   expect(line()).toBe(
-    `${mt("en", "A new conversation. It reads this matter's {n} papers.", { n: 2 })} 2 more are only in OneDrive. Reading them downloads them to this computer.`,
+    `${mt("en", "A new conversation. It reads this matter's {n} documents.", { n: 2 })} 2 more are only in OneDrive. Reading them downloads them to this computer.`,
   );
 });
 
@@ -172,7 +172,7 @@ test("on the Mac, in a folder no named service syncs, the tile says online and i
   expect(shown()).toEqual(["Lease.pdf (Only online)", "Plaint.pdf"]);
   expect(describedBy(tiles()[0]!)).toContain("Reading it in a conversation downloads it.");
   expect(line()).toBe(
-    `${mt("en", "A new conversation. It reads this matter's one paper.")} 1 more is only online.`,
+    `${mt("en", "A new conversation. It reads this matter's one document.")} 1 more is only online.`,
   );
 });
 
@@ -189,8 +189,8 @@ test("a matter whose files are all only online shows their tiles, not No papers 
     }),
   );
   expect(shown()).toEqual(["Lease deed.pdf (Only in OneDrive)", "Plaint.pdf (Only in OneDrive)"]);
-  expect(pane()?.textContent).not.toContain(t("en", "No papers yet."));
-  expect(line()).toBe("A new conversation. This matter's 2 papers are only in OneDrive.");
+  expect(pane()?.textContent).not.toContain(t("en", "No documents yet."));
+  expect(line()).toBe("A new conversation. This matter's 2 documents are only in OneDrive.");
 });
 
 test("files only online win over folders not opened in the line, which counts the files alone", async () => {
@@ -203,13 +203,13 @@ test("files only online win over folders not opened in the line, which counts th
       },
     }),
   );
-  expect(line()).toBe("A new conversation. This matter's one paper is only in OneDrive.");
+  expect(line()).toBe("A new conversation. This matter's one document is only in OneDrive.");
 });
 
 test("a matter with only a folder not opened shows its tile, not No papers yet.", async () => {
   await mount(scripted({ papers: [], rest: { unread: ["Annexures"] } }));
   expect(shown()).toEqual([`Annexures (${rt("en", "Not opened")})`]);
-  expect(pane()?.textContent).not.toContain(t("en", "No papers yet."));
+  expect(pane()?.textContent).not.toContain(t("en", "No documents yet."));
   expect(line()).toBe("A new conversation. Clauseo couldn't open this matter's folder.");
 });
 
@@ -222,7 +222,7 @@ test("with only a file over the size cap the wall still says No papers yet.", as
   await mount(
     scripted({ papers: [], rest: { skipped: [{ path: "Hearing.mp4", reason: "over_size_cap" }] } }),
   );
-  expect(pane()?.textContent).toBe(t("en", "No papers yet."));
+  expect(pane()?.textContent).toBe(t("en", "No documents yet."));
   expect(line()).toBeNull();
 });
 
@@ -267,7 +267,9 @@ test("a file downloaded turns into a paper's tile and the count drops; a folder 
   await changed(transport);
   expect(shown()).toEqual(["A1.pdf", "Lease deed.pdf", "Plaint.pdf", "Vakalatnama.pdf"]);
   expect(tiles().some((tile) => tile.hasAttribute("data-away"))).toBe(false);
-  expect(line()).toBe(mt("en", "A new conversation. It reads this matter's {n} papers.", { n: 4 }));
+  expect(line()).toBe(
+    mt("en", "A new conversation. It reads this matter's {n} documents.", { n: 4 }),
+  );
 });
 
 test("in Hindi the tiles and the count say it in Hindi, the OS's menu names in English", async () => {
@@ -321,7 +323,7 @@ test("a large matter's folders stand folded under Papers and its count; a press 
     rest: {},
   });
   await mount(transport);
-  expect(pane()?.querySelector("h2")?.textContent).toBe(`${t("en", "Papers")} 22`);
+  expect(pane()?.querySelector("h2")?.textContent).toBe(`${t("en", "Documents")} 22`);
   expect(folds().map((b) => b.getAttribute("aria-expanded"))).toEqual(Array(7).fill("false"));
   expect(shown()).toEqual(["Engagement letter.pdf", "Instructions from the client.docx"]);
   const financial = foldOf("02 Financial Statements");

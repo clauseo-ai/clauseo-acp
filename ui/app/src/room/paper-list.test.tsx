@@ -44,7 +44,7 @@ async function mount(nodes: readonly TreeNode[], open: readonly string[]) {
           onToggle={() => {}}
           file={() => null}
           awayFolder={() => ({ line: "Not opened", tip: "Clauseo couldn't look inside." })}
-          label="Papers"
+          label="Documents"
         />
       </RoomScopeProvider>,
     ),

@@ -2,31 +2,22 @@
   "UC-2250": {
     "en": "Show all {count} suggested skills",
     "hi": "सभी {count} सुझाए गए स्किल दिखाएँ",
-    "hi_status": "provisional",
-    "hi_at": "2026-12-01",
-    "hi_by": "skills place thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "skills place thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-2251": {
     "en": "Show fewer",
     "hi": "कम दिखाएँ",
-    "hi_status": "provisional",
-    "hi_at": "2026-12-01",
-    "hi_by": "skills place thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "skills place thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   },
   "UC-2252": {
     "en": "See suggested skills",
     "hi": "सुझाए गए स्किल देखें",
-    "hi_status": "provisional",
-    "hi_at": "2026-12-01",
-    "hi_by": "skills place thread (provisional; Hindi-speaking lawyer to review)",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "skills place thread (for Rohan's review)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
   }
 }

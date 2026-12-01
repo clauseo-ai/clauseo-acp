@@ -226,7 +226,7 @@ export const U15: Entry[] = [
   ),
   entry(
     "U15-54",
-    "Papers aren't sent. Clauseo asks {name} to keep client names and confidential facts out of its searches.",
+    "Documents aren't sent. Clauseo asks {name} to keep client names and confidential facts out of its searches.",
     "not-added",
   ),
   entry("U15-55", "Clauseo's server deletes the words of each search after 7 days.", "not-added"),

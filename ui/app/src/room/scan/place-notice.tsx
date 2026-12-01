@@ -29,7 +29,7 @@ export function PlaceNotice({
         <Say>
           {sc(
             lang,
-            "This folder syncs with {service}, so changes to its papers sync too, including Clauseo's. Versions are kept on this computer, outside the folder.",
+            "This folder syncs with {service}, so changes to its documents sync too, including Clauseo's. Versions are kept on this computer, outside the folder.",
             { service },
           )}
         </Say>

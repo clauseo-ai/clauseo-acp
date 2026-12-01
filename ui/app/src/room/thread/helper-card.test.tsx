@@ -89,7 +89,7 @@ describe("Claude's helper, with its launching step and task", () => {
     expect(h!.one("helper-rows")).not.toBeNull();
     const tabs = [...h!.host.querySelectorAll<HTMLElement>("aside.room-pane [role='tab']")];
     expect(tabs.map(text)).toEqual([
-      expect.stringMatching(/^Papers/),
+      expect.stringMatching(/^Documents/),
       "Helper: Trace the title to Plot 14",
     ]);
     // the papers' tab in front: the helper's tab is shut, and its line says so
@@ -175,7 +175,7 @@ describe("Claude's helper, with its launching step and task", () => {
     await room(claude({ outcome: "stopped", finished_at: 11_000 + 2 * 60_000 }));
     expect(cards()[0]!.dataset["state"]).toBe("stopped");
     expect(text(h!.one("helper-state"))).toBe("Stopped after 2 min");
-    expect(text(h!.one("helper-found"))).toMatch(/paper/);
+    expect(text(h!.one("helper-found"))).toMatch(/document/);
   });
 
   test("an outcome from a newer Clauseo reads as stopped", async () => {
@@ -193,14 +193,16 @@ describe("ChatGPT's helper: no launching step, no task", () => {
         model: "gpt-6.2-sol",
         outcome: "done",
         finished_at: 70_000,
-        summary: { inline: "Nine papers; the 1998 deed is the weak link." },
+        summary: { inline: "Nine documents; the 1998 deed is the weak link." },
       }),
       helperStep(11, 60, 1, "completed", "cat '/matter/Sale deed 2004.pdf'", "execute"),
     ]);
     expect(cards()).toHaveLength(1);
     expect(text(h!.one("helper-task"))).toBe("Read documents");
     expect(text(cards()[0])).not.toContain("6.2 Sol");
-    expect(text(h!.one("helper-found"))).toContain("Nine papers; the 1998 deed is the weak link.");
+    expect(text(h!.one("helper-found"))).toContain(
+      "Nine documents; the 1998 deed is the weak link.",
+    );
     expect(text(h!.one("helper-state"))).toBe("Took 1 min");
   });
 });

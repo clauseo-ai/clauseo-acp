@@ -36,7 +36,7 @@ const choice = (name: string) =>
   [...document.querySelectorAll<HTMLElement>(".ver-edited-row button")].find(
     (b) => b.textContent?.trim() === name,
   );
-const ROW = "Another conversation also changed this paper; undoing takes its change away too.";
+const ROW = "Another conversation also changed this document; undoing takes its change away too.";
 
 test("the card says another conversation also changed the paper, naming it", async () => {
   h = await mountRoom(previewUndoScript(nothingSince));

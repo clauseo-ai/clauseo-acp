@@ -85,9 +85,9 @@ export const HI = {
   "Clauseo asks to let a command reach the internet.":
     "Clauseo एक कमांड को इंटरनेट तक पहुँचने देने की अनुमति माँगता है।",
   "Clauseo asks to run a task.": "Clauseo एक काम चलाने की अनुमति माँगता है।",
-  "Clauseo asks to read a paper.": "Clauseo एक दस्तावेज़ पढ़ने की अनुमति माँगता है।",
-  "Clauseo asks to change a paper.": "Clauseo एक दस्तावेज़ बदलने की अनुमति माँगता है।",
-  "Clauseo asks to search the papers.": "Clauseo दस्तावेज़ों में खोजने की अनुमति माँगता है।",
+  "Clauseo asks to read a document.": "Clauseo एक दस्तावेज़ पढ़ने की अनुमति माँगता है।",
+  "Clauseo asks to change a document.": "Clauseo एक दस्तावेज़ बदलने की अनुमति माँगता है।",
+  "Clauseo asks to search the documents.": "Clauseo दस्तावेज़ों में खोजने की अनुमति माँगता है।",
   "Clauseo asks to look online.": "Clauseo ऑनलाइन देखने की अनुमति माँगता है।",
   "No longer waiting for an answer.": "अब उत्तर की प्रतीक्षा नहीं है।",
   "Allowed once.": "एक बार अनुमति दी गई।",
@@ -135,21 +135,21 @@ export const HI = {
   "Use {max} or less.": "{max} या उससे छोटी संख्या लिखें।",
   "Use a whole number.": "पूर्ण संख्या लिखें।",
   // the change note
-  "Clauseo changed {n} papers.": "Clauseo ने {n} दस्तावेज़ बदले।",
-  "Clauseo changed 1 paper.": "Clauseo ने 1 दस्तावेज़ बदला।",
+  "Clauseo changed {n} documents.": "Clauseo ने {n} दस्तावेज़ बदले।",
+  "Clauseo changed 1 document.": "Clauseo ने 1 दस्तावेज़ बदला।",
   Compare: "तुलना करें",
   "{name} changed after Clauseo's edit.": "Clauseo के संपादन के बाद {name} में बदलाव हुए हैं।",
-  "You undid Clauseo's changes to {n} papers.": "आपने {n} दस्तावेज़ों में Clauseo के बदलाव पूर्ववत किए।",
-  "You undid Clauseo's changes to 1 paper.": "आपने 1 दस्तावेज़ में Clauseo के बदलाव पूर्ववत किए।",
+  "You undid Clauseo's changes to {n} documents.": "आपने {n} दस्तावेज़ों में Clauseo के बदलाव पूर्ववत किए।",
+  "You undid Clauseo's changes to 1 document.": "आपने 1 दस्तावेज़ में Clauseo के बदलाव पूर्ववत किए।",
   // the host's notices in the app's words (a notice's kind; a kind this version doesn't know shows its text): a new
   // agent session that doesn't remember the earlier turns (provisional, TN-01); papers an undo removed that a sync
   // client put back, one or {n} (provisional, TN-02 and TN-03; {papers} as Versions' undo rows name them); a skill
   // pack the launch left out, one full line per reason (provisional, TN-04 to TN-09; {pack} is the pack's id)
   "Clauseo doesn't remember the earlier questions and answers in this conversation. Include what it needs from them in your next question.":
     "Clauseo को इस बातचीत के पहले के प्रश्न और उत्तर याद नहीं हैं। उनसे जो ज़रूरी हो, उसे अपने अगले प्रश्न में शामिल करें।",
-  "1 paper came back after the undo: {papers}. Clauseo didn't remove it again.":
+  "1 document came back after the undo: {papers}. Clauseo didn't remove it again.":
     "पूर्ववत करने के बाद 1 दस्तावेज़ वापस आ गया: {papers}। Clauseo ने उसे फिर से नहीं हटाया।",
-  "{n} papers came back after the undo: {papers}. Clauseo didn't remove them again.":
+  "{n} documents came back after the undo: {papers}. Clauseo didn't remove them again.":
     "पूर्ववत करने के बाद {n} दस्तावेज़ वापस आ गए: {papers}। Clauseo ने उन्हें फिर से नहीं हटाया।",
   "Clauseo didn't load the skill pack '{pack}'. This matter is set to use it, but it isn't turned on.":
     "Clauseo ने स्किल पैक '{pack}' लोड नहीं किया। यह मामला इसे इस्तेमाल करने के लिए सेट है, पर यह चालू नहीं है।",
@@ -220,7 +220,7 @@ export const HI = {
   // the composer
   // in the composer's place while the open conversation is archived (U16a's Find opens one): it takes no question
   "Archived. Read only.": "संग्रहीत। केवल पढ़ने के लिए।",
-  "Papers for this question": "इस प्रश्न के दस्तावेज़",
+  "Documents for this question": "इस प्रश्न के दस्तावेज़",
   "Remove {title}": "{title} हटाएँ",
   // a long paste, as a chip on the composer's well: its name, its size in words under it, and its remove button
   // (UC-256 to UC-259, Hindi provisional)
@@ -236,11 +236,11 @@ export const HI = {
   // the composer's `@` menu, the matter's papers: its name for assistive technology, the count said as it opens, and
   // the lines under its rows (loading, a list that couldn't be read, more matches than rows, a list that stops short;
   // a matter with none says words.ts's "No papers yet.")
-  Papers: "दस्तावेज़",
-  "1 paper": "1 दस्तावेज़",
-  "{n} papers": "{n} दस्तावेज़",
-  "Loading papers…": "दस्तावेज़ लोड हो रहे हैं…",
-  "Couldn't read this matter's papers.": "इस मामले के दस्तावेज़ पढ़े नहीं जा सके।",
+  Documents: "दस्तावेज़",
+  "1 document": "1 दस्तावेज़",
+  "{n} documents": "{n} दस्तावेज़",
+  "Loading documents…": "दस्तावेज़ लोड हो रहे हैं…",
+  "Couldn't read this matter's documents.": "इस मामले के दस्तावेज़ पढ़े नहीं जा सके।",
   "First {shown} of {n}. Type to narrow.": "{n} में से पहले {shown}। सूची छोटी करने के लिए आगे टाइप करें।",
   "Not every file in this folder is listed.": "इस फ़ोल्डर की सभी फ़ाइलें सूची में नहीं हैं।",
   // the plan in the status line, for a plan other than Claude
@@ -274,11 +274,11 @@ export const HI = {
   "{agent} from your next message": "आपके अगले संदेश से {agent}",
   "Back to {agent}": "{agent} पर वापस जाएँ",
   // empty states
-  "Clauseo has read this matter's {n} papers.": "Clauseo ने इस मामले के {n} दस्तावेज़ पढ़ लिए हैं।",
-  "Ask the first question below. Each answer cites the paper and page it relies on.":
+  "Clauseo has read this matter's {n} documents.": "Clauseo ने इस मामले के {n} दस्तावेज़ पढ़ लिए हैं।",
+  "Ask the first question below. Each answer cites the document and page it relies on.":
     "नीचे पहला प्रश्न पूछें। हर उत्तर उसी दस्तावेज़ और पृष्ठ का हवाला देता है जिस पर वह आधारित है।",
   "Nothing in this matter matches '{q}'.": "इस मामले में '{q}' से मेल खाता कुछ नहीं है।",
-  "Search covers the papers, the answers and Versions.": "खोज में दस्तावेज़, उत्तर और संस्करण शामिल हैं।",
+  "Search covers the documents, the answers and Versions.": "खोज में दस्तावेज़, उत्तर और संस्करण शामिल हैं।",
   // Latest, over the composer once the view has left the thread's end: its words, and its name for a screen reader
   Latest: "नवीनतम",
   "Go to the latest message": "नवीनतम संदेश पर जाएँ",

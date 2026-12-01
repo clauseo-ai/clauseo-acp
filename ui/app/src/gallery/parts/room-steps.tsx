@@ -90,9 +90,9 @@ function Rows({ failed = false }: { failed?: boolean }) {
 /** The settled line over Rows: two papers read, a search, a paper changed. */
 const settledLine = (lang: Lang) =>
   partsLine(lang, [
-    steps(lang, "read {n} papers", { n: 2 }),
-    steps(lang, "searched the papers"),
-    steps(lang, "changed 1 paper"),
+    steps(lang, "read {n} documents", { n: 2 }),
+    steps(lang, "searched the documents"),
+    steps(lang, "changed 1 document"),
   ]);
 
 /** The line on the answer's meta line, after the name and the time, as the room puts an answer's first group. */
@@ -152,7 +152,10 @@ function Failed() {
     <StepGroup
       id="tool_call:1"
       kinds={["read", "search"]}
-      line={partsLine(lang, [steps(lang, "read 1 paper"), steps(lang, "searched the papers")])}
+      line={partsLine(lang, [
+        steps(lang, "read 1 document"),
+        steps(lang, "searched the documents"),
+      ])}
       trouble={steps(lang, "1 failed.")}
       defaultOpen
     >
@@ -168,7 +171,7 @@ function AmongSteps() {
       <StepGroup
         id="tool_call:1"
         kinds={["read"]}
-        line={partsLine(lang, [steps(lang, "read {n} papers", { n: 2 })])}
+        line={partsLine(lang, [steps(lang, "read {n} documents", { n: 2 })])}
       >
         <Rows />
       </StepGroup>
@@ -176,7 +179,7 @@ function AmongSteps() {
       <StepGroup
         id="tool_call:4"
         kinds={["read"]}
-        line={partsLine(lang, [steps(lang, "read 1 paper")])}
+        line={partsLine(lang, [steps(lang, "read 1 document")])}
       >
         <Rows />
       </StepGroup>

@@ -40,10 +40,10 @@ export function DocumentsLine({ name }: { name: string | null }) {
           {/* null: no plan picked yet, and the line names both */}
           {name === null
             ? w(
-                "Your papers stay on this computer. Claude or ChatGPT sees the parts it reads to answer you.",
+                "Your documents stay on this computer. Claude or ChatGPT sees the parts it reads to answer you.",
               )
             : w(
-                "Your papers stay on this computer. {name} sees the parts it reads to answer you.",
+                "Your documents stay on this computer. {name} sees the parts it reads to answer you.",
                 {
                   name,
                 },

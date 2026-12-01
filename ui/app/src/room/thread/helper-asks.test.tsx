@@ -156,6 +156,6 @@ describe("what a stopped or failed helper had written so far (#1310)", () => {
     await room([ended("stopped", null), helperStep(11, 60, 1, "completed")], "idle", "codex-acp");
     expect(h!.one("helper-partial")).toBeNull();
     expect(text(h!.one("helper-state"))).toBe("Stopped after 2 min");
-    expect(text(h!.one("helper-found"))).toBe("Read 1 paper.");
+    expect(text(h!.one("helper-found"))).toBe("Read 1 document.");
   });
 });

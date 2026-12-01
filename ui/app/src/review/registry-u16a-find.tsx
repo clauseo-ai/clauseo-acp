@@ -149,7 +149,7 @@ export const U16A_FIND: readonly Entry[] = [
   },
   {
     id: "RO-22",
-    words: findWords("Searches titles, paper names and conversations."),
+    words: findWords("Searches titles, document names and conversations."),
     screen: "matters/rail-find",
     ...RAIL,
     render: found(),
@@ -170,7 +170,7 @@ export const U16A_FIND: readonly Entry[] = [
   },
   {
     id: "RO-25",
-    words: findWords("Paper, {file}"),
+    words: findWords("Document, {file}"),
     screen: "matters/rail-find",
     ...RAIL,
     render: found(),

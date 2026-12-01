@@ -34,13 +34,13 @@ const UC_NEW_MATTER: Entry[] = [
   entry("UC-1030", "New folder", NEW_MATTER_ASKED),
   entry(
     "UC-1031",
-    "Clauseo makes an empty folder for this matter. Add papers to it any time.",
+    "Clauseo makes an empty folder for this matter. Add documents to it any time.",
     NEW_MATTER_ASKED,
   ),
   entry("UC-1032", "Existing folder", NEW_MATTER_ASKED),
   entry(
     "UC-1033",
-    "Use a folder that already holds the papers. It stays where it is, and nothing is moved or copied.",
+    "Use a folder that already holds the documents. It stays where it is, and nothing is moved or copied.",
     NEW_MATTER_ASKED,
   ),
   entry("UC-1034", "Change…", EXISTING_PICKED),

@@ -71,7 +71,7 @@ const ENTRIES: Entry[] = [
     [HOME],
   ),
   web("UC-1734", "Web and views"),
-  web("UC-1735", "What Clauseo can use beyond your papers."),
+  web("UC-1735", "What Clauseo can use beyond your documents."),
 ];
 
 export default ENTRIES;

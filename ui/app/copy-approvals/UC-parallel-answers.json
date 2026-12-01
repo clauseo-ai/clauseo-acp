@@ -27,7 +27,7 @@
     "note": "The composer's working line after a Stop pressed in this window on a message that had not started: its words are back in the field, or in a new draft of the matter once the host stops listing the emptied conversation (ThreadsChanged removed). Until the next send. New: before, the message vanished with no word (Windows test, 24 Nov)."
   },
   "UC-1148": {
-    "en": "Another conversation also changed this paper; undoing takes its change away too.",
+    "en": "Another conversation also changed this document; undoing takes its change away too.",
     "hi": null,
     "hi_status": "later",
     "status": "approved",
@@ -54,7 +54,7 @@
     "note": "The card over the composer when the host queued the message with no hold named and behind another conversation (today's host, before #1286). Names no conversation. New (#1302 review)."
   },
   "UC-1263": {
-    "en": "An undo is changing this matter's papers. Your message is queued and sends once it's done.",
+    "en": "An undo is changing this matter's documents. Your message is queued and sends once it's done.",
     "hi": null,
     "hi_status": "later",
     "status": "approved",
@@ -63,7 +63,7 @@
     "note": "The card over the composer while the host holds the message for an undo (TurnQueued.hold = undo, #1286). New (#1302 review)."
   },
   "UC-1264": {
-    "en": "A restore is changing this matter's papers. Your message is queued and sends once it's done.",
+    "en": "A restore is changing this matter's documents. Your message is queued and sends once it's done.",
     "hi": null,
     "hi_status": "later",
     "status": "approved",

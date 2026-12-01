@@ -193,7 +193,7 @@ const SCENES: ([FirstLaunchKey, Scene, string] | null)[] = [
   ["Try again", { first: true, events: [failedInstall] }, "dl-error"],
   ["Details", { first: true, events: [failedInstall] }, "dl-error"],
   [
-    "Your papers stay on this computer. {name} sees the parts it reads to answer you.",
+    "Your documents stay on this computer. {name} sees the parts it reads to answer you.",
     GATE,
     "plan",
   ],
@@ -414,7 +414,7 @@ const SCENES: ([FirstLaunchKey, Scene, string] | null)[] = [
   // UD1-92, retired in run 3: Plan's heading says it ("Connect the plan Clauseo runs on")
   null,
   [
-    "Your papers stay on this computer. Claude or ChatGPT sees the parts it reads to answer you.",
+    "Your documents stay on this computer. Claude or ChatGPT sees the parts it reads to answer you.",
     T.BOTH,
     "welcome-both",
   ],
@@ -448,7 +448,7 @@ const SCENES: ([FirstLaunchKey, Scene, string] | null)[] = [
     "welcome",
   ],
   [
-    "They never include your papers, your questions, the answers, or the names of your clients, matters or files.",
+    "They never include your documents, your questions, the answers, or the names of your clients, matters or files.",
     COUNTS,
     "welcome",
   ],

@@ -43,7 +43,7 @@ test("the sentences as they read, their slots filled", () => {
     `Clauseo couldn't change ${shown("Lease.docx")} because the same file also appears somewhere else on this computer. Everything else was done.`,
   );
   expect(say(TWO, { because: "saved_copy_unconfirmed", of: 5 })).toBe(
-    `Clauseo left 2 papers as they were, including ${shown("Lease.docx")}, because it couldn't first check its saved copies. Everything else was done; try again to change them too.`,
+    `Clauseo left 2 documents as they were, including ${shown("Lease.docx")}, because it couldn't first check its saved copies. Everything else was done; try again to change them too.`,
   );
 });
 
@@ -82,7 +82,7 @@ test("with no file to name, the line never shows a slot: it reads as internal do
 test("several files refused for different reasons read as the mixed line, which gives no reason", () => {
   expect(refusedKey({ files: TWO, refusal: { refused: 2, of: 3 } })?.key).toBe(REFUSED_MIXED);
   expect(say(TWO, { refused: 2, of: 3 })).toBe(
-    `Clauseo couldn't change 2 papers, including ${shown("Lease.docx")}, for different reasons. Everything else was done.`,
+    `Clauseo couldn't change 2 documents, including ${shown("Lease.docx")}, for different reasons. Everything else was done.`,
   );
   // one file with no reason still reads as its permissions
   expect(refusedKey({ files: ONE, refusal: { refused: 1, of: 3 } })?.key).toBe(

@@ -123,7 +123,7 @@ export function LimitSamples() {
             state="Accepted into the matter"
             accepted
             question="Summarise the facts from the notice and the reply."
-            reply="The summary is in the matter, with four paragraphs tied to the papers."
+            reply="The summary is in the matter, with four paragraphs tied to the documents."
             you="You"
             clauseo="Claude"
             label="Earlier exchange, accepted"
@@ -173,7 +173,7 @@ export function LimitSamples() {
         <RoomBand
           title="Offline"
           rows={[
-            { label: "Still works", text: "Reading papers and drafting" },
+            { label: "Still works", text: "Reading documents and drafting" },
             { label: "Waits for the connection", text: "Searching judgments and sending" },
           ]}
         />

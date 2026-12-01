@@ -89,7 +89,7 @@ const PLACES: [string, (text: string) => ReactNode, string][] = [
     ".room-conv-title",
   ],
   [
-    "a paper tile's name",
+    "a document tile's name",
     (text) => (
       <ol>
         <PaperTile id="f1" state="uncited" title={`${text}.pdf`} />

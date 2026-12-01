@@ -64,9 +64,9 @@ export const PLAN_NOTE_LINE: ThreadKey =
 export const TOOL_ASK: Record<ToolAs, ThreadKey> = {
   network: "Clauseo asks to let a command reach the internet.",
   execute: "Clauseo asks to run a task.",
-  read: "Clauseo asks to read a paper.",
-  edit: "Clauseo asks to change a paper.",
-  search: "Clauseo asks to search the papers.",
+  read: "Clauseo asks to read a document.",
+  edit: "Clauseo asks to change a document.",
+  search: "Clauseo asks to search the documents.",
   fetch: "Clauseo asks to look online.",
 };
 

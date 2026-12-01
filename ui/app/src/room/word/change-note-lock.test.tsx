@@ -181,7 +181,7 @@ test("Try again sends the same undo_step with a new command_id, waits while it i
   // the host's step says it is undone
   h.deliver([reset([changed(["Reply.docx"], { undone: true })])]);
   expect(h.one("files-changed")?.textContent).toContain(
-    th("en", "You undid Clauseo's changes to 1 paper."),
+    th("en", "You undid Clauseo's changes to 1 document."),
   );
 });
 
@@ -268,7 +268,7 @@ test("focus: the host saying the changes are undone while the lines stand takes 
   await h.settle();
   expect(lock()).toBeNull();
   const note = h.one("files-changed")?.querySelector(".change-note");
-  expect(note?.textContent).toContain(th("en", "You undid Clauseo's changes to 1 paper."));
+  expect(note?.textContent).toContain(th("en", "You undid Clauseo's changes to 1 document."));
   expect(document.activeElement).toBe(note);
 });
 

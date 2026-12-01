@@ -18,17 +18,17 @@ import {
 const DONE: Record<ToolAs, StepKey> = {
   network: "Let a task reach the internet.",
   execute: "Ran a command.",
-  read: "Read the papers.",
-  edit: "Changed a paper.",
-  search: "Searched the papers.",
+  read: "Read the documents.",
+  edit: "Changed a document.",
+  search: "Searched the documents.",
   fetch: "Looked online.",
 };
 const TRIED: Record<ToolAs, StepKey> = {
   network: "Tried to let a task reach the internet.",
   execute: "Tried to run a command.",
-  read: "Tried to read the papers.",
-  edit: "Tried to change a paper.",
-  search: "Tried to search the papers.",
+  read: "Tried to read the documents.",
+  edit: "Tried to change a document.",
+  search: "Tried to search the documents.",
   fetch: "Tried to look online.",
 };
 

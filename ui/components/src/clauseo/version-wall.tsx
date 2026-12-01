@@ -80,7 +80,7 @@ export function VersionWall({
       <section className="flex flex-col" aria-labelledby={id("papers-head")}>
         <header className="wall-head">
           <Heading level={2} className="wall-title" id={id("papers-head")}>
-            {w.t("Papers")} <span className="wall-count ver-count">{count}</span>
+            {w.t("Documents")} <span className="wall-count ver-count">{count}</span>
           </Heading>
           <p className="wall-sub">{w.t("By paper book page")}</p>
           <Button kind="quiet" size="small" className="wall-action">

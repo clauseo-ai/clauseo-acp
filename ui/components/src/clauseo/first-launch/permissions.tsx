@@ -139,7 +139,7 @@ function about(row: PermissionStepRow): { name: FirstLaunchKey; why: FirstLaunch
     case "files_documents":
       return {
         name: "Your Documents folder",
-        why: "Your matters' papers live here. Clauseo reads them and saves its work beside them.",
+        why: "Your matters' documents live here. Clauseo reads them and saves its work beside them.",
       };
     case "keychain":
       return {

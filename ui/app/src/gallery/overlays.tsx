@@ -58,7 +58,7 @@ export function Overlays() {
         <Popover>
           <PopoverTrigger render={<Button kind="tone" />}>{w.ui("Folder")}</PopoverTrigger>
           <PopoverCard aria-label={w.ui("Folder")} align="start" className="p-s4 text-small">
-            {w.say(w.ui("Clauseo reads only the papers in this folder."))}
+            {w.say(w.ui("Clauseo reads only the documents in this folder."))}
           </PopoverCard>
         </Popover>
       </State>
@@ -87,7 +87,7 @@ export function Overlays() {
             <MenuSeparator />
             <MenuItem
               label={w.ui("Remove from the list")}
-              note={w.ui("The folder and its papers stay where they are.")}
+              note={w.ui("The folder and its documents stay where they are.")}
             />
             <MenuItem label={w.ui("Undo anyway")} disabled />
           </MenuPopup>

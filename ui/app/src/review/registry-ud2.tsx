@@ -203,7 +203,7 @@ const offered = (): ReactNode => {
     });
   return <RoomOver host={host} />;
 };
-const PROMPT = userMessage(2, 1, "Read every paper in this matter's folder.");
+const PROMPT = userMessage(2, 1, "Read every document in this matter's folder.");
 const reading = (title: string | null): ViewEntry => ({
   tool_call: {
     order: 3,
@@ -341,7 +341,7 @@ export const UD2: Entry[] = [
   entry(
     "UD2-06",
     scanWords(
-      "This folder syncs with {service}, so changes to its papers sync too, including Clauseo's. Versions are kept on this computer, outside the folder.",
+      "This folder syncs with {service}, so changes to its documents sync too, including Clauseo's. Versions are kept on this computer, outside the folder.",
     ),
     "matters/new-synced",
     scan(scanned({ place: SYNCED, done: true })),
@@ -409,7 +409,7 @@ export const UD2: Entry[] = [
   entry(
     "UD2-22",
     expiredWords(
-      "Sign in again opens {name}'s own sign-in in your browser. Only the sign-in repeats: this matter, its papers and your settings stay as they are.",
+      "Sign in again opens {name}'s own sign-in in your browser. Only the sign-in repeats: this matter, its documents and your settings stay as they are.",
     ),
     "limits/signin",
     EXPIRED,
@@ -466,5 +466,5 @@ export const UD2: Entry[] = [
   ),
   entry("UD2-58", matterWords("Getting {plan} ready."), "room/resume-cue", RESUMING),
   // UD2-65: the first read offered in the new conversation; nothing is sent until it is pressed (D-015)
-  entry("UD2-65", readWords("Read the papers"), "room/first-read-offer", offered),
+  entry("UD2-65", readWords("Read the documents"), "room/first-read-offer", offered),
 ];

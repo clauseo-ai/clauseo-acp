@@ -310,7 +310,7 @@ test("nothing found says so, and what Find covers in words, with no lone info ic
   const none = results()?.querySelector(".room-find-none");
   expect([...(none?.querySelectorAll("p") ?? [])].map((p) => p.textContent)).toEqual([
     'Nothing found for "zzz".',
-    "Searches titles, paper names and conversations.",
+    "Searches titles, document names and conversations.",
   ]);
   expect(results()?.querySelector(".room-find-scope")).toBeNull();
 });
@@ -319,7 +319,9 @@ test("with results, what Find covers stays behind the info icon at their foot", 
   await room(() => page([said()]));
   await find("s");
   const scope = results()?.querySelector(".room-find-foot .room-find-scope");
-  expect(scope?.getAttribute("aria-label")).toBe("Searches titles, paper names and conversations.");
+  expect(scope?.getAttribute("aria-label")).toBe(
+    "Searches titles, document names and conversations.",
+  );
 });
 
 test("zero timers at rest once a search settles", async () => {

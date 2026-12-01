@@ -2,13 +2,10 @@
   "UC-1736": {
     "en": "{n} of 5",
     "hi": "5 में से {n}",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-01",
-    "by": "suggested skills thread (first start gains Skills and tools, for Rohan's review)",
-    "note": "first start's steps (first-steps.tsx)",
-    "hi_status": "provisional",
-    "hi_at": "2026-12-01",
-    "hi_by": "suggested skills thread (the number alone changed)"
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)",
+    "note": "first start's steps (first-steps.tsx)"
   },
   "UC-1737": {
     "en": "Hand it a matter. It does the work.",
@@ -35,7 +32,7 @@
     "note": "first start's steps (first-steps.tsx)"
   },
   "UC-1740": {
-    "en": "Runs on your Claude or ChatGPT plan. Your papers stay on this computer.",
+    "en": "Runs on your Claude or ChatGPT plan. Your documents stay on this computer.",
     "hi": "आपके Claude या ChatGPT प्लान पर चलता है। आपके दस्तावेज़ इसी कंप्यूटर पर रहते हैं।",
     "status": "approved",
     "at": "2026-12-01",
@@ -59,7 +56,7 @@
     "note": "first start's steps (first-steps.tsx)"
   },
   "UC-1743": {
-    "en": "Read 14 papers, the scan too",
+    "en": "Read 14 documents, the scan too",
     "hi": "14 दस्तावेज़ पढ़े, स्कैन भी",
     "status": "approved",
     "at": "2026-12-01",
@@ -75,7 +72,7 @@
     "note": "first start's steps (first-steps.tsx)"
   },
   "UC-1745": {
-    "en": "2 papers disagree",
+    "en": "2 documents disagree",
     "hi": "2 दस्तावेज़ों में अंतर",
     "status": "approved",
     "at": "2026-12-01",
@@ -171,7 +168,7 @@
     "note": "first start's steps (first-steps.tsx)"
   },
   "UC-1760": {
-    "en": "A folder of your own papers.",
+    "en": "A folder of your own documents.",
     "hi": "आपके अपने दस्तावेज़ों का फ़ोल्डर।",
     "status": "approved",
     "at": "2026-12-01",
@@ -187,7 +184,7 @@
     "note": "first start's steps (first-steps.tsx)"
   },
   "UC-1762": {
-    "en": "A made-up insurance claim dispute, 14 papers.",
+    "en": "A made-up insurance claim dispute, 14 documents.",
     "hi": "बीमा दावे का एक काल्पनिक विवाद, 14 दस्तावेज़।",
     "status": "approved",
     "at": "2026-12-01",
@@ -203,7 +200,7 @@
     "note": "first start's steps (first-steps.tsx)"
   },
   "UC-1764": {
-    "en": "No papers needed.",
+    "en": "No documents needed.",
     "hi": "किसी दस्तावेज़ की ज़रूरत नहीं।",
     "status": "approved",
     "at": "2026-12-01",
@@ -291,7 +288,7 @@
     "note": "Home's first tasks (home/tasks.ts)"
   },
   "UC-1775": {
-    "en": "Build a dated chronology from every paper, and flag each place two papers disagree.",
+    "en": "Build a dated chronology from every document, and flag each place two documents disagree.",
     "hi": "हर दस्तावेज़ से तारीख़वार घटनाक्रम बनाएँ, और हर वह जगह बताएँ जहाँ दो दस्तावेज़ों में अंतर है।",
     "status": "approved",
     "at": "2026-12-01",
@@ -307,7 +304,7 @@
     "note": "Home's first tasks (home/tasks.ts)"
   },
   "UC-1777": {
-    "en": "Summarise these papers in a page, with the key dates and who is who.",
+    "en": "Summarise these documents in a page, with the key dates and who is who.",
     "hi": "इन दस्तावेज़ों का एक पन्ने में सार दें, मुख्य तारीख़ों और कौन कौन है के साथ।",
     "status": "approved",
     "at": "2026-12-01",
@@ -315,7 +312,7 @@
     "note": "Home's first tasks (home/tasks.ts)"
   },
   "UC-1778": {
-    "en": "List the open issues in this matter, and what each paper says about them.",
+    "en": "List the open issues in this matter, and what each document says about them.",
     "hi": "इस मामले के खुले मुद्दे बताएँ, और हर दस्तावेज़ उनके बारे में क्या कहता है।",
     "status": "approved",
     "at": "2026-12-01",

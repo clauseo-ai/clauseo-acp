@@ -20,7 +20,7 @@ export function ScratchLine() {
       <span className="min-w-0">
         <Say>
           {[
-            mt(lang, "A matter for quick questions, with no papers of its own."),
+            mt(lang, "A matter for quick questions, with no documents of its own."),
             mt(lang, "Every question asked here is kept, with its versions, like any matter's."),
           ].join(" ")}
         </Say>

@@ -219,7 +219,7 @@ test("the Hindi line is its Hindi", () => {
 test("one paper that came back: its name, and the singular line", () => {
   const kind: NoticeKind = { files_came_back: { files: ["Pleadings/Reply.docx"], more: 0 } };
   expect(noticeLine(kind, en)).toBe(
-    `1 paper came back after the undo: ${iso("Reply.docx")}. Clauseo didn't remove it again.`,
+    `1 document came back after the undo: ${iso("Reply.docx")}. Clauseo didn't remove it again.`,
   );
 });
 
@@ -228,7 +228,7 @@ test("several papers that came back, none more: each name, joined as Versions jo
     files_came_back: { files: ["Drafts/Lease.docx", "Notice.docx", "Reply.docx"], more: 0 },
   };
   expect(noticeLine(kind, en)).toBe(
-    `3 papers came back after the undo: ${iso("Lease.docx")}, ${iso("Notice.docx")} and ${iso("Reply.docx")}. Clauseo didn't remove them again.`,
+    `3 documents came back after the undo: ${iso("Lease.docx")}, ${iso("Notice.docx")} and ${iso("Reply.docx")}. Clauseo didn't remove them again.`,
   );
 });
 
@@ -240,7 +240,7 @@ test("papers with more beyond the five: the shared '{n} more' ends the list, and
     },
   };
   expect(noticeLine(kind, en)).toBe(
-    `8 papers came back after the undo: ${iso("A.docx")}, ${iso("B.docx")}, ${iso("C.docx")}, ${iso("D.docx")}, ${iso("E.docx")} and 3 more. Clauseo didn't remove them again.`,
+    `8 documents came back after the undo: ${iso("A.docx")}, ${iso("B.docx")}, ${iso("C.docx")}, ${iso("D.docx")}, ${iso("E.docx")} and 3 more. Clauseo didn't remove them again.`,
   );
 });
 
@@ -252,7 +252,7 @@ test("two papers with one bare name in different folders: each shows its whole p
     },
   };
   expect(noticeLine(kind, en)).toBe(
-    `3 papers came back after the undo: ${iso("Drafts/Reply.docx")}, ${iso("Pleadings/Reply.docx")} and ${iso("Notice.docx")}. Clauseo didn't remove them again.`,
+    `3 documents came back after the undo: ${iso("Drafts/Reply.docx")}, ${iso("Pleadings/Reply.docx")} and ${iso("Notice.docx")}. Clauseo didn't remove them again.`,
   );
 });
 

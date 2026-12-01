@@ -17,5 +17,5 @@ export const HI = {
   // UD2-20: stopped
   "Clauseo stopped. The answer so far is kept.": "Clauseo रुक गया। अब तक का उत्तर सुरक्षित है।",
   // UD2-65: the first read's button, in a new conversation; nothing reads the papers until it is pressed
-  "Read the papers": "दस्तावेज़ पढ़ें",
+  "Read the documents": "दस्तावेज़ पढ़ें",
 } satisfies Hindi<string>;

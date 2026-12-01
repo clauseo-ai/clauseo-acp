@@ -109,7 +109,7 @@ async function hear(transport: FakeTransport, event: Parameters<FakeTransport["a
 test("a paper added, renamed or taken out while the matter is open shows on the wall at the host's word", async () => {
   const { transport, folder } = scripted();
   await mount(transport);
-  expect(pane()?.textContent).toBe(t("en", "No papers yet."));
+  expect(pane()?.textContent).toBe(t("en", "No documents yet."));
 
   // added in Finder (D-056)
   folder.papers = [paper(1, "Notice to the bank.pdf")];
@@ -126,7 +126,7 @@ test("a paper added, renamed or taken out while the matter is open shows on the 
   await hear(transport, { papers_changed: { matter: MATTER.matter } });
   expect(tiles()).toEqual(["Reply.docx"]);
   expect(host?.querySelector('[data-testid="new-conversation-line"]')?.textContent).toBe(
-    mt("en", "A new conversation. It reads this matter's one paper."),
+    mt("en", "A new conversation. It reads this matter's one document."),
   );
 });
 

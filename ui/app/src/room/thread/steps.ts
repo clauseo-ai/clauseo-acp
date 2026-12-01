@@ -392,23 +392,23 @@ export function doneOf(lang: Lang, entry: ToolCallEntry): string {
   switch (kindOf(entry)) {
     case "read":
       return name === null
-        ? titled(say("Read the papers.", "Tried to read the papers."))
+        ? titled(say("Read the documents.", "Tried to read the documents."))
         : say("Read {name}.", "Tried to read {name}.", { name });
     case "edit":
       return name === null
-        ? titled(say("Changed a paper.", "Tried to change a paper."))
+        ? titled(say("Changed a document.", "Tried to change a document."))
         : say("Changed {name}.", "Tried to change {name}.", { name });
     case "delete":
       return name === null
-        ? titled(say("Deleted a paper.", "Tried to delete a paper."))
+        ? titled(say("Deleted a document.", "Tried to delete a document."))
         : say("Deleted {name}.", "Tried to delete {name}.", { name });
     case "move":
       return name === null
-        ? titled(say("Moved a paper.", "Tried to move a paper."))
+        ? titled(say("Moved a document.", "Tried to move a document."))
         : say("Moved {name}.", "Tried to move {name}.", { name });
     case "search":
       return p.query === null
-        ? titled(say("Searched the papers.", "Tried to search the papers."))
+        ? titled(say("Searched the documents.", "Tried to search the documents."))
         : say("Searched for '{query}'.", "Tried to search for '{query}'.", { query: p.query });
     case "fetch": {
       const sq = p.query === null ? null : siteQuery(p.query);

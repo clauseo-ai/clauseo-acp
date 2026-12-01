@@ -91,12 +91,12 @@ test.each([
     "a search with a query and no action",
     entry("Search", "search", "completed", { query: "notice" }),
   ],
-] as const)("%s, a search of the papers, keeps the papers' words", (_name, call) => {
+] as const)("%s, a search of the documents, keeps the documents' words", (_name, call) => {
   expect(webSearchOf(call)).toBe(false);
   const q = call.raw_input!.inline!.includes("pattern")
     ? (JSON.parse(call.raw_input!.inline!) as { pattern: string }).pattern
     : "notice";
   expect(doneOf("en", call)).toBe(steps("en", "Searched for '{query}'.", { query: q }));
-  expect(summaryOf("en", [call])).toBe("Searched the papers.");
+  expect(summaryOf("en", [call])).toBe("Searched the documents.");
   expect(drawnKindOf(call)).toBe("search");
 });

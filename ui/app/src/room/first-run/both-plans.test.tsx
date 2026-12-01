@@ -70,7 +70,7 @@ test("a fresh computer: the lead, then Claude's row and ChatGPT's, equal, each w
   expect(rows().map((r) => r.querySelector(".working"))).toEqual([null, null]);
   // nothing chosen, neither signed in: the fine print names both plans (UD1-93)
   expect(text()).toContain(
-    "Your papers stay on this computer. Claude or ChatGPT sees the parts it reads to answer you.",
+    "Your documents stay on this computer. Claude or ChatGPT sees the parts it reads to answer you.",
   );
   expect(setups(t)).toEqual([]);
 });
@@ -83,7 +83,7 @@ test("ChatGPT alone: its Sign in installs and signs in ChatGPT, and the chosen p
   // ChatGPT picked, Claude's card still on screen: the fine print names every plan with a card, both (Rohan,
   // 1 Dec: it named ChatGPT alone beside Claude's card)
   expect(text()).toContain(
-    "Your papers stay on this computer. Claude or ChatGPT sees the parts it reads to answer you.",
+    "Your documents stay on this computer. Claude or ChatGPT sees the parts it reads to answer you.",
   );
   expect(text()).not.toContain("this computer. ChatGPT sees");
   await play(
@@ -282,7 +282,7 @@ test("a returning lawyer with ChatGPT alone signed in: the chosen plan is ChatGP
   expect(row(CODEX)?.textContent).toContain("Connected");
   // ChatGPT connected, Claude's card offering its own: the fine print names both plans on screen
   expect(text()).toContain(
-    "Your papers stay on this computer. Claude or ChatGPT sees the parts it reads to answer you.",
+    "Your documents stay on this computer. Claude or ChatGPT sees the parts it reads to answer you.",
   );
 });
 

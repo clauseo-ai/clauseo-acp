@@ -166,7 +166,7 @@ describe("the rail's matters", () => {
     await mount(<Rail open groups={[{ when: "Matters", matters: [] }]} scratch={{}} />);
     expect(txt(document.body)).toContain("No matters yet");
     expect(txt(document.body)).toContain("Add a matter's folder.");
-    expect(txt(document.body)).not.toContain("reads its papers");
+    expect(txt(document.body)).not.toContain("reads its documents");
     expect(document.querySelector(".room-groups")).toBeNull();
     expect(document.querySelector("[data-kind=scratch]")).not.toBeNull();
   });
@@ -353,7 +353,7 @@ describe("a matter's actions", () => {
     );
     await open();
     expect(menuLabels()).toEqual([
-      "Remove from the listThe folder and its papers stay where they are.",
+      "Remove from the listThe folder and its documents stay where they are.",
     ]);
   });
 
@@ -405,7 +405,7 @@ describe("a matter's actions", () => {
       expect(svg?.closest("[aria-hidden=true]")).not.toBeNull();
     });
     expect(menuLabels()[3]).toBe(
-      "Remove from the listThe folder and its papers stay where they are.",
+      "Remove from the listThe folder and its documents stay where they are.",
     );
   });
 });

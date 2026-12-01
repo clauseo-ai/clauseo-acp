@@ -310,7 +310,7 @@ export function PapersWall({ papers, dates = null, draft, onTurn }: PapersWallPr
     <section className="flex flex-col" aria-labelledby={id("papers-head")}>
       <header className="wall-head" ref={nodes.keep("head", "papers")}>
         <Heading level={2} className="wall-title" id={id("papers-head")}>
-          {w.t("Papers")} <span className="wall-count">{n}</span>
+          {w.t("Documents")} <span className="wall-count">{n}</span>
         </Heading>
         <p className="wall-sub">{w.t("By paper book page")}</p>
         <Button kind="quiet" size="small" className="wall-action">

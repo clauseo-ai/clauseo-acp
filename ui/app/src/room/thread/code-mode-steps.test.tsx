@@ -23,7 +23,7 @@ test.each(SHAPES)(
       stepCall(kind, title, status, named ? { tool_name: title, raw: {} } : { raw: {} });
     const read = readOf("Claude", "Plaint.docx");
     // not counted, never named
-    expect(summaryOf("en", [read, code("completed")])).toBe("Read 1 paper.");
+    expect(summaryOf("en", [read, code("completed")])).toBe("Read 1 document.");
     // live, the step before it says what is being done
     const live = lineOf("en", [{ tool_call: read }, { tool_call: code("in_progress") }], true);
     expect(live.line).not.toMatch(new RegExp(title, "i"));

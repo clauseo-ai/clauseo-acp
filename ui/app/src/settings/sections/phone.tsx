@@ -58,7 +58,7 @@ export function Phone() {
       </p>
       <p className="set-phone-words">
         {p(
-          "Your phone will talk to Clauseo on this computer. The work happens here, and your papers stay here.",
+          "Your phone will talk to Clauseo on this computer. The work happens here, and your documents stay here.",
         )}
       </p>
       <p className="set-group-note">

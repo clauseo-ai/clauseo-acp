@@ -113,7 +113,7 @@ export const U16B: Entry[] = [
   entry(
     "UC-132",
     uiWords(
-      "The matter and its conversations leave the list and Recent. Its folder and papers stay where they are.",
+      "The matter and its conversations leave the list and Recent. Its folder and documents stay where they are.",
     ),
     () => <RoomTriage acts={REMOVING} />,
   ),

@@ -146,11 +146,11 @@ test("Privacy shows on the side, its pane headed, with no lead that repeats its 
   expect(text.split("What leaves this computer").length - 1).toBe(1);
 });
 
-const WHAT = "Questions, the papers' parts they need, web searches.";
+const WHAT = "Questions, the documents' parts they need, web searches.";
 const BRAVE =
   "Claude's web searches go through Brave Search, a service Anthropic uses to run web searches.";
 const STARTS =
-  "When it starts, Clauseo asks Claude or ChatGPT how much of your plan is left. No papers or questions go with it.";
+  "When it starts, Clauseo asks Claude or ChatGPT how much of your plan is left. No documents or questions go with it.";
 const VISIT = "Websites see Clauseo's visits, as they see any browser's.";
 const tipButton = (el: HTMLElement, label: string) =>
   el.querySelector<HTMLElement>(`button[aria-label="${label}"]`);
@@ -236,7 +236,7 @@ test("run 3: Privacy keeps what's about data; the tools' switches stand in Web a
   await act(async () => settled());
   expect(pane(el).querySelector("h2")?.textContent).toBe("Web and views");
   expect(el.querySelector(".set-pane-lead")?.textContent).toBe(
-    "What Clauseo can use beyond your papers.",
+    "What Clauseo can use beyond your documents.",
   );
   for (const name of ["Web search", "Browser", "Interactive views in answers"])
     expect(switchNamed(el, name)).not.toBeNull();
@@ -503,8 +503,8 @@ test("a write the host refuses (settings.locked) leaves the switch where it was,
 
 const COUNTS = "Send anonymous counts";
 const COUNTS_NOTE =
-  "How many questions, which features, how long answers take. Never your papers, your questions or the answers." +
-  " If Clauseo crashes, a short crash report goes with them, never anything from your papers.";
+  "How many questions, which features, how long answers take. Never your documents, your questions or the answers." +
+  " If Clauseo crashes, a short crash report goes with them, never anything from your documents.";
 const PRIVACY_ON: PrivacySettings = { counts: true, crash_reports: false, counts_started: true };
 
 test("without the privacy switches from the host, no anonymous counts' switch", async () => {

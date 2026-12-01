@@ -141,28 +141,28 @@ describe("the folded line", () => {
       call("search"),
       call("execute"),
     ];
-    expect(summaryOf("en", calls)).toBe("Read 3 papers, searched the papers, ran 1 command.");
+    expect(summaryOf("en", calls)).toBe("Read 3 documents, searched the documents, ran 1 command.");
     // the parts' Hindi is still to come (hi: later): read as English, a capital and a full stop
-    expect(summaryOf("hi", calls)).toBe("Read 3 papers, searched the papers, ran 1 command.");
-    expect(summaryOf("en", [call("read")])).toBe("Read 1 paper.");
-    expect(summaryOf("en", [call("search")])).toBe("Searched the papers.");
+    expect(summaryOf("hi", calls)).toBe("Read 3 documents, searched the documents, ran 1 command.");
+    expect(summaryOf("en", [call("read")])).toBe("Read 1 document.");
+    expect(summaryOf("en", [call("search")])).toBe("Searched the documents.");
   });
 
   test("papers read counts each paper once, never a guide or a listing; their rows stay as they were", () => {
     const lease = () => call("read", "completed", raw({ path: "papers/Lease deed.pdf" }));
     // one paper read three times is one paper
-    expect(summaryOf("en", [lease(), lease(), lease()])).toBe("Read 1 paper.");
+    expect(summaryOf("en", [lease(), lease(), lease()])).toBe("Read 1 document.");
     const guide = call("read", "completed", raw({ path: "/x/skills/legal-drafting/SKILL.md" }));
     const listing = call("read", "completed", { tool_name: "LS", ...raw({ path: "papers/" }) });
     const ls = call("read", "completed", { title: "ls papers" });
     const notice = call("read", "completed", raw({ path: "papers/2019/Notice.pdf" }));
     const calls = [lease(), guide, notice, listing, lease(), ls];
     // the guide read is a skill used, named in its own part
-    expect(summaryOf("en", calls)).toBe("Read 2 papers, used the legal drafting skill.");
+    expect(summaryOf("en", calls)).toBe("Read 2 documents, used the legal drafting skill.");
     expect(doneOf("en", guide)).toBe("Used the legal drafting skill.");
     expect(kindsOf(calls)).toEqual([{ kind: "read", n: 6 }]);
     // a read that names no paper counts once, as before
-    expect(summaryOf("en", [lease(), call("read"), call("read")])).toBe("Read 3 papers.");
+    expect(summaryOf("en", [lease(), call("read"), call("read")])).toBe("Read 3 documents.");
   });
 
   test("a change only outside the matter (the agent's own scratch file) is no paper changed", () => {
@@ -179,21 +179,21 @@ describe("the folded line", () => {
     reads.push(call("read", "completed", raw({ path: "papers/b.pdf" })));
     // the health matter's stopped answer: six commands, two papers read, and conv.py written in the work folder
     expect(summaryOf("en", [...commands, ...reads, scratch])).toBe(
-      "Ran 6 commands, read 2 papers.",
+      "Ran 6 commands, read 2 documents.",
     );
     // a paper changed still counts, beside the scratch file that doesn't
-    expect(summaryOf("en", [scratch, notice])).toBe("Changed 1 paper.");
+    expect(summaryOf("en", [scratch, notice])).toBe("Changed 1 document.");
     // a change naming no place counts as before; the scratch file alone is a tool used, never a paper
-    expect(summaryOf("en", [call("edit")])).toBe("Changed 1 paper.");
+    expect(summaryOf("en", [call("edit")])).toBe("Changed 1 document.");
     expect(summaryOf("en", [scratch])).toBe("Used a tool.");
   });
 
   test("every kind has its words", () => {
     const kinds: ToolKind[] = ["edit", "delete", "move", "fetch", "think", "other"];
     expect(kinds.map((k) => summaryOf("en", [call(k), call(k)]))).toEqual([
-      "Changed 2 papers.",
-      "Deleted 2 papers.",
-      "Moved 2 papers.",
+      "Changed 2 documents.",
+      "Deleted 2 documents.",
+      "Moved 2 documents.",
       "Looked online.",
       "Planned the work.",
       "Used a tool.",
@@ -220,7 +220,7 @@ describe("the folded line", () => {
       call("move"),
     ];
     expect(summaryOf("en", calls)).toBe(
-      "Read 2 papers, searched the papers, changed 1 paper, looked online, moved 1 paper.",
+      "Read 2 documents, searched the documents, changed 1 document, looked online, moved 1 document.",
     );
     expect(kindsOf(calls).map((k) => k.kind)).toEqual(["read", "search", "edit", "fetch", "move"]);
     // switch_mode is counted as other but draws its own glyph, unless another kind shares other's count
@@ -236,14 +236,14 @@ describe("the folded line", () => {
     // UTC-17: one read done, one change still waiting on the lawyer: the words and the icons count the read alone
     expect(restOf("en", [call("read"), call("edit", "pending", lease)])).toEqual({
       kinds: ["read"],
-      line: "Read 1 paper.",
+      line: "Read 1 document.",
       trouble: "",
     });
     expect(
       restOf("en", [call("read"), call("fetch", "failed"), call("search", "cancelled")]),
     ).toEqual({
       kinds: ["read"],
-      line: "Read 1 paper.",
+      line: "Read 1 document.",
       trouble: "1 failed. 1 stopped.",
     });
     // none done: the step still to finish says what it is doing, with its own icon
@@ -277,7 +277,7 @@ describe("the folded line", () => {
         call("read", "failed", lease),
         ...Array.from({ length: 4 }, () => call("edit", "cancelled")),
       ]).trouble,
-    ).toBe("Tried to read Lease deed.pdf. Tried to change a paper. And 3 more.");
+    ).toBe("Tried to read Lease deed.pdf. Tried to change a document. And 3 more.");
     for (const lang of ["en", "hi"] as const) {
       const one = restOf(lang, [call("fetch", "failed")]);
       expect(one.trouble).not.toContain(troubleOf(lang, [call("fetch", "failed")]));
@@ -326,10 +326,10 @@ describe("the folded line", () => {
       const r = restOf(lang, calls);
       return `${r.line} ${r.trouble}`;
     };
-    expect(sentence("en")).toBe("Read 1 paper. 2 failed.");
+    expect(sentence("en")).toBe("Read 1 document. 2 failed.");
     // the summary part's English changed ("1 paper read." to "read 1 paper"), so its Hindi is still to come; the
     // trouble's English did not, and its approved Hindi still shows
-    expect(sentence("hi")).toBe("Read 1 paper. 2 विफल रहे।");
+    expect(sentence("hi")).toBe("Read 1 document. 2 विफल रहे।");
     expect(sentence("en")).not.toContain("of them");
     expect(sentence("hi")).not.toContain("उनमें से");
     expect(troubleOf("en", [call("read")])).toBe("");
@@ -381,11 +381,11 @@ describe("friendly names", () => {
     expect(
       doneOf(
         "en",
-        call("execute", "completed", raw({ command: "ls", description: "List the papers" })),
+        call("execute", "completed", raw({ command: "ls", description: "List the documents" })),
       ),
-    ).toBe("Ran: list the papers.");
+    ).toBe("Ran: list the documents.");
     expect(doneOf("en", call("execute"))).toBe("Ran a command.");
-    expect(doneOf("en", call("read"))).toBe("Read the papers.");
+    expect(doneOf("en", call("read"))).toBe("Read the documents.");
   });
 
   test("nothing else to go on: the title, its absolute paths cut to their file names", () => {
@@ -474,7 +474,7 @@ describe("friendly names", () => {
     const mixed = [call("read", "completed", lease), unknown, call("fetch", "failed")];
     expect(restOf("en", mixed)).toEqual({
       kinds: ["read"],
-      line: "Read 1 paper.",
+      line: "Read 1 document.",
       trouble: "1 failed.",
     });
     // beside one failed and none done: the failure alone is what was tried
@@ -495,7 +495,7 @@ describe("friendly names", () => {
       "Compare https://x.org/a/b with Lease.pdf",
     );
     // with no title either, the generic sentence
-    expect(doneOf("en", call("read"))).toBe("Read the papers.");
+    expect(doneOf("en", call("read"))).toBe("Read the documents.");
     expect(hoverOf(call("read"))).toBeNull();
   });
 
@@ -515,7 +515,7 @@ describe("friendly names", () => {
     expect(
       doneOf("en", call("fetch", "failed", raw({ url: "https://indiankanoon.org/doc/1/" }))),
     ).toBe("Tried to read indiankanoon.org online.");
-    expect(doneOf("en", call("edit", "cancelled"))).toBe("Tried to change a paper.");
+    expect(doneOf("en", call("edit", "cancelled"))).toBe("Tried to change a document.");
     expect(doneOf("en", call("other", "failed"))).toBe("Tried to use a tool.");
     expect(doneOf("hi", call("read", "failed", raw({ path: "a/Lease.pdf" })))).toBe(
       "Lease.pdf पढ़ने की कोशिश की गई।",
@@ -578,7 +578,7 @@ describe("the agent's own notes (D-044)", () => {
       call("read", "completed", raw({ file_path: "/Users/x/Matters/Lease.pdf" })),
     ].map((c) => ({ tool_call: c }));
     const line = lineOf("en", rows, false);
-    expect(line.line).toBe("Read 1 paper.");
+    expect(line.line).toBe("Read 1 document.");
     expect(line.trouble).toBe("");
     const running = { tool_call: call("search", "in_progress") };
     const live = lineOf("en", [...rows, running], true);

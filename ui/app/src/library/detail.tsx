@@ -114,7 +114,7 @@ export function Explainer({
       <p>
         {lb(
           lang,
-          "A connector lets {who} reach something outside the matter's papers: a case-law database, a website, a program your firm runs. When one is used, the conversation shows it as a step.",
+          "A connector lets {who} reach something outside the matter's documents: a case-law database, a website, a program your firm runs. When one is used, the conversation shows it as a step.",
           { who },
         )}
       </p>

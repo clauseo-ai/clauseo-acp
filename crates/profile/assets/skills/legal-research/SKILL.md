@@ -1,9 +1,9 @@
 ---
 name: legal-research
-description: Use before answering a legal research question, in India or elsewhere, such as the law on a point, which forum and within what time, what a statute or a regulator's rules say, whether a judgment is still good law, or a list of authorities. Says when to split the research across helpers working in parallel, what each helper is told and reports, and how to check what comes back. Also covers searching broadly before reading deeply, checking every element of a legal test, later judgments that cite a case, official sources and pinning every quote to a page you read. Not for editing or drafting the lawyer's papers or quick questions about them.
+description: Use before answering a legal research question, in India or elsewhere, such as the law on a point, which forum and within what time, what a statute or a regulator's rules say, whether a judgment is still good law, or a list of authorities. Says when to split the research across helpers working in parallel, what each helper is told and reports, and how to check what comes back. Also covers searching broadly before reading deeply, checking every element of a legal test, later judgments that cite a case, official sources and pinning every quote to a page you read. Not for editing or drafting the lawyer's documents or quick questions about them.
 metadata:
   clauseo:
-    version: 11
+    version: 12
     author: Clauseo
     tools: [web_search, web_fetch]
     tier: builtin
@@ -22,8 +22,8 @@ If you were started as a helper, you never start helpers of your own, whatever t
 
 Stay direct, with no helpers, when:
 
-- the lawyer asks you to act on the papers: edit, comment on or draft a document, compare versions;
-- the question is about the matter's own papers: a date, an amount, what a clause says;
+- the lawyer asks you to act on the documents: edit, comment on or draft a document, compare versions;
+- the question is about the matter's own documents: a date, an amount, what a clause says;
 - one or two searches answer it: one section's text, one case's citation, one deadline read off the statute, or a two-part question about one provision ("What is the limitation for a section 34 challenge, and can delay be condoned?" is one line, answered directly);
 - it follows up research already done in this conversation and needs no new line.
 
@@ -38,7 +38,7 @@ Otherwise, when the question has two or more independent lines, split it across 
 ## Send the helpers out
 
 - Before any search of your own, start one helper per independent line, all in one message, as many as the question has independent lines. Keep one line for yourself (the statute's current text and its amendments suit this) and work on it while they run. Do not search their lines.
-- A research helper is, in Claude, the `researcher` agent; in Codex, a sub-agent started fresh, without this conversation. Never send research to the `paper-reader`: it reads the matter's papers and has no web or case-law tools. A helper has web search, web fetch, the browser and Clauseo's case-law tools, but may not have a service the lawyer added; keep a line that needs one of those for yourself.
+- A research helper is, in Claude, the `researcher` agent; in Codex, a sub-agent started fresh, without this conversation. Never send research to the `paper-reader`: it reads the matter's documents and has no web or case-law tools. A helper has web search, web fetch, the browser and Clauseo's case-law tools, but may not have a service the lawyer added; keep a line that needs one of those for yourself.
 - Each brief stands alone, because a helper cannot see this conversation. It gives: the sub-question; the facts it turns on, in general terms with no names from the matter; the sources and tools to use, naming the ones this session has; the jurisdiction and the as-of date; to look for both the doctrinal authority and the factual analogue, and for the authority against the position; the line "You are a helper: research this line yourself and start no helpers of your own."; and, for a Codex sub-agent, the rules in "What a helper reports" below, copied in as written (Claude's `researcher` has them already).
 - Name starting authorities only when you are confident they are on point. Otherwise let the helper search on its own: independent searches are the point.
 - If this session has no research helper (Claude without the `researcher`, as when web search is off), work the lines yourself, one after another, each line's first searches in one message.
@@ -51,7 +51,7 @@ Choose by whether a helper's output can be checked and what a miss costs, never 
 - Checkable work may run on the mid-size model: confirming listed claims, quotes or provisions against their sources, copying text verbatim, looking up a status. Every item it returns can be checked, and a mid-size model does it about as well as the largest; its misses are fine print (a proviso, which amendment did what, a majority against a separate opinion, a count stated rather than computed).
 - A task that mixes the two is split in two, or goes whole to the lawyer's model. In doubt, use the lawyer's model: a needless one costs usage, while judgment given to a smaller model comes back as a lead that reads like an answer.
 - Never run a helper on a model larger than the lawyer's, and never change a helper's effort: the lawyer's choice of model and effort is their cost control. At low or medium effort a helper stops sooner, so its "not found" means not found by that helper; a material one is work, not a finding.
-- Reading the matter's papers in batches has its own helper and model, set by your instructions for long matters; this section does not change them.
+- Reading the matter's documents in batches has its own helper and model, set by your instructions for long matters; this section does not change them.
 
 How you set it:
 
@@ -86,7 +86,7 @@ Outside India, use the same method with that jurisdiction's official sources: it
 
 ## Keep the matter out of your searches
 
-Never put client names, party names, matter details or anything confidential from the papers into a search. Search the law in general terms: the provision, the doctrine, the fact pattern described generically ("termination for convenience in a franchise agreement", not the parties' names).
+Never put client names, party names, matter details or anything confidential from the documents into a search. Search the law in general terms: the provision, the doctrine, the fact pattern described generically ("termination for convenience in a franchise agreement", not the parties' names).
 
 ## Where to look in India, and what counts
 

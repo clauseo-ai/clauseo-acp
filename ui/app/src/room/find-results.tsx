@@ -104,7 +104,7 @@ function PaperRow({ paper, onOpen }: { paper: FoundPaper; onOpen: () => void }) 
         <span className="room-matter-match room-find-paper">
           <IconFileGeneric size={14} />
           <span className="sr-only">
-            {fw(lang, "Paper, {file}", { file: isolate(paper.file) })}
+            {fw(lang, "Document, {file}", { file: isolate(paper.file) })}
           </span>
           <span aria-hidden="true">
             <Parts parts={paper.parts} />
@@ -217,7 +217,7 @@ export function FindResults({
     });
     void matters.refusals.track("open", paper.matter, opened);
   };
-  const scope = fw(lang, "Searches titles, paper names and conversations.");
+  const scope = fw(lang, "Searches titles, document names and conversations.");
   return (
     <>
       {shown.indexing && (

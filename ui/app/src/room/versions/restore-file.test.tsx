@@ -169,7 +169,7 @@ test("a file whose name is now a folder is refused in plain words, and nothing i
   expect(h.sent("restore_version")).toEqual([]);
   const words = errorWords("en", "matter.file_folder_clash");
   expect(words).toBe(
-    "Clauseo can't restore this paper: a folder now has its name, or the folder it was in is now a file. Nothing has changed. Rename or move that folder or file, then try again.",
+    "Clauseo can't restore this document: a folder now has its name, or the folder it was in is now a file. Nothing has changed. Rename or move that folder or file, then try again.",
   );
   expect(document.body.textContent).toContain(words);
 });
@@ -416,13 +416,13 @@ test.each([
     "a folder now has its name",
     "brief.txt",
     "brief.txt",
-    "Clauseo can't restore this paper: there's now a folder called '\u2068brief.txt\u2069' where it was. Nothing has changed. Rename or move that folder, then try again.",
+    "Clauseo can't restore this document: there's now a folder called '\u2068brief.txt\u2069' where it was. Nothing has changed. Rename or move that folder, then try again.",
   ],
   [
     "its folder is now a file",
     "Drafts/brief.txt",
     "Drafts",
-    "Clauseo can't restore this paper: '\u2068Drafts\u2069', the folder it was in, is now a file. Nothing has changed. Rename or move that file, then try again.",
+    "Clauseo can't restore this document: '\u2068Drafts\u2069', the folder it was in, is now a file. Nothing has changed. Rename or move that file, then try again.",
   ],
 ])(
   "a clash where %s names what's in the way, in the dialog and on the band",

@@ -173,7 +173,7 @@ test("a paper found by its file name opens its matter and the paper, by its File
   });
   await find("surety");
   const row = h.one("find-paper");
-  expect(row?.querySelector(".sr-only")?.textContent).toBe("Paper, \u2068Surety bond.pdf\u2069");
+  expect(row?.querySelector(".sr-only")?.textContent).toBe("Document, \u2068Surety bond.pdf\u2069");
   expect(row?.querySelector(".room-find-hit")?.textContent).toBe("Surety");
   // led by the bare page at the line's 14 px, not its file type's glyph, drawn at 20 and 24 px only
   expect(iconIn(row, IconFileGeneric, 14)).not.toBeNull();

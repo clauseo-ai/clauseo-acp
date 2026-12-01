@@ -145,14 +145,14 @@ export function AllowedList({
     {
       icon: IconWebsite,
       name: w.v("Your Claude plan"),
-      note: w.v("Your questions, and the parts of the papers they need"),
+      note: w.v("Your questions, and the parts of the documents they need"),
       en: false,
       what: null,
     },
     {
       icon: IconWebsite,
       name: "Indian Kanoon",
-      note: w.v("Searches for judgments, without your papers"),
+      note: w.v("Searches for judgments, without your documents"),
       en: false,
       what: null,
     },

@@ -92,7 +92,7 @@ const ENTRIES: Entry[] = [
   steps("UC-1739", "Get started", WELCOME_S),
   steps(
     "UC-1740",
-    "Runs on your Claude or ChatGPT plan. Your papers stay on this computer.",
+    "Runs on your Claude or ChatGPT plan. Your documents stay on this computer.",
     WELCOME_S,
   ),
   steps("UC-1741", "Play again", WELCOME_S),
@@ -101,9 +101,9 @@ const ENTRIES: Entry[] = [
     "Prepare the consumer complaint against the insurer, with a chronology and case law",
     WELCOME_S,
   ),
-  steps("UC-1743", "Read 14 papers, the scan too", WELCOME_S),
+  steps("UC-1743", "Read 14 documents, the scan too", WELCOME_S),
   steps("UC-1744", "Built a chronology", WELCOME_S),
-  steps("UC-1745", "2 papers disagree", WELCOME_S),
+  steps("UC-1745", "2 documents disagree", WELCOME_S),
   steps("UC-1746", "Found 6 judgments on pre-existing disease", WELCOME_S),
   steps("UC-1747", "Two helpers at once: the annexures and the claim amount", WELCOME_S),
   steps("UC-1748", "Version saved", WELCOME_S),
@@ -120,11 +120,11 @@ const ENTRIES: Entry[] = [
     MATTER_S,
   ),
   steps("UC-1759", "Open a matter folder", MATTER_S),
-  steps("UC-1760", "A folder of your own papers.", MATTER_S),
+  steps("UC-1760", "A folder of your own documents.", MATTER_S),
   steps("UC-1761", "Try the sample matter", MATTER_S),
-  steps("UC-1762", "A made-up insurance claim dispute, 14 papers.", MATTER_S),
+  steps("UC-1762", "A made-up insurance claim dispute, 14 documents.", MATTER_S),
   steps("UC-1763", "Just a quick question", MATTER_S),
-  steps("UC-1764", "No papers needed.", MATTER_S),
+  steps("UC-1764", "No documents needed.", MATTER_S),
   steps("UC-1765", "Making the sample matter…", MATTER_S),
   steps("UC-1766", "Clauseo couldn't make the sample matter.", MATTER_S),
   steps(
@@ -167,7 +167,7 @@ const ENTRIES: Entry[] = [
   ),
   tasks(
     "UC-1775",
-    "Build a dated chronology from every paper, and flag each place two papers disagree.",
+    "Build a dated chronology from every document, and flag each place two documents disagree.",
     FOLDER,
   ),
   tasks(
@@ -175,10 +175,14 @@ const ENTRIES: Entry[] = [
     "Redline the junior's draft legal notice with tracked changes, and explain each change in a comment.",
     SAMPLE,
   ),
-  tasks("UC-1777", "Summarise these papers in a page, with the key dates and who is who.", FOLDER),
+  tasks(
+    "UC-1777",
+    "Summarise these documents in a page, with the key dates and who is who.",
+    FOLDER,
+  ),
   tasks(
     "UC-1778",
-    "List the open issues in this matter, and what each paper says about them.",
+    "List the open issues in this matter, and what each document says about them.",
     FOLDER,
   ),
   tasks(

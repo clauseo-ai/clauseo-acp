@@ -1,6 +1,6 @@
 {
   "UC-1250": {
-    "en": "Clauseo needs macOS's permission to read and save papers in your Desktop folder.",
+    "en": "Clauseo needs macOS's permission to read and save documents in your Desktop folder.",
     "hi": null,
     "hi_status": "later",
     "status": "approved",
@@ -9,7 +9,7 @@
     "note": "New matter, after a pick macOS guards apart from Documents (stage E's PickedFolder.permission \"files_desktop\"): the reason line above Create, beside Allow (UC-1256). Nothing is asked until Allow is pressed. macOS only. New (issue 5)."
   },
   "UC-1251": {
-    "en": "Clauseo needs macOS's permission to read and save papers in your Downloads folder.",
+    "en": "Clauseo needs macOS's permission to read and save documents in your Downloads folder.",
     "hi": null,
     "hi_status": "later",
     "status": "approved",
@@ -18,7 +18,7 @@
     "note": "New matter, after a pick macOS guards apart from Documents (stage E's PickedFolder.permission \"files_downloads\"): the reason line above Create, beside Allow (UC-1256). Nothing is asked until Allow is pressed. macOS only. New (issue 5)."
   },
   "UC-1252": {
-    "en": "Clauseo needs macOS's permission to read and save papers on this external drive.",
+    "en": "Clauseo needs macOS's permission to read and save documents on this external drive.",
     "hi": null,
     "hi_status": "later",
     "status": "approved",
@@ -27,7 +27,7 @@
     "note": "New matter, after a pick macOS guards apart from Documents (stage E's PickedFolder.permission \"files_removable\"): the reason line above Create, beside Allow (UC-1256). Nothing is asked until Allow is pressed. macOS only. New (issue 5)."
   },
   "UC-1253": {
-    "en": "Clauseo needs macOS's permission to read and save papers on this network drive.",
+    "en": "Clauseo needs macOS's permission to read and save documents on this network drive.",
     "hi": null,
     "hi_status": "later",
     "status": "approved",
@@ -36,7 +36,7 @@
     "note": "New matter, after a pick macOS guards apart from Documents (stage E's PickedFolder.permission \"files_network\"): the reason line above Create, beside Allow (UC-1256). Nothing is asked until Allow is pressed. macOS only. New (issue 5)."
   },
   "UC-1254": {
-    "en": "Clauseo needs macOS's permission to read and save papers in this cloud folder.",
+    "en": "Clauseo needs macOS's permission to read and save documents in this cloud folder.",
     "hi": null,
     "hi_status": "later",
     "status": "approved",
@@ -45,7 +45,7 @@
     "note": "New matter, after a pick macOS guards apart from Documents (stage E's PickedFolder.permission \"files_cloud\"): the reason line above Create, beside Allow (UC-1256). Nothing is asked until Allow is pressed. macOS only. New (issue 5)."
   },
   "UC-1255": {
-    "en": "Without it, Clauseo can't open or save papers in this folder. You can allow it later in {path}.",
+    "en": "Without it, Clauseo can't open or save documents in this folder. You can allow it later in {path}.",
     "hi": null,
     "hi_status": "later",
     "status": "approved",

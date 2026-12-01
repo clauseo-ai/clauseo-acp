@@ -24,7 +24,7 @@ test("a tooltip opened by the keyboard mounts outside its trigger's clipping box
     root?.render(
       <TooltipProvider>
         <nav className="panel" style={{ overflow: "hidden", position: "absolute", zIndex: 10 }}>
-          <Tooltip content="Searches titles, paper names and conversations.">
+          <Tooltip content="Searches titles, document names and conversations.">
             <button type="button" aria-label="What Find covers">
               i
             </button>
@@ -41,7 +41,7 @@ test("a tooltip opened by the keyboard mounts outside its trigger's clipping box
   });
   // the positioner, in the portal at the body's end
   const positioner = document.querySelector<HTMLElement>("[data-base-ui-portal] > [data-side]");
-  expect(positioner?.textContent).toBe("Searches titles, paper names and conversations.");
+  expect(positioner?.textContent).toBe("Searches titles, document names and conversations.");
   expect(host.contains(positioner)).toBe(false);
   expect(positioner?.classList.contains("z-30")).toBe(true);
 });

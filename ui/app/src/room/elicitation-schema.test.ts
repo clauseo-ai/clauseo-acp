@@ -47,7 +47,7 @@ test("two AskUserQuestions: a choice and a multi-select, each with its question'
   const f = form(TWO_QUESTIONS.schema);
   expect(f.fields.map((x) => [x.key, x.kind, x.description])).toEqual([
     ["question_0", "choice", "Which relief should the petition ask for first?"],
-    ["question_1", "multi", "Which papers should be annexed?"],
+    ["question_1", "multi", "Which documents should be annexed?"],
   ]);
   const [a, b] = f.fields;
   expect(a?.kind === "choice" && a.other?.key).toBe("question_0_custom");

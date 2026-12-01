@@ -26,6 +26,6 @@ const entry = (id: string, key: ToolbarKey, press?: string): Entry => ({
 export const UC_PANELS: Entry[] = [
   entry("UC-252", "Hide the sidebar"),
   entry("UC-253", "Show the sidebar", "rail-toggle"),
-  entry("UC-254", "Hide the papers"),
-  entry("UC-255", "Show the papers", "wall-toggle"),
+  entry("UC-254", "Hide the documents"),
+  entry("UC-255", "Show the documents", "wall-toggle"),
 ];

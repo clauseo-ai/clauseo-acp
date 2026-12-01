@@ -170,7 +170,7 @@ test("a synced folder: the notice above Create, and Create counts as having read
   );
   expect(byId("place-notice")?.dataset["place"]).toBe("synced");
   expect(text("place-notice")).toContain(
-    "This folder syncs with OneDrive, so changes to its papers sync too, including Clauseo's. Versions are kept on this computer, outside the folder.",
+    "This folder syncs with OneDrive, so changes to its documents sync too, including Clauseo's. Versions are kept on this computer, outside the folder.",
   );
   expect(byId<HTMLButtonElement>("create-matter")?.disabled).toBe(false);
   await press("create-matter");

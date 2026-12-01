@@ -38,15 +38,15 @@ export const HI = {
   "Clauseo couldn't look inside this folder. It may be only online, or Clauseo may not be allowed to open it.":
     "Clauseo इस फ़ोल्डर के अंदर नहीं देख सका। हो सकता है यह केवल ऑनलाइन हो, या Clauseo को इसे खोलने की अनुमति न हो।",
   // the right-hand pane with a helper opened in it, beside the papers (room-pane.tsx; 29 Nov; provisional)
-  "Papers and the helper": "दस्तावेज़ और सहायक",
+  "Documents and the helper": "दस्तावेज़ और सहायक",
   "Helper: {task}": "सहायक: {task}",
   "Close the helper": "सहायक बंद करें",
   // an interactive view put beside the conversation (Open beside), a tab of the same pane (room-pane.tsx; 30 Nov;
   // provisional): its tab, its close, and the row of tabs' name with the view, with or without a helper
   "View: {title}": "व्यू: {title}",
   "Close the view": "व्यू बंद करें",
-  "Papers and the view": "दस्तावेज़ और व्यू",
-  "Papers, the helper and the view": "दस्तावेज़, सहायक और व्यू",
+  "Documents and the view": "दस्तावेज़ और व्यू",
+  "Documents, the helper and the view": "दस्तावेज़, सहायक और व्यू",
   // UC-1704: Home, the start screen's row on the rail's foot, and the title bar while it stands
   Home: "होम",
   // run 3: Home as a new conversation's page (home.tsx): its question, where the conversation goes (the scratch
@@ -65,13 +65,13 @@ export const HI = {
   Research: "शोध",
   "Prepare the consumer complaint against the insurer: a chronology, the case law on pre-existing disease, the claim amount from the bills, and an annexure index.":
     "बीमा कंपनी के ख़िलाफ़ उपभोक्ता शिकायत तैयार करें: घटनाक्रम, पहले से मौजूद बीमारी पर केस लॉ, बिलों से दावे की राशि, और अनुलग्नकों की सूची।",
-  "Build a dated chronology from every paper, and flag each place two papers disagree.":
+  "Build a dated chronology from every document, and flag each place two documents disagree.":
     "हर दस्तावेज़ से तारीख़वार घटनाक्रम बनाएँ, और हर वह जगह बताएँ जहाँ दो दस्तावेज़ों में अंतर है।",
   "Redline the junior's draft legal notice with tracked changes, and explain each change in a comment.":
     "जूनियर के क़ानूनी नोटिस के मसौदे में ट्रैक किए गए बदलाव करें, और हर बदलाव टिप्पणी में समझाएँ।",
-  "Summarise these papers in a page, with the key dates and who is who.":
+  "Summarise these documents in a page, with the key dates and who is who.":
     "इन दस्तावेज़ों का एक पन्ने में सार दें, मुख्य तारीख़ों और कौन कौन है के साथ।",
-  "List the open issues in this matter, and what each paper says about them.":
+  "List the open issues in this matter, and what each document says about them.":
     "इस मामले के खुले मुद्दे बताएँ, और हर दस्तावेज़ उनके बारे में क्या कहता है।",
   "Explain the limitation period for a breach of contract claim, with the law behind it.":
     "अनुबंध के उल्लंघन के दावे की परिसीमा अवधि समझाएँ, उसके पीछे के क़ानून के साथ।",

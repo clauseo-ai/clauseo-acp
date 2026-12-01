@@ -236,9 +236,9 @@ export function internalOf(entry: ToolCallEntry): boolean {
 const TOOL_LIVE: Record<ToolAs, StepLiveKey> = {
   network: "Letting a task reach the internet.",
   execute: "Running a task.",
-  read: "Reading the papers.",
-  edit: "Changing a paper.",
-  search: "Searching the papers.",
+  read: "Reading the documents.",
+  edit: "Changing a document.",
+  search: "Searching the documents.",
   fetch: "Looking online.",
 };
 
@@ -290,23 +290,23 @@ export function doingOf(lang: Lang, entry: ToolCallEntry): string {
   switch (kindOf(entry)) {
     case "read":
       return name === null
-        ? titled(entry, stepLive(lang, "Reading the papers."), lang)
+        ? titled(entry, stepLive(lang, "Reading the documents."), lang)
         : stepLive(lang, "Reading {name}.", { name });
     case "edit":
       return name === null
-        ? titled(entry, stepLive(lang, "Changing a paper."), lang)
+        ? titled(entry, stepLive(lang, "Changing a document."), lang)
         : stepLive(lang, "Changing {name}.", { name });
     case "delete":
       return name === null
-        ? titled(entry, stepLive(lang, "Deleting a paper."), lang)
+        ? titled(entry, stepLive(lang, "Deleting a document."), lang)
         : stepLive(lang, "Deleting {name}.", { name });
     case "move":
       return name === null
-        ? titled(entry, stepLive(lang, "Moving a paper."), lang)
+        ? titled(entry, stepLive(lang, "Moving a document."), lang)
         : stepLive(lang, "Moving {name}.", { name });
     case "search":
       return p.query === null
-        ? titled(entry, stepLive(lang, "Searching the papers."), lang)
+        ? titled(entry, stepLive(lang, "Searching the documents."), lang)
         : stepLive(lang, "Searching for '{query}'.", { query: p.query });
     case "fetch": {
       const sq = p.query === null ? null : siteQuery(p.query);

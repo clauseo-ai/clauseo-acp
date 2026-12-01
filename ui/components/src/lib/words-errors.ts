@@ -267,7 +267,7 @@ export const ERROR_WORDS: Record<WordedCode, ErrorKey> = {
   "agent.program_missing": PROGRAM_MISSING.claude,
   // Versions' Restore of one paper whose name is now a folder, or whose folder is now a file: nothing was written
   "matter.file_folder_clash":
-    "Clauseo can't restore this paper: a folder now has its name, or the folder it was in is now a file. Nothing has changed. Rename or move that folder or file, then try again.",
+    "Clauseo can't restore this document: a folder now has its name, or the folder it was in is now a file. Nothing has changed. Rename or move that folder or file, then try again.",
   // Clauseo couldn't prepare the agent's own folder (its home) before starting it: Try again under the turn, and
   // Restart where agent.launch_failed has it. App-track English; copy review pending, Hindi later
   "agent.home_failed":
@@ -308,7 +308,7 @@ export const KEY_DENIED_ELSEWHERE =
 /** Codes the app gives itself, never the host, so outside ErrorCode: an answer's link, or Versions' Open now, to a
  * paper the matter's folder no longer holds (room/open.ts). */
 export const APP_ERROR_WORDS = {
-  "paper.not_in_folder": "This paper is no longer in the matter's folder.",
+  "paper.not_in_folder": "This document is no longer in the matter's folder.",
 } as const satisfies Record<string, ErrorKey>;
 
 const own = wordsOf("errors");

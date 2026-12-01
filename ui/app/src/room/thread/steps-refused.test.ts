@@ -81,7 +81,7 @@ describe("a web fetch the site refused is a page that couldn't open (httpRefused
   test("beside a step that finished: the summary, no break, the page counted beside it", () => {
     expect(restOf("en", [call("read"), sci])).toEqual({
       kinds: ["read"],
-      line: "Read 1 paper.",
+      line: "Read 1 document.",
       trouble: "",
     });
     expect(lineOf("en", [{ tool_call: call("read") }, { tool_call: sci }], false).more).toBe(
