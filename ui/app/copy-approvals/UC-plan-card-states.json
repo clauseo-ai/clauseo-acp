@@ -1,0 +1,13 @@
+{
+  "UC-1980": {
+    "en": "{done} of {total} MB",
+    "hi": "{total} में से {done} MB",
+    "status": "provisional",
+    "at": "2026-12-01",
+    "by": "plan card states thread (the Plan card's download, for Rohan's review)",
+    "note": "a plan's card on first start's Plan step: how far its download is, at the row's end (plan-status.tsx)",
+    "hi_status": "provisional",
+    "hi_at": "2026-12-01",
+    "hi_by": "plan card states thread"
+  }
+}

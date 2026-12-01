@@ -284,8 +284,87 @@
   .fs-card-what {
     @apply text-small text-muted;
   }
-  .fs-card-line > .working {
+  /* the card's foot: its offer, its status or Connected, at least the offer's height (its button, a control's height
+     or its line and padding where the language's line is taller, then its fine print), so the card keeps one height
+     from Sign in through the download to Connected */
+  .fs-card-foot {
+    display: grid;
+    align-content: center;
+    min-height: calc(
+      max(var(--size-control), var(--lh-ui) * var(--k) + 2 * var(--s2)) + var(--s2) +
+        var(--lh-small) * var(--k)
+    );
+  }
+  /* a note under the card's status (Claude's sign-in page, an unreadable key's Settings) starts where its words do */
+  .fs-card > .fl-plan-note {
     padding: 0;
+  }
+  /* the card's status (plan-status.tsx): what happens and how far on one row, the bar, then the ways */
+  .fs-status {
+    display: grid;
+    gap: var(--s2);
+  }
+  .fs-status-row {
+    display: flex;
+    align-items: baseline;
+    gap: var(--s3);
+    @apply text-ui text-primary;
+  }
+  .fs-status-words {
+    flex: 1;
+    min-width: 0;
+  }
+  .fs-status-amount {
+    flex: none;
+    @apply text-small text-muted;
+    font-variant-numeric: tabular-nums;
+  }
+  /* a stop: the words at a chip's weight, led by the break, in concrete as every error is, never in red */
+  .fs-status[data-failed] .fs-status-row {
+    align-items: flex-start;
+    gap: var(--s2);
+    font-weight: var(--w-chip);
+  }
+  .fs-status-break {
+    flex: none;
+    margin-top: var(--s0-5);
+    color: var(--muted);
+  }
+  /* the bar: the card's width, thin, its ends round; the ink fills the share arrived, easing from one reading to the
+     next, and with nothing to count a short stroke sweeps across, slowly */
+  .fs-bar-track {
+    position: relative;
+    display: block;
+    height: var(--size-meter-h);
+    border-radius: var(--r-meter);
+    background: var(--inset);
+    overflow: hidden;
+  }
+  .fs-bar-fill {
+    display: block;
+    height: 100%;
+    border-radius: var(--r-meter);
+    background: var(--primary);
+    transition: width var(--dur-grow) var(--ease-arrive);
+  }
+  .fs-bar[data-busy] .fs-bar-fill {
+    width: 40%;
+    background: var(--quiet);
+    animation: fs-sweep calc(var(--dur-turn) * 4) ease-in-out infinite alternate;
+  }
+  :root:is([data-motion="reduced"], [data-render="lite"]) .fs-bar-fill {
+    transition: none;
+  }
+  :root:is([data-motion="reduced"], [data-render="lite"]) .fs-bar[data-busy] .fs-bar-fill {
+    animation: none;
+    margin-left: 30%;
+  }
+  /* the quiet ways under it, centred as the offer's fine print is, as quiet as text until the pointer arrives */
+  .fs-status-ways {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--s1) var(--s2);
   }
   /* the card's one button, the width of the card, and its fine print under it */
   .fs-offer {
@@ -400,6 +479,15 @@
   .fs-ways,
   .fs-cards {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@keyframes fs-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
   }
 }
 

@@ -24,6 +24,8 @@ export const HI = {
   "Getting {name} ready… {done} MB of {total} MB": "{name} तैयार हो रहा है… {total} MB में से {done} MB",
   // the live region's words for the download, which hears no bytes (new)
   "Getting {name} ready…": "{name} तैयार हो रहा है…",
+  // a plan's card on first start's Plan step: how far its download is, at the end of the row (provisional)
+  "{done} of {total} MB": "{total} में से {done} MB",
   "{name} is ready": "{name} तैयार है",
   "Use the system proxy": "सिस्टम की प्रॉक्सी इस्तेमाल करें",
   "Copy details for IT": "IT के लिए विवरण कॉपी करें",

@@ -12,6 +12,7 @@ import { Button } from "../../ui/button.tsx";
 import { CopyForIt } from "../copy-for-it.tsx";
 import type { WorkingState } from "../working-line.tsx";
 import { InstallBar as Bar } from "./parts.tsx";
+import type { PlanStatus, StatusWay } from "./plan-status.tsx";
 
 /** Where the install is, as the line shows it. The app reads it from the host's `InstallProgress`. */
 export type InstallView =
@@ -86,6 +87,34 @@ export function checkingLine(lang: Lang, name: string, ids: InstallTestIds = {})
     pill: null,
     working: true,
     actions: <span className="fl-install" data-testid={ids.line} data-state="checking" />,
+  };
+}
+
+/** What a blocked download's Copy addresses copies: what Clauseo needs, and the addresses to allow. */
+const blockedNote = (lang: Lang, name: string, hosts: readonly string[]) =>
+  fl(
+    lang,
+    "Clauseo needs to download {name}. These addresses must be reachable from this computer: {list}.",
+    { name, list: hosts.join(", ") },
+  );
+
+/** A failed download's Details: copies its log, and the line reads that back. */
+const copyLog = (acts: InstallActs, log: readonly string[]) => () => {
+  acts.copy(log.join("\n"));
+  acts.setCopied("log");
+};
+
+/** The check's line on a plan's card (plan-status.tsx): its words over a sweeping bar, nothing to press. */
+export function checkingStatus(lang: Lang, name: string, ids: InstallTestIds = {}): PlanStatus {
+  const line = checkingLine(lang, name, ids);
+  return {
+    words: line.kind === "wait" ? line.words : "",
+    amount: null,
+    bar: "busy",
+    failed: false,
+    state: "checking",
+    lineId: ids.line,
+    ways: [],
   };
 }
 
@@ -221,10 +250,7 @@ export function installLine(
         ),
       };
     case "blocked": {
-      const message = w(
-        "Clauseo needs to download {name}. These addresses must be reachable from this computer: {list}.",
-        { name, list: view.hosts.join(", ") },
-      );
+      const message = blockedNote(lang, name, view.hosts);
       return {
         kind: "wait",
         words: errorWords(lang, "agent.install_blocked"),
@@ -281,10 +307,7 @@ export function installLine(
               kind="quiet"
               size="small"
               className="working-act"
-              onClick={() => {
-                acts.copy(view.log.join("\n"));
-                acts.setCopied("log");
-              }}
+              onClick={copyLog(acts, view.log)}
             >
               {w("Details")}
             </Button>
@@ -330,6 +353,128 @@ function updateLine(
       </Button>,
     ),
   };
+}
+
+/** The install on a plan's card (plan-status.tsx): the line's own words and presses (installLine's), drawn the card's
+ * way. A download says its state with its bytes apart ("Getting Claude ready…", "88 of 237 MB") over its bar; setting
+ * up sweeps the bar; a failure leads with its main way (Try again, or Use the system proxy where the network blocks
+ * the download) and keeps its others quiet under it. Null where the line is. */
+export function installStatus(
+  lang: Lang,
+  view: InstallView | null,
+  name: string,
+  acts: InstallActs,
+  ids: InstallTestIds = {},
+): PlanStatus | null {
+  const line = installLine(lang, view, name, acts, ids);
+  if (view === null || line === null || line.kind !== "wait") return null;
+  const w = (key: Parameters<typeof fl>[1], slots?: Record<string, string | number>) =>
+    fl(lang, key, slots);
+  const base: PlanStatus = {
+    words: line.words,
+    amount: null,
+    bar: null,
+    failed: line.code !== undefined,
+    code: line.code,
+    state: view.kind,
+    lineId: ids.line,
+    ways: [],
+  };
+  const retry: StatusWay = {
+    words: w("Try again"),
+    press: acts.retry,
+    testId: ids.retry,
+    main: true,
+  };
+  const proxy = (main: boolean): StatusWay => ({
+    words: w("Use the system proxy"),
+    press: acts.proxy,
+    testId: ids.proxy,
+    main,
+  });
+  switch (view.kind) {
+    case "missing":
+      if (view.reinstall === true && acts.install !== undefined)
+        return {
+          ...base,
+          state: "reinstall",
+          ways: [
+            {
+              words: w("Install {plan}", { plan: name }),
+              press: acts.install,
+              testId: ids.install,
+              main: true,
+            },
+          ],
+        };
+      return {
+        ...base,
+        ways:
+          acts.signIn === undefined
+            ? []
+            : [
+                {
+                  words: acts.named === true ? w("Sign in with {name}", { name }) : w("Sign in"),
+                  press: acts.signIn,
+                  testId: ids.signIn,
+                  main: true,
+                },
+              ],
+      };
+    case "downloading":
+      // no size known yet: the words alone over a sweeping bar, never "0 of 0 MB"
+      if (view.total <= 0) return { ...base, words: line.said ?? line.words, bar: "busy" };
+      return {
+        ...base,
+        words: line.said ?? line.words,
+        amount: w("{done} of {total} MB", { done: view.doneMb, total: view.totalMb }),
+        // to a tenth of a percent, as the line's bar has it
+        bar: Math.min(100, Math.round((view.received / view.total) * 1000) / 10),
+        barText: line.words,
+      };
+    case "installing":
+      return { ...base, bar: "busy" };
+    case "update-stopped":
+    case "update-due": {
+      const due = view.kind === "update-due";
+      return {
+        ...base,
+        ways: [
+          {
+            words: due ? w("Download") : w("Try again"),
+            press: !due && view.paused ? acts.retry : (acts.install ?? acts.retry),
+            testId: due ? ids.install : ids.retry,
+            main: true,
+          },
+        ],
+      };
+    }
+    case "offline":
+      return { ...base, ways: [retry, proxy(false)] };
+    case "blocked":
+      return {
+        ...base,
+        ways: [proxy(true)],
+        copy: {
+          lang,
+          label: w("Copy addresses"),
+          text: blockedNote(lang, name, view.hosts),
+          testId: ids.askIt,
+        },
+      };
+    case "disk":
+      return { ...base, ways: [retry] };
+    case "failed":
+      return {
+        ...base,
+        ways: [
+          retry,
+          // a set-up failure is not the network's: no proxy offered
+          ...(view.setup === true ? [] : [proxy(false)]),
+          { words: w("Details"), press: copyLog(acts, view.log) },
+        ],
+      };
+  }
 }
 
 /** The install line's agent for the set-up's sentence (plannedKey): Claude by its kind, any other by its name. */

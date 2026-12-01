@@ -51,7 +51,7 @@ test("first screen: Cancel while ChatGPT downloads sends cancel_agent_install; o
   expect(row(CODEX)?.textContent).not.toContain("Getting ChatGPT ready");
   expect(row(CODEX)?.querySelector('[data-testid="install-sign-in"]')).not.toBeNull();
   expect(cancelIn(row(CODEX))).toBeNull();
-  expect(row(CLAUDE)?.textContent).toContain("Getting Claude ready… 13 MB of 165 MB");
+  expect(row(CLAUDE)?.textContent).toContain("Getting Claude ready…13 of 165 MB");
   expect(cancelIn(row(CLAUDE))).not.toBeNull();
 });
 

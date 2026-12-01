@@ -10,12 +10,19 @@
 // (a code, a switch of accounts). The composer shows the other plan's line the same way. A plan the firm's policy locks
 // shows no control. Settings' Plans has its own Sign in again. On first start's Plan step (run 4), where the plan only
 // waits for the lawyer (not here yet with its size known, downloaded and signed out, an account found), the card shows
-// planFoot's offer in the line's place: its own button, with the size or "is ready" as fine print.
+// planFoot's offer in the line's place: its own button, with the size or "is ready" as fine print; in every other
+// state it shows planFoot's status, the line's own words and presses drawn the card's way (plan-status.tsx).
 import type { WorkingState } from "@clauseo/components/clauseo/working-line.tsx";
 import type { PlanOffer } from "@clauseo/components/clauseo/first-launch/first-steps.tsx";
+import type {
+  PlanStatus,
+  StatusWay,
+} from "@clauseo/components/clauseo/first-launch/plan-status.tsx";
 import {
   checkingLine,
+  checkingStatus,
   installLine,
+  installStatus,
   type InstallActs,
   type InstallTestIds,
 } from "@clauseo/components/clauseo/first-launch/install.tsx";
@@ -155,8 +162,13 @@ function withCancel(line: WorkingState, lang: Lang, cancel: () => void): Working
 }
 
 /** The plan's working line, and on first start's Plan step the card's own button in its place (PlanOffer), where the
- * plan only waits for the lawyer: not here yet with its size known, downloaded and signed out, or an account found. */
-export type PlanFoot = { line: WorkingState | null; offer: PlanOffer | null };
+ * plan only waits for the lawyer: not here yet with its size known, downloaded and signed out, or an account found;
+ * in every other state the card draws the line its own way (PlanStatus: the same words and presses). */
+export type PlanFoot = {
+  line: WorkingState | null;
+  offer: PlanOffer | null;
+  status: PlanStatus | null;
+};
 
 /** The first screen's working line for `agent`, or null when there is nothing to say: the composer (first-run.tsx)
  * shows it as it is; Plan's card shows the offer in its place, where planFoot gives one. */
@@ -183,16 +195,33 @@ export function planFoot(
   const waits = signInWaits(state, agent) && !locked;
   const view0 = installView(setup, online);
   const install = installLine(lang, view0, name, { ...acts, named: true }, ids);
+  const status0 = installStatus(lang, view0, name, { ...acts, named: true }, ids);
   // a waiting sign-in over its download: the download's own line and progress, and the Cancel that stops both
-  const only = (line: WorkingState | null): PlanFoot => ({ line, offer: null });
+  const only = (line: WorkingState | null, status: PlanStatus | null): PlanFoot => ({
+    line,
+    offer: null,
+    status,
+  });
   if (waits && install !== null && view0?.kind !== "missing")
-    return only(named(withCancel(install, lang, acts.cancel), lang, name, null));
+    return only(
+      named(withCancel(install, lang, acts.cancel), lang, name, null),
+      status0 === null
+        ? null
+        : {
+            ...status0,
+            ways: [
+              ...status0.ways,
+              { words: ui(lang, "Cancel"), press: acts.cancel, testId: IDS.cancel },
+            ],
+          },
+    );
   if (!waits && (install !== null || !installed(setup) || locked)) {
     const mb = view0?.kind === "missing" && view0.reinstall !== true ? view0.mb : null;
     const line = named(install, lang, name, mb);
     // not here yet, its size known: the card's Sign in, which starts the download, with the size as fine print
     return {
       line,
+      status: status0,
       offer:
         line === null || mb === null
           ? null
@@ -211,7 +240,7 @@ export function planFoot(
   const view = waits
     ? queuedView(setup, state, agent, online)
     : gateView(setup, state, () => "", agent, online);
-  if (view === null) return only(null);
+  if (view === null) return only(null, null);
   type Press = { words: string; press: () => void; testId: string; quiet?: boolean };
   const line = (words: string, kind: string, ...buttons: Press[]): WorkingState => ({
     kind: "wait",
@@ -234,6 +263,27 @@ export function planFoot(
       </span>
     ),
   });
+  /** The same on the card: its words, a sweeping bar while it waits on the browser, and the same presses; a stop's
+   * words in the error's tone. */
+  const card = (
+    words: string,
+    kind: string,
+    how: "busy" | "stopped" | "asks",
+    ...buttons: Press[]
+  ): PlanStatus => ({
+    words,
+    amount: null,
+    bar: how === "busy" ? "busy" : null,
+    failed: how === "stopped",
+    state: kind,
+    lineId: IDS.line,
+    ways: buttons.map((b): StatusWay => ({
+      words: b.words,
+      press: b.press,
+      testId: b.testId,
+      main: b.quiet !== true,
+    })),
+  });
   // a row with its note (said under it) and the words a group says, when it has them
   const noted = (row: WorkingState, note?: string, said?: string): WorkingState => ({
     ...row,
@@ -248,6 +298,7 @@ export function planFoot(
   const cancel = { words: ui(lang, "Cancel"), press: acts.cancel, testId: IDS.cancel, quiet: true };
   /** Downloaded and signed out: "{name} is ready" with its Sign in; on the card, Sign in with that as fine print. */
   const ready = (kind: string): PlanFoot => ({
+    status: null,
     line: named(
       line(fl(lang, "{name} is ready", { name }), kind, signIn),
       lang,
@@ -269,19 +320,14 @@ export function planFoot(
     // signed out); no tick, since the plan isn't ready to use, and no clock, since nothing waits: no icon, as an
     // offered row has none
     case "failed":
-      if (view.code === "signin.cancelled")
+      if (view.code === "signin.cancelled") {
+        const again = { ...signIn, words: sx(lang, "Sign in again") };
+        const words = errorWords(lang, "signin.cancelled");
         return only(
-          named(
-            line(errorWords(lang, "signin.cancelled"), "cancelled", {
-              ...signIn,
-              words: sx(lang, "Sign in again"),
-            }),
-            lang,
-            name,
-            null,
-            "none",
-          ),
+          named(line(words, "cancelled", again), lang, name, null, "none"),
+          card(words, "cancelled", "asks", again),
         );
+      }
       // a saved key the keychain didn't give (agent.key_unreadable, or agent.key_denied after a Deny, each in its
       // own words): the gate's words and Try again (gate-failed.tsx; it picks no plan: acts.retryKey), never "is
       // ready" with a sign-in (VM row A-K6); desktop refuses the press
@@ -292,7 +338,10 @@ export function planFoot(
       if (pointsToKeychain(view.code) && acts.keychain !== undefined) {
         const k = acts.keychain;
         const allow = { words: fl(lang, "Allow"), press: k.allow, testId: "keychain-allow" };
-        return only(named(line(k.line, "keychain", allow), lang, name, null, "none"));
+        return only(
+          named(line(k.line, "keychain", allow), lang, name, null, "none"),
+          card(k.line, "keychain", "stopped", allow),
+        );
       }
       if (isKeyNotRead(view.code)) {
         const key = errorWords(lang, view.code, undefined, at);
@@ -300,14 +349,11 @@ export function planFoot(
         const code = setup?.refused;
         const other =
           code === undefined || code === view.code ? null : errorWords(lang, code, undefined, at);
+        const again = { ...signIn, words: fl(lang, "Try again"), press: acts.retryKey };
         return only(
           named(
             noted(
-              line(key, "key-unreadable", {
-                ...signIn,
-                words: fl(lang, "Try again"),
-                press: acts.retryKey,
-              }),
+              line(key, "key-unreadable", again),
               other === null ? plans : `${plans} ${other}`,
               other === null ? undefined : `${key} ${other}`,
             ),
@@ -316,6 +362,7 @@ export function planFoot(
             null,
             "none",
           ),
+          card(key, "key-unreadable", "stopped", again),
         );
       }
       return ready(view.kind);
@@ -335,35 +382,29 @@ export function planFoot(
                 quiet: true,
               },
             ];
+      const words = view.offline
+        ? view.online === true
+          ? fl(lang, "Your browser opens when setting up can continue.")
+          : fl(lang, "Your browser opens when you reconnect.")
+        : view.after !== undefined
+          ? fl(lang, "Your browser opens for {name} after {other}'s sign-in.", {
+              name,
+              other: view.after,
+            })
+          : fl(lang, "Your browser opens when {name} is ready.", { name });
       return only(
-        line(
-          view.offline
-            ? view.online === true
-              ? fl(lang, "Your browser opens when setting up can continue.")
-              : fl(lang, "Your browser opens when you reconnect.")
-            : view.after !== undefined
-              ? fl(lang, "Your browser opens for {name} after {other}'s sign-in.", {
-                  name,
-                  other: view.after,
-                })
-              : fl(lang, "Your browser opens when {name} is ready.", { name }),
-          view.kind,
-          ...ahead,
-          cancel,
-        ),
+        line(words, view.kind, ...ahead, cancel),
+        card(words, view.kind, "busy", ...ahead, cancel),
       );
     }
-    case "waiting":
+    case "waiting": {
+      if (view.pasting) return only(null, null);
+      const words = fl(lang, "Finish signing in with your browser.");
       return only(
-        view.pasting
-          ? null
-          : named(
-              line(fl(lang, "Finish signing in with your browser."), view.kind, cancel),
-              lang,
-              name,
-              null,
-            ),
+        named(line(words, view.kind, cancel), lang, name, null),
+        card(words, view.kind, "busy", cancel),
       );
+    }
     // a login found on this computer (Claude Code signed in, Clauseo not yet): its line and Use it, as the room gate
     // says it, so the plan keeps its row on the first screen (before, it had none)
     case "login-found": {
@@ -386,14 +427,15 @@ export function planFoot(
       const use = { words: fl(lang, "Use it"), press: acts.useFound, testId: "signin-foot-use" };
       // on the card: the account found over its Use it
       return {
+        status: null,
         line: named(line(found, view.kind, use), lang, name, null, "none"),
         offer: { ...use, state: view.kind, lineId: IDS.line, lead: found, fine: null },
       };
     }
     // the sign-in status check runs: its words, and Sign in busy until it answers
     case "checking":
-      return only(checkingLine(lang, name, ids));
+      return only(checkingLine(lang, name, ids), checkingStatus(lang, name, ids));
     default:
-      return only(null);
+      return only(null, null);
   }
 }

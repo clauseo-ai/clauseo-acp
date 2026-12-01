@@ -76,7 +76,7 @@ test("first screen, desktop holding ChatGPT's sign-in: Claude's own Cancel sends
   await press(inRow(CLAUDE, "signin-foot-cancel"));
   await play(t, signIn(CLAUDE, { signed_out: {} }), signIn(CODEX, BROWSER));
   expect(setups(t)).toEqual([{ cancel_sign_in: { agent: CLAUDE } }]);
-  expect(row(CODEX)?.textContent).toContain("ChatGPT · Finish signing in with your browser.");
+  expect(row(CODEX)?.textContent).toContain("Finish signing in with your browser.");
 });
 
 test("first screen, ChatGPT's device code ahead (no line of its own here): Claude's row offers Cancel ChatGPT's sign-in, and Claude's sign-in goes once ChatGPT's ends", async () => {

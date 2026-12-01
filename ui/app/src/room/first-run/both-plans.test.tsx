@@ -80,25 +80,31 @@ test("ChatGPT alone: its Sign in installs and signs in ChatGPT, and the chosen p
   await press("Sign in with ChatGPT");
   expect(setups(t)).toEqual([{ start_sign_in: { agent: CODEX } }]);
   expect(storeOf(t).state().chosen).toBe(CODEX);
-  // one plan in play, picked: the fine print names it alone (UD1-23)
+  // ChatGPT picked, Claude's card still on screen: the fine print names every plan with a card, both (Rohan,
+  // 1 Dec: it named ChatGPT alone beside Claude's card)
   expect(text()).toContain(
-    "Your papers stay on this computer. ChatGPT sees the parts it reads to answer you.",
+    "Your papers stay on this computer. Claude or ChatGPT sees the parts it reads to answer you.",
   );
-  expect(text()).not.toContain("Claude or ChatGPT sees");
+  expect(text()).not.toContain("this computer. ChatGPT sees");
   await play(
     t,
     signIn(CODEX, "queued"),
     install(CODEX, { downloading: { received: 20_000_000, total: 139_000_000 } }),
   );
-  expect(row(CODEX)?.textContent).toContain("Getting ChatGPT ready… 20 MB of 139 MB");
-  // the words name the plan already: no name in front, and the clock while it downloads
-  expect(row(CODEX)?.querySelector(".working-plan")).toBeNull();
-  expect(row(CODEX)?.querySelector(".working")?.getAttribute("data-lead")).toBe("wait");
+  // the card's own row: what happens, then how far, over its bar; no clock, no grey well
+  expect(row(CODEX)?.textContent).toContain("Getting ChatGPT ready…20 of 139 MB");
+  expect(row(CODEX)?.querySelector('[role="progressbar"]')?.getAttribute("aria-valuenow")).toBe(
+    "14.4",
+  );
+  expect(row(CODEX)?.querySelector(".working")).toBeNull();
   // Claude's row stands as it was, its own Sign in still there
   expect(row(CLAUDE)?.textContent).toContain("Downloads about 110 MB the first time");
   await play(t, install(CODEX, READY), signIn(CODEX, { waiting: { since: AT, nudge: false } }));
-  // a line without the plan's name gets it in front
-  expect(row(CODEX)?.textContent).toContain("ChatGPT · Finish signing in with your browser.");
+  // the card names the plan already: its words with nothing in front, over a sweeping bar
+  expect(row(CODEX)?.querySelector(".fs-status")?.textContent).toMatch(
+    /^Finish signing in with your browser\./,
+  );
+  expect(row(CODEX)?.querySelector("[data-busy]")).not.toBeNull();
   await play(t, signIn(CODEX, SIGNED_IN));
   expect(setups(t)).toEqual([{ start_sign_in: { agent: CODEX } }]);
   expect(installs(setups(t))).toEqual([]);
@@ -126,8 +132,8 @@ test("both: ChatGPT pressed while Claude downloads sends ChatGPT's sign-in at on
     install(CODEX, { downloading: { received: 90_000_000, total: 139_000_000 } }),
   );
   expect(rows().map((r) => r.dataset["agent"])).toEqual([CLAUDE, CODEX]);
-  expect(row(CLAUDE)?.textContent).toContain("Getting Claude ready… 13 MB of 165 MB");
-  expect(row(CODEX)?.textContent).toContain("Getting ChatGPT ready… 90 MB of 139 MB");
+  expect(row(CLAUDE)?.textContent).toContain("Getting Claude ready…13 of 165 MB");
+  expect(row(CODEX)?.textContent).toContain("Getting ChatGPT ready…90 of 139 MB");
   expect(row(CLAUDE)?.querySelector("button")?.textContent).toBe("Cancel");
   expect(row(CODEX)?.querySelector("button")?.textContent).toBe("Cancel");
   // the last pressed is the chosen plan
@@ -157,7 +163,7 @@ test("Cancel on one plan's row leaves the other's download and sign-in going", a
     signIn(CODEX, { signed_out: {} }),
   );
   expect(row(CODEX)?.textContent).toContain("Downloads about 140 MB the first time");
-  expect(row(CLAUDE)?.textContent).toContain("Getting Claude ready… 13 MB of 165 MB");
+  expect(row(CLAUDE)?.textContent).toContain("Getting Claude ready…13 of 165 MB");
   expect(row(CLAUDE)?.querySelector("button")?.textContent).toBe("Cancel");
 });
 
@@ -181,7 +187,7 @@ test("ChatGPT ready while Claude's sign-in is under way: its row says its browse
     "Cancel",
   ]);
   await play(t, signIn(CLAUDE, SIGNED_IN), signIn(CODEX, { waiting: { since: AT, nudge: false } }));
-  expect(row(CODEX)?.textContent).toContain("ChatGPT · Finish signing in with your browser.");
+  expect(row(CODEX)?.textContent).toContain("Finish signing in with your browser.");
   // only the two presses' sign-ins went: desktop held ChatGPT's, one sign-in at a time
   expect(setups(t)).toEqual([
     { start_sign_in: { agent: CLAUDE } },
@@ -210,7 +216,7 @@ test.each([
       { install_agent: { agent: CODEX } },
     ]);
     await play(t, install(CODEX, { downloading: { received: 40_000_000, total: 139_000_000 } }));
-    expect(row(CODEX)?.textContent).toContain("Getting ChatGPT ready… 40 MB of 139 MB");
+    expect(row(CODEX)?.textContent).toContain("Getting ChatGPT ready…40 of 139 MB");
     expect(row(CODEX)?.querySelector("button")?.textContent).toBe("Cancel");
     await play(t, install(CODEX, READY));
     expect(row(CODEX)?.textContent).toContain(
@@ -235,7 +241,7 @@ test("a cancelled sign-in's row has no icon: no tick, since it isn't ready, and 
     signIn(CLAUDE, { failed: { code: "signin.cancelled", at: AT } }),
   );
   expect(row(CLAUDE)?.textContent).toContain("Sign in again");
-  expect(row(CLAUDE)?.querySelector(".working-lead")?.getAttribute("data-lead")).toBe("none");
+  expect(row(CLAUDE)?.querySelector(".fs-status svg")).toBeNull();
 });
 
 test("the waiting plan's Cancel while it downloads: its wait ends and its download stops (cancel_agent_install); on missing its row offers its Sign in again", async () => {
@@ -274,9 +280,9 @@ test("a returning lawyer with ChatGPT alone signed in: the chosen plan is ChatGP
   // ChatGPT has nothing to offer; Claude's row still offers its own
   expect(rows().map((r) => r.dataset["agent"])).toEqual([CLAUDE, CODEX]);
   expect(row(CODEX)?.textContent).toContain("Connected");
-  // the only plan signed in is the one in play: the fine print names it alone (UD1-23)
+  // ChatGPT connected, Claude's card offering its own: the fine print names both plans on screen
   expect(text()).toContain(
-    "Your papers stay on this computer. ChatGPT sees the parts it reads to answer you.",
+    "Your papers stay on this computer. Claude or ChatGPT sees the parts it reads to answer you.",
   );
 });
 
