@@ -162,7 +162,7 @@ export function Privacy({ ctx }: { ctx: SectionContext }) {
       <Group
         title={w.s("What leaves this computer")}
         note={w.s(
-          "Your documents stay on this computer. To answer you, only what's needed goes out, and only to the places below.",
+          "Your files stay on this computer. To answer you, only the text it needs is sent, and only to the places below.",
         )}
         foot={w.s(
           "At start, Clauseo asks your plan how much of it is left. No documents or questions go with it.",

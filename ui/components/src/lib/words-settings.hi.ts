@@ -50,8 +50,8 @@ export const HI = {
   // privacy: what leaves this computer, and the tools' switches
   "What leaves this computer": "इस कंप्यूटर से क्या बाहर जाता है",
   // the calm truth first, as the group's note
-  "Your documents stay on this computer. To answer you, only what's needed goes out, and only to the places below.":
-    "आपके दस्तावेज़ इसी कंप्यूटर पर रहते हैं। आपको उत्तर देने के लिए केवल उतना ही बाहर जाता है जितना ज़रूरी है, और केवल नीचे दी गई जगहों पर।",
+  "Your files stay on this computer. To answer you, only the text it needs is sent, and only to the places below.":
+    "आपकी फ़ाइलें इसी कंप्यूटर पर रहती हैं। आपको उत्तर देने के लिए केवल ज़रूरी पाठ ही भेजा जाता है, और केवल नीचे दी गई जगहों पर।",
   // a plan's row: who, then exactly what goes there
   "{name}, on your own plan": "{name}, आपके अपने प्लान पर",
   "Your question, and the parts of your documents {name} reads to answer it, which can be a whole document. Your {name} plan's terms cover them, as when you use {name} yourself.":

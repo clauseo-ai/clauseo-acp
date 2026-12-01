@@ -1,7 +1,7 @@
 {
   "UC-2400": {
-    "en": "Your documents stay on this computer. To answer you, only what's needed goes out, and only to the places below.",
-    "hi": "आपके दस्तावेज़ इसी कंप्यूटर पर रहते हैं। आपको उत्तर देने के लिए केवल उतना ही बाहर जाता है जितना ज़रूरी है, और केवल नीचे दी गई जगहों पर।",
+    "en": "Your files stay on this computer. To answer you, only the text it needs is sent, and only to the places below.",
+    "hi": "आपकी फ़ाइलें इसी कंप्यूटर पर रहती हैं। आपको उत्तर देने के लिए केवल ज़रूरी पाठ ही भेजा जाता है, और केवल नीचे दी गई जगहों पर।",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)",

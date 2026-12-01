@@ -154,7 +154,7 @@ test("Privacy shows on the side, its pane headed, with no lead that repeats its 
 });
 
 const LEAD =
-  "Your documents stay on this computer. To answer you, only what's needed goes out, and only to the places below.";
+  "Your files stay on this computer. To answer you, only the text it needs is sent, and only to the places below.";
 const PLAN_LINE = (name: string) =>
   `Your question, and the parts of your documents ${name} reads to answer it, which can be a whole document. Your ${name} plan's terms cover them, as when you use ${name} yourself.`;
 const WEB_LINE = (names: string) =>

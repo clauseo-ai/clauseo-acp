@@ -33,7 +33,7 @@ const entry = (id: string, key: SettingsKey): Entry => ({
 const ENTRIES: Entry[] = [
   entry(
     "UC-2400",
-    "Your documents stay on this computer. To answer you, only what's needed goes out, and only to the places below.",
+    "Your files stay on this computer. To answer you, only the text it needs is sent, and only to the places below.",
   ),
   entry("UC-2401", "{name}, on your own plan"),
   entry(
