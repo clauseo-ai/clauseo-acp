@@ -124,10 +124,12 @@ The default test suite needs no real agent and no network. The scripted agent in
 
 ### Contributing
 
-People review every change, and coding agents write most of them.
-[`CONTRIBUTING.md`](CONTRIBUTING.md) has the steps. The short version is one worktree per task,
-`git commit -s` on every commit, the CLA on your first pull request ([`cla/README.md`](cla/README.md))
-and a passing `cargo xtask check`.
+For now, Clauseo takes issues, not code. Please
+[open an issue](https://github.com/clauseo-ai/clauseo-acp/issues/new/choose) for a bug, an idea or a
+problem in the docs. Code pull requests from outside the team will open later.
+[`CONTRIBUTING.md`](CONTRIBUTING.md) says how the team works today: one worktree per task,
+`git commit -s` on every commit, the CLA ([`cla/README.md`](cla/README.md)) and a passing
+`cargo xtask check`.
 
 ## Licence
 
