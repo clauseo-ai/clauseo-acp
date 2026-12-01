@@ -1,0 +1,16 @@
+{
+  "UC-2280": {
+    "en": "Add in Settings",
+    "hi": "सेटिंग्स में जोड़ें",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
+  },
+  "UC-2281": {
+    "en": "Show all {count} suggested tools",
+    "hi": "सभी {count} सुझाए गए टूल दिखाएँ",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)"
+  }
+}

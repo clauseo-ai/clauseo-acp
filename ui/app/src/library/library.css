@@ -81,6 +81,10 @@
   padding: 0 var(--s3) var(--s1);
   max-width: 64ch;
 }
+/* a suggested tool card's line once its Add or sign-in was pressed, and its Added (suggested-tool-card.tsx) */
+.lib-suggested-note {
+  @apply text-small text-muted;
+}
 .lib-rows {
   display: grid;
   gap: var(--s0-5);

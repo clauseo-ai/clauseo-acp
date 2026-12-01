@@ -20,6 +20,11 @@ import type {
 import type { AddonStatus, AddonView } from "../library/addons.ts";
 import { caseLawFacts, fixedAddons, provideAddons } from "../library/addons-source.ts";
 import { FakeSkillLinks, LEXDESK, ZIPPED } from "../library/add-skill-fake.ts";
+import { FakeTools, PROGRAMS, remote, SUGGESTED } from "../settings/sections/tools-fake.ts";
+import { provideTools } from "../settings/sections/tools-model.ts";
+
+/** Lex, the suggested tool the review's lawyer adds. */
+const LEX = SUGGESTED.find((s) => s.id === "lex_uk")!;
 
 const matter = (n: number, name: string): MatterSummary => ({
   matter: uuid(n, 3),
@@ -281,6 +286,8 @@ export type LibraryState = {
   disabled?: readonly string[];
   /** These suggested skills are in the lawyer's list, added from their cards. */
   suggested?: readonly SuggestedSkillId[];
+  /** The suggested tools (Settings › Tools' view): none added, or Lex added from its card. */
+  tools?: "none" | "one";
   /** L2: the read of what the matter open last gets fails. */
   matterReadFails?: boolean;
   /** RC A1, Add a skill: Choose a zip previews one skill (else lexdesk/skills' three), a step the host refuses
@@ -377,7 +384,26 @@ export function libraryHost(state: LibraryState = {}): FakeTransport {
         from: { kind: "suggested", text: id },
       }),
     ),
+    ...(state.tools === "one"
+      ? [
+          tool({
+            id: "lex-uk",
+            name: "lex-uk",
+            from: { kind: "address", text: LEX.url ?? "" },
+            server: server({ name: "lex-uk", url: LEX.url ?? "" }),
+          }),
+        ]
+      : []),
   ];
+  if (state.tools !== undefined)
+    provideTools(
+      transport,
+      new FakeTools({
+        control: "lawyer",
+        servers: state.tools === "one" ? [remote("lex-uk", LEX.url ?? "")] : [],
+        suggested: [...SUGGESTED, ...PROGRAMS],
+      }),
+    );
   provideAddons(
     transport,
     fixedAddons(items, {

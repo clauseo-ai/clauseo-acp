@@ -2,8 +2,8 @@
 // host's id (McpSuggestion, whose address, access and cost are the host's: crates/host/src/actor/mcp/suggested.rs and
 // suggested_programs.rs); the save each web tool's access sends (a program is added by id: addProgram); and the list
 // as the section orders it, the lawyer's country first, with Clauseo's own case-law card leading India's tools, a
-// program's card staying once added; first start's cards (`firstStartGroups`), in the same order, never a program's.
-// Pure.
+// program's card staying once added; first start's cards (`firstStartGroups`), in the same order, never a program's;
+// and Skills and connectors' (`placeGroups`), every one, added ones too. Pure.
 import type { Lang } from "@clauseo/components/lib/display.ts";
 import { sg, type SuggestedToolsKey } from "@clauseo/components/lib/words-suggested-tools.ts";
 import {
@@ -212,6 +212,21 @@ export function firstStartGroups(
     first,
   );
 }
+
+/** Skills and connectors' cards, in Settings' order: every suggestion, added ones too (each says where it stands);
+ * with `few`, only first start's, the lawyer's country's and the added ones. Never Clauseo's card: the place's own
+ * case-law card heads its list. */
+export function placeGroups(
+  suggested: readonly McpSuggestion[],
+  first: Region | null,
+  few: boolean,
+): RegionGroup<Card>[] {
+  return grouped(few ? suggested.filter((s) => inFew(s, first)) : suggested, false, first);
+}
+
+/** Whether a suggestion is among Skills and connectors' first few: first start's, the lawyer's country's, or added. */
+export const inFew = (s: McpSuggestion, first: Region | null): boolean =>
+  s.first_start || s.added !== undefined || (first !== null && s.region === first);
 
 function grouped(
   suggested: readonly McpSuggestion[],

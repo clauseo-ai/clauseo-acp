@@ -9,7 +9,8 @@
 // offers three ways: the skills Clauseo suggests (suggested-skill-cards.tsx), the
 // lawyer's own (write-skill.tsx, which a written skill's Edit opens too), and a link or a file. Adding a connector comes
 // later (L4); Clauseo Case Law's Add
-// opens today's flow, Settings at Connectors.
+// opens today's flow, Settings at Connectors. Above the lawyer's own connectors the list shows the suggested tools
+// (suggested-tools-section.tsx), each added from its card as first start adds it.
 import "./library.css";
 import { useDisplay } from "@clauseo/components/lib/display.ts";
 import { lb } from "@clauseo/components/lib/words-library.ts";
@@ -31,6 +32,7 @@ import type { AddonView } from "./addons.ts";
 import { SuggestedSkillCards } from "./suggested-skill-cards.tsx";
 import { addedFromAddons, useSuggestedSkills } from "./suggested-skills.ts";
 import { SuggestedSection } from "./suggested-section.tsx";
+import { SuggestedToolsSection } from "./suggested-tools-section.tsx";
 import { WriteSkill } from "./write-skill.tsx";
 import { useAssistant } from "./assistant.ts";
 import { useHereOn } from "./here-read.ts";
@@ -197,6 +199,12 @@ export function Library({
                           onChanged={() => source.read()}
                         />
                       )
+                    }
+                    suggestedTools={
+                      <SuggestedToolsSection
+                        transport={transport}
+                        onChanged={() => source.read()}
+                      />
                     }
                   />
                 </div>
