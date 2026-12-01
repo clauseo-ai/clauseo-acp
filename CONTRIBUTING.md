@@ -73,6 +73,8 @@ code owner's approval; everything else needs one approval from anyone other than
 - A test named in the quarantine list of `.config/nextest.toml` is a known flake: CI leaves it out,
   but a local check still runs it. If it fails, run it again, and say so in the pull request.
 - Missing sign-off: `git rebase --signoff origin/main && git push --force-with-lease`.
+- A change to `Cargo.lock` or `ui/pnpm-lock.yaml` (Dependabot's included) needs
+  `cargo xtask notices write`, as the notices check's `fix:` line says; commit the file it rewrites.
 
 ## Licence
 

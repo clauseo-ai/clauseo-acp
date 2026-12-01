@@ -198,6 +198,8 @@ pub(crate) fn normal_dependencies(manifest: &toml::Table) -> BTreeSet<String> {
 struct Meta {
     licence: Option<String>,
     licence_file: Option<String>,
+    /// Its `authors`, without their email addresses, joined; None when it names none.
+    authors: Option<String>,
     dir: std::path::PathBuf,
 }
 
@@ -227,7 +229,7 @@ pub(crate) fn entries(root: &Path, shipped: &[String]) -> Result<Vec<Entry>, Fai
             .clone()
             .unwrap_or_else(|| "see its licence file".to_owned());
         if texts.is_empty() {
-            texts = standard_texts(key, &licence)?;
+            texts = standard_texts(key, &licence, meta.authors.as_deref())?;
         }
         let (name, version) = key.split_once(' ').unwrap_or((key, ""));
         out.push(Entry {
@@ -281,10 +283,25 @@ fn metadata(root: &Path) -> Result<BTreeMap<String, Meta>, Failure> {
                 Meta {
                     licence: field("license").map(str::to_owned),
                     licence_file: field("license_file").map(str::to_owned),
+                    authors: authors(package),
                     dir: dir.to_path_buf(),
                 },
             );
         }
     }
     Ok(out)
+}
+
+/// A package's `authors` from `cargo metadata`, each without its `<email>`, joined by commas.
+fn authors(package: &serde_json::Value) -> Option<String> {
+    let names: Vec<&str> = package
+        .get("authors")
+        .and_then(serde_json::Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(serde_json::Value::as_str)
+        .map(|author| author.split('<').next().unwrap_or_default().trim())
+        .filter(|name| !name.is_empty())
+        .collect();
+    (!names.is_empty()).then(|| names.join(", "))
 }

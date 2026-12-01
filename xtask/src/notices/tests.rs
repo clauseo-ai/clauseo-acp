@@ -1,5 +1,6 @@
 use super::render::{Entry, Group, Text, differences, index, normalize, render};
-use super::{ROOTS, cargo, check, compare, is_licence_name, npm, standard};
+use super::render::{REPO_URL, text_problems};
+use super::{ROOTS, Tree, cargo, check, compare, is_licence_name, npm, standard};
 use crate::workspace::workspace_root;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -189,7 +190,7 @@ snapshots:
 /// dev dependency and a workspace link do not.
 #[test]
 fn the_packages_are_the_projects_dependencies_and_theirs() {
-    let keys = npm::shipped_from(PNPM_LOCK, &["app", "components"]).expect("resolves");
+    let keys = npm::shipped_from(PNPM_LOCK, &["app", "components"], &[]).expect("resolves");
     assert_eq!(
         keys,
         [
@@ -201,11 +202,61 @@ fn the_packages_are_the_projects_dependencies_and_theirs() {
     );
 }
 
+/// A dev dependency the build carries ships too: with its tree, or alone.
+#[test]
+fn a_bundled_dev_dependency_ships_with_its_tree_or_alone() {
+    let whole = npm::shipped_from(PNPM_LOCK, &["app"], &[("vitest", Tree::Whole)]).expect("whole");
+    assert!(whole.contains(&"vitest 4.0.0".to_owned()), "{whole:?}");
+    assert!(whole.contains(&"tinyspy 1.0.0".to_owned()), "{whole:?}");
+    let alone = npm::shipped_from(PNPM_LOCK, &["app"], &[("vitest", Tree::Alone)]).expect("alone");
+    assert!(alone.contains(&"vitest 4.0.0".to_owned()), "{alone:?}");
+    assert!(!alone.contains(&"tinyspy 1.0.0".to_owned()), "{alone:?}");
+    let missing = npm::shipped_from(PNPM_LOCK, &["app"], &[("nope", Tree::Alone)])
+        .expect_err("not in the lock");
+    assert!(missing.contains("nope has 0 versions"), "{missing}");
+}
+
+/// The scan finds a value import, a side-effect import, a re-export and a dynamic import, by
+/// package; it skips type imports, relative paths, node: modules, the workspace's own package and
+/// words in comments or strings.
+#[test]
+fn the_import_scan_finds_value_imports_only() {
+    let code = r#"import { a } from "alpha/sub";
+import type { B } from "beta";
+import {
+  type C,
+  d,
+} from "@scope/gamma/deep";
+import "delta";
+export { e } from "epsilon";
+export type { F } from "zeta";
+import { g } from "./local.ts";
+import { h } from "node:fs";
+import { i } from "@clauseo/components/x.tsx";
+// import { j } from "eta";
+const text = "you can import it from somewhere";
+const late = () => import("theta?raw");
+"#;
+    assert_eq!(
+        npm::imports(code),
+        ["alpha", "@scope/gamma", "delta", "epsilon", "theta"]
+    );
+    let css = "/* @import \"not-this\"; */\n@import \"tailwindcss\";\n@import \"./local.css\";\n@plugin \"tw-plugin\";";
+    assert_eq!(npm::css_imports(css), ["tailwindcss", "tw-plugin"]);
+}
+
+/// The real sources import nothing that is neither a dependency nor bundled.
+#[test]
+fn the_shipped_sources_import_only_listed_packages() {
+    let unlisted = npm::unlisted_imports(&workspace_root()).expect("scans");
+    assert!(unlisted.is_empty(), "{unlisted:?}");
+}
+
 /// A dependency with no snapshot fails, naming it.
 #[test]
 fn a_dependency_without_a_snapshot_fails() {
     let broken = PNPM_LOCK.replace("  react@19.2.8: {}\n", "");
-    let why = npm::shipped_from(&broken, &["app"]).expect_err("no snapshot");
+    let why = npm::shipped_from(&broken, &["app"], &[]).expect_err("no snapshot");
     assert!(why.contains("no snapshot react@19.2.8"), "{why}");
 }
 
@@ -367,10 +418,65 @@ fn licence_files_are_known_by_their_name_and_never_code() {
         "COPYING",
         "NOTICE",
         "UNLICENSE",
+        "COPYRIGHT",
+        "AUTHORS",
     ] {
         assert!(is_licence_name(name), "{name}");
     }
     for name in ["README.md", "license.rs", "licenses.json", "src"] {
         assert!(!is_licence_name(name), "{name}");
     }
+}
+
+/// A text changed by hand, and an entry naming a text the file lacks, both fail.
+#[test]
+fn a_changed_text_or_a_dangling_text_number_fails() {
+    let (bundled, crates, packages) = sample();
+    let text = render(&bundled, &crates, &packages);
+    assert_eq!(text_problems(&text), Vec::<String>::new());
+    let changed = text.replace("\nMIT text\n", "\nMIT text, changed\n");
+    assert_eq!(
+        text_problems(&changed),
+        ["text 2 is not the text its sha256 names"]
+    );
+    let dangling = text.replace(
+        "- react 19.2.8 (MIT): text 3",
+        "- react 19.2.8 (MIT): text 9",
+    );
+    let problems = text_problems(&dangling);
+    assert_eq!(
+        problems,
+        ["react 19.2.8 (MIT) names text 9, which the file lacks"]
+    );
+    let failure = compare(&changed, &bundled, &keys(&crates), &keys(&packages)).expect_err("hash");
+    assert!(
+        failure.message.contains("text 2 is not"),
+        "{}",
+        failure.message
+    );
+}
+
+/// A standard text's copyright line names the package's authors, or "the authors of" it.
+#[test]
+fn a_standard_text_names_its_holder() {
+    let mit = standard::text("MIT").expect("MIT").body;
+    let filled = standard::with_holder(&mit, "Ada Lovelace");
+    assert!(filled.contains("Copyright (c) Ada Lovelace\n"), "{filled}");
+    assert!(!filled.contains("<year>"), "{filled}");
+    let bsd = standard::text("BSD-3-Clause").expect("BSD").body;
+    assert!(
+        standard::with_holder(&bsd, "the authors of x").contains("Copyright (c) the authors of x")
+    );
+}
+
+/// The intro's repository is the one desktop's source page opens.
+#[test]
+fn the_repository_url_is_the_source_pages() {
+    let page =
+        std::fs::read_to_string(workspace_root().join("crates/desktop/src/open/known_page.rs"))
+            .expect("known_page.rs");
+    assert!(
+        page.contains(&format!("KnownPage::SourceCode => \"{REPO_URL}\"")),
+        "crates/desktop/src/open/known_page.rs opens another page than {REPO_URL}"
+    );
 }

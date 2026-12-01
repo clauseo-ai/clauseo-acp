@@ -1,6 +1,7 @@
 //! The notices file's text: a contents list per group, then each licence text once, headed by
 //! everything that carries it. `index` reads the contents back for `check`.
 
+use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// One thing the app carries and its licence texts.
@@ -63,6 +64,12 @@ const TEXTS: &str = "Licence texts";
 const RULE: &str =
     "--------------------------------------------------------------------------------";
 
+/// Clauseo's repository: the intro names it, and desktop's source page
+/// (`crates/desktop/src/open/known_page.rs`, `KnownPage::SourceCode`) opens it; a test checks
+/// the two agree.
+pub(crate) const REPO_URL: &str = "https://github.com/clauseo-ai/clauseo-acp";
+
+/// The file's opening; `{repo}` stands for `REPO_URL`.
 const INTRO: &str = "\
 Third-party notices for Clauseo
 ===============================
@@ -70,12 +77,26 @@ Third-party notices for Clauseo
 Written by `cargo xtask notices write` from Cargo.lock, ui/pnpm-lock.yaml and LICENSES/; do not
 edit. `cargo xtask notices check` fails when it no longer matches them.
 
-Clauseo is free software under the GNU General Public License, version 3 or later. Its source is
-at https://github.com/clauseo-ai/clauseo-acp. It is built with the work of the people and projects
-below, each under its own licence, whose text follows the lists. The Rust crates and npm packages
-are everything Clauseo's lock files hold for the programs it ships, so some are used only on
-another kind of computer than yours, or only while Clauseo is built.
+Clauseo is free software under the GNU General Public License, version 3 or later, whose text is
+the first below. Its source is at {repo}.
+
+It is built with the work of the people and projects below, each under its own licence, whose text
+follows the lists. The Rust crates and npm packages are everything Clauseo's lock files hold for
+the programs it ships, so some are used only on another kind of computer than yours, or only
+while Clauseo is built.
+
+Not listed yet: the Rust crates that the bundled agent-browser and stetdoc programs are built
+with. Only those two programs' own licences are below.
 ";
+
+/// The sha256 of `body`, in lowercase hex.
+fn sha256(body: &str) -> String {
+    Sha256::digest(body.as_bytes())
+        .iter()
+        .flat_map(|byte| [byte >> 4, byte & 0x0f])
+        .filter_map(|nibble| char::from_digit(u32::from(nibble), 16))
+        .collect()
+}
 
 /// A text, `\r\n` read as `\n`, each line's trailing spaces and the blank lines around it
 /// removed: so a text read twice, or from two copies that differ only in that, is one text.
@@ -96,7 +117,7 @@ pub(crate) fn render(bundled: &[Entry], crates: &[Entry], packages: &[Entry]) ->
     let mut numbers: BTreeMap<String, usize> = BTreeMap::new();
     let mut order: Vec<String> = Vec::new();
     let mut users: BTreeMap<usize, Vec<String>> = BTreeMap::new();
-    let mut out = String::from(INTRO);
+    let mut out = INTRO.replace("{repo}", REPO_URL);
     for (group, entries) in groups {
         let heading = group.heading();
         let underline = "-".repeat(heading.chars().count());
@@ -136,7 +157,16 @@ pub(crate) fn render(bundled: &[Entry], crates: &[Entry], packages: &[Entry]) ->
     );
     for (index, body) in order.iter().enumerate() {
         let number = index.saturating_add(1);
-        push(&mut out, &["\n[", &number.to_string(), "] used by:\n"]);
+        push(
+            &mut out,
+            &[
+                "\n[",
+                &number.to_string(),
+                "] sha256 ",
+                &sha256(body),
+                ", used by:\n",
+            ],
+        );
         for user in users.get(&number).into_iter().flatten() {
             push(&mut out, &["    ", user, "\n"]);
         }
@@ -231,4 +261,71 @@ pub(crate) fn differences(group: Group, want: &[String], have: &[String]) -> Vec
         out.push(format!("{heading}: an entry is listed twice"));
     }
     out
+}
+
+/// A text's header: `[n] sha256 <hex>, used by:`, read as its number and hash.
+fn text_header(line: &str) -> Option<(usize, &str)> {
+    let rest = line.strip_prefix('[')?;
+    let (number, rest) = rest.split_once("] sha256 ")?;
+    let hash = rest.strip_suffix(", used by:")?;
+    Some((number.parse().ok()?, hash))
+}
+
+/// What is wrong with the texts: a header out of order, a body whose sha256 is not its header's,
+/// or an entry of the contents naming a text the file lacks.
+pub(crate) fn text_problems(text: &str) -> Vec<String> {
+    let mut problems = Vec::new();
+    let lines: Vec<&str> = text.lines().collect();
+    let start = lines
+        .iter()
+        .position(|line| *line == TEXTS)
+        .unwrap_or(lines.len());
+    let mut blocks: Vec<(usize, &str, Vec<&str>)> = Vec::new();
+    for line in lines.iter().skip(start) {
+        if let Some((number, hash)) = text_header(line) {
+            if number != blocks.len().saturating_add(1) {
+                problems.push(format!("text {number} is out of order"));
+            }
+            blocks.push((number, hash, Vec::new()));
+        } else if let Some((_, _, body)) = blocks.last_mut() {
+            body.push(line);
+        }
+    }
+    for (number, hash, block) in &blocks {
+        let first = block.iter().position(|line| *line == RULE);
+        let last = block.iter().rposition(|line| *line == RULE);
+        let body = match (first, last) {
+            (Some(first), Some(last)) if last > first => block
+                .get(first.saturating_add(1)..last)
+                .unwrap_or_default()
+                .join("\n"),
+            _ => {
+                problems.push(format!("text {number} has no body between its rules"));
+                continue;
+            }
+        };
+        if sha256(&body) != *hash {
+            problems.push(format!("text {number} is not the text its sha256 names"));
+        }
+    }
+    for line in lines.iter().take(start) {
+        let Some(item) = line.strip_prefix("- ") else {
+            continue;
+        };
+        let Some((key, numbers)) = item
+            .rsplit_once(": texts ")
+            .or_else(|| item.rsplit_once(": text "))
+        else {
+            continue;
+        };
+        for number in numbers.split(", ") {
+            let known = number
+                .parse::<usize>()
+                .is_ok_and(|n| n >= 1 && n <= blocks.len());
+            if !known {
+                problems.push(format!("{key} names text {number}, which the file lacks"));
+            }
+        }
+    }
+    problems
 }

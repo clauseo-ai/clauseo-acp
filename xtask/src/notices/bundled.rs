@@ -1,5 +1,6 @@
-//! What the app carries that no lock file lists: the two sidecar programs fetched at release, the
-//! fonts and icons, and code adapted from other projects. `LICENSES/README.md` says where each is
+//! What the app carries that no lock file lists: Clauseo's own licence (the repo's `LICENSE`), the
+//! two sidecar programs fetched at release, the fonts and icons, and code adapted from other
+//! projects. `LICENSES/README.md` says where each is
 //! used; the sidecars' versions come from their pins.
 
 use super::render::{Entry, Text};
@@ -32,7 +33,14 @@ enum Source {
     Standard(&'static str),
 }
 
-const ITEMS: [Item; 7] = [
+const ITEMS: [Item; 8] = [
+    Item {
+        name: "Clauseo",
+        version: Version::None,
+        licence: "GPL-3.0-or-later",
+        texts: &[Source::File("LICENSE")],
+        note: "Clauseo's own licence.",
+    },
     Item {
         name: "agent-browser",
         version: Version::Pin("crates/desktop/agent-browser.toml"),
