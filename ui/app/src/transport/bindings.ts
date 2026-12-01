@@ -8503,7 +8503,7 @@ export type SuggestedSkillId =
 "award_challenge_in" | 
 /**  Services agreement (India). */
 "msa_sow_in" | 
-/**  SaaS agreement review (India). */
+/**  Software-as-a-service agreement review (India). */
 "saas_agreement_review_in" | 
 /**  Shareholders' agreement (India). */
 "shareholders_agreement_in" | 
@@ -8565,7 +8565,7 @@ export type SuggestedSkillId =
 "amendment_history" | 
 /**  NDA triage (any country's law). */
 "nda_triage" | 
-/**  SaaS contract review (the United States). */
+/**  Software-as-a-service contract review (the United States). */
 "saas_contract_review_us" | 
 /**  Copyright takedown (the United States). */
 "copyright_takedown_us" | 
