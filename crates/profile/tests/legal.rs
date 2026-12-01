@@ -32,7 +32,7 @@ use clauseo_settings::Locations;
 use sha2::{Digest as _, Sha256};
 
 /// The ten headings of the legal part, in order (R22, "The instructions").
-const HEADINGS: [&str; 11] = [
+const HEADINGS: [&str; 12] = [
     "Identity and audience",
     "Intake",
     "Evidence",
@@ -41,6 +41,7 @@ const HEADINGS: [&str; 11] = [
     "Review before delivery",
     "Matter brief upkeep",
     "Version history",
+    "When the lawyer wants a skill",
     "Conduct",
     "How turns end",
     "Untrusted content",

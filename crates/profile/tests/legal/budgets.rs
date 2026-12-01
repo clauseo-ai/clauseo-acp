@@ -20,20 +20,22 @@ use clauseo_protocol::AgentKind;
 
 /// The legal part (`legal.md`): 0058's cap, raised to the next 50 for the version history line,
 /// and again for the permission-settings line; 1500 for the line that sends research to the
-/// `legal-research` skill (30 Nov, 1460 words).
-const LEGAL_MAX: usize = 1500;
+/// `legal-research` skill (30 Nov, 1460 words); 1550 for the paragraph on skills the lawyer
+/// saves (1 Dec, 1550 words).
+const LEGAL_MAX: usize = 1550;
 /// The text both agents share (the tools part with the stetdoc line, and the legal part), filled:
 /// 0058's cap, raised to the next 50 for the permission-settings line, and again for the
 /// unfinished-work line and the mechanics' examples (orchestrator, 24 Nov: caps rise by what a
-/// ruled line needs); 1950 for the interactive views part (29 Nov, 1908 words).
-const SHARED_MAX: usize = 1950;
+/// ruled line needs); 1950 for the interactive views part (29 Nov, 1908 words); 2050 for the
+/// paragraph on skills the lawyer saves (1 Dec).
+const SHARED_MAX: usize = 2050;
 /// Claude's whole `systemPrompt.append` on macOS: the tools part with the stetdoc line, the
 /// legal part, the files line, the shell line and "Working at scale"; raised to the next 50 for
 /// the version history line, again for the permission-settings line, and again for the files
 /// line (the orchestrator's ruling, 24 Nov: the cap rises by what it needs); 2450 for the
 /// interactive views part (29 Nov, 2443 words); 2500 for the legal part's research line (30 Nov,
-/// 2470 words).
-const CLAUDE_MAX: usize = 2500;
+/// 2470 words); 2600 for the paragraph on skills the lawyer saves (1 Dec, 2555 words).
+const CLAUDE_MAX: usize = 2600;
 /// Codex's whole `developer_instructions` on macOS: the tools part with the stetdoc line, the
 /// legal part, the shell-net line (online with web search), the refusal line, the shell line and
 /// the built-in skills index.
@@ -41,8 +43,9 @@ const CLAUDE_MAX: usize = 2500;
 /// 2000 until the browser part's certificate-error rule (20 words) took the count from 1996 to
 /// 2016; 2100 for the version history line; 2150 for the permission-settings line; 2200 for the
 /// unfinished-work line and the mechanics' examples (24 Nov); 2250 for the interactive views
-/// part (29 Nov, 2205 words).
-const CODEX_MAX: usize = 2250;
+/// part (29 Nov, 2205 words); 2350 for the paragraph on skills the lawyer saves (1 Dec, 2302
+/// words).
+const CODEX_MAX: usize = 2350;
 /// Codex's `AGENTS.md` (when to start sub-agents): its own cap, as it is no part of
 /// `developer_instructions`. 24 Nov's text was 143 words; 150 with the sentence that keeps
 /// helpers from starting helpers (C-3b), since no config key caps their depth for the second
