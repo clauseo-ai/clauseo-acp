@@ -177,3 +177,46 @@ fn a_sample_asked_for_before_documents_answers_still_gets_its_papers() {
     assert_eq!(summary(&host, matter).folder_state, FolderState::Found);
     host.shutdown();
 }
+
+/// Word and Excel say a file has unreadable content and offer to repair it when its
+/// `docProps/app.xml` has an empty `AppVersion` (run 4: the sample's instruction note). Each
+/// Office paper the host carries names its application and a version of the form `14.0000`.
+#[test]
+fn each_office_paper_names_its_application_and_a_version_word_accepts() {
+    let mut checked = 0;
+    for (name, bytes) in shipped() {
+        if !(name.ends_with(".docx") || name.ends_with(".xlsx")) {
+            continue;
+        }
+        let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
+        let mut app = String::new();
+        std::io::Read::read_to_string(&mut zip.by_name("docProps/app.xml").unwrap(), &mut app)
+            .unwrap();
+        let inner = |tag: &str| {
+            let open = format!("<{tag}>");
+            let start = app.find(&open).map(|at| at + open.len());
+            let end = app.find(&format!("</{tag}>"));
+            start
+                .zip(end)
+                .map(|(start, end)| app[start..end].to_owned())
+        };
+        let application = inner("Application").unwrap_or_default();
+        assert!(!application.trim().is_empty(), "{name}: no Application");
+        let version = inner("AppVersion").unwrap_or_default();
+        let (major, minor) = version.split_once('.').unwrap_or_default();
+        assert!(
+            major.len() == 2
+                && minor.len() == 4
+                && major
+                    .chars()
+                    .chain(minor.chars())
+                    .all(|c| c.is_ascii_digit()),
+            "{name}: AppVersion {version:?} is not of the form 14.0000"
+        );
+        checked += 1;
+    }
+    assert_eq!(
+        checked, 3,
+        "the sample has two Word papers and one Excel paper"
+    );
+}
