@@ -229,8 +229,8 @@ wire_types! {
     browser_policy::{BrowserPolicyState},
     command::{
         CommandEnvelope, CommandOutcome, ConfigValue, ConnectorCommand, DeliveryRequest,
-        HostCommand, MatterSource, McpCommand, McpSecretEdit, McpSecretValue, McpServerEdit,
-        RefreshWhy, RestoreRequest, SuggestedToolCommand,
+        HostCommand, KnownPage, MatterSource, McpCommand, McpSecretEdit, McpSecretValue,
+        McpServerEdit, RefreshWhy, RestoreRequest, SuggestedToolCommand,
     },
     connectors::{
         Balance, ConnectorErrorKind, ConnectorStatus, ConnectorView, ConnectorsState,

@@ -355,6 +355,11 @@ fn run_command(actor: &mut Actor, ctx: &CommandCtx, command: HostCommand) {
         HostCommand::SetNetwork { online } => turn::set_network(actor, ctx, online),
         // Desktop's own, after the keychain's Allow: no receipt, answered at once.
         HostCommand::KeychainReadAgain {} => super::keychain::read_again(actor, ctx),
+        // Desktop opens the page itself and never forwards it: no receipt.
+        HostCommand::OpenKnownPage { .. } => {
+            let refusal = Error::refused(ErrorCode::CommandInvalid, "desktop opens known pages");
+            actor.finish_command(ctx.id, Err(refusal));
+        }
     }
 }
 

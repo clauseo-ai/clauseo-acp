@@ -45,6 +45,7 @@ import type {
   FolderScanned,
   HostError,
   HostQuery,
+  KnownPage,
   PermissionRequestId,
   PickedFolder,
   Protection,
@@ -304,6 +305,14 @@ export class FakeTransport implements HostTransport, NextHostSource, LimitsSourc
     return this.only("dispatch").flatMap(({ command }) => {
       const refresh = command.command.refresh_limits;
       return refresh === undefined ? [] : [{ agent: refresh.agent, why: refresh.why }];
+    });
+  }
+
+  /** The pages `open_known_page` asked for, in order. */
+  knownPages(): KnownPage[] {
+    return this.only("dispatch").flatMap(({ command }) => {
+      const sent = command.command.open_known_page;
+      return sent === undefined ? [] : [sent.page];
     });
   }
 

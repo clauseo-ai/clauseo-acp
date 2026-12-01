@@ -42,6 +42,7 @@ import { signInChecking, signInLate } from "../../store/sign-in-check.ts";
 import type { HostTransport } from "../../transport/host-transport.ts";
 import { useOnline } from "../../transport/online.ts";
 import type { AgentId, FoundLogin, SetupCommand, SignIn } from "../../transport/protocol.ts";
+import { openKnownPage, PRICES_PAGE } from "../../room/known-page.ts";
 import { KeychainAllow } from "../../room/first-run/keychain-pointer.tsx";
 import { pointsToKeychain, useKeychain } from "../../room/first-run/keychain-state.ts";
 import { Managed } from "./parts.tsx";
@@ -53,12 +54,6 @@ import { Confirm, Refused } from "./plans-parts.tsx";
 /** What a search for the CLI's login can answer, read so both wires compile: today's FoundLogin, and stage D's with
  * `none_found` (the search found nothing) and `reuse_off` (reuse is off here, as after "Stop using it here"). */
 type PlansFound = FoundLogin | "none_found" | "reuse_off";
-
-/** Each plan's prices page, for an account with no plan (H11's open_external asks first). */
-const PRICES: Record<Plan, string> = {
-  claude: "https://claude.com/pricing",
-  chatgpt: "https://chatgpt.com/pricing",
-};
 
 /** The sign-in codes Plans says in its own card (plans-card.tsx's Stopped) rather than UD1's gate. */
 const STOPPED = new Set(["signin.cancelled", "signin.link_expired", "signin.no_plan"]);
@@ -253,11 +248,8 @@ export function PlanBlock({
       case "key":
         return saveKey(a.key);
       case "plans":
-        transport
-          .openExternal(PRICES[plan])
-          .catch((error: unknown) =>
-            console.warn(`open_external failed: ${JSON.stringify(error)}`),
-          );
+        // a page of the app's fixed list: this window has no open_external (0028)
+        openKnownPage(transport, PRICES_PAGE[plan]);
         return;
     }
   };

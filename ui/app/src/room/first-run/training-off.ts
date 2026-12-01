@@ -4,15 +4,13 @@
 // off, or once it refuses a write, the tick lasts this run. It is the lawyer's word only: Clauseo can't see the provider's setting.
 import { useSyncExternalStore } from "react";
 import type { Plan } from "@clauseo/components/clauseo/first-launch/gate.tsx";
-import { TRAINING } from "@clauseo/components/clauseo/first-launch/training-facts.ts";
 import type { HostTransport } from "../../transport/host-transport.ts";
+import { openKnownPage, TRAINING_PAGE } from "../known-page.ts";
 
-/** Opens the plan's training setting in the browser, as "See {name}'s plans" opens its prices: a web link that opens
- * at once (open_external), its failure only logged. */
-export function openTraining(transport: Pick<HostTransport, "openExternal">, plan: Plan): void {
-  void transport
-    .openExternal(TRAINING[plan].url)
-    .catch((error: unknown) => console.warn(`open_external failed: ${JSON.stringify(error)}`));
+/** Opens the plan's training setting in the browser, as "See {name}'s plans" opens its prices: a page of the app's
+ * fixed list (open_known_page), so Settings, which has no open_external, opens it too; its failure only logged. */
+export function openTraining(transport: Pick<HostTransport, "dispatch">, plan: Plan): void {
+  openKnownPage(transport, TRAINING_PAGE[plan]);
 }
 
 const KEY = "clauseo.training-off";

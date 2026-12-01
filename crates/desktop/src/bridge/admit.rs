@@ -28,8 +28,11 @@
 //! The default location (`SetDefaultLocation`) is `main`'s alone, with a folder ref its own
 //! `pick_folder` issued in this run, as `CreateMatter` takes one. The lawyer's MCP server commands
 //! (Settings › Tools) are the settings window's alone: each server is a program that runs with
-//! the lawyer's access. `SuggestedTool` (0063) comes from both: it names an entry of the host's
-//! built-in list by id and nothing else, so first start's step adds one from `main`.
+//! the lawyer's access. `OpenKnownPage` comes from both: a page of a closed list by name
+//! (`open/known_page.rs`), which desktop opens itself and never forwards to the host, so the
+//! settings window opens its training and prices pages with no `open_external`. `SuggestedTool`
+//! (0063) comes from both: it names an entry of the host's built-in list by id and nothing else,
+//! so first start's step adds one from `main`.
 
 use clauseo_protocol::{
     ConfigValue, ConnectorCommand, FolderRefId, HostCommand, HostError, MatterSource,
@@ -44,7 +47,8 @@ use super::{Bridge, SETTINGS_WINDOW, invalid, lock};
 /// Plan and usage `RefreshLimits` (0028, U12; `dispatch_at` throttles it), for its
 /// updates row `SetUpdateMode` and `CheckForUpdate` (0037), and for its Connectors section
 /// the connector commands but the hint's (R24), for its protection section `RetryProtection`
-/// and `RemoveSandboxSetup` (0051), any other window nothing.
+/// and `RemoveSandboxSetup` (0051), for Privacy and Plans `OpenKnownPage`, any other window
+/// nothing.
 pub(super) fn admit(bridge: &Bridge, label: &str, command: &HostCommand) -> Result<(), HostError> {
     match label {
         crate::MAIN_WINDOW => admit_main(bridge, command),
@@ -82,7 +86,11 @@ pub(super) fn admit(bridge: &Bridge, label: &str, command: &HostCommand) -> Resu
             // Skills and tools: scope, a matter's switch, removal (D2a), as from main.
             | HostCommand::SetAddonScope(_)
             | HostCommand::SetAddonOn(_)
-            | HostCommand::RemoveAddon(_) => Ok(()),
+            | HostCommand::RemoveAddon(_)
+            // Privacy's training rows and Plans' prices: a page of a closed list by name, never
+            // a URL, which desktop opens as `open_external` would; this window has no
+            // `open_external` (0028).
+            | HostCommand::OpenKnownPage { .. } => Ok(()),
             HostCommand::Connector(connector) => connector_settings(connector),
             // "Add a skill": the host reads the path it names, so only a path this run's
             // `pick_skill` returned, as `CreateMatter` takes only a folder ref `pick_folder`
@@ -94,8 +102,8 @@ pub(super) fn admit(bridge: &Bridge, label: &str, command: &HostCommand) -> Resu
                  refresh_limits, set_update_mode, \
                  check_for_update, retry_protection, remove_sandbox_setup, revoke_allowed_site, \
                  recheck_browser_policy, \
-                 set_addon_scope, set_addon_on, remove_addon, the MCP server commands, the \
-                 suggested tool commands and the connector commands",
+                 set_addon_scope, set_addon_on, remove_addon, open_known_page, the MCP server \
+                 commands, the suggested tool commands and the connector commands",
             )),
         },
         _ => Err(invalid(format!("window {label} may send no command"))),
@@ -200,7 +208,10 @@ fn admit_main(bridge: &Bridge, command: &HostCommand) -> Result<(), HostError> {
         // program), the host takes those from its own list, adds only a web tool its maker runs,
         // behind the same native confirm as Settings' add, and refuses a key entry. A sign-in
         // tool cannot act for the lawyer until they finish signing in, in their own browser.
-        | HostCommand::SuggestedTool(_) => Ok(()),
+        | HostCommand::SuggestedTool(_)
+        // First start's training rows and prices: a page of a closed list by name; this window
+        // may open any web link with `open_external` already.
+        | HostCommand::OpenKnownPage { .. } => Ok(()),
         HostCommand::AnswerPermission { .. } => Err(invalid(
             "a permission is answered with answer_permission, not dispatch",
         )),

@@ -5,7 +5,6 @@
 // whose Open button opens that plan's settings page and whose tick is kept on this computer; Continue never waits for
 // it. And the matter's gate no longer says ChatGPT needs a paid plan.
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { TRAINING } from "@clauseo/components/clauseo/first-launch/training-facts.ts";
 import { readMarks } from "./first-start-step.ts";
 import { readTrainingOff } from "./training-off.ts";
 import {
@@ -113,9 +112,8 @@ test("Open {name} settings opens that plan's own settings page", async () => {
     first: [install(CODEX, READY), signIn(CODEX, SIGNED_IN)],
   });
   await press("Open ChatGPT settings");
-  expect(t.only("open_external").map((c) => c.url)).toEqual([TRAINING.chatgpt.url]);
-  expect(TRAINING.chatgpt.url).toBe("https://chatgpt.com/#settings/DataControls");
-  expect(TRAINING.claude.url).toBe("https://claude.ai/settings/data-privacy-controls");
+  expect(t.knownPages()).toEqual(["chatgpt_data_controls"]);
+  expect(t.only("open_external")).toEqual([]);
 });
 
 test("the tick is kept on this computer: ticked, the next start shows it ticked", async () => {

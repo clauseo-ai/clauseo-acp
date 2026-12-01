@@ -15,6 +15,7 @@ use crate::test_support::Scratch;
 mod ask;
 mod bounded;
 mod download;
+mod known_page;
 mod links;
 mod paper;
 mod privacy;

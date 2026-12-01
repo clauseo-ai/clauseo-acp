@@ -5,12 +5,15 @@
 //! default app; `reveal` shows a matter's folder, the app data folder, or a file the browser
 //! saved in Clauseo's own downloads folder for a matter, in Finder or File Explorer. The webview
 //! names a file by the `FileRefId` the host issued, a folder by its matter, and a saved download
-//! by its matter and file name, never by a path. The host, the confirm and the OS sit behind
+//! by its matter and file name, never by a path. `HostCommand::OpenKnownPage` opens one of the
+//! app's fixed pages by name through `open_external`'s path (`known_page.rs`), for the settings
+//! window, which has no `open_external`. The host, the confirm and the OS sit behind
 //! traits, so tests run without a window and never open anything.
 
 mod ask;
 mod bounded;
 pub(crate) mod gate;
+mod known_page;
 mod link;
 #[cfg(target_os = "macos")]
 mod mac_app;
@@ -34,6 +37,7 @@ pub(crate) use ask::needs_confirm;
 pub(crate) use bounded::FOLDER_WAIT;
 
 pub(crate) use gate::{AFTER_DECLINE, BETWEEN_OPENS, Now, OpenGates, now};
+pub(crate) use known_page::open_known_page;
 #[cfg(test)]
 pub(crate) use link::MAX_LINK_BYTES;
 pub(crate) use link::{Destination, Link, check_link};

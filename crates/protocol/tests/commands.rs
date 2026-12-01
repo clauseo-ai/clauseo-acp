@@ -88,6 +88,10 @@ mod addons;
 #[path = "commands/prompt_text.rs"]
 mod prompt_text;
 
+#[cfg(test)]
+#[path = "commands/known_page.rs"]
+mod known_page;
+
 use std::str::FromStr;
 
 use clauseo_protocol::{

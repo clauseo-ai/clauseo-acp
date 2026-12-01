@@ -163,16 +163,32 @@ pub(crate) fn release_mode(env: Option<&str>, e2e: bool) -> ReleaseMode {
 /// commands but `DismissCaseLawHint`; from `main`, `SetMode`, a `SetConfigOption` that is not
 /// a choice, `SetToolSettings`, `SetPrivacySettings`, `SetUpdateMode`, `SetSkillPack` and every
 /// connector command but `DismissCaseLawHint` and `RefreshBalance` (`OpenPayLink` among them;
-/// `src/bridge/admit.rs`).
+/// `src/bridge/admit.rs`). `OpenKnownPage`, from either window, never reaches the host: desktop
+/// opens the page itself, as `open_external` opens a plain web link, and answers `Done`.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub(crate) async fn dispatch<R: Runtime>(
+    app: AppHandle<R>,
     webview: Webview<R>,
     bridge: State<'_, Bridge>,
+    gates: State<'_, OpenGates>,
     command: CommandEnvelope,
 ) -> Result<CommandOutcome, HostError> {
     crate::ipc::timed("dispatch", async {
-        bridge.dispatch(webview.label(), command).await
+        let Some(page) = bridge.known_page(webview.label(), &command)? else {
+            return bridge.dispatch(webview.label(), command).await;
+        };
+        let language = bridge.language().await;
+        crate::open::open_known_page(
+            &NativeLinkConfirm::new(app.clone()),
+            &NativeOpener::new(app),
+            &gates.links,
+            &crate::open::now,
+            language,
+            page,
+        )
+        .await?;
+        Ok(CommandOutcome::Done)
     })
     .await
 }

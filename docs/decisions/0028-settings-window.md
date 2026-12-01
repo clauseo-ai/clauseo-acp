@@ -54,6 +54,10 @@ beside `main`, so on Windows and Linux it gets the caption buttons' four. Not gr
 `CheckForUpdate` (0037), the connector commands but `DismissCaseLawHint` (R24: Check, Add,
 AddApiKey, AddCredits, SignOut, Remove, RefreshBalance; `main` sends only `DismissCaseLawHint`
 and `RefreshBalance`, so the window that shows agent output never adds a key or spends credits),
+`OpenKnownPage` (a page of a closed list by name, never a URL: each plan's training switch and
+prices; desktop opens it itself through `open_external`'s link check and gate and never forwards
+it to the host, `crates/desktop/src/open/known_page.rs`, so Privacy and Plans open their pages
+without `open_external`),
 and `query` only `GetSettings`, `GetUpdate` (0037) and
 `ListSkillPacks` (0040; `main` reads it too, for the matter picker) (`Bridge::admit`, `Bridge::query`, keyed on the calling
 webview's label); everything else is `command.invalid` before the host sees it. A window of any other label is refused every
