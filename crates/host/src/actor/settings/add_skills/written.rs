@@ -84,10 +84,13 @@ fn write(
     admission: &Admission,
 ) -> Result<Added, Error> {
     let source = written::source(skill).map_err(add_error)?;
-    let id = written::fresh_id(root, &source.slug, replaces).map_err(|error| match error {
-        AddError::Invalid(Refusal::BadId) if replaces.is_some() => unknown(),
-        other @ (AddError::NoSkillMd | AddError::Invalid(_)) => add_error(other),
-    })?;
+    // a new id stays claimed until this returns, so a second save at once takes another
+    let fresh =
+        written::fresh_id(root, adding, &source.slug, replaces).map_err(|error| match error {
+            AddError::Invalid(Refusal::BadId) if replaces.is_some() => unknown(),
+            other @ (AddError::NoSkillMd | AddError::Invalid(_)) => add_error(other),
+        })?;
+    let id = fresh.as_str().to_owned();
     if admission.refusal_for(&id, true).is_some() {
         return Err(Error::refused(
             ErrorCode::SettingsLocked,

@@ -299,7 +299,8 @@ pub fn close_preview(adding: &Path, token: &str) {
 
 /// Removes the previews under `adding`: every one when `now_ms` is `None` (Clauseo starting),
 /// else those past [`STAGE_TTL_MS`] or unreadable (one still being filled is read by its
-/// `made` file). Anything not named as a token is left.
+/// `made` file). Starting, it also frees the ids a save left claimed when Clauseo stopped
+/// mid-save (`written::CLAIM`). Anything else is left.
 pub fn sweep(adding: &Path, now_ms: Option<i64>) {
     let Ok(entries) = std::fs::read_dir(adding) else {
         return;
@@ -308,6 +309,10 @@ pub fn sweep(adding: &Path, now_ms: Option<i64>) {
         let Some(name) = entry.file_name().to_str().map(str::to_owned) else {
             continue;
         };
+        if now_ms.is_none() && name.ends_with(crate::packs::written::CLAIM) {
+            write::remove_empty_dir(&entry.path());
+            continue;
+        }
         if !is_token(&name) {
             continue;
         }

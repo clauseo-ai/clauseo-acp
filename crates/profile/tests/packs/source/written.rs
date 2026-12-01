@@ -40,7 +40,8 @@ fn a_written_skill_installs_and_reads_back_as_its_form() {
         "---\nname: reply-to-a-cheque-bounce\ndescription: \"When the client has a notice.\"\n---\n\
          \n# Reply to a cheque-bounce notice\n\n1. Dates.\n2. \"Reply\".\n"
     );
-    let id = fresh_id(&packs, &made.slug, None).unwrap();
+    let fresh = fresh_id(&packs, &adding, &made.slug, None).unwrap();
+    let id = fresh.as_str().to_owned();
     let today = Date::new(2026, 12, 1).unwrap();
     let (files, _) = added::build_from(&made, &id, today, false, &record()).unwrap();
     added::install(&packs, &adding, &id, &files).unwrap();
@@ -73,10 +74,13 @@ fn a_new_id_never_lands_on_another_folder_and_replaces_only_a_written_skill() {
     let data = Scratch::new("written-ids");
     let (packs, adding) = (data.path().join(PACKS_DIR), data.path().join(ADDING_DIR));
     crate::support::fresh_dir(&packs.join("notice")).unwrap();
-    assert_eq!(fresh_id(&packs, "notice", None).unwrap(), "notice-2");
+    assert_eq!(
+        fresh_id(&packs, &adding, "notice", None).unwrap().as_str(),
+        "notice-2"
+    );
     // The folder is no written skill: Edit cannot name it.
     assert_eq!(
-        fresh_id(&packs, "x", Some("notice")).err(),
+        fresh_id(&packs, &adding, "x", Some("notice")).err(),
         Some(AddError::Invalid(Refusal::BadId))
     );
     let made = source(&skill("Notice", "Steps")).unwrap();
@@ -84,8 +88,29 @@ fn a_new_id_never_lands_on_another_folder_and_replaces_only_a_written_skill() {
     let (files, _) = added::build_from(&made, "notice-2", today, false, &record()).unwrap();
     added::install(&packs, &adding, "notice-2", &files).unwrap();
     assert_eq!(
-        fresh_id(&packs, "other", Some("notice-2")).unwrap(),
+        fresh_id(&packs, &adding, "other", Some("notice-2"))
+            .unwrap()
+            .as_str(),
         "notice-2"
+    );
+}
+
+#[test]
+fn two_saves_at_once_take_two_ids_and_a_dropped_claim_frees_its_id() {
+    let data = Scratch::new("written-claims");
+    let (packs, adding) = (data.path().join(PACKS_DIR), data.path().join(ADDING_DIR));
+    let first = fresh_id(&packs, &adding, "notice", None).unwrap();
+    let second = fresh_id(&packs, &adding, "notice", None).unwrap();
+    assert_eq!((first.as_str(), second.as_str()), ("notice", "notice-2"));
+    drop(first);
+    assert_eq!(
+        fresh_id(&packs, &adding, "notice", None).unwrap().as_str(),
+        "notice"
+    );
+    drop(second);
+    assert!(
+        std::fs::read_dir(&adding).unwrap().next().is_none(),
+        "no claim stays"
     );
 }
 

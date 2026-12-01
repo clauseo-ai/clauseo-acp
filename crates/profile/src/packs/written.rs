@@ -7,7 +7,7 @@
 //! lawyer's "when" on one line), then `# <name>`, a blank line and the steps as written. So
 //! [`read_back`] gives the form back for Edit.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use clauseo_protocol::WrittenSkill;
 
@@ -15,7 +15,9 @@ use super::added::{self, AddError, Source};
 use super::render::DESCRIPTION_MAX;
 use super::source::FromKind;
 use super::{Refusal, SKILLS_DIR, is_pack_id};
+use crate::error::ProfileError;
 use crate::skills::{SKILL_MD, frontmatter};
+use crate::write;
 
 /// The id a written skill takes when its name gives no slug (a name in Hindi, say).
 pub const FALLBACK_SLUG: &str = "my-skill";
@@ -89,23 +91,79 @@ pub fn is_written_here(folder: &Path) -> bool {
     added::added_kind(folder) == Some(FromKind::Written)
 }
 
+/// What the folder that holds a new written skill's id, under the staging folder, ends with.
+pub const CLAIM: &str = ".claim";
+
+/// The id [`fresh_id`] gave. A new one stays held, by its folder `<id>.claim` under the staging
+/// folder, until this is dropped, so a second save at the same moment takes another id.
+#[derive(Debug)]
+pub struct FreshId {
+    id: String,
+    held: Option<PathBuf>,
+}
+
+impl FreshId {
+    /// The id.
+    pub fn as_str(&self) -> &str {
+        &self.id
+    }
+}
+
+impl Drop for FreshId {
+    fn drop(&mut self) {
+        if let Some(held) = &self.held {
+            write::remove_empty_dir(held);
+        }
+    }
+}
+
 /// The id a new written skill with slug `slug` takes under `packs_root`: the slug, or the first
-/// of `<slug>-2` to `<slug>-99` no folder holds, so saving never replaces another skill. With
-/// `replaces`, that id when it is a skill written here (`Invalid(BadId)` when it is not). Off
-/// the host thread.
-pub fn fresh_id(packs_root: &Path, slug: &str, replaces: Option<&str>) -> Result<String, AddError> {
+/// of `<slug>-2` to `<slug>-99` no folder holds and no other save has claimed (its `<id>.claim`
+/// folder under `staging`, made with `create_dir`, which only one save can make), so saving
+/// never replaces another skill. With `replaces`, that id when it is a skill written here
+/// (`Invalid(BadId)` when it is not). Off the host thread.
+pub fn fresh_id(
+    packs_root: &Path,
+    staging: &Path,
+    slug: &str,
+    replaces: Option<&str>,
+) -> Result<FreshId, AddError> {
     if let Some(id) = replaces {
         return if is_pack_id(id) && is_written_here(&packs_root.join(id)) {
-            Ok(id.to_owned())
+            Ok(FreshId {
+                id: id.to_owned(),
+                held: None,
+            })
         } else {
             Err(AddError::Invalid(Refusal::BadId))
         };
     }
-    std::iter::once(slug.to_owned())
-        .chain((2..100).map(|n| format!("{slug}-{n}")))
-        .filter(|id| is_pack_id(id))
-        .find(|id| std::fs::symlink_metadata(packs_root.join(id)).is_err())
-        .ok_or(AddError::Invalid(Refusal::BadId))
+    write::create_dir_all(staging).map_err(|_io| AddError::Invalid(Refusal::Io))?;
+    let taken = |id: &str| std::fs::symlink_metadata(packs_root.join(id)).is_ok();
+    for id in std::iter::once(slug.to_owned()).chain((2..100).map(|n| format!("{slug}-{n}"))) {
+        if !is_pack_id(&id) || taken(&id) {
+            continue;
+        }
+        let held = staging.join(format!("{id}{CLAIM}"));
+        match write::create_dir(&held) {
+            Ok(()) => {}
+            Err(ProfileError::Io { source, .. })
+                if source.kind() == std::io::ErrorKind::AlreadyExists =>
+            {
+                continue;
+            }
+            Err(_io) => return Err(AddError::Invalid(Refusal::Io)),
+        }
+        let fresh = FreshId {
+            id,
+            held: Some(held),
+        };
+        // a skill installed between the look and the claim keeps its id
+        if !taken(fresh.as_str()) {
+            return Ok(fresh);
+        }
+    }
+    Err(AddError::Invalid(Refusal::BadId))
 }
 
 /// The written skill `id` under `packs_root`, as its form shows it: `None` when it is not a
