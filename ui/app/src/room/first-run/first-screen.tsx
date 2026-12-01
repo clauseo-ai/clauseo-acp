@@ -151,11 +151,14 @@ export function FirstScreen({
   matters,
   transport,
   state,
+  back = false,
 }: {
   store: SetupStore;
   matters: Matters;
   transport: HostTransport;
   state: SetupState;
+  /** Home brought the lawyer back to the step (first-start-hold.ts): its heading takes the focus, as a new step's does. */
+  back?: boolean;
 }) {
   const { lang, platform } = useDisplay();
   const online = useOnline();
@@ -164,9 +167,9 @@ export function FirstScreen({
   const trainingOff = useTrainingOff();
   const step = stepOf(marks);
   // a step that came in place of another takes the focus on its heading (first-steps.tsx); the first one shown waits
-  // for the lawyer, as a page does
+  // for the lawyer, as a page does, unless Home brought the lawyer back to it
   const [shownStep, setShownStep] = useState(step);
-  const [moved, setMoved] = useState(false);
+  const [moved, setMoved] = useState(back);
   if (shownStep !== step) {
     setShownStep(step);
     setMoved(true);

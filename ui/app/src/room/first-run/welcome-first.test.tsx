@@ -12,6 +12,7 @@ import { MARKS, resetMarks } from "../../start-marks.ts";
 import { fakeNext } from "../fake-next.ts";
 import { Room } from "../room.tsx";
 import { connectRoom } from "../start.ts";
+import { FIRST_STEP_KEY } from "./first-start-step.ts";
 import { A, CLAUDE, CODEX, settle } from "./rig.tsx";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -42,6 +43,8 @@ afterEach(async () => {
   host?.remove();
   root = null;
   host = null;
+  // a start with a matter keeps first start's done mark (first-start-hold.ts): the next start begins without it
+  localStorage.removeItem(FIRST_STEP_KEY);
 });
 
 /** The room over a fake host with the setup wire, listing `matters`, inside a boundary whose fallback counts each

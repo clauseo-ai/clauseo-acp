@@ -374,6 +374,9 @@ export function FirstRun({
   const [store] = useState(() => setupStoreOf(transport as HostTransport & SetupSource));
   useEffect(() => store.start(), [store]);
   const state = useSyncExternalStore(store.subscribe, store.state, store.state);
+  // the first screen went while held (the lawyer went elsewhere): shown again, it is Home's way back to the step
+  const [left, setLeft] = useState(false);
+  if (welcome && !shown && !left) setLeft(true);
   // UC: the window's protection, where the transport carries its wire; null keeps the first run as before UC
   const [shields] = useState(() =>
     carriesProtection(transport) ? protectionStoreOf(transport) : null,
@@ -556,5 +559,7 @@ export function FirstRun({
   useEffect(() => () => provideOffer(transport, null), [transport]);
   if (!shown) return null;
   // no gate on the first screen: each plan's line offers its own sign-in until it is signed in
-  return <FirstScreen store={store} matters={matters} transport={transport} state={state} />;
+  return (
+    <FirstScreen store={store} matters={matters} transport={transport} state={state} back={left} />
+  );
 }

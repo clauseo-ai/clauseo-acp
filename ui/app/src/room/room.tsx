@@ -242,7 +242,7 @@ function RoomFrame({
   );
   const open = view.open;
   const setup = hasSetup(transport);
-  const first = useFirstStartHold(setup, view);
+  const first = useFirstStartHold(setup, view, threads);
   // until the list says welcome or room, the room is unseen and the page's mark stands (deciding.ts)
   const deciding = useDeciding(setup, view.phase);
   const moved = useMatterMoves(store, matters.next.papers, open?.matter ?? null);
