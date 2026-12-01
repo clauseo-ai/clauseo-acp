@@ -166,10 +166,14 @@ test("the toolbar never draws its tools over each other: the title gives way, th
   // the tools keep their whole width at every size, the plan's lines never wrap
   expect(block("  .room-tools")).toContain("min-width: min-content;");
   expect(block("  .room-tools > .room-plan")).toContain("white-space: nowrap;");
-  // the title takes what is left, in two lines at most, never under the tools
+  // the title takes what is left, on one line ending in an ellipsis, never under the tools; the toolbar keeps a least
+  // height, never a fixed one, so a larger text size grows it rather than clipping the title
   expect(block("  .room-matter")).toContain("flex: 1 1 0;");
   expect(block("  .room-matter")).toContain("min-width: 0;");
-  expect(block("  .room-title")).toContain("line-clamp: 2;");
+  expect(block("  .room-matter")).toContain("min-height: var(--lead-h);");
+  expect(block("  .room-matter")).toContain("justify-content: center;");
+  expect(block("  .room-title")).toContain("white-space: nowrap;");
+  expect(block("  .room-title")).toContain("text-overflow: ellipsis;");
   // a toolbar under 1400 px leaves the reset's sentence to the plan's card and name
   expect(shell).toMatch(/@variant toolbar-tight \{\s*\.room-plan-reset \{\s*display: none;/);
   const theme = readFileSync(new URL("../styles/tokens-theme.css", here), "utf8");

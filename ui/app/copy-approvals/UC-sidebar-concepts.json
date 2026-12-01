@@ -1,0 +1,51 @@
+{
+  "UC-2340": {
+    "en": "1 skill, {connectors} connectors",
+    "hi": null,
+    "hi_status": "later",
+    "status": "provisional",
+    "at": "2026-12-01",
+    "by": "sidebar concepts thread (for Rohan's review)",
+    "note": "Skills and connectors' count, one skill, under the pointer on its rail row"
+  },
+  "UC-2341": {
+    "en": "{skills} skills, 1 connector",
+    "hi": null,
+    "hi_status": "later",
+    "status": "provisional",
+    "at": "2026-12-01",
+    "by": "sidebar concepts thread (for Rohan's review)",
+    "note": "Skills and connectors' count, one connector, under the pointer on its rail row"
+  },
+  "UC-2342": {
+    "en": "1 skill, 1 connector",
+    "hi": null,
+    "hi_status": "later",
+    "status": "provisional",
+    "at": "2026-12-01",
+    "by": "sidebar concepts thread (for Rohan's review)",
+    "note": "Skills and connectors' count, one of each, under the pointer on its rail row"
+  },
+  "UC-2343": {
+    "en": "Kept like any matter",
+    "hi": "किसी भी मामले की तरह सहेजे गए",
+    "hi_status": "provisional",
+    "status": "provisional",
+    "at": "2026-12-01",
+    "by": "sidebar concepts thread (for Rohan's review)",
+    "note": "The title bar's line under Quick questions (was \"Quick questions, kept like any matter\", U2-32)",
+    "hi_at": "2026-12-01",
+    "hi_by": "sidebar concepts thread (for a Hindi-speaking lawyer's review)"
+  },
+  "UC-2344": {
+    "en": "Quick questions",
+    "hi": "त्वरित प्रश्न",
+    "hi_status": "provisional",
+    "status": "provisional",
+    "at": "2026-12-01",
+    "by": "sidebar concepts thread (for Rohan's review)",
+    "note": "The scratch matter's name: the rail's first row, Home's picker (was UC-1732) and the title bar",
+    "hi_at": "2026-12-01",
+    "hi_by": "sidebar concepts thread (for a Hindi-speaking lawyer's review)"
+  }
+}

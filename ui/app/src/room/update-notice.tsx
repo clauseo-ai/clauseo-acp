@@ -1,4 +1,4 @@
-// R23: the room's update notice (decision record 0037), one RailNotice: at the rail's foot above Scratch matter where
+// R23: the room's update notice (decision record 0037), one RailNotice: at the rail's foot above Skills and connectors where
 // the rail stands, at the head of the wall where it folds away (room.tsx places it). Ready: "Clauseo 0.4.1 is ready to
 // install.", in auto mode with when it installs by itself, and Restart to update; while a turn runs in any matter,
 // also After this answer and that restarting now stops the answer. Scheduled: it restarts after the answer, with

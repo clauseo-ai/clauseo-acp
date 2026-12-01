@@ -159,16 +159,19 @@ test("Tab goes through the toolbar, the whole rail, the composer and the papers,
   const order = [
     "Versions",
     "New matter",
+    "Home",
     "Find",
     "Matters",
     "Recent",
-    // the matters, the open one among them (the fake data's names, matched by their start)
+    // Quick questions, then the matters, the open one among them (the fake data's names, matched by their start)
+    "Quick questions",
     "Kapoor Exports",
     "Sharma v. State of Delhi",
     "Actions for Sharma v. State of Delhi",
     "New conversation",
     "Chopra Steel",
-    "Scratch matter",
+    // the foot's one line: Skills and connectors, then Settings' gear
+    "Skills and connectors",
     "Settings",
     "Ask about this matter",
     "Notice to the bank.pdf",

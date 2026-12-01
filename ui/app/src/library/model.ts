@@ -20,6 +20,17 @@ export const inPart = (part: Part, a: AddonView): boolean =>
 
 /** What the lawyer has, for the rail's count: every skill listed, and the connectors that are
  * their own or added (Clauseo Case Law once added and on); not the built-in browser. */
+/** The rail row's count, under the pointer: one skill or one connector said in the singular, "7 skills, 1 connector". */
+export function countLine(lang: Lang, n: { skills: number; connectors: number }): string {
+  if (n.skills === 1)
+    return n.connectors === 1
+      ? lb(lang, "1 skill, 1 connector")
+      : lb(lang, "1 skill, {connectors} connectors", n);
+  return n.connectors === 1
+    ? lb(lang, "{skills} skills, 1 connector", n)
+    : lb(lang, "{skills} skills, {connectors} connectors", n);
+}
+
 export function haveCount(
   items: readonly AddonView[],
   caseLaw: CaseLawFacts,

@@ -104,6 +104,10 @@ export type MatterRowProps = {
   /** Optional: what stands beneath the row, which stays as it is: Locate folder beside a refusal, or the brief line
    * with Undo after Snooze until or Mark all conversations done. */
   below?: ReactNode;
+  /** Optional: an icon before the name, for a row that isn't a folder of the lawyer's (Quick questions). */
+  icon?: ReactNode;
+  /** Optional: the row's kind, on its button as data-kind ("scratch" for Quick questions). */
+  kind?: string | undefined;
 };
 
 /** A matter's actions: pin it to the top, show its folder in the computer's own file manager, or find a folder that
@@ -335,6 +339,8 @@ export function MatterRow({
   below,
   conversationsDone,
   snoozed,
+  icon,
+  kind,
 }: MatterRowProps) {
   const w = useWords();
   const under =
@@ -367,9 +373,12 @@ export function MatterRow({
       title={hint}
       aria-current={current ? "page" : undefined}
       data-state={state}
+      data-icon={icon === undefined ? undefined : ""}
+      data-kind={kind}
       data-testid={testIds?.row}
       onClick={onOpen}
     >
+      {icon}
       <RowWords
         name={name}
         note={note}

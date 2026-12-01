@@ -1,5 +1,5 @@
 // What the room says about Clauseo itself, an update, the first crash, a lab's terms changing,
-// as one quiet card. It stands at the rail's foot, in its own row above Scratch matter, so the matters scroll above it
+// as one quiet card. It stands at the rail's foot, in its own row above Skills and connectors and Settings, so the matters scroll above it
 // and nothing sits under it; where the rail folds away, at 1000 to 1199 px and on a phone, the room puts it at the
 // head of the wall instead, before the papers, in flow. Words carry every state, in concrete, never in a colour.
 import type { ReactNode } from "react";

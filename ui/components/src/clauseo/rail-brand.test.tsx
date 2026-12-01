@@ -100,7 +100,10 @@ test("on the rail the lockup tops the head, above New matter, with the platform 
   expect(brand?.getAttribute("data-at")).toBe("rail");
   expect(brand?.getAttribute("data-platform")).toBe("mac");
   expect(brand?.hasAttribute("data-tauri-drag-region")).toBe(false);
-  expect(brand?.nextElementSibling?.getAttribute("data-testid")).toBe("new-matter");
+  expect(brand?.nextElementSibling?.classList.contains("room-rail-first")).toBe(true);
+  expect(brand?.nextElementSibling?.firstElementChild?.getAttribute("data-testid")).toBe(
+    "new-matter",
+  );
 });
 
 test("a rail without brand starts with New matter", async () => {

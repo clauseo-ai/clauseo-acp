@@ -89,7 +89,7 @@ test("the rail's Settings is a button that asks the host to open the settings wi
   await mount(transport);
   const button = settings();
   expect(button?.tagName).toBe("BUTTON");
-  expect(button?.title).toBe("Ctrl+,");
+  expect(button?.title).toBe("Settings (Ctrl+,)");
   await act(async () => button?.click());
   await act(async () => button?.click());
   await settle();
@@ -114,7 +114,7 @@ test("Ctrl+, off the Mac opens Settings; Ctrl+Shift+, and a composing key do not
 test("on the Mac ⌘, opens Settings and Ctrl+, does not", async () => {
   const transport = fake("mac", () => {});
   await mount(transport);
-  expect(settings()?.title).toBe("⌘,");
+  expect(settings()?.title).toBe("Settings (⌘,)");
   await press({ key: ",", code: "Comma", ctrlKey: true });
   await settle();
   expect(transport.only("open_settings")).toHaveLength(0);

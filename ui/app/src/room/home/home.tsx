@@ -49,7 +49,7 @@ export function HomeHead({ view, talks, onPick }: PartProps) {
   const options = [
     ...(scratch === undefined
       ? []
-      : [{ value: scratch.matter, label: rt(lang, "Scratch matter, for quick questions") }]),
+      : [{ value: scratch.matter, label: t(lang, "Quick questions") }]),
     ...folders.map((m) => ({ value: m.matter, label: m.name })),
   ];
   const value = view.open?.matter ?? scratch?.matter;
@@ -96,7 +96,7 @@ export function HomeRecent({
   const { lang } = useDisplay();
   const every = useSyncExternalStore(threads.subscribe, threads.view, threads.view);
   const names = new Map(
-    view.matters.map((m) => [m.matter, m.kind === "scratch" ? t(lang, "Scratch matter") : m.name]),
+    view.matters.map((m) => [m.matter, m.kind === "scratch" ? t(lang, "Quick questions") : m.name]),
   );
   const talks = [...every.lists.values()]
     .flat()

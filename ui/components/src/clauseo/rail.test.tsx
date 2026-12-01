@@ -79,11 +79,12 @@ describe("the rail's matters", () => {
       "Pinned",
       "Other matters",
     ]);
+    // Quick questions, the scratch matter, heads the list above every group
     expect(rows().map((r) => r.querySelector(".room-matter-name")?.textContent)).toEqual([
+      "Quick questions",
       bharat.name,
       acme.name,
       trust.name,
-      "Scratch matter",
     ]);
   });
 
@@ -227,9 +228,11 @@ describe("the rail's matters", () => {
       />,
     );
     expect(document.querySelector("[data-testid=new-matter]")?.textContent).toBe("New matter");
-    expect(document.querySelector("[data-testid=scratch-matter]")?.getAttribute("data-kind")).toBe(
-      "scratch",
-    );
+    expect(
+      document
+        .querySelector("[data-testid=scratch-matter] .room-matter-row")
+        ?.getAttribute("data-kind"),
+    ).toBe("scratch");
     // two matters of one name both stand, each with its state
     const found = document.querySelectorAll("[data-testid=matter-row]");
     expect(found).toHaveLength(2);
@@ -277,7 +280,7 @@ describe("the rail's matters", () => {
     showDisplay({ ...DEFAULT_DISPLAY, motion: "reduced", lang: "hi" });
     await mount(<Rail open groups={[{ when: "आज", matters: [trust] }]} scratch={{}} />);
     expect(txt(document.body)).toContain("Rao Family Trust");
-    expect(txt(document.body)).toContain("कच्चा काम");
+    expect(txt(document.body)).toContain("त्वरित प्रश्न");
     expect(txt(document.body)).not.toMatch(/पेंसिल|स्याही|चरण|कदम|(^|\s)मैं(\s|$)/);
   });
 });
@@ -601,4 +604,64 @@ test("a waiting conversation's mark and words sit on its own row, the open one t
   expect(iconIn(conv("b")?.querySelector(".room-mark"), IconHistory, 14)).toBeNull();
   expect(iconIn(conv("b")?.querySelector(".room-mark"), IconChecking, 14)).not.toBeNull();
   expect(txt(conv("b")?.querySelector(".room-conv-said"))).toBe("Answering.");
+});
+
+describe("Quick questions, Home's place and the foot's line", () => {
+  test("Quick questions heads the list with its icon, before every group, and leaves while Find has the focus", async () => {
+    const find = { all: [{ ...acme, client: "Acme Ltd" }], recent: [acme] };
+    let opened = 0;
+    await mount(
+      <Rail
+        open
+        groups={[{ when: "Today", matters: [trust] }]}
+        scratch={{ onOpen: () => (opened += 1) }}
+        find={find}
+        testIds={{ scratch: "rail-scratch" }}
+      />,
+    );
+    const quick = document.querySelector<HTMLButtonElement>("[data-kind=scratch]");
+    expect(rows()[0]).toBe(quick);
+    expect(txt(quick?.querySelector(".room-matter-name"))).toBe("Quick questions");
+    expect(quick?.hasAttribute("data-icon")).toBe(true);
+    expect(quick?.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+    expect(quick?.closest("[data-testid=rail-scratch]")?.classList.contains("room-quick")).toBe(
+      true,
+    );
+    await act(async () => quick?.click());
+    expect(opened).toBe(1);
+    await act(async () => document.querySelector<HTMLInputElement>(".room-find input")?.focus());
+    expect(document.querySelector("[data-kind=scratch]")).toBeNull();
+  });
+
+  test("beside New matter stands what the room gives; the foot is one line of its place, a hairline, Settings' gear", async () => {
+    await mount(
+      <Rail
+        open
+        groups={[]}
+        beside={<button type="button" data-testid="beside" />}
+        place={<div data-testid="place" />}
+        onSettings={() => {}}
+        testIds={{ newMatter: "new-matter", settings: "open-settings" }}
+      />,
+    );
+    const first = document.querySelector(".room-rail-head .room-rail-first");
+    expect([...(first?.children ?? [])].map((c) => c.getAttribute("data-testid"))).toEqual([
+      "new-matter",
+      "beside",
+    ]);
+    const line = document.querySelector(".room-rail-foot > .room-foot-line");
+    expect(
+      [...(line?.children ?? [])].map((c) => c.getAttribute("data-testid") ?? c.className),
+    ).toEqual(["place", "room-foot-sep", "open-settings"]);
+    // the gear alone on screen, its name said to assistive technology
+    const gear = line?.querySelector(".room-settings");
+    expect(gear?.querySelector(".sr-only")?.textContent).toBe("Settings");
+    expect(line?.querySelector(".room-foot-sep")?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  test("with no place, Settings' line has no hairline", async () => {
+    await mount(<Rail open groups={[]} onSettings={() => {}} />);
+    expect(document.querySelector(".room-foot-sep")).toBeNull();
+    expect(document.querySelector(".room-foot-line .room-settings")).not.toBeNull();
+  });
 });

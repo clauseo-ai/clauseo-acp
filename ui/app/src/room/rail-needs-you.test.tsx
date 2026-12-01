@@ -146,7 +146,7 @@ test("Recent lists every conversation, scratch included, under its day; a press 
     "Bail conditions",
     "Cheque bounce by email",
   ]);
-  expect(rows[4]?.querySelector(".room-matter-note")?.textContent).toBe("Scratch matter");
+  expect(rows[4]?.querySelector(".room-matter-note")?.textContent).toBe("Quick questions");
   expect(headings()).toEqual(["Today"]);
   // a conversation waiting on the lawyer takes its matter's kind: Sharma's a permission, as Needs you says it, with
   // its shield on the yellow disc and its words only in the tooltip; Desai's a question, whose words show

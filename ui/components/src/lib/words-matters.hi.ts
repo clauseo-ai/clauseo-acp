@@ -15,8 +15,9 @@ export const HI = {
   "Find a matter by its name or client": "नाम या मुवक्किल से मामला खोजें",
   "Search covers names.": "खोज में नाम शामिल हैं।",
   "Search covers names and clients.": "खोज में नाम और मुवक्किल शामिल हैं।",
-  // the scratch matter's line under its title in the toolbar
-  "Quick questions, kept like any matter": "त्वरित प्रश्न, किसी भी मामले की तरह सहेजे गए",
+  // Quick questions' line under its title in the toolbar (the scratch matter's; was "Quick questions, kept like any
+  // matter" while its title was Scratch matter)
+  "Kept like any matter": "किसी भी मामले की तरह सहेजे गए",
   "Client, {client}": "मुवक्किल, {client}",
   "Folder moved": "फ़ोल्डर कहीं और ले जाया गया",
   "A matter waits for you": "एक मामला आपकी प्रतीक्षा में है",

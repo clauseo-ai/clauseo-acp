@@ -101,7 +101,7 @@ type ShelfOpenProps = {
 function ShelfOpen({ c, shelved, lists, open }: ShelfOpenProps) {
   const when = (at: Timestamp) => whenWords(at, c.now, c.zone, c.lang);
   const rows = shelved.map(({ matter, thread, until }): ShelfRow => {
-    const name = matter.kind === "scratch" ? t(c.lang, "Scratch matter") : matter.name;
+    const name = matter.kind === "scratch" ? t(c.lang, "Quick questions") : matter.name;
     if (thread === null) {
       const asleep = (lists.get(matter.matter) ?? [])
         .filter((th) => th.status !== "archived" && snoozed(th, c.now))

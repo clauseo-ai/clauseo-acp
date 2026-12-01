@@ -1,7 +1,7 @@
 // Run 3's copy review entries (UC-1730 to UC-1735, UC-run-3-design.json): Home as a new conversation's page, its
-// question (UC-1730), where the conversation goes (UC-1731) and the scratch matter's choice in that list (UC-1732, the
-// list opened), and the line to Suggested tools while the lawyer has no tool (UC-1733): the real room over
-// FakeTransport at a wide window, Home's row pressed. Settings' Web and views, what Privacy held before: its name on
+// question (UC-1730), where the conversation goes (UC-1731) and the scratch matter's choice in that list (UC-1732,
+// retired: Quick questions, UC-2344), and the line to Suggested tools while the lawyer has no tool (UC-1733): the real
+// room over FakeTransport at a wide window, Home's button pressed. Settings' Web and views, what Privacy held before: its name on
 // the side and as the pane's head (UC-1734) and the line under it (UC-1735), the window open at the section. Hindi
 // provisional.
 import { FakeTools, SUGGESTED } from "../../settings/sections/tools-fake.ts";
@@ -38,7 +38,6 @@ const host = () => {
 };
 
 const HOME = '[data-testid="home-entry"]';
-const PICKER = '[role="combobox"][aria-label="Ask in"]';
 
 const home = (id: string, key: Parameters<typeof roomWords>[0], clicks: string[]): Entry => ({
   id,
@@ -65,7 +64,7 @@ const web = (id: string, key: Parameters<typeof settingsWords>[0]): Entry => ({
 const ENTRIES: Entry[] = [
   home("UC-1730", "Start a conversation", [HOME]),
   home("UC-1731", "Ask in", [HOME]),
-  home("UC-1732", "Scratch matter, for quick questions", [HOME, PICKER]),
+  // UC-1732, retired: the picker's first choice is Quick questions now (UC-2344, registry-uc-sidebar.tsx)
   home(
     "UC-1733",
     "Add a suggested tool, and Clauseo can search case law and legislation for you.",

@@ -15,7 +15,7 @@ export type RecentRowProps = {
   id: string;
   /** Its title, in the language ("New conversation" before it has one). */
   title: string;
-  /** Its matter's name as filed, or "Scratch matter". */
+  /** Its matter's name as filed, or "Quick questions" for the scratch matter. */
   matter: string;
   state?: ConversationState;
   /** The clock time a state names, in English. */

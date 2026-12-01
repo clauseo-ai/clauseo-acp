@@ -9,6 +9,10 @@ export const HI = {
   // until opened
   "Skills and connectors": null,
   "{skills} skills, {connectors} connectors": null,
+  // the same count with one skill or one connector, in the singular (1 Dec, the sidebar's one-line foot)
+  "1 skill, {connectors} connectors": null,
+  "{skills} skills, 1 connector": null,
+  "1 skill, 1 connector": null,
   New: null,
   // UC-1053 to UC-1058: the two parts, and the lists' group heads
   Skills: null,

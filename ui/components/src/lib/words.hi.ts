@@ -20,7 +20,6 @@ export const HI = {
   "Copy list": "सूची कॉपी करें",
   "None cited yet.": "अभी कोई निर्णय उद्धृत नहीं।",
   "{n} more": "{n} और",
-  "Scratch matter": "कच्चा काम",
   "Quick questions": "त्वरित प्रश्न",
   "{name} plan": "{name} प्लान",
   "{time} am": "सुबह {time}",

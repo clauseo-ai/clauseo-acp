@@ -53,7 +53,6 @@ export const HI = {
   // matter's choice in the list), and the line to Suggested tools while the lawyer has no tool (provisional)
   "Start a conversation": "बातचीत शुरू करें",
   "Ask in": "कहाँ पूछें",
-  "Scratch matter, for quick questions": "कच्चा काम, त्वरित प्रश्नों के लिए",
   "Add a suggested tool, and Clauseo can search case law and legislation for you.":
     "कोई सुझाया गया टूल जोड़ें, तो Clauseo आपके लिए केस लॉ और क़ानून खोज सकता है।",
   // run 3: Home's first tasks (home/tasks.ts), while the matter has no conversation yet: the heading, each card's

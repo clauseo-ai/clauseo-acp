@@ -324,14 +324,17 @@ test("Matters carries the court-yellow dot while another matter waits with a que
   expect(dot()).toBe(false);
 });
 
-test("the open scratch matter says its line under its title, in the design's words", async () => {
+test("the open scratch matter is titled Quick questions, with its line under the title", async () => {
   const scratch: MatterSummary = { matter: uuid(9, 2), name: "Scratch", kind: "scratch" };
   for (const language of ["en", "hi"] as const) {
     await mount(fake([NEWER, scratch]), { language });
     expect(host?.querySelector(".room-next")?.textContent).toBe("");
     await act(async () => host?.querySelector<HTMLElement>("[data-kind=scratch]")?.click());
-    expect(host?.querySelector("header.room-top")?.textContent).toContain(
-      mt(language, "Quick questions, kept like any matter"),
+    expect(host?.querySelector("header.room-top h1")?.textContent).toBe(
+      t(language, "Quick questions"),
+    );
+    expect(host?.querySelector(".room-next")?.textContent).toBe(
+      mt(language, "Kept like any matter"),
     );
     await act(async () => root?.unmount());
     host?.remove();
