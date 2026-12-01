@@ -900,7 +900,7 @@ npm packages
 The programs Clauseo bundles, and the Rust crates inside them
 -------------------------------------------------------------
 Pinned: agent-browser 0.41.1, commit 5868f7c05020e047c00e68e4abf9253cce864f41, source sha256 ca59c4590a5a265d106c494d7726b9cde8575536d31834709dd525da8d778f6f, patches sha256 ca3cd212d33fd9a948c40175d934d7d3ccc022eceba7dc839ebb31847146c6fb, targets aarch64-apple-darwin aarch64-pc-windows-msvc aarch64-unknown-linux-gnu x86_64-apple-darwin x86_64-pc-windows-msvc x86_64-unknown-linux-gnu
-Pinned: stetdoc 0.9.6, tag v0.9.6, archives sha256 0de7e0c385e9678dfb60934fede4a6d34c53b212cec623f512702cea502bb28d, targets aarch64-apple-darwin aarch64-pc-windows-msvc x86_64-apple-darwin x86_64-pc-windows-msvc x86_64-unknown-linux-gnu
+Pinned: stetdoc 0.9.6, tag v0.9.6 at commit 07bf29b72c80cff1a4fcd035deddef6d4257cd20, source sha256 438831988c93f4a58aff8c122c56de4c8d62ce06af69c3e4e4b412137097a055, archives sha256 0de7e0c385e9678dfb60934fede4a6d34c53b212cec623f512702cea502bb28d, targets aarch64-apple-darwin aarch64-pc-windows-msvc x86_64-apple-darwin x86_64-pc-windows-msvc x86_64-unknown-linux-gnu
 - agent-browser 0.41.1 (Apache-2.0): text 436
   The browser program Clauseo bundles: https://github.com/vercel-labs/agent-browser at the pinned commit with Clauseo's patches; on Linux, upstream's own build of that release.
 - stetdoc 0.9.6 (MIT OR Apache-2.0): texts 437, 438, 439
