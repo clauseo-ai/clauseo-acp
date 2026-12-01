@@ -223,7 +223,8 @@ any ACP message, including permission requests with misleading text.
   the host; `designed`: options are labelled by kind, not by the agent's text (the permission prompt)
 - `designed`: ACP message sizes are capped; Clauseo advertises no file or terminal access to the
   adapter
-- `designed`: The host checkpoints the matter before and after every turn, so any step can be undone
+- `built`: The host checkpoints the matter before and after every turn, so any step can be undone
+  ([0007](decisions/0007-matter-history-format.md))
 - `designed`: Adapters are installed pinned by version and integrity hash
 - `built`: On Windows Claude has one shell tool, PowerShell (Windows PowerShell 5.1, or
   PowerShell 7 when installed), on every machine, Git or not: the launch sets

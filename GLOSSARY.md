@@ -8,7 +8,7 @@ the same thing. Lawyer-facing words are marked (UI).
 | Matter | A lawyer's folder of documents for one piece of work, plus Clauseo's version history of it. | project, workspace, case (in code) |
 | Bring in (UI) | Copy a file or folder from elsewhere on the computer into a matter's folder, after the lawyer's native confirm (`PreviewBringIn`, `BringIn`); the original stays where it is. Never a grant of access to the original. | import (that makes a matter of a folder), attach, upload, add access |
 | Scratch matter | The built-in matter for quick questions with no folder of their own (`MatterKind::Scratch`). Lawyers see it as "Quick questions" (UI), the rail's first row. | default matter; "Scratch matter" on screen |
-| Thread | One conversation with one agent inside a matter. | chat, conversation, session (in UI) |
+| Thread | One conversation with one agent inside a matter. Lawyers see it as "conversation" (UI). | chat, session (in UI); "conversation" in code |
 | Turn | One prompt from the lawyer and everything the agent does until it stops. | run, exchange |
 | Agent | The lawyer's coding agent (Claude Code, Codex) that Clauseo runs. | assistant (in code), model, bot |
 | Adapter | The ACP program that wraps an agent (`claude-agent-acp`, `codex-acp`). | bridge, plugin |
