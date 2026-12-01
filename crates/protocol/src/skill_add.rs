@@ -179,7 +179,7 @@ pub enum SuggestedSkillId {
     AwardChallengeIn,
     /// Services agreement (India).
     MsaSowIn,
-    /// SaaS agreement review (India).
+    /// Software-as-a-service agreement review (India).
     SaasAgreementReviewIn,
     /// Shareholders' agreement (India).
     ShareholdersAgreementIn,
@@ -241,7 +241,7 @@ pub enum SuggestedSkillId {
     AmendmentHistory,
     /// NDA triage (any country's law).
     NdaTriage,
-    /// SaaS contract review (the United States).
+    /// Software-as-a-service contract review (the United States).
     SaasContractReviewUs,
     /// Copyright takedown (the United States).
     CopyrightTakedownUs,
