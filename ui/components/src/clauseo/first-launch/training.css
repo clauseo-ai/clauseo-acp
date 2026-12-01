@@ -1,0 +1,148 @@
+/* Each plan's mark (plan-marks.tsx), and keeping client work out of training (training.tsx): first start's panel under
+   the plans' cards and Settings › Privacy's rows. The provider's settings row is drawn small on the surface, its switch
+   going from on to off once, after the row has arrived (still and off under reduced motion and lite). Every value is
+   a token; the two marks' colours are the plans' own. */
+@layer components {
+  .fs-mark {
+    flex: none;
+  }
+  .fs-mark[data-plan="claude"] {
+    fill: var(--claude-mark);
+  }
+  .fs-mark[data-plan="chatgpt"] {
+    fill: var(--primary);
+  }
+  .fs-train {
+    width: min(100%, 44rem);
+    display: grid;
+    gap: var(--s3);
+    text-align: left;
+    padding: var(--s5);
+    border-radius: var(--r-card);
+    background: var(--well);
+    animation: fs-arrive var(--dur-arrive) var(--ease-arrive) both;
+  }
+  .fs-train-head {
+    @apply text-ui font-chip text-primary;
+  }
+  .fs-train-line {
+    @apply text-small text-muted;
+    margin-top: calc(-1 * var(--s2));
+  }
+  /* the rows share their columns, so each plan's buttons stand in one line under the other's */
+  .fs-train-rows {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--s5);
+    row-gap: var(--s3);
+  }
+  .fs-train-row {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: center;
+  }
+  /* the provider's row, as its settings page draws it */
+  .fs-replica {
+    display: grid;
+    gap: var(--s1-5);
+    padding: var(--s3) var(--s4);
+    border-radius: var(--r-tile);
+    border: var(--hairline) solid var(--divide-strong);
+    background: var(--surface);
+    box-shadow: var(--e1);
+    min-width: 0;
+  }
+  .fs-replica-path {
+    display: flex;
+    align-items: center;
+    gap: var(--s1-5);
+    @apply text-small text-quiet;
+  }
+  .fs-replica-row {
+    display: flex;
+    align-items: center;
+    gap: var(--s4);
+  }
+  .fs-replica-words {
+    display: grid;
+    gap: var(--s0-5);
+    min-width: 0;
+    flex: 1;
+  }
+  .fs-replica-label {
+    @apply text-ui text-primary;
+  }
+  .fs-replica-line {
+    @apply text-small text-muted;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+  }
+  /* the switch, off at rest; it starts on and goes off once, after the row has arrived */
+  .fs-replica-switch {
+    position: relative;
+    flex: none;
+    width: var(--size-switch-w);
+    height: var(--size-switch-h);
+    border-radius: var(--size-switch-h);
+    background: var(--inset);
+    animation: fs-switch-track var(--dur-grow) var(--ease-arrive) 0.9s backwards;
+  }
+  .fs-replica-switch::after {
+    content: "";
+    position: absolute;
+    top: calc((var(--size-switch-h) - var(--size-switch-thumb)) / 2);
+    left: calc((var(--size-switch-h) - var(--size-switch-thumb)) / 2);
+    width: var(--size-switch-thumb);
+    height: var(--size-switch-thumb);
+    border-radius: var(--r-round);
+    background: var(--surface);
+    box-shadow: var(--e1);
+    animation: fs-switch-thumb var(--dur-grow) var(--ease-arrive) 0.9s backwards;
+  }
+  :root:is([data-motion="reduced"], [data-render="lite"]) .fs-replica-switch,
+  :root:is([data-motion="reduced"], [data-render="lite"]) .fs-replica-switch::after,
+  :root:is([data-motion="reduced"], [data-render="lite"]) .fs-train {
+    animation: none;
+  }
+  .fs-train-acts {
+    display: grid;
+    justify-items: start;
+    gap: var(--s2);
+  }
+  .fs-train-tick {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    @apply text-small text-primary;
+  }
+  .fs-train-tick > span {
+    cursor: default;
+    user-select: none;
+  }
+  .fs-train-row[data-off] .fs-train-tick > span {
+    color: var(--green-text);
+  }
+}
+@variant max-mid {
+  .fs-train-rows {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fs-train-row {
+    row-gap: var(--s2);
+  }
+}
+
+@keyframes fs-switch-track {
+  from {
+    background: var(--primary);
+  }
+}
+@keyframes fs-switch-thumb {
+  from {
+    transform: translateX(calc(var(--size-switch-w) - var(--size-switch-h)));
+  }
+}

@@ -84,6 +84,8 @@
   /* brick means Clauseo itself: never a button, a header, a state or a court colour */
   --brand: #a3482f; /* the mark only */
   --brand-night: #d07455; /* the mark only */
+  /* Claude's own mark, in Anthropic's coral: the plan's mark beside its name (plan-marks.tsx), nothing else */
+  --claude-mark: #d97757;
   /* a chip on a lit tile: the tile's own colour, deeper, mixed opaque, so its words hold their contrast whatever
      the tile behind is doing; the same colour as rgba(20, 14, 8, 0.22) laid over the tile */
   --chip-green: color-mix(in srgb, var(--green), rgb(20, 14, 8) 22%); /* #28603B */

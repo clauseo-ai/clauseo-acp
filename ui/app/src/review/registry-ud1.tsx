@@ -9,6 +9,7 @@ import type { AgentId, InstallProgress, SetupEvent, SignIn } from "../transport/
 import type { Entry } from "./entry.ts";
 import { PLANS_WINDOW, render, type Scene } from "./registry-ud1-scene.tsx";
 import { SIGNING_IN } from "./registry-ud1-signin.tsx";
+import { RUN4_ENTRIES, RUN4_SCENES } from "./registry-ud1-run4.tsx";
 import * as T from "./registry-ud1-tools.ts";
 import { errorWords, threadWords, type WordsRef } from "./words.ts";
 import { keyRoom } from "./registry-ud2.tsx";
@@ -419,8 +420,13 @@ const SCENES: ([FirstLaunchKey, Scene, string] | null)[] = [
   ],
   ["Sign in with {name}", T.BOTH, "welcome-both"],
   ["Connect your Claude or ChatGPT plan to start work in this matter", GATE, "plan"],
-  // UD1-96: a plan's row on the first screen, after its name and " · "
-  ["needs a download of about {mb} MB", T.BOTH, "welcome-both"],
+  // UD1-96: a plan's row in the composer, after its name and " · " (since run 4 the first screen's card says the size
+  // as its fine print, UD1-110)
+  [
+    "needs a download of about {mb} MB",
+    { events: [install(CLAUDE, { missing: { download_bytes: 160_000_000 } }), SIGNED_OUT] },
+    "composer-missing",
+  ],
   // UD1-97: Claude's browser sign-in note, under its first-screen row (also in the matter's gate and Plans' card)
   [
     "Claude may ask you to sign in again in your browser. Use your Claude account.",
@@ -447,6 +453,8 @@ const SCENES: ([FirstLaunchKey, Scene, string] | null)[] = [
     "welcome",
   ],
   ["You can turn this off any time in Settings › Privacy.", COUNTS, "welcome"],
+  // UD1-107 to UD1-118: the Plan step's cards and keeping client work out of training (run 4)
+  ...RUN4_SCENES,
 ];
 
 /** The gate's refusal line for any other code: its code's own sentence, here a sign-in refused while a key is in use.
@@ -611,4 +619,5 @@ export const UD1: readonly Entry[] = [
   AFTER_SIGN_IN,
   CANCEL_AHEAD,
   ...UC_KEY_LINE,
+  ...RUN4_ENTRIES,
 ];

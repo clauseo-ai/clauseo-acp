@@ -120,7 +120,7 @@ export function Stopped({
         note={`${errorWords(lang, code)} ${
           plan === "claude"
             ? fl(lang, "Clauseo works with a Claude Pro or Max plan.")
-            : fl(lang, "Clauseo works with a paid ChatGPT plan.")
+            : fl(lang, "Clauseo works with any ChatGPT plan, Free included.")
         }`}
       >
         <MainAct label={fl(lang, "See {name}'s plans", { name })} onClick={onPlans}>

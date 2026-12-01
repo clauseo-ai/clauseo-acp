@@ -14,6 +14,8 @@ import { Lockup } from "../lockup.tsx";
 import { Say } from "../say.tsx";
 import { WorkingLine, type WorkingState } from "../working-line.tsx";
 import { Done } from "./parts.tsx";
+import type { Plan } from "./gate.tsx";
+import { PlanMark } from "./plan-marks.tsx";
 import { PickerLine } from "../picker-line.tsx";
 
 /** A step's heading, which takes the focus when the step came in place of another (Get started, Continue, Back), so
@@ -38,8 +40,8 @@ export function StepHeading({
   );
 }
 
-/** The five marks over every step: how far first start has come (Welcome, Plan, Skills and tools, Matter, and the
- * first task on Home). */
+/** The five marks over every step, small round dots: how far first start has come (Welcome, Plan, Skills and
+ * tools, Matter, and the first task on Home). */
 export function StepMarks({ at }: { at: 1 | 2 | 3 | 4 }) {
   const w = useFirstLaunchWords();
   return (
@@ -195,13 +197,39 @@ export function FirstWelcome({
   );
 }
 
+/** A card's own way on, where its plan only waits for the lawyer: Sign in with {name} while it isn't here or is signed
+ * out, or Use it for an account found on this computer. Every other state (the download under way, a sign-in in the
+ * browser, a failure and its ways) stays on the card's working line. */
+export type PlanOffer = {
+  /** The button's words and press. */
+  words: string;
+  press: () => void;
+  testId: string;
+  /** The state it stands for (missing, signed-out, failed, login-found), set as the offer's data-state. */
+  state: string;
+  /** The offer's test id: the working line's own for that state. */
+  lineId?: string | undefined;
+  /** A line over the button: the account found. Null with none. */
+  lead: string | null;
+  /** Quiet fine print under the button: the download's size, or that the plan is ready. Null with none. */
+  fine: string | null;
+  /** The fine print leads with the tick: the plan is downloaded and ready. */
+  done?: boolean;
+};
+
 /** One plan's card on the Plan step. */
 export type PlanCard = {
   key: string;
+  /** Which plan, for its mark. */
+  plan: Plan;
   /** "Claude" or "ChatGPT". */
   name: string;
   /** Which plans of it work, under its name. */
   what: string;
+  /** A small tag beside its name ("Free to try"); null with none. */
+  tag: string | null;
+  /** Its own button while the plan waits for the lawyer; null in every other state. */
+  offer: PlanOffer | null;
   /** Its working line (its download, its sign-in and their ways), or null with none to show. */
   install: WorkingState | null;
   /** It can answer: installed and signed in. */
@@ -213,11 +241,96 @@ export type PlanCard = {
   label: string | null;
 };
 
-/** Step 2: the plan Clauseo runs on. Clauseo's mark wired to both plans' cards, each with its own sign-in; Continue
- * once one is connected. */
+/** A card's button, the account found over it, and its fine print under it. */
+function Offer({ offer }: { offer: PlanOffer }) {
+  return (
+    <div className="fs-offer" data-testid={offer.lineId} data-state={offer.state}>
+      {offer.lead !== null && (
+        <p className="fs-offer-lead">
+          <Say>{offer.lead}</Say>
+        </p>
+      )}
+      <Button
+        kind="primary"
+        className="fs-offer-act w-full whitespace-normal h-auto min-h-control py-s2 text-center"
+        onClick={offer.press}
+        data-testid={offer.testId}
+      >
+        {offer.words}
+      </Button>
+      {offer.fine !== null && (
+        <p className="fs-offer-fine">
+          {offer.done === true && <IconTick size={14} className="fs-offer-tick" />}
+          <Say>{offer.fine}</Say>
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** One plan's card: its mark, name and tag, which plans of it work, then its button, its working line or Connected. */
+function Card({ plan }: { plan: PlanCard }) {
+  const w = useFirstLaunchWords();
+  return (
+    <div
+      className="fs-card room-entry"
+      data-connected={plan.connected ? "" : undefined}
+      role={plan.label == null ? undefined : "group"}
+      aria-label={plan.label ?? undefined}
+      data-testid="plan-row"
+      data-agent={plan.key}
+    >
+      <div className="fs-card-head">
+        <span className="fs-card-mark">
+          <PlanMark plan={plan.plan} size={20} />
+        </span>
+        <div className="fs-card-words">
+          <p className="fs-card-name">
+            {plan.name}
+            {plan.tag !== null && (
+              <span className="fs-card-tag" data-testid="plan-tag">
+                <Say>{plan.tag}</Say>
+              </span>
+            )}
+          </p>
+          <p className="fs-card-what">
+            <Say>{plan.what}</Say>
+          </p>
+        </div>
+      </div>
+      {plan.connected ? (
+        <Done className="fs-connected" testId="plan-connected">
+          <Say>{w("Connected")}</Say>
+        </Done>
+      ) : plan.offer !== null ? (
+        <Offer offer={plan.offer} />
+      ) : plan.install !== null ? (
+        <div className="fs-card-line" data-working="">
+          <WorkingLine state={plan.install} />
+        </div>
+      ) : (
+        plan.ready && (
+          <Done className="fs-connected">
+            <Say>{w("{name} is ready", { name: plan.name })}</Say>
+          </Done>
+        )
+      )}
+      {plan.note !== null && (
+        <p className="fl-plan-note" data-testid="plan-note">
+          <Say>{plan.note}</Say>
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Step 2: the plan Clauseo runs on. What it asks first, then both plans' cards, each with its own sign-in; once one
+ * is connected, keeping client work out of training under them (it never holds Continue back); Continue once one is
+ * connected. */
 export function FirstPlans({
   plans,
   tools,
+  training,
   papers,
   onContinue,
   continueRef,
@@ -231,6 +344,8 @@ export function FirstPlans({
   focus?: boolean;
   /** The document tools' line, under the cards; null with none. */
   tools: ReactNode;
+  /** Keeping client work out of training (training.tsx), under the cards once a plan is connected; null before. */
+  training: ReactNode;
   /** The papers line (where papers go), at the step's foot. */
   papers: ReactNode;
   onContinue: () => void;
@@ -239,70 +354,26 @@ export function FirstPlans({
   const w = useFirstLaunchWords();
   const head = useId();
   const any = plans.some((plan) => plan.connected);
-  // a plan with nothing to show (the firm's policy keeps it off) has no card, and no wire
-  const shown = plans.filter((plan) => plan.install !== null || plan.ready || plan.connected);
-  const wire = (i: number) =>
-    shown.length < 2
-      ? "M280 0 L280 48"
-      : i === 0
-        ? "M280 0 C280 30, 140 18, 140 48"
-        : "M280 0 C280 30, 420 18, 420 48";
+  // a plan with nothing to show (the firm's policy keeps it off) has no card
+  const shown = plans.filter(
+    (plan) => plan.install !== null || plan.offer !== null || plan.ready || plan.connected,
+  );
   return (
     <section className="fs-screen fs-plans" aria-labelledby={head} data-testid="first-plans">
       <StepMarks at={2} />
-      <span className="fs-hub" aria-hidden="true">
-        <Lockup className="fs-hub-mark" />
-      </span>
-      <svg className="fs-wires" viewBox="0 0 560 48" aria-hidden="true">
-        {shown.map((plan, i) => (
-          <path key={plan.key} d={wire(i)} data-live={plan.connected ? "" : undefined} />
-        ))}
-      </svg>
-      <div className="fs-cards" data-count={shown.length}>
-        {shown.map((plan) => (
-          <div
-            key={plan.key}
-            className="fs-card room-entry"
-            data-connected={plan.connected ? "" : undefined}
-            role={plan.label == null ? undefined : "group"}
-            aria-label={plan.label ?? undefined}
-            data-testid="plan-row"
-            data-agent={plan.key}
-          >
-            <p className="fs-card-name">{plan.name}</p>
-            <p className="fs-card-what">
-              <Say>{plan.what}</Say>
-            </p>
-            {plan.connected ? (
-              <Done className="fs-connected" testId="plan-connected">
-                <Say>{w("Connected")}</Say>
-              </Done>
-            ) : plan.install !== null ? (
-              <div className="fs-card-line" data-working="">
-                <WorkingLine state={plan.install} />
-              </div>
-            ) : (
-              plan.ready && (
-                <Done className="fs-connected">
-                  <Say>{w("{name} is ready", { name: plan.name })}</Say>
-                </Done>
-              )
-            )}
-            {plan.note !== null && (
-              <p className="fl-plan-note" data-testid="plan-note">
-                <Say>{plan.note}</Say>
-              </p>
-            )}
-          </div>
-        ))}
-      </div>
-      {tools}
       <StepHeading id={head} focus={focus}>
         <Say>{w("Connect the plan Clauseo runs on")}</Say>
       </StepHeading>
       <p className="fs-sub">
-        <Say>{w("One or both. Nothing extra to pay: your own plan does the work.")}</Say>
+        <Say>{w("Clauseo works on your own Claude or ChatGPT account. Connect one or both.")}</Say>
       </p>
+      <div className="fs-cards" data-count={shown.length}>
+        {shown.map((plan) => (
+          <Card key={plan.key} plan={plan} />
+        ))}
+      </div>
+      {tools}
+      {training}
       <div className="fs-go">
         <Button
           kind="tone"

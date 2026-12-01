@@ -289,13 +289,6 @@
     "at": "2026-11-02",
     "by": "design"
   },
-  "UD1-54": {
-    "en": "Clauseo works with a paid ChatGPT plan.",
-    "hi": "Clauseo, सशुल्क ChatGPT प्लान के साथ काम करता है।",
-    "status": "approved",
-    "at": "2026-11-02",
-    "by": "design"
-  },
   "UD1-55": {
     "en": "Clauseo found your {name} account ({email}) from {app} and will use it here.",
     "hi": "Clauseo को {app} से आपका {name} खाता ({email}) मिला है। वह इसे यहाँ इस्तेमाल करेगा।",
@@ -692,5 +685,137 @@
     "at": "2026-12-01",
     "by": "Rohan (run 4 report, proposal A, 2026-12-01); the place named as Settings names it, per the brief",
     "note": "First run, the welcome's counts block (welcome.tsx), in place of UD1-07 and UC-750"
+  },
+  "UD1-107": {
+    "en": "Claude Pro or Max. Max suits daily work.",
+    "hi": "Claude Pro या Max। रोज़ के काम के लिए Max बेहतर है।",
+    "hi_status": "provisional",
+    "hi_at": "2026-12-01",
+    "hi_by": "run 4 fixes (provisional; Hindi-speaking lawyer to review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (run 4, Plan screen and training step, 2026-12-01)",
+    "note": "Plan step, Claude's card under its name (first-steps.tsx), in place of UC-1750"
+  },
+  "UD1-108": {
+    "en": "Any ChatGPT plan, Free included.",
+    "hi": "कोई भी ChatGPT प्लान, Free भी।",
+    "hi_status": "provisional",
+    "hi_at": "2026-12-01",
+    "hi_by": "run 4 fixes (provisional; Hindi-speaking lawyer to review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (run 4, Plan screen and training step, 2026-12-01)",
+    "note": "Plan step, ChatGPT's card under its name, in place of UC-1751"
+  },
+  "UD1-109": {
+    "en": "Free to try",
+    "hi": "मुफ़्त में आज़माएँ",
+    "hi_status": "provisional",
+    "hi_at": "2026-12-01",
+    "hi_by": "run 4 fixes (provisional; Hindi-speaking lawyer to review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (run 4, Plan screen and training step, 2026-12-01)",
+    "note": "Plan step, the tag beside ChatGPT's name"
+  },
+  "UD1-110": {
+    "en": "Downloads about {mb} MB the first time",
+    "hi": "पहली बार लगभग {mb} MB डाउनलोड होता है",
+    "hi_status": "provisional",
+    "hi_at": "2026-12-01",
+    "hi_by": "run 4 fixes (provisional; Hindi-speaking lawyer to review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (run 4, Plan screen and training step, 2026-12-01)",
+    "note": "Plan step, a card's fine print under its Sign in while the plan isn't on this computer yet"
+  },
+  "UD1-111": {
+    "en": "Clauseo works on your own Claude or ChatGPT account. Connect one or both.",
+    "hi": "Clauseo आपके अपने Claude या ChatGPT खाते पर काम करता है। एक या दोनों जोड़ें।",
+    "hi_status": "provisional",
+    "hi_at": "2026-12-01",
+    "hi_by": "run 4 fixes (provisional; Hindi-speaking lawyer to review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (run 4, Plan screen and training step, 2026-12-01)",
+    "note": "Plan step, the sub-line under the heading, in place of UC-1755"
+  },
+  "UD1-112": {
+    "en": "Keep client work out of training",
+    "hi": "मुवक्किल का काम ट्रेनिंग से बाहर रखें",
+    "hi_status": "provisional",
+    "hi_at": "2026-12-01",
+    "hi_by": "run 4 fixes (provisional; Hindi-speaking lawyer to review)",
+    "status": "provisional",
+    "at": "2026-12-01",
+    "by": "run 4 fixes (Plan screen)",
+    "note": "Plan step, the training panel's heading under the cards once a plan is connected (training.tsx)"
+  },
+  "UD1-113": {
+    "en": "You've read more privacy policies than we ever will. Here's the one switch that matters.",
+    "hi": "आपने हमसे कहीं ज़्यादा प्राइवेसी नीतियाँ पढ़ी हैं। बस यही एक स्विच मायने रखता है।",
+    "hi_status": "provisional",
+    "hi_at": "2026-12-01",
+    "hi_by": "run 4 fixes (provisional; Hindi-speaking lawyer to review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (run 4, Plan screen and training step, 2026-12-01)",
+    "note": "Plan step, the training panel's line under its heading"
+  },
+  "UD1-114": {
+    "en": "Open {name} settings",
+    "hi": "{name} की सेटिंग्स खोलें",
+    "hi_status": "provisional",
+    "hi_at": "2026-12-01",
+    "hi_by": "run 4 fixes (provisional; Hindi-speaking lawyer to review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (run 4, Plan screen and training step, 2026-12-01)",
+    "note": "Plan step's training panel and Settings › Privacy's Model training: opens the plan's settings page in the browser"
+  },
+  "UD1-115": {
+    "en": "I've switched it off",
+    "hi": "मैंने इसे बंद कर दिया है",
+    "hi_status": "provisional",
+    "hi_at": "2026-12-01",
+    "hi_by": "run 4 fixes (provisional; Hindi-speaking lawyer to review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (run 4, Plan screen and training step, 2026-12-01)",
+    "note": "Plan step's training panel and Settings › Privacy: the lawyer's tick, kept on this computer"
+  },
+  "UD1-116": {
+    "en": "Clauseo works with any ChatGPT plan, Free included.",
+    "hi": "Clauseo किसी भी ChatGPT प्लान के साथ काम करता है, Free भी।",
+    "hi_status": "provisional",
+    "hi_at": "2026-12-01",
+    "hi_by": "run 4 fixes (provisional; Hindi-speaking lawyer to review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (run 4, Plan screen and training step, 2026-12-01)",
+    "note": "The matter's gate and Settings › Plans after signin.no_plan for ChatGPT, in place of UD1-54"
+  },
+  "UD1-117": {
+    "en": "Model training",
+    "hi": "मॉडल ट्रेनिंग",
+    "hi_status": "provisional",
+    "hi_at": "2026-12-01",
+    "hi_by": "run 4 fixes (provisional; Hindi-speaking lawyer to review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (run 4, Plan screen and training step, 2026-12-01)",
+    "note": "Settings › Privacy, the group of each plan's training switch"
+  },
+  "UD1-118": {
+    "en": "You switched it off",
+    "hi": "आपने इसे बंद कर दिया है",
+    "hi_status": "provisional",
+    "hi_at": "2026-12-01",
+    "hi_by": "run 4 fixes (provisional; Hindi-speaking lawyer to review)",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (run 4, Plan screen and training step, 2026-12-01)",
+    "note": "Settings › Privacy's Model training: the tick's words once ticked"
   }
 }
