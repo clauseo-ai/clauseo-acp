@@ -11,12 +11,13 @@ use std::time::Duration;
 
 use clauseo_profile::packs::added;
 use clauseo_profile::packs::source::{
-    ADDING_DIR, FromKind, Preview, SourceError, close_preview, parse_link, parse_skills_sh,
-    preview_local, sweep,
+    ADDING_DIR, FromKind, Origin, Preview, SourceError, Tree, close_preview, parse_link,
+    parse_skills_sh, preview_local, stage_tree, sweep,
 };
+use clauseo_profile::packs::suggested;
 use clauseo_protocol::{
-    AddonFrom, AddonFromKind, CatalogueItem, PreviewedSkill, QueryResult, SkillFrom, SkillPreview,
-    SkillSearch,
+    AddonFrom, AddonFromKind, BODY_MAX, CatalogueItem, PreviewedSkill, QueryResult, SkillFrom,
+    SkillPreview, SkillSearch, SuggestedSkill, SuggestedSkillId,
 };
 use clauseo_sandbox::Upstream;
 use futures::task::LocalSpawnExt as _;
@@ -99,8 +100,28 @@ pub(in crate::actor) fn preview(actor: &Actor, from: SkillFrom, reply: Reply<Que
     });
 }
 
+/// `SuggestedSkills`: Clauseo's built-in list, in its order; reads no file.
+pub(in crate::actor) fn suggested_list() -> QueryResult {
+    let skills = suggested::CATALOGUE
+        .iter()
+        .filter_map(|skill| {
+            Some(SuggestedSkill {
+                id: skill.id,
+                region: skill.region,
+                area: skill.area,
+                author: skill.author.to_owned(),
+                licence: skill.licence.to_owned(),
+                source_url: skill.source_url.to_owned(),
+                checked: skill.checked_date()?,
+                first_start: skill.first_start,
+            })
+        })
+        .collect();
+    QueryResult::SuggestedSkills(skills)
+}
+
 /// Runs `work` off the actor and sends its answer to `reply`.
-fn answer(
+pub(super) fn answer(
     actor: &Actor,
     reply: Reply<QueryResult>,
     work: impl FnOnce() -> Result<QueryResult, Error> + Send + 'static,
@@ -118,10 +139,31 @@ fn answer(
 fn stage(route: &Route, from: &SkillFrom, adding: &Path, now: i64) -> Result<Preview, SourceError> {
     let remote = match from {
         SkillFrom::Path(path) => return preview_local(adding, &PathBuf::from(path), now),
+        SkillFrom::Suggested(id) => return stage_suggested(*id, adding, now),
         SkillFrom::SkillsSh(name) => parse_skills_sh(name)?,
         SkillFrom::Url(link) => parse_link(link)?,
     };
     preview_remote(&route.net()?, &remote, adding, now)
+}
+
+/// Stages the suggested skill `id` from the copy built into Clauseo: nothing is downloaded.
+fn stage_suggested(id: SuggestedSkillId, adding: &Path, now: i64) -> Result<Preview, SourceError> {
+    let skill = suggested::get(id).ok_or(SourceError::NotFound)?;
+    let origin = Origin {
+        kind: FromKind::Suggested,
+        text: suggested::wire_id(id),
+        source_url: Some(skill.source_url.to_owned()),
+    };
+    stage_tree(adding, Tree::Files(skill.files), origin, None, now)
+}
+
+/// `text` cut to at most [`BODY_MAX`] bytes, at a character.
+fn capped(text: &str) -> String {
+    let mut end = text.len().min(BODY_MAX);
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    text.get(..end).unwrap_or_default().to_owned()
 }
 
 /// The answer for `preview`: the skills that can be added, each with whether a skill added
@@ -143,6 +185,7 @@ fn shown(preview: Preview, root: &Path, adding: &Path) -> Result<SkillPreview, E
                 .slug
                 .as_ref()
                 .is_some_and(|slug| added::is_added_here(&root.join(slug))),
+            body: (!skill.body.is_empty()).then(|| capped(&skill.body)),
         })
         .collect();
     if skills.is_empty() {
@@ -172,5 +215,7 @@ pub(in crate::actor) fn from_kind(kind: FromKind) -> AddonFromKind {
         FromKind::Url => AddonFromKind::Url,
         FromKind::Zip => AddonFromKind::Zip,
         FromKind::Folder => AddonFromKind::Folder,
+        FromKind::Suggested => AddonFromKind::Suggested,
+        FromKind::Written => AddonFromKind::Written,
     }
 }

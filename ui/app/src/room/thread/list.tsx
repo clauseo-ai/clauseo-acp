@@ -10,7 +10,8 @@ import { Thread } from "@clauseo/components/clauseo/thread.tsx";
 import { th } from "@clauseo/components/lib/words-thread.ts";
 import { frd } from "@clauseo/components/lib/words-first-read.ts";
 import { useWords } from "@clauseo/components/lib/words.ts";
-import { CodeCopyContext } from "@clauseo/components/markdown/host.ts";
+import { CodeCopyContext, FenceViewContext } from "@clauseo/components/markdown/host.ts";
+import { skillDraftView } from "../../library/skill-draft-view.ts";
 import { useStreamPart, useViewStore } from "../../store/hooks.ts";
 import type { StreamView } from "../../store/view.ts";
 import type { HostTransport } from "../../transport/host-transport.ts";
@@ -337,6 +338,8 @@ export const ThreadList = memo(function ThreadList({
     (copied: boolean) => th(w.lang, copied ? "Copied" : "Copy"),
     [w.lang],
   );
+  // a skill the agent drafted shows as a card to review and save, never as code (skill-draft.tsx)
+  const fenceView = useMemo(() => skillDraftView(transport), [transport]);
   return (
     // it rests once there is something to rest on: a reopened thread's view arrives after the mount, and the thread
     // settles at its end then, and follows what comes in while the lawyer stays there; a question sent from here goes
@@ -344,35 +347,37 @@ export const ThreadList = memo(function ThreadList({
     // so a screen reader doesn't read a whole reopened history, or a page put in above, as news
     <SourcesTransport value={transport}>
       <CodeCopyContext value={copyWords}>
-        <Thread
-          question={question}
-          who={w.t("You")}
-          resting={!busy && exchanges.length > 0}
-          sent={sent}
-          hold={reach !== null}
-          busy={(stream !== null && !landed) || older.loading}
-        >
-          {stream !== null &&
-            exchanges.map((g, i) => {
-              const b = i === 0 ? undefined : exchanges[i - 1];
-              return (
-                <LiveExchange
-                  key={g.key}
-                  ids={g.ids}
-                  asked={g.asked}
-                  sentNow={g.sentNow}
-                  turn={g.turn}
-                  stream={stream}
-                  paged={paged}
-                  latest={i === exchanges.length - 1}
-                  beforeAsked={b?.asked === true ? b.ids[0] : undefined}
-                  beforeStep={b?.ids.find((id) => id.startsWith(STEP))}
-                />
-              );
-            })}
-        </Thread>
-        {/* a helper opened in the right-hand pane renders there, inside this thread's contexts (helper-pane.ts) */}
-        <HelperPanePortal stream={stream} />
+        <FenceViewContext value={fenceView}>
+          <Thread
+            question={question}
+            who={w.t("You")}
+            resting={!busy && exchanges.length > 0}
+            sent={sent}
+            hold={reach !== null}
+            busy={(stream !== null && !landed) || older.loading}
+          >
+            {stream !== null &&
+              exchanges.map((g, i) => {
+                const b = i === 0 ? undefined : exchanges[i - 1];
+                return (
+                  <LiveExchange
+                    key={g.key}
+                    ids={g.ids}
+                    asked={g.asked}
+                    sentNow={g.sentNow}
+                    turn={g.turn}
+                    stream={stream}
+                    paged={paged}
+                    latest={i === exchanges.length - 1}
+                    beforeAsked={b?.asked === true ? b.ids[0] : undefined}
+                    beforeStep={b?.ids.find((id) => id.startsWith(STEP))}
+                  />
+                );
+              })}
+          </Thread>
+          {/* a helper opened in the right-hand pane renders there, inside this thread's contexts (helper-pane.ts) */}
+          <HelperPanePortal stream={stream} />
+        </FenceViewContext>
       </CodeCopyContext>
     </SourcesTransport>
   );

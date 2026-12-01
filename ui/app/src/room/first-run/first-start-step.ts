@@ -1,21 +1,21 @@
-// First start's step (run 3): Welcome, then Plan, then Matter, one screen each, as Rohan approved the prototype. Two
-// marks in the page's storage say how far the lawyer got: Get started pressed (`welcomed`), and Continue pressed on
-// Plan with a plan that can answer (`connected`). The step is what they leave: Welcome until the first, Plan until
-// the second, then Matter, which stands until the first matter is made or the scratch matter opened (the room's
+// First start's step (run 3): Welcome, then Plan, then Skills and tools (Rohan, 1 Dec), then Matter, one screen each.
+// Three marks in the page's storage say how far the lawyer got: Get started pressed (`welcomed`), Continue pressed on
+// Plan with a plan that can answer (`connected`), and Continue pressed on Skills and tools (`extras`). The step is
+// what they leave: Welcome until the first, Plan until the second, Skills and tools until the third, then Matter, which stands until the first matter is made or the scratch matter opened (the room's
 // welcome, room.tsx). Storage that can't be read or written (a private window) costs only the marks: first start
 // then begins at Welcome again next time, never stuck. The screen hears each change kept in this window
 // (subscribeMarks), so a step moves the moment its mark is kept.
 
 /** The step the first screen shows. */
-export type FirstStep = "welcome" | "plan" | "matter";
+export type FirstStep = "welcome" | "plan" | "extras" | "matter";
 
 /** How far the lawyer got, as kept. */
-export type FirstMarks = { welcomed: boolean; connected: boolean };
+export type FirstMarks = { welcomed: boolean; connected: boolean; extras: boolean };
 
 /** The page storage's key. */
 export const FIRST_STEP_KEY = "clauseo.first-start";
 
-const NONE: FirstMarks = { welcomed: false, connected: false };
+const NONE: FirstMarks = { welcomed: false, connected: false, extras: false };
 
 /** The marks as last read or kept, so a read gives the same object until they change. */
 let held: { raw: string | null; marks: FirstMarks } | null = null;
@@ -44,7 +44,11 @@ function parse(raw: string | null): FirstMarks {
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed !== "object" || parsed === null) return NONE;
     const marks = parsed as Partial<FirstMarks>;
-    return { welcomed: marks.welcomed === true, connected: marks.connected === true };
+    return {
+      welcomed: marks.welcomed === true,
+      connected: marks.connected === true,
+      extras: marks.extras === true,
+    };
   } catch {
     return NONE;
   }
@@ -72,4 +76,4 @@ export function subscribeMarks(listener: () => void): () => void {
 
 /** The step `marks` leave. */
 export const stepOf = (marks: FirstMarks): FirstStep =>
-  !marks.welcomed ? "welcome" : !marks.connected ? "plan" : "matter";
+  !marks.welcomed ? "welcome" : !marks.connected ? "plan" : !marks.extras ? "extras" : "matter";

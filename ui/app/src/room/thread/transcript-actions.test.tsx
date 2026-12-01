@@ -193,3 +193,20 @@ test.each([
     expect(prompt.querySelector("[data-testid=task-command]")?.textContent).toBe(line);
   },
 );
+
+test("Save as a skill, under the latest answer that ended well, asks Clauseo for a draft and saves nothing itself", async () => {
+  h = await mount();
+  h.deliver([reset([ASKED, ANSWER, step(30)])]);
+  await h.settle();
+  await h.click(h.one("answer-save-skill"));
+  expect(h.sent("send_prompt").map((s) => s.content)).toEqual([
+    [{ text: { text: "Turn what we just did into a skill." } }],
+  ]);
+  expect(h.sent("save_skill")).toEqual([]);
+  // not under a stopped answer: there, Try again
+  await h.unmount();
+  h = await mount();
+  h.deliver([reset([ASKED, agentText(20, 1, "It asks"), step(30, { stop: "cancelled" })])]);
+  await h.settle();
+  expect(h.one("answer-save-skill")).toBeNull();
+});

@@ -235,6 +235,12 @@ export const PRELOADED_CHUNKS = [
   "changes-chunk",
   // the plan trigger (status-line.tsx), whose Select shares Base UI's serializeValue with the library's radios (L2)
   "plan-trigger",
+  // a skill the agent drafted: its form (library/write-skill.tsx), behind Review and save's press in the thread
+  // (library/skill-draft.tsx), which takes the dialog primitives
+  "write-skill",
+  // first start's Skills and tools (room/first-run/first-extras.tsx), which takes the dialog primitives for a
+  // suggested skill's question
+  "first-extras",
 ];
 
 const HELPER = "__vitePreload(() => ";

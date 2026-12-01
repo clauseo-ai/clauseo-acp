@@ -75,6 +75,9 @@ pub enum Tree<'a> {
         /// The folder inside to look in.
         path: Option<&'a str>,
     },
+    /// One skill's files, built into Clauseo (a suggested skill): written into the tree as
+    /// they are, `SKILL.md` at its top. Each path is `/`-separated and passes `is_safe_path`.
+    Files(&'a [(&'a str, &'a [u8])]),
 }
 
 /// Stages `tree` under `adding` and finds its skills (only `asked`, when given). Nothing stays
@@ -135,6 +138,16 @@ fn fill(
                 .filter(|p| !p.is_empty())
             {
                 top.push(part);
+            }
+            top
+        }
+        Tree::Files(files) => {
+            let top = folder.join(TREE_DIR);
+            for (path, bytes) in files {
+                if !crate::skills::is_safe_path(path) {
+                    return Err(SourceError::Unsafe);
+                }
+                write::write_new(&top.join(path), bytes).map_err(|_io| SourceError::Io)?;
             }
             top
         }

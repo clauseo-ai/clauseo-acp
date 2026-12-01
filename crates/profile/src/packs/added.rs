@@ -60,7 +60,7 @@ const NAME_MAX: usize = super::manifest::DISPLAY_MAX;
 const NAME_BYTES_MAX: usize = 200;
 
 /// The longest id the slug gives, leaving room for a `-<n>` when the slug is taken.
-const SLUG_MAX: usize = 27;
+pub const SLUG_MAX: usize = 27;
 
 /// The names a skill's copy leaves out, as the skills.sh installer does, besides every hidden
 /// name (`.git`, `.DS_Store`).
@@ -284,6 +284,22 @@ impl Walk {
     }
 }
 
+/// What `source` tells the agent: its `SKILL.md` after the frontmatter (which `read_source`
+/// already cut to `name` and `description`), with leading blank lines dropped.
+pub fn body_of(source: &Source) -> String {
+    let text = source
+        .files
+        .iter()
+        .find(|(path, _)| path == SKILL_MD)
+        .map(|(_, bytes)| String::from_utf8_lossy(bytes).into_owned())
+        .unwrap_or_default();
+    let body = text
+        .strip_prefix("---\n")
+        .and_then(|rest| rest.split_once("\n---\n"))
+        .map_or(text.as_str(), |(_, body)| body);
+    body.trim_start_matches('\n').to_owned()
+}
+
 /// A `map_err` closure that turns any error into `refusal`, as `packs::refuse` does.
 fn failed<E>(refusal: Refusal) -> impl FnOnce(E) -> AddError {
     move |_| AddError::Invalid(refusal)
@@ -455,25 +471,37 @@ pub fn install(
 /// `clauseo-pack.json` (a file, no link, within its cap) is a JSON object with `added_here`
 /// `true`. Off the host thread.
 pub fn is_added_here(folder: &Path) -> bool {
+    added_manifest(folder).is_some()
+}
+
+/// The manifest of the pack in `folder` when it was added on this computer: read as
+/// [`is_added_here`] reads it. Off the host thread.
+pub fn added_manifest(folder: &Path) -> Option<Value> {
     let plain = |path: &Path| {
         std::fs::symlink_metadata(path)
             .ok()
             .filter(|meta| !meta.file_type().is_symlink() && !is_reparse(meta))
     };
     if !plain(folder).is_some_and(|meta| meta.is_dir()) {
-        return false;
+        return None;
     }
     let manifest = folder.join(PACK_MANIFEST);
     if !plain(&manifest).is_some_and(|meta| meta.is_file() && meta.len() <= MANIFEST_MAX) {
-        return false;
+        return None;
     }
-    let Ok(bytes) = std::fs::read(&manifest) else {
-        return false;
-    };
-    serde_json::from_slice::<Value>(&bytes)
-        .ok()
-        .and_then(|value| value.get(MARKER).and_then(Value::as_bool))
-        .unwrap_or(false)
+    let bytes = std::fs::read(&manifest).ok()?;
+    let value = serde_json::from_slice::<Value>(&bytes).ok()?;
+    (value.get(MARKER).and_then(Value::as_bool) == Some(true)).then_some(value)
+}
+
+/// How the pack in `folder` reached this computer, when it was added here (a folder when its
+/// manifest says nothing). Off the host thread.
+pub fn added_kind(folder: &Path) -> Option<FromKind> {
+    let manifest = added_manifest(folder)?;
+    match manifest.get(FROM_KEY) {
+        None => Some(FromKind::Folder),
+        Some(value) => value.as_str().and_then(FromKind::parse),
+    }
 }
 
 /// Deletes the pack `id` under `packs_root`, when it was added here: `Ok(false)` (nothing

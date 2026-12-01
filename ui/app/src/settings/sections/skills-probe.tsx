@@ -3,17 +3,18 @@
 import type { Lang } from "@clauseo/components/lib/display.ts";
 import { useEffect, useRef, useState } from "react";
 import { SettingsOver } from "../../review/states-settings.tsx";
-import { FakeSkills, PACKS } from "./skills-fake.ts";
+import { FakeSkills, OWN_PACKS, PACKS } from "./skills-fake.ts";
 
-/** The list, the empty list, and the first skill's switch pressed with the host refusing it with `code`. */
-export type SkillsPage = "list" | "empty" | { refused: string };
+/** The list, the empty list, a written and a suggested skill (`own`), and the first skill's switch pressed with the
+ * host refusing it with `code`. */
+export type SkillsPage = "list" | "empty" | "own" | { refused: string };
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 60));
 
 /** The settings window at Skills in one page's state. */
 export function SkillsOver({ page, lang }: { page: SkillsPage; lang: Lang }) {
   const [skills] = useState(() => {
-    const fake = new FakeSkills(page === "empty" ? [] : PACKS);
+    const fake = new FakeSkills(page === "empty" ? [] : page === "own" ? OWN_PACKS : PACKS);
     if (typeof page === "object") fake.refuseNext = page.refused;
     return fake;
   });

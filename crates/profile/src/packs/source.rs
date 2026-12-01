@@ -87,10 +87,15 @@ pub enum FromKind {
     Zip,
     /// A folder or a `SKILL.md` on this computer (and every skill added before D3).
     Folder,
+    /// A skill Clauseo suggests, from its built-in copy ([`super::suggested`]).
+    Suggested,
+    /// A skill the lawyer wrote in Clauseo ([`super::written`]).
+    Written,
 }
 
 impl FromKind {
-    /// The wire and manifest form: `skills_sh`, `github`, `url`, `zip` or `folder`.
+    /// The wire and manifest form: `skills_sh`, `github`, `url`, `zip`, `folder`, `suggested`
+    /// or `written`.
     pub fn as_str(self) -> &'static str {
         match self {
             Self::SkillsSh => "skills_sh",
@@ -98,6 +103,8 @@ impl FromKind {
             Self::Url => "url",
             Self::Zip => "zip",
             Self::Folder => "folder",
+            Self::Suggested => "suggested",
+            Self::Written => "written",
         }
     }
 
@@ -109,6 +116,8 @@ impl FromKind {
             Self::Url,
             Self::Zip,
             Self::Folder,
+            Self::Suggested,
+            Self::Written,
         ]
         .into_iter()
         .find(|kind| kind.as_str() == text)

@@ -60,6 +60,8 @@ const BY_FROM: Record<AddonFromKind, (p: IconProps) => React.JSX.Element> = {
   program: IconCommand,
   address: IconWebsite,
   import: IconImported,
+  suggested: IconSkill,
+  written: IconToolEdit,
 };
 
 /** An item's tile. Built-ins draw the app's glyph (bundled). Added items draw the picture the host

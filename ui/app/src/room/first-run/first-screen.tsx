@@ -1,5 +1,5 @@
 // The first screen (UD1; run 3's steps, first-steps.tsx), apart from first-run.tsx to keep it under the size limit:
-// Welcome, then Plan, then Matter, one at a time (first-start-step.ts keeps how far the lawyer got). Plan holds both
+// Welcome, then Plan, then Skills and tools (first-extras.tsx, its own chunk), then Matter, one at a time (first-start-step.ts keeps how far the lawyer got). Plan holds both
 // plans' cards, Claude's then ChatGPT's, each with its own working line and "Sign in with {name}": a press makes that
 // plan the chosen one and starts its install and sign-in at once, beside the other plan's download; only its sign-in
 // waits, for the other plan's sign-in under way (the setup store's queue: one sign-in at a time, and nothing dropped).
@@ -21,6 +21,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { late } from "@clauseo/components/lib/late.ts";
+import { loadExtrasSheet } from "./first-extras-sheet.ts";
 import { Counts } from "@clauseo/components/clauseo/first-launch/welcome.tsx";
 import {
   FirstMatterStep,
@@ -68,6 +69,11 @@ import { makeSample } from "./sample.ts";
 
 /** U2's new matter form in place, and a refused folder's words: New matter's chunk (new-matter.tsx), loaded as the
  * first screen needs them. */
+/** Skills and tools' chunk, with its cards' sheet (first-extras-sheet.ts): asked for as Plan shows, so the step never
+ * comes in blank or unstyled. */
+const loadExtras = () =>
+  Promise.all([late(import("./first-extras.tsx")), loadExtrasSheet()]).then(([m]) => m);
+const FirstExtras = lazy(loadExtras);
 const loadNewMatter = () => late(import("../new-matter.tsx"));
 const FirstMatter = lazy(() => loadNewMatter().then((m) => ({ default: m.FirstMatter })));
 const RefusedLine = lazy(() => loadNewMatter().then((m) => ({ default: m.RefusedLine })));
@@ -226,6 +232,9 @@ export function FirstScreen({
   // what macOS or Windows needs answered before the first matter (issue 5), read once as the screen opens
   const [permissions] = useState(() => permissionsHostOf(transport));
   useEffect(() => store.count({ onboarding_step: { step: "welcome_shown" } }), [store]);
+  useEffect(() => {
+    if (step === "plan" || step === "extras") void loadExtras().catch(() => {});
+  }, [step]);
   // the start-up's marks (start-marks.ts): the screen's first commit, then its primary button, which sends them all
   useLayoutEffect(markWelcome, []);
   const startMark = (button: HTMLButtonElement | null) =>
@@ -383,6 +392,21 @@ export function FirstScreen({
         />
       </div>
     );
+  if (step === "extras")
+    return (
+      <div className="fl-screen fs-shell" data-testid="first-screen">
+        {said}
+        <Suspense fallback={null}>
+          <FirstExtras
+            transport={transport}
+            onContinue={() => keepMarks({ ...marks, extras: true })}
+            onBack={() => keepMarks({ ...marks, connected: false })}
+            continueRef={startMark}
+            focus={moved}
+          />
+        </Suspense>
+      </div>
+    );
   return (
     <div className="fl-screen fs-shell" data-testid="first-screen">
       {said}
@@ -454,7 +478,7 @@ export function FirstScreen({
         }
         folderRef={startMark}
         focus={moved}
-        onBack={() => keepMarks({ ...marks, connected: false })}
+        onBack={() => keepMarks({ ...marks, extras: false })}
       />
     </div>
   );

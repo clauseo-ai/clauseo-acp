@@ -14,8 +14,12 @@ mod discover;
 mod remote;
 #[path = "source/stage.rs"]
 mod stage;
+#[path = "source/suggested.rs"]
+mod suggested;
 #[path = "source/unzip.rs"]
 mod unzip;
+#[path = "source/written.rs"]
+mod written;
 
 /// A folder of its own, removed on drop.
 pub(super) struct Scratch(PathBuf);

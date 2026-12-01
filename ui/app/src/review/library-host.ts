@@ -3,6 +3,7 @@
 // state asked for on the connectors' feed, and the place's list given whole by a fixed source
 // (library/addons-source.ts's provideAddons), in stage D's shapes. The list is the approved
 // design's (library-design/data.ts); nothing in it is real but anthropics/skills.
+import { suggestedAnswer } from "../library/suggested-skills-fake.ts";
 import { detailed, fakeNext } from "../room/fake-next.ts";
 import type { PaperSummary } from "../room/host-next.ts";
 import { uuid } from "../testing/stream-script.ts";
@@ -335,6 +336,8 @@ export function libraryHost(state: LibraryState = {}): FakeTransport {
     openSettings: () => {},
     pickSkill: () => ZIP,
     query: async (query) => {
+      const suggested = suggestedAnswer(query);
+      if (suggested !== null) return suggested;
       const preview = await links.query(query);
       if (preview !== null) return preview;
       const ask = typeof query === "object" && "list_addons" in query ? query.list_addons : null;

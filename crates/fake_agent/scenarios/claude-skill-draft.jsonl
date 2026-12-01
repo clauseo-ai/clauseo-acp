@@ -1,0 +1,7 @@
+{"scenario":"claude-skill-draft","description":"One prompt (\"turn what we just did into a skill\"), answered with a skill draft in a clauseo-skill fenced block, as Clauseo's instructions ask, in three answer chunks (m-answer-1); end_turn. The draft is only text: nothing in it is a file (claude-handshake)","on_stdin_close":"exit"}
+{"include":"claude-handshake.jsonl"}
+{"expect":{"method":"session/prompt","as":"p1","params":{"sessionId":"sess-1"}}}
+{"update":{"update":{"sessionUpdate":"agent_message_chunk","messageId":"m-answer-1","content":{"type":"text","text":"Here is a draft. Read it, change anything, then save it.\n\n```clauseo-skill\n"}}}}
+{"update":{"update":{"sessionUpdate":"agent_message_chunk","messageId":"m-answer-1","content":{"type":"text","text":"name: Reply to a cheque-bounce notice\nwhen: When the client has received a notice under section 138 of the Negotiable Instruments Act.\n"}}}}
+{"update":{"update":{"sessionUpdate":"agent_message_chunk","messageId":"m-answer-1","content":{"type":"text","text":"---\n1. List the dates: cheque, return memo, notice, receipt.\n2. Draft the reply.\n```\n"}}}}
+{"respond":{"to":"p1","result":{"stopReason":"end_turn"}}}

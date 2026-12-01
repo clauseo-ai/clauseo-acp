@@ -77,3 +77,11 @@
     min-width: 0;
   }
 }
+@layer components {
+  /* a suggested skill's card once added: Added, and Undo beside it while the card that added it stands */
+  .sg-skill-added {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s2);
+  }
+}

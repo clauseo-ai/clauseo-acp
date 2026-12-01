@@ -28,10 +28,12 @@ pub mod render;
 pub mod scripts;
 pub mod source;
 pub mod status;
+pub mod suggested;
 #[cfg(unix)]
 mod unix;
 #[cfg(windows)]
 mod windows;
+pub mod written;
 
 use std::path::{Path, PathBuf};
 

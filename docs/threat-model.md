@@ -71,6 +71,11 @@ converted document. From there they can call any IPC command the page can reach.
   adds a suggested tool only by its id in the host's built-in list (`HostCommand::SuggestedTool`,
   [0063](decisions/0063-suggested-tools-and-sign-in.md)), so script there names no address,
   header, key or program, and the add asks the same native confirm as Settings' add
+- `built`: A skill is written only by the host, on the lawyer's Save (`HostCommand::SaveSkill`,
+  [0064](decisions/0064-suggested-and-written-skills.md)): the agent's draft is only text in its
+  answer, its jail denies `.claude`, `.agents` and the data folder, and script in the main window
+  that sends `SaveSkill` gains no more than `AddSkills` already gives it; a suggested skill is added
+  by its id from Clauseo's own pinned copy, which runs no programs
 - `built`: A suggested program tool (0063's amendment of 2026-11-30) is installed only from the
   settings window (`McpCommand::AddSuggestedProgram`), which names an entry of the host's list by
   id and a key at most: the package, its pinned version and hashes, its command and its fixed

@@ -2,6 +2,8 @@
    first (styles/index.css); this file references them for the tokens and the type utilities. The rail's row has its
    own sheet (library-entry.css), in the first load. */
 @reference "../styles/index.css";
+/* Add a skill's suggested skills: the suggested tools' cards (suggested-skill-cards.tsx) */
+@import "@clauseo/components/clauseo/suggested-tools.css";
 /* Add a skill, the place's panel (add-skill.tsx); Settings › Skills imports it too */
 @import "./add-skill.css";
 
@@ -467,4 +469,13 @@
   gap: var(--s2);
   padding-top: var(--s4);
   border-top: var(--hairline) solid var(--faint);
+}
+@layer components {
+  /* Add a skill's three ways in the panel (library.tsx), each under its label */
+  .lib-add-part {
+    display: grid;
+    gap: var(--s2);
+    margin-top: var(--s4);
+    min-width: 0;
+  }
 }

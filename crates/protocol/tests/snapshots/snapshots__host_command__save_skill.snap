@@ -1,0 +1,14 @@
+---
+source: crates/protocol/tests/snapshots/host_command.rs
+expression: "HostCommand::SaveSkill\n{\n    skill: clauseo_protocol::WrittenSkill\n    {\n        name: \"Reply to a cheque-bounce notice\".to_owned(), when:\n        \"When the client has received a notice under section 138.\".to_owned(),\n        steps: \"1. List the dates.\\n2. Draft the reply.\".to_owned(),\n    }, scope: clauseo_protocol::AddonScope::All, replaces: None,\n}"
+---
+{
+  "save_skill": {
+    "skill": {
+      "name": "Reply to a cheque-bounce notice",
+      "when": "When the client has received a notice under section 138.",
+      "steps": "1. List the dates.\n2. Draft the reply."
+    },
+    "scope": "all"
+  }
+}

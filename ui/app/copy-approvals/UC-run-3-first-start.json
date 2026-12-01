@@ -1,11 +1,14 @@
 {
   "UC-1736": {
-    "en": "{n} of 4",
-    "hi": "4 में से {n}",
-    "status": "approved",
+    "en": "{n} of 5",
+    "hi": "5 में से {n}",
+    "status": "provisional",
     "at": "2026-12-01",
-    "by": "Rohan (run 3 thread, 2026-12-01)",
-    "note": "first start's steps (first-steps.tsx)"
+    "by": "suggested skills thread (first start gains Skills and tools, for Rohan's review)",
+    "note": "first start's steps (first-steps.tsx)",
+    "hi_status": "provisional",
+    "hi_at": "2026-12-01",
+    "hi_by": "suggested skills thread (the number alone changed)"
   },
   "UC-1737": {
     "en": "Hand it a matter. It does the work.",

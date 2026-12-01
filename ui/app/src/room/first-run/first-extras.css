@@ -1,0 +1,6 @@
+/* First start's Skills and tools step's own sheet, linked beside its chunk (first-extras-sheet.ts), so the room's first
+   load carries none of it: the cards' sheet (suggested-tools.css), compiled against the design system's (referenced,
+   not repeated). The step's own rules are in first-extras.css of the parts, in first-launch.css, which the first
+   screen has already. */
+@reference "../../styles/system.css";
+@import "@clauseo/components/clauseo/suggested-tools.css";

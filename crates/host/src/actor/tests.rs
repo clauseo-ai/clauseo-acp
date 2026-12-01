@@ -77,6 +77,8 @@ fn matters(host: &HostHandle) -> Vec<(MatterId, MatterKind)> {
         | QueryResult::Addons(_)
         | QueryResult::SkillSearch(_)
         | QueryResult::SkillPreview(_)
+        | QueryResult::SuggestedSkills(_)
+        | QueryResult::WrittenSkill(_)
         | QueryResult::Update(_)
         | QueryResult::LastExit(_)
         | QueryResult::Protection(_)

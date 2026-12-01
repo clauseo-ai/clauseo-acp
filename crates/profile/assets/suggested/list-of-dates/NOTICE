@@ -1,0 +1,8 @@
+This skill is adapted by Clauseo from `list-of-dates-drafter` in AI with Ananya Legal Skills
+(https://github.com/aiwithananya/ai-with-ananya-legal-skills, commit 23422ab10987d9560cdfbf6a51f9931c47a6a254),
+copyright (c) 2026 AI with Ananya, under the MIT licence in LICENSE.
+
+Clauseo's changes:
+- Renamed, with the description rewritten on one line without its labels.
+- The lines that put the author's name into every reply and the verification sheet are removed; Clauseo names the author where the skill is added.
+- "Read the docx skill" now points to the Word documents skill.

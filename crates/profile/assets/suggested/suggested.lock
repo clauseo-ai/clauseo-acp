@@ -1,0 +1,11 @@
+# Append-only. Each line is <skill> <version> <sha256 of the skill's files>; never edit or remove a line.
+# A change to a suggested skill's files adds a new line with a new version (decision record 0040, "Suggested skills").
+legal-notice 1 3652b1daeeaa7658c6a22d48d8719951c8308756ce6e69dba6be66280168176a
+bail-application 1 7d6ea165bb94b3b103bee0e91058d29d6b5a358b7e68db91cd4bd54ca84aafa7
+list-of-dates 1 1cdadf923891f96b31f8ce0c7d31af76a48b0ba186adda0606ee1e42b3b180ea
+cheque-bounce 1 7618fb6ccfc81c6bba9aef6a4c2ae31e0ed52629e41a2b2764e865a25f015adb
+written-statement 1 ba9375e00f2c12ba4274041fee10db9f3bba3dc7c853f9f997cdb3cf83c5ea46
+nda-review 1 f836a4cde240b2b7d7def7edab05ffd25807831ae687569e29f3c367db808bd7
+pre-filing-check 1 d9bc7780a61e2d3ef28c764e417223f8d14fffa16f783faf76f837d2acc7031c
+settlement-agreement-review 1 554ae6bfa65789fb77ed5064719a78e35b2a0ad71d0c76c7bd034cb760f663c6
+contract-review 1 ae8b80338cbeffd2bbd5626c4d049d2813df4cfecb6e764d551415e2f25b661c

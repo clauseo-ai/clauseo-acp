@@ -174,6 +174,7 @@
     400px * var(--k)
   ); /* the composer's `/` and `@` rows at most: eight two-line rows of 50 px */
   --size-dialog: 440px; /* a dialog: its title in two lines at most */
+  --size-dialog-wide: 600px; /* a dialog that holds a skill: its form, or its whole text to read */
   --size-switch-w: calc(36px * var(--k)); /* a switch's track */
   --size-switch-h: calc(20px * var(--k));
   --size-switch-thumb: calc(16px * var(--k));

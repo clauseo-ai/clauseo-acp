@@ -15,9 +15,11 @@ import type {
   CommandOutcome,
   AgentModels,
   HostCommand,
+  HostQuery,
   InstallProgress,
   MatterSummary,
   PickedFolderSupport,
+  QueryResult,
   SettingsView,
   SetupCommand,
   SetupEvent,
@@ -155,6 +157,9 @@ export type RigOptions = {
   /** The first start's step the first screen opens at (first-start-step.ts): Plan unless a test says otherwise, as the
    * sign-in's tests ask; Matter for the folder's, Welcome for its own. */
   step?: FirstStep;
+  /** The skills' queries (Skills and tools: `suggested_skills`, `list_addons`, `preview_skill`): an answer, or undefined
+   * for a query it doesn't answer. */
+  skills?: (query: HostQuery) => QueryResult | undefined;
 };
 
 /** The room over a fake host with the setup wire. */
@@ -180,6 +185,8 @@ async function mountRoom(o: RigOptions) {
       if (typeof query === "object" && "list_threads" in query) return { threads: o.threads ?? [] };
       if (typeof query === "object" && "folder_support" in query && o.folderSupport !== undefined)
         return { folder_support: await o.folderSupport() };
+      const skills = o.skills?.(query);
+      if (skills !== undefined) return skills;
       throw new Error(`not scripted: ${JSON.stringify(query)}`);
     },
     dispatch: (envelope): CommandOutcome | Promise<CommandOutcome> => {
@@ -332,7 +339,11 @@ export const sent = <K extends keyof HostCommand>(t: FakeTransport, kind: K) =>
 /** The first screen opens at `step` (first-start-step.ts), or, mounted, moves to it now: a test's jump past a step
  * it doesn't test. */
 export const atStep = (step: FirstStep) =>
-  keepMarks({ welcomed: step !== "welcome", connected: step === "matter" });
+  keepMarks({
+    welcomed: step !== "welcome",
+    connected: step === "extras" || step === "matter",
+    extras: step === "matter",
+  });
 
 /** First start ended on Home (run 3): its matter's own row on the rail leaves Home for the matter's new conversation,
  * as a lawyer's press would. Nothing when Home isn't open. */

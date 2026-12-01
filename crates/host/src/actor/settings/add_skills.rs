@@ -15,6 +15,7 @@
 //!   does not admit is `settings.locked`.
 
 mod preview;
+mod written;
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -39,10 +40,11 @@ use crate::error::Error;
 use crate::skill_source::icon::{self, ICONS_DIR};
 
 use preview::Route;
-pub(in crate::actor) use preview::{from_kind, preview, search};
+pub(in crate::actor) use preview::{from_kind, preview, search, suggested_list};
+pub(in crate::actor) use written::{save_skill, written_skill};
 
 /// The job an `AddSkills` runs as: reading and copying up to 64 skills of at most 5 MB each.
-const ADD_JOB: Job = Job {
+pub(super) const ADD_JOB: Job = Job {
     what: "adding skills",
     matter: None,
     wait: Duration::from_mins(2),
@@ -53,15 +55,18 @@ const SCOPE: &str = "skills.scope";
 
 /// An `AddSkills` back from its thread.
 pub(crate) struct SkillsAdded {
-    ctx: CommandCtx,
-    scope: AddonScope,
-    done: Result<Added, Error>,
+    pub(super) ctx: CommandCtx,
+    pub(super) scope: AddonScope,
+    /// Whether the packs are put in `scope`: false for an edited skill (`SaveSkill` with
+    /// `replaces`), which keeps its scope and every matter's switch.
+    pub(super) place: bool,
+    pub(super) done: Result<Added, Error>,
 }
 
 /// What the thread did: the packs written, in order, and why it stopped, if it did.
-struct Added {
-    packs: Vec<(PackId, String)>,
-    stopped: Option<Error>,
+pub(super) struct Added {
+    pub(super) packs: Vec<(PackId, String)>,
+    pub(super) stopped: Option<Error>,
 }
 
 /// Whether `scope` can be taken now: `all`, or a matter the host knows
@@ -124,7 +129,12 @@ pub(in crate::actor) fn add_skills(
             Ok(added)
         })
         .await;
-        Input::SkillsAdded(Box::new(SkillsAdded { ctx, scope, done }))
+        Input::SkillsAdded(Box::new(SkillsAdded {
+            ctx,
+            scope,
+            place: true,
+            done,
+        }))
     });
 }
 
@@ -195,7 +205,11 @@ fn keep_icons(route: &Route, icons: &Path, origin: &Origin, packs: &[(PackId, St
                 Remote::GitHub(github) => Some(github.owner),
                 Remote::Zip { .. } => None,
             }),
-        FromKind::Url | FromKind::Zip | FromKind::Folder => None,
+        FromKind::Url
+        | FromKind::Zip
+        | FromKind::Folder
+        | FromKind::Suggested
+        | FromKind::Written => None,
     };
     let picture = owner.and_then(|owner| icon::fetch(&route.net().ok()?, &owner));
     for (id, _) in packs {
@@ -210,12 +224,23 @@ fn keep_icons(route: &Route, icons: &Path, origin: &Origin, packs: &[(PackId, St
 /// events and `Done`, or why it stopped (the packs written before it stay, recorded, with the
 /// scope but no matter's switch: see `place_added`).
 pub(in crate::actor) fn on_added(actor: &mut Actor, added: SkillsAdded) {
-    let SkillsAdded { ctx, scope, done } = added;
+    let SkillsAdded {
+        ctx,
+        scope,
+        place,
+        done,
+    } = added;
     let result = done.and_then(|added| {
         let recorded = record(actor, &added.packs);
         let ids: Vec<&str> = added.packs.iter().map(|(id, _)| id.as_str()).collect();
         let switches = added.stopped.is_none();
-        let placed = recorded.and_then(|()| place_added(actor, &ids, scope, switches));
+        let placed = recorded.and_then(|()| {
+            if place {
+                place_added(actor, &ids, scope, switches)
+            } else {
+                Ok(Vec::new())
+            }
+        });
         if !added.packs.is_empty() {
             let changed = HostEvent::SettingsChanged(super::view(actor));
             super::super::app::publish(actor, &changed);
@@ -264,7 +289,7 @@ pub(in crate::actor) fn source_error(error: SourceError) -> Error {
 }
 
 /// The error of an install that stopped.
-fn add_error(error: AddError) -> Error {
+pub(super) fn add_error(error: AddError) -> Error {
     match error {
         AddError::NoSkillMd => Error::refused(
             ErrorCode::SkillNoSkillMd,
@@ -282,6 +307,6 @@ fn add_error(error: AddError) -> Error {
 }
 
 /// The packs folder of `actor`'s data folder.
-fn packs_root(actor: &Actor) -> PathBuf {
+pub(super) fn packs_root(actor: &Actor) -> PathBuf {
     actor.effective.data_dir().join(packs::PACKS_DIR)
 }

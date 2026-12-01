@@ -1,0 +1,59 @@
+/* The wide dialog (wide-dialog.tsx): the dialog plane at the wide size, its body a column of parts. Then the skill
+   dialogs' parts (the app's library/suggested-skill-add.tsx and write-skill.tsx): each part a small head over its words;
+   a skill's own text in a well that scrolls (skill-text.tsx), its headings in the text's voice; the foot's note on the
+   left of the buttons; the steps' field tall enough for a junior's brief. Every value is a token. */
+@layer components {
+  .wide-dialog {
+    --size-dialog: var(--size-dialog-wide);
+  }
+  .wide-dialog-body {
+    display: grid;
+    gap: var(--s4);
+    margin-top: var(--s3);
+    min-width: 0;
+  }
+  .skill-part {
+    display: grid;
+    gap: var(--s1);
+    min-width: 0;
+  }
+  .skill-part-head {
+    @apply text-small font-chip text-muted;
+  }
+  .skill-part-words {
+    @apply text-ui-loose text-primary;
+  }
+  .skill-text {
+    display: grid;
+    gap: var(--s1);
+    max-height: calc(var(--size-dialog-wide) * 0.6);
+    overflow-y: auto;
+    padding: var(--s3) var(--s4);
+    border-radius: var(--r-card);
+    background: var(--well);
+    box-shadow: var(--set-in-field);
+  }
+  .skill-text-head {
+    @apply text-small font-chip text-primary;
+    margin-top: var(--s2);
+  }
+  .skill-text-line {
+    @apply text-small text-primary;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .skill-text-gap {
+    display: block;
+  }
+  .skill-foot-note {
+    margin-right: auto;
+    align-self: center;
+    @apply text-small text-muted;
+  }
+  .skill-line {
+    @apply text-small text-primary;
+  }
+  .skill-steps textarea {
+    min-height: calc(var(--size-control-large) * 4);
+  }
+}
