@@ -19,7 +19,7 @@ group on Unix, and must put the agent in a Job Object on Windows before it runs.
   handle that joins the job, and the Toolhelp walk that resumes the suspended agent. The root
   line's features are the ones `xtask` already turns on; `process` needs no others.
 
-- `libc` 0.2.191, macOS only (added for clauseo-acp-private#359): libproc's
+- `libc` 0.2.191, macOS only: libproc's
   `proc_listchildpids`, `proc_pidinfo(PROC_PIDTBSDINFO)` and `proc_pidpath`, which list the
   agent's descendants with their start times. Linux reads `/proc` with safe std, and Windows
   reads the Job Object's process list (`QueryInformationJobObject`) and each process's parent

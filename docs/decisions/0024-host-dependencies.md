@@ -2,7 +2,7 @@
 
 ## Context
 
-The pre-write guard (clauseo-acp-private#162) runs as Codex's `PreToolUse` hook too, through
+The pre-write guard runs as Codex's `PreToolUse` hook too, through
 `clauseo_host::codex_hook_config`, which R15 merges into `CODEX_CONFIG`. Codex 0.162.1 runs a hook
 from session flags only when it is trusted, and the value can trust itself with a `state` entry
 whose `trusted_hash` is the hash Codex computes for the hook: SHA-256 over the normalised hook

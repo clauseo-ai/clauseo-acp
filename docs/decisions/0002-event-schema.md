@@ -267,7 +267,7 @@ starts, a queued prompt removed or cancelled before its turn, gets no step card,
 message's `UserMessageStatus::Removed`: the lawyer took it back, it ran nothing and changed no
 file, so a card would have nothing to show or undo.
 
-The failed case changed after v1 (U10's report, clauseo-ai/clauseo-acp-private#158): a relaunch
+The failed case changed after v1 (found in testing): a relaunch
 that failed (the agent exited on `session/load`, `session/new` failed, or the program did not
 start) ended its turn with `turn_failed` and `turn_ended { failed }`, as the host's relaunch tests
 pin (`relaunch.rs` in `host`'s interface tests), but the reducer showed no card, dropped the code and

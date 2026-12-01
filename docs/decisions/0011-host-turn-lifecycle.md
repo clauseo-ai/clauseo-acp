@@ -258,7 +258,7 @@ until `StepUndone` is durable; a failed undo commit is retried once, as a turn's
   same commit logs `VersionRestored` in that thread's stream, where it folds to the same marker.
 - The files a restore wrote join the note of every thread of the matter once its commit is
   durable. `VersionRestored` does not list them, so this part of the note is held in memory and
-  lost if the host restarts before that thread's next prompt (clauseo-acp-private#183 makes it
+  lost if the host restarts before that thread's next prompt (a later change is to make it
   durable).
 - `CompareVersions` answers `QueryResult::FileChanges` from `matters`'s compare of two
   checkpoints, or, with `to` missing or `null`, of `from` with the matter's folder as it is now
@@ -313,7 +313,7 @@ until `StepUndone` is durable; a failed undo commit is retried once, as a turn's
   arrives with no running turn, or while it is cancelling, is answered cancelled and not logged.
   Everything else the agent sends after `session/cancel` (text, tool calls) is dropped too: R10
   tags it `Late` and the host drops `Late` updates, keeping only what the cancel commit needs.
-- Stop ends what the turn started (clauseo-acp-private#359). An agent can keep a command running
+- Stop ends what the turn started. An agent can keep a command running
   past `session/cancel`: codex app-server keeps each background terminal on `turn/interrupt` by
   design, and starts each command in a session of its own, outside the agent's process group. So
   as the prompt goes out the host lists the agent's descendants (`process`'s `Descendants`,
@@ -343,8 +343,7 @@ until `StepUndone` is durable; a failed undo commit is retried once, as a turn's
   (from `checkpoint_before` to it) with every path flagged as possibly holding lawyer edits,
   and keeps `checkpoint_after`, so the turn stays undoable (Rohan, 2026-10-31). The repair takes
   that checkpoint from `matters`'s timeline (matched by thread and turn), not from the folder:
-  once an end fails twice the writer is free, and another thread's turn may have run since
-  (clauseo-ai/clauseo-acp-private#133). A started turn with no after-turn checkpoint of its own
+  once an end fails twice the writer is free, and another thread's turn may have run since. A started turn with no after-turn checkpoint of its own
   whose matter has a later open turn, or a checkpoint after its `checkpoint_before`, gets an
   empty step (`checkpoint_after` = `checkpoint_before`, no `FilesChanged`): a running turn holds
   the writer, so its end must have run, and R8 reused `checkpoint_before` or the checkpoint
@@ -415,16 +414,15 @@ A command's answer means its events are durable. The desktop window, the `cli` a
 `transport_ws` build on the handle's shape. A later change must keep commit before publish, the
 gapless `seq`, and zstd and git off the actor. Stage B's `limits` arrives as a new actor input
 publishing `HostEvent::AccountLimitsChanged`. The restart supervisor comes with a follow-up;
-the queue and steer came with H9 (above). The profile hook is called at each session start
-(clauseo-acp-private#123), and
-a session gets only the MCP servers the lawyer turned on (clauseo-acp-private#160):
+the queue and steer came with H9 (above). The profile hook is called at each session start,
+and
+a session gets only the MCP servers the lawyer turned on:
 `crates/host/src/agent/loads.rs` holds the switches and their reasons. A Claude session runs in
 the `default` permission mode whatever the user's own `permissions.defaultMode` says: every
 session's `_meta` sends `allowDangerouslySkipPermissions: false`, and a session that starts in
-another mode gets `session/set_mode default` before its first prompt, or its launch fails
-(clauseo-acp-private#162). Known gap: the lawyer's personal Claude Code allow rules and user
-hooks still apply to Clauseo sessions until stage D's R20 gives each session Clauseo's own
-`CLAUDE_CONFIG_DIR` (clauseo-acp-private#285). Flag-tier ask rules could cover the allow rules
+another mode gets `session/set_mode default` before its first prompt, or its launch fails. Known gap: the lawyer's personal Claude Code allow rules and user
+hooks still apply to Clauseo sessions until a later change gives each session Clauseo's own
+`CLAUDE_CONFIG_DIR`. Flag-tier ask rules could cover the allow rules
 until then, but were dropped: every `Bash` call would prompt.
 
 ## Status
