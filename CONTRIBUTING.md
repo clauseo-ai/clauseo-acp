@@ -9,12 +9,12 @@ Please follow the [code of conduct](CODE_OF_CONDUCT.md). Report a security probl
 
 Thank you for wanting to help. For now, Clauseo takes issues, not code: please
 [open an issue](https://github.com/clauseo-ai/clauseo-acp/issues/new/choose) for a bug, an idea or a
-problem in the docs. We read every one. Code pull requests from outside the team are not open yet,
-so a pull request from outside the team is closed with a note, and the issue it fixes is kept. We
-will open code contributions later, and this page will say so when we do.
+problem in the docs. We read every one. We don't take code pull requests from outside the team yet:
+we close one with a note and keep its issue open. We will open code contributions later, and this
+page will say so when we do.
 
 The rest of this page is how the team works today, and how code contributions will work once they
-open.
+open. The maintainers run the checks below and post their results on each pull request.
 
 ## Set up
 
@@ -74,15 +74,15 @@ A review comment is one of three kinds, and says which:
 At most two rounds of blocking comments. After the second, what is left becomes follow-up issues and
 the pull request merges once the checks pass. A later round adds no new blocking comment on lines that
 have not changed since the previous round, unless it is a real bug. Tooling, CI and docs pull
-requests need passing checks and a read, not an edge-case hunt. Core crates (`protocol`, `reducer`,
-`store`, `matters`, `host`, `acp`, `sandbox`) and the other paths in `.github/CODEOWNERS` need the
+requests need passing checks and a read, not an edge-case hunt. Core crates (`protocol`,
+`reducer`, `store`, `matters`, `host`, `acp`, `sandbox`) and the other paths in `.github/CODEOWNERS` need the
 code owner's approval; everything else needs one approval from anyone other than the author.
 
 ## If a check fails
 
 - Every `cargo xtask check` failure prints `file:line: what` and a `fix:` line. Do what it says.
-- A test named in the quarantine list of `.config/nextest.toml` is a known flake: CI leaves it out,
-  but a local check still runs it. If it fails, run it again, and say so in the pull request.
+- A test named in the quarantine list of `.config/nextest.toml` is a known flake: the maintainers'
+  checks leave it out, but a local check still runs it. If it fails, run it again, and say so in the pull request.
 - Missing sign-off: `git rebase --signoff origin/main && git push --force-with-lease`.
 - A change to `Cargo.lock` or `ui/pnpm-lock.yaml` (Dependabot's included) needs
   `cargo xtask notices write`, as the notices check's `fix:` line says; commit the file it rewrites.

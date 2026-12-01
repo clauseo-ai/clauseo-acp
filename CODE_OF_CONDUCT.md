@@ -2,7 +2,7 @@
 
 Clauseo follows the [Contributor Covenant, version
 2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/) in every space the project
-runs: issues, pull requests, discussions and reviews.
+runs: issues, pull requests and reviews.
 
 In short: be respectful and patient, assume good faith, criticise work rather than people, and
 leave out harassment, personal attacks and other people's private information. This includes
