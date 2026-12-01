@@ -355,6 +355,7 @@ export function FirstRun({
   talks,
   zone,
   welcome,
+  shown = welcome,
   onFirstMatter,
 }: {
   transport: HostTransport;
@@ -363,8 +364,10 @@ export function FirstRun({
   talks: ConversationsView;
   /** The lawyer's zone, for the clock times the host gives. */
   zone: string;
-  /** No matter yet: the first screen stands in the work's place. */
+  /** First start holds the room (first-start-hold.ts): no matter yet, and Matter's step not done. */
   welcome: boolean;
+  /** The first screen stands in the work's place: held, and the lawyer nowhere else. */
+  shown?: boolean;
   /** First start ended (a matter made, or the scratch matter opened): Home opens on the first task. */
   onFirstMatter?: () => void;
 }) {
@@ -551,7 +554,7 @@ export function FirstRun({
     );
   }, [offerOn, transport, matters, conversations, agent]);
   useEffect(() => () => provideOffer(transport, null), [transport]);
-  if (!welcome) return null;
+  if (!shown) return null;
   // no gate on the first screen: each plan's line offers its own sign-in until it is signed in
   return <FirstScreen store={store} matters={matters} transport={transport} state={state} />;
 }

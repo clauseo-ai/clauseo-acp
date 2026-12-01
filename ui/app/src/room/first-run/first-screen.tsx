@@ -484,7 +484,15 @@ export function FirstScreen({
           : {})}
         onFolder={() => void openFolder()}
         onSample={() => void trySample()}
-        onQuick={scratch === undefined ? null : () => matters.open(scratch.matter)}
+        onQuick={
+          scratch === undefined
+            ? null
+            : () => {
+                // ends first start: the scratch matter from the rail alone doesn't (first-start-hold.ts)
+                keepMarks({ ...marks, done: true });
+                matters.open(scratch.matter);
+              }
+        }
         onNewMatter={() => {
           setRefused(null);
           setForm(true);

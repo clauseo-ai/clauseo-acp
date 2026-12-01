@@ -100,6 +100,7 @@ import { tauriWindowControls, type WindowControls } from "../transport/window-co
 import { useWindowFrame } from "../window/use-window-frame.ts";
 import { hasSetup, OfferSlot } from "./first-run/hold.ts";
 import { FirstRun } from "./first-run/first-run.tsx";
+import { useFirstStartHold } from "./first-run/first-start-hold.ts";
 import { useDeciding } from "./deciding.ts";
 import { FirstMark } from "./first-mark.tsx";
 import { ProtectionContext } from "./protection/context.ts";
@@ -241,11 +242,7 @@ function RoomFrame({
   );
   const open = view.open;
   const setup = hasSetup(transport);
-  const welcome =
-    setup &&
-    view.phase === "ready" &&
-    open === null &&
-    view.matters.every((m) => m.kind === "scratch");
+  const first = useFirstStartHold(setup, view);
   // until the list says welcome or room, the room is unseen and the page's mark stands (deciding.ts)
   const deciding = useDeciding(setup, view.phase);
   const moved = useMatterMoves(store, matters.next.papers, open?.matter ?? null);
@@ -408,7 +405,6 @@ function RoomFrame({
   const caption = useWindowFrame(wired);
   // the rail stands beside the work (wide, the sidebar shown) and Versions doesn't hold its place
   const atRail = layout.railBeside && versions.rail == null;
-  const place = useNoticePlace(atRail, welcome);
   // the desktop's own word on macOS's full screen: a notched Mac's full-screen window is shorter than its screen
   const hostFullScreen = useHostFullScreen(transport);
   const notice = <RoomNotices transport={transport} threads={threads} matters={view.matters} />;
@@ -423,7 +419,10 @@ function RoomFrame({
       onShow: () => setRailOpen(false),
     },
     { transport, matters, conversations, threads, view, talks, onStart: versions.close },
+    { held: first.held, onHome: first.back },
   );
+  const welcome = first.held && !first.away && !library.shown;
+  const place = useNoticePlace(atRail, welcome);
   const home = library.home;
   const title =
     open !== null
@@ -494,10 +493,12 @@ function RoomFrame({
           onNewMatter={openNewMatter}
           onNewMatterPreload={preloadNewMatter}
           onMoved={() => {
+            first.leave();
             library.close();
             fold();
           }}
           onConversation={() => {
+            first.leave();
             library.close();
             setRailOpen(false);
           }}
@@ -547,7 +548,8 @@ function RoomFrame({
                       conversations={conversations}
                       talks={talks}
                       zone={view.zone}
-                      welcome={welcome}
+                      welcome={first.held}
+                      shown={welcome}
                       onFirstMatter={library.showHome}
                     />
                   )}

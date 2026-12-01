@@ -26,7 +26,7 @@ export const HI = {
   "Drafts and revises notices, replies, opinions and agreements from the matter's documents, and checks every citation before handing the draft over.":
     null,
   "Legal research": null,
-  "Researches Indian law over several searches, reads the later judgments that cite a case, and ties every quote to a page it read.":
+  "Researches the law over several searches, reads the later judgments that cite a case, and ties every quote to a page it read.":
     null,
   "Matter brief": null,
   "Keeps a short brief of the matter in its notes folder: parties, facts, forum, positions taken and open questions.":

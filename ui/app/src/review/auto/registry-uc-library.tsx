@@ -56,7 +56,7 @@ const UC_LIBRARY: Entry[] = [
   e("UC-1061", "Legal research", SKILLS),
   e(
     "UC-1062",
-    "Researches Indian law over several searches, reads the later judgments that cite a case, and ties every quote to a page it read.",
+    "Researches the law over several searches, reads the later judgments that cite a case, and ties every quote to a page it read.",
     SKILLS,
   ),
   e("UC-1063", "Matter brief", SKILLS),

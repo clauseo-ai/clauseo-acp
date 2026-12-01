@@ -108,12 +108,12 @@
     "note": "A built-in's name or its one line, on its row and in its detail (library/model.ts). Skills and connectors, library L1 (library-design.md). New; replaces nothing. Words are provisional"
   },
   "UC-1062": {
-    "en": "Researches Indian law over several searches, reads the later judgments that cite a case, and ties every quote to a page it read.",
+    "en": "Researches the law over several searches, reads the later judgments that cite a case, and ties every quote to a page it read.",
     "hi": null,
     "hi_status": "later",
     "status": "approved",
     "at": "2026-12-01",
-    "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)",
     "note": "A built-in's name or its one line, on its row and in its detail (library/model.ts). Skills and connectors, library L1 (library-design.md). New; replaces nothing. Words are provisional"
   },
   "UC-1063": {

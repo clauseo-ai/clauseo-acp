@@ -241,7 +241,7 @@ test("Skills lists the built-ins, then the added skills, each with where it is o
     },
     {
       name: "Legal research",
-      line: "Researches Indian law over several searches, reads the later judgments that cite a case, and ties every quote to a page it read.",
+      line: "Researches the law over several searches, reads the later judgments that cite a case, and ties every quote to a page it read.",
       tag: "Every matter",
     },
     {

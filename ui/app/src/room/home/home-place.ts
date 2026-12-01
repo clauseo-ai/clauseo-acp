@@ -29,10 +29,12 @@ export type HomeParts = { head: ReactNode; recent: ReactNode };
 
 /** Skills and connectors and Home, the room's two places, as one: whether either stands, its title, Skills and
  * connectors' row for the rail's foot and Home's button for beside New matter, and a close that closes either. Only Skills and connectors has a centre of its own; Home's
- * parts go round the work (`home`), null while Home is closed. `show` opens Skills and connectors, as before. */
+ * parts go round the work (`home`), null while Home is closed. `show` opens Skills and connectors, as before. While
+ * first start holds the room (`first.held`, first-start-hold.ts), Home goes back to its step instead (`first.onHome`). */
 export function useRoomPlaces(
   library: Parameters<typeof useLibraryPlace>[0],
   home: HomeProps,
+  first: { held: boolean; onHome: () => void },
 ): LibraryPlace & { home: HomeParts | null; homeRow: ReactNode; showHome: () => void } {
   const { lang } = useDisplay();
   const [homeShown, setHomeShown] = useState(false);
@@ -50,7 +52,8 @@ export function useRoomPlaces(
   const picked = useHomeDraft({ ...home, shown: homeShown, onLeave: () => setHomeShown(false) });
   const showHome = () => {
     shelf.close();
-    setHomeShown(true);
+    if (first.held) first.onHome();
+    else setHomeShown(true);
     library.onShow();
   };
   const homeRow = createElement(HomeRow, { current: homeShown, onOpen: showHome });
