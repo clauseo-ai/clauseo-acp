@@ -20,6 +20,7 @@ import { HI as list } from "./words-list.hi.ts";
 import { HI as matterForm } from "./words-matter-form.hi.ts";
 import { HI as matters } from "./words-matters.hi.ts";
 import { HI as mcpTools } from "./words-mcp-tools.hi.ts";
+import { HI as phone } from "./words-phone.hi.ts";
 import { HI as planCard } from "./words-plan-card.hi.ts";
 import { HI as protection } from "./words-protection.hi.ts";
 import { HI as reader } from "./words-reader.hi.ts";
@@ -67,6 +68,7 @@ export const HINDI = {
   "matter-form": matterForm,
   matters,
   "mcp-tools": mcpTools,
+  phone,
   "plan-card": planCard,
   protection,
   reader,

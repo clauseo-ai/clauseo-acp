@@ -589,3 +589,14 @@ export function IconSettings(props: IconProps) {
     </Icon>
   );
 }
+
+/** Phone: Settings › Phone, reaching Clauseo from a phone (source: smartphone, Lucide smartphone at 1.66.0; the
+ * corners drawn square, as the archive's) */
+export function IconPhone(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M5.25 2.25h9.5v15.5h-9.5z" vectorEffect="non-scaling-stroke" />
+      <path d="M9.25 14.75h1.5" vectorEffect="non-scaling-stroke" />
+    </Icon>
+  );
+}

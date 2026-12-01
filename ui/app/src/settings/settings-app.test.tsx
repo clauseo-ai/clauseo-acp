@@ -20,6 +20,7 @@ import {
   IconAbout,
   IconAppearance,
   IconLanguage,
+  IconPhone,
   IconPlanLimit,
   IconSend,
 } from "@clauseo/components/icons/icons.tsx";
@@ -121,9 +122,16 @@ const side = (el: HTMLElement, group: string, label: string) =>
   );
 const saved = () => JSON.parse(localStorage.getItem(DISPLAY_KEY) ?? "null") as unknown;
 
-test("the sections are Plan and usage, Language, Appearance, Privacy and About, in the design's order; no later section renders", async () => {
+test("the sections are Plan and usage, Phone, Language, Appearance, Privacy and About, in the design's order; no later section renders", async () => {
   const { el } = await mount();
-  expect(navNames(el)).toEqual(["Plan and usage", "Language", "Appearance", "Privacy", "About"]);
+  expect(navNames(el)).toEqual([
+    "Plan and usage",
+    "Phone",
+    "Language",
+    "Appearance",
+    "Privacy",
+    "About",
+  ]);
   for (const later of ["Plans", "Indian Kanoon", "Matters", "Safe workspace", "Updates"])
     expect(el.textContent).not.toContain(later);
   // the first opens, as the pane's h2, under the window's one h1
@@ -522,7 +530,7 @@ for (const platform of ["mac", "windows"] as const) {
 test("each section on the side carries its 16 px icon before its name, hidden; the name still names the section", async () => {
   const { el } = await mount();
   const rows = [...el.querySelectorAll<HTMLButtonElement>(".set-nav-row")];
-  const icons = [IconPlanLimit, IconLanguage, IconAppearance, IconSend, IconAbout];
+  const icons = [IconPlanLimit, IconPhone, IconLanguage, IconAppearance, IconSend, IconAbout];
   expect(rows).toHaveLength(icons.length);
   rows.forEach((row, i) => {
     const holder = row.querySelector(".set-nav-icon");
@@ -530,5 +538,12 @@ test("each section on the side carries its 16 px icon before its name, hidden; t
     expect(iconIn(holder, icons[i] ?? IconAbout, 16)).not.toBeNull();
     expect(row.firstElementChild).toBe(holder);
   });
-  expect(navNames(el)).toEqual(["Plan and usage", "Language", "Appearance", "Privacy", "About"]);
+  expect(navNames(el)).toEqual([
+    "Plan and usage",
+    "Phone",
+    "Language",
+    "Appearance",
+    "Privacy",
+    "About",
+  ]);
 });
