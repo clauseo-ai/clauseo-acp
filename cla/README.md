@@ -1,6 +1,6 @@
 # Signing the Clauseo CLA
 
-Read [CLA.md](../CLA.md) first. The CLA check (`.github/workflows/cla.yml`) reads the files in your pull
+Read [CLA.md](../CLA.md) first. The maintainer's CLA check reads the files in your pull
 request, so your signature goes in the same pull request as your first change. Both sign-offs are
 needed: the commits (`git commit -s`) and this file.
 
