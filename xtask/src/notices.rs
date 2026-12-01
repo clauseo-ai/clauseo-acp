@@ -4,7 +4,9 @@
 //!
 //! - `check`: offline. Works out what the app ships from `Cargo.lock`, the workspace manifests
 //!   and `ui/pnpm-lock.yaml`, and fails when the file lists a crate or package that is no longer
-//!   shipped, lacks one that is, or no longer holds a bundled item's text from `LICENSES/`.
+//!   shipped, lacks one that is, holds a text whose sha256 is not its header's or a text number
+//!   that names none, or no longer holds a bundled item's text from the repo; and when a shipped
+//!   frontend file imports a package that is neither a dependency nor in `NPM_BUNDLED`.
 //!   xtask's test `real_notices_pass` runs it, so `cargo xtask check` (nextest) runs it too: it is
 //!   not a check of `cargo xtask check`, as `python-runtime`'s is not.
 //! - `write`: rewrites the file. Needs `cargo metadata` (which downloads any crate source it
@@ -13,9 +15,11 @@
 //! What counts as shipped (`cargo::shipped`, `npm::shipped`): every registry crate reachable
 //! through `Cargo.lock` from the crates whose programs the app bundles (`ROOTS`), following only a
 //! workspace crate's normal dependencies, and every npm package reachable from `ui/app`'s and
-//! `ui/components`' dependencies (not their dev dependencies). The lock files do not say which
-//! system a crate is for or whether a registry crate needs it only to build, so the list holds
-//! more than any one build carries; a notice too many costs nothing.
+//! `ui/components`' dependencies, and the dev dependencies the build carries all the same
+//! (`NPM_BUNDLED`). The lock files do not say which system a crate is for or whether a registry
+//! crate needs it only to build, so the list holds more than any one build carries; a notice too
+//! many costs nothing. Not covered: the crates inside the agent-browser and stetdoc programs,
+//! which the file's introduction says.
 
 mod bundled;
 mod cargo;
@@ -48,6 +52,28 @@ const ROOTS: [&str; 5] = [
 
 /// The `ui/` projects the app's frontend is built from; their dev dependencies stay out.
 const NPM_PROJECTS: [&str; 2] = ["app", "components"];
+
+/// How much of a bundled dev dependency's tree the build carries.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Tree {
+    /// The package and everything it depends on.
+    Whole,
+    /// The package's own code only: what it injects or prints into the build.
+    Alone,
+}
+
+/// The dev dependencies the built frontend carries all the same: d3 with its tree
+/// (`ui/app/vite.view.config.ts` bundles it into `dist/view/d3.js`); and, alone, tailwindcss,
+/// whose MIT banner and base styles head every built CSS file, vite, whose preload helper and
+/// module preload code are in the pages' scripts, and rolldown, whose runtime helpers are. The
+/// check's import scan (`npm::unlisted_imports`) fails on a shipped file that imports a package
+/// neither here nor a dependency.
+const NPM_BUNDLED: [(&str, Tree); 4] = [
+    ("d3", Tree::Whole),
+    ("tailwindcss", Tree::Alone),
+    ("vite", Tree::Alone),
+    ("rolldown", Tree::Alone),
+];
 
 /// The fix for a stale file.
 const WRITE_FIX: &str = "run `pnpm -C ui install --frozen-lockfile`, then `cargo xtask notices \
@@ -104,6 +130,19 @@ impl std::fmt::Display for Counts {
 /// The offline check: the file's lists against what the lock files ship, and the bundled items'
 /// texts against `LICENSES/`.
 pub(crate) fn check(root: &Path) -> Result<Counts, Failure> {
+    let unlisted = npm::unlisted_imports(root)?;
+    if !unlisted.is_empty() {
+        return Err(Failure::new(
+            format!(
+                "a shipped file imports a package that is neither a dependency of ui/app or \
+                 ui/components nor in NPM_BUNDLED: {}",
+                unlisted.join("; ")
+            ),
+            "make it a dependency, or add it to NPM_BUNDLED in xtask/src/notices.rs if the \
+             build carries it, then run `cargo xtask notices write`; if the file never ships, \
+             add a part of its path to DEV_ONLY in xtask/src/notices/npm.rs",
+        ));
+    }
     let text = read(root, NOTICES)?;
     let bundled = bundled::entries(root)?;
     let crates = cargo::shipped(root)?;
@@ -111,7 +150,8 @@ pub(crate) fn check(root: &Path) -> Result<Counts, Failure> {
     compare(&text, &bundled, &crates, &packages)
 }
 
-/// The check on given inputs: each group's names, then each bundled text.
+/// The check on given inputs: each group's names, each text's hash and every entry's text
+/// numbers, then each bundled text.
 pub(crate) fn compare(
     text: &str,
     bundled: &[Entry],
@@ -129,6 +169,7 @@ pub(crate) fn compare(
     ] {
         problems.extend(render::differences(group, want, listed.of(group)));
     }
+    problems.extend(render::text_problems(text));
     for entry in bundled {
         for text_of in &entry.texts {
             if !text.contains(&render::normalize(&text_of.body)) {
@@ -204,7 +245,8 @@ const NOT_TEXT: [&str; 13] = [
 ];
 
 /// The licence texts at the top of a package's folder, by name, in name order: files whose name
-/// starts with `licence`, `license`, `copying`, `notice` or `unlicense` (any case), except code.
+/// starts with `licence`, `license`, `copying`, `notice`, `unlicense`, `copyright` or `authors`
+/// (any case; the last two hold the copyright lines some licences point to), except code.
 fn licence_files(dir: &Path) -> Result<Vec<render::Text>, Failure> {
     let shown = dir.display().to_string();
     let listing =
@@ -234,9 +276,17 @@ fn licence_files(dir: &Path) -> Result<Vec<render::Text>, Failure> {
 /// Whether a file called `name` is a licence text by its name.
 fn is_licence_name(name: &str) -> bool {
     let lower = name.to_ascii_lowercase();
-    let named = ["licence", "license", "copying", "notice", "unlicense"]
-        .iter()
-        .any(|prefix| lower.starts_with(prefix));
+    let named = [
+        "licence",
+        "license",
+        "copying",
+        "notice",
+        "unlicense",
+        "copyright",
+        "authors",
+    ]
+    .iter()
+    .any(|prefix| lower.starts_with(prefix));
     let code = lower
         .rsplit_once('.')
         .is_some_and(|(_, extension)| NOT_TEXT.contains(&extension));
@@ -244,15 +294,22 @@ fn is_licence_name(name: &str) -> bool {
 }
 
 /// The texts of a package that carries no licence file: the standard text of each licence its
-/// `licence` expression needs, or a failure naming `key`.
-fn standard_texts(key: &str, licence: &str) -> Result<Vec<render::Text>, Failure> {
+/// `licence` expression needs, its copyright line naming `holders` (the package's authors) or,
+/// with none, "the authors of" the package; or a failure naming `key`.
+fn standard_texts(
+    key: &str,
+    licence: &str,
+    holders: Option<&str>,
+) -> Result<Vec<render::Text>, Failure> {
+    let name = key.split_once(' ').map_or(key, |(name, _)| name);
+    let holder = holders.map_or_else(|| format!("the authors of {name}"), str::to_owned);
     standard::choices(licence)
         .map(|ids| {
             ids.iter()
                 .filter_map(|id| standard::text(id))
                 .map(|text| render::Text {
                     source: format!("{} (the package carries no licence file)", text.source),
-                    body: text.body,
+                    body: standard::with_holder(&text.body, &holder),
                 })
                 .collect()
         })

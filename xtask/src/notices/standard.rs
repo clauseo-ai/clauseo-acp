@@ -46,3 +46,16 @@ pub(crate) fn choices(licence: &str) -> Option<Vec<&'static str>> {
         })
         .collect()
 }
+
+/// The placeholders of a standard text's copyright line, which `with_holder` fills.
+const HOLDER_PLACEHOLDERS: [&str; 2] = ["<year> <copyright holders>", "<year> <owner>"];
+
+/// `body` with its copyright line's placeholder (`<year> <copyright holders>`, `<year> <owner>`)
+/// naming `holder`; the year is left out, as the package does not give it.
+pub(crate) fn with_holder(body: &str, holder: &str) -> String {
+    HOLDER_PLACEHOLDERS
+        .iter()
+        .fold(body.to_owned(), |text, placeholder| {
+            text.replace(placeholder, holder)
+        })
+}
