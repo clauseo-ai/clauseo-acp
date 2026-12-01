@@ -171,6 +171,9 @@ golden! { HostCommand::name_of {
     RetryProtection => retry_protection: HostCommand::RetryProtection {};
     RemoveSandboxSetup => remove_sandbox_setup: HostCommand::RemoveSandboxSetup {};
     KeychainReadAgain => keychain_read_again: HostCommand::KeychainReadAgain {};
+    OpenKnownPage => open_known_page: HostCommand::OpenKnownPage {
+        page: clauseo_protocol::KnownPage::ChatgptDataControls,
+    };
     AllowBlockedSite => allow_blocked_site: HostCommand::AllowBlockedSite {
         block_id: blocked_site_id(3),
         scope: AllowScope::Matter,

@@ -104,7 +104,7 @@ test("no file under room/, nor the room's entry, names a settings-only setup com
 });
 
 test.each(STATES)(
-  "Plans, %s: every press sends setup commands only, and no host command",
+  "Plans, %s: every press sends setup commands only, and no host command but opening a prices page",
   async (_, state) => {
     const t = await plans.mountPlans({
       first: [install(CLAUDE, READY), signIn(CLAUDE, state)],
@@ -122,8 +122,12 @@ test.each(STATES)(
     // the presses happened (switching offers nothing to press but the key's field, empty)
     if (typeof state !== "object" || state.switching === undefined)
       expect(t.setups().length).toBeGreaterThan(0);
-    // the window's own connectors check on opening (U15) is the only host command
-    expect(plans.hostCommands(t)).toEqual(["connector"]);
+    // the window's own connectors check on opening (U15) is the only host command; "See … plans" asks desktop to
+    // open a prices page (open_known_page), which desktop opens itself and never sends the host
+    expect(plans.hostCommands(t).filter((kind) => kind !== "open_known_page")).toEqual([
+      "connector",
+    ]);
+    expect(t.knownPages().every((page) => page === "claude_pricing")).toBe(true);
     expect(t.connectorCommands()).toEqual([{ check: {} }]);
     await plans.unmount();
   },

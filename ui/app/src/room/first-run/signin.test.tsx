@@ -375,7 +375,7 @@ test("signin-noplan: no plan, what Clauseo works with, See Claude's plans, Use a
   const t = await at({ failed: { code: "signin.no_plan", at: AT } });
   expect(text()).toContain("Clauseo works with a Claude Pro or Max plan.");
   await press("See Claude's plans");
-  expect(t.only("open_external").map((c) => c.url)).toEqual(["https://claude.com/pricing"]);
+  expect(t.knownPages()).toEqual(["claude_pricing"]);
   await press("Use another account");
   expect(setups(t).at(-1)).toEqual({ start_sign_in: { agent: CLAUDE } });
   // "Use … instead" is ChatGPT's own Sign in, through the queue: no install sent around it (Claude's new sign-in

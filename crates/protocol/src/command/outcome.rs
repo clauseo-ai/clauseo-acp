@@ -13,7 +13,8 @@ use crate::{HostCommand, RestoreRequest};
 /// `MarkThreadDone`, `SweepDone`, `InstallBrowser`, `CancelBrowserInstall`,
 /// `RecheckBrowserPolicy`, the four update commands, the connector commands, the two
 /// allowed-site commands, `SetNetwork` and `KeychainReadAgain` answer `Done`; the last four
-/// kinds store no receipt, as the three browser commands do not.
+/// kinds store no receipt, as the three browser commands do not. `OpenKnownPage` answers `Done`
+/// from desktop, which opens the page itself.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 #[cfg_attr(feature = "specta", derive(specta::Type))]

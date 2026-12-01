@@ -32,11 +32,6 @@ export const IDS = {
   counts: "counts-switch",
 } as const;
 
-/** Each plan's prices page, for an account with no plan (H11's open_external asks first). */
-export const PLANS: Record<Plan, string> = {
-  claude: "https://claude.com/pricing",
-  chatgpt: "https://chatgpt.com/pricing",
-};
 export const NAME: Record<Plan, string> = { claude: "Claude", chatgpt: "ChatGPT" };
 export const planOf = (agent: AgentId): Plan => (agent === CODEX ? "chatgpt" : "claude");
 

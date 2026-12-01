@@ -50,7 +50,8 @@ import {
   type ProtectionStore,
 } from "../../store/protection.ts";
 import { loadProtectionNote } from "../protection/note-load.ts";
-import { copyText, IDS, installActs, NAME, PLANS, planOf } from "./acts.ts";
+import { openKnownPage, PRICES_PAGE } from "../known-page.ts";
+import { copyText, IDS, installActs, NAME, planOf } from "./acts.ts";
 import { FirstScreen } from "./first-screen.tsx";
 import { repairOf, stepWords, type StepParts } from "./step-parts.ts";
 import { gateView, installView, queuedView, refusalView } from "./views.ts";
@@ -134,11 +135,7 @@ function actsFor(
           return ok;
         });
       case "plans":
-        transport
-          .openExternal(PLANS[planOf(agent)])
-          .catch((error: unknown) =>
-            console.warn(`open_external failed: ${JSON.stringify(error)}`),
-          );
+        openKnownPage(transport, PRICES_PAGE[planOf(agent)]);
         return;
     }
   };

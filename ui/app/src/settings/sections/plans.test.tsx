@@ -82,10 +82,15 @@ test("Plans is the first section, with its name and lead, one block per plan: Cl
 
 test("no plan: Claude's card says Pro or Max works, ChatGPT's that any ChatGPT plan does, Free included", async () => {
   const noPlan: SignIn = { failed: { code: "signin.no_plan", at: AT } };
-  await at(noPlan, { first: both(noPlan, noPlan) });
+  const t = await at(noPlan, { first: both(noPlan, noPlan) });
   expect(words("claude")).toContain("Clauseo works with a Claude Pro or Max plan.");
   expect(words("chatgpt")).toContain("Clauseo works with any ChatGPT plan, Free included.");
   expect(document.body.textContent).not.toContain("paid ChatGPT plan");
+  // each plan's prices: a page of the app's fixed list, since this window has no open_external (0028)
+  await press(button("See Claude's plans", block("claude")!));
+  await press(button("See ChatGPT's plans", block("chatgpt")!));
+  expect(t.knownPages()).toEqual(["claude_pricing", "chatgpt_pricing"]);
+  expect(t.only("open_external")).toEqual([]);
 });
 
 test("own login: UD1's signed-in line and Sign out, which asks first; Cancel sends nothing, the confirm sends sign_out and then says Signed out", async () => {

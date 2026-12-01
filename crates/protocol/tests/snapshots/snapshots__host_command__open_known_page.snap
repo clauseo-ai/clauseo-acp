@@ -1,0 +1,9 @@
+---
+source: crates/protocol/tests/snapshots/host_command.rs
+expression: "HostCommand::OpenKnownPage { page: clauseo_protocol::KnownPage::ChatgptDataControls, }"
+---
+{
+  "open_known_page": {
+    "page": "chatgpt_data_controls"
+  }
+}

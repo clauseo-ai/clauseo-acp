@@ -255,6 +255,8 @@ impl HostCommand {
             | Self::BringIn { .. }
             // A flag the host keeps the last of; and desktop's own, with no fields.
             | Self::SetNetwork { online: _ } | Self::KeychainReadAgain {}
+            // A page of a closed list, checked by its type.
+            | Self::OpenKnownPage { page: _ }
             // An id by its type; whether the entry may be added or signed in to is the host's.
             | Self::SuggestedTool(_) => Ok(()),
             Self::AllowBlockedSite { .. } | Self::RevokeAllowedSite { .. } => sites(self),

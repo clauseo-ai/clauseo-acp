@@ -481,6 +481,7 @@ mod admit_addons;
 mod admit_browser;
 mod admit_default_location;
 mod admit_keychain;
+mod admit_known_page;
 mod admit_mcp;
 mod allowed_sites;
 mod app;

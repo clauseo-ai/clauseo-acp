@@ -18,8 +18,8 @@ use std::time::Instant;
 use clauseo_host::HostHandle;
 use clauseo_protocol::{
     Ack, AgentChoiceId, CommandEnvelope, CommandId, CommandOutcome, ErrorCode, FolderRefId,
-    HostCommand, HostError, HostQuery, Language, PermissionEntry, PermissionRequestId, Principal,
-    QueryResult, RefreshWhy, SetupCommand, SkillFrom, StreamId, ThreadId, ViewPosition,
+    HostCommand, HostError, HostQuery, KnownPage, Language, PermissionEntry, PermissionRequestId,
+    Principal, QueryResult, RefreshWhy, SetupCommand, SkillFrom, StreamId, ThreadId, ViewPosition,
 };
 use tauri::ipc::Channel;
 
@@ -201,6 +201,21 @@ impl Bridge {
         command: CommandEnvelope,
     ) -> Result<CommandOutcome, HostError> {
         self.dispatch_at(label, command, pump::now()).await
+    }
+
+    /// `command`'s page when it is an `OpenKnownPage` the window `label` may send (`admit`):
+    /// desktop opens it itself (`commands::dispatch`) and never forwards it to the host. `None`
+    /// for any other command, which `dispatch` checks.
+    pub(crate) fn known_page(
+        &self,
+        label: &str,
+        command: &CommandEnvelope,
+    ) -> Result<Option<KnownPage>, HostError> {
+        let HostCommand::OpenKnownPage { page } = command.command else {
+            return Ok(None);
+        };
+        self.admit(label, &command.command)?;
+        Ok(Some(page))
     }
 
     /// `dispatch` at `now`. A `RefreshLimits` from the settings window that its throttle holds

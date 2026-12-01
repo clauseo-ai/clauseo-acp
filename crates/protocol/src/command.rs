@@ -26,6 +26,7 @@ use crate::{
 use crate::{FileChoice, MatterPath, RawPayload};
 
 mod connectors;
+mod known_page;
 mod mcp;
 mod outcome;
 mod requests;
@@ -34,6 +35,7 @@ mod suggested_tool;
 mod validate;
 
 pub use connectors::{ConnectorCommand, MAX_CONNECTOR_ID_BYTES};
+pub use known_page::KnownPage;
 pub use mcp::{
     MAX_MCP_LIST, MAX_MCP_NAME_BYTES, MAX_MCP_TEXT_BYTES, McpCommand, McpSecretEdit,
     McpSecretValue, McpServerEdit,
@@ -626,6 +628,15 @@ pub enum HostCommand {
     /// sign in to it. First start sends it from the main window, which may not send `Mcp`.
     /// JSON: `{"suggested_tool": {"add": {"id": "lex_uk"}}}`.
     SuggestedTool(SuggestedToolCommand),
+    /// Open one of the app's fixed pages (`command/known_page.rs`) in the default browser. The
+    /// desktop opens it itself, as `open_external` opens a plain web link (its link check and
+    /// gate), and answers `Done`; it never reaches the host, which refuses it as
+    /// `command.invalid`. The main and settings windows send it.
+    /// JSON: `{"open_known_page": {"page": "claude_pricing"}}`.
+    OpenKnownPage {
+        /// The page.
+        page: KnownPage,
+    },
     /// Read the keychain again: desktop's own step once the lawyer allowed Clauseo to use it,
     /// never a window's (the desktop bridge refuses it from every window). The host reads again
     /// what the keychain refused before (an error, not "no item"): case law's saved sign-in

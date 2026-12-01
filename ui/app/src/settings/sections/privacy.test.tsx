@@ -636,9 +636,9 @@ test("Model training: a row per plan, Claude's ticked reads You switched it off,
   await act(async () =>
     rows[1]?.querySelector<HTMLElement>('[data-testid="training-open"]')?.click(),
   );
-  expect(transport.only("open_external").map((c) => c.url)).toEqual([
-    "https://chatgpt.com/#settings/DataControls",
-  ]);
+  // a page of the app's fixed list, by name: this window has no open_external (0028), which would refuse it
+  expect(transport.knownPages()).toEqual(["chatgpt_data_controls"]);
+  expect(transport.only("open_external")).toEqual([]);
   // ticked here, it is kept for the first start's panel too
   await act(async () => box(1)?.click());
   expect(JSON.parse(localStorage.getItem("clauseo.training-off") ?? "null")).toEqual({
