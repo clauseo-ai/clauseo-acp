@@ -307,14 +307,16 @@ hash check are left to the launch (PR-D).
   wrote.
 - **Claude** gets a second `plugins` entry naming the launch's pack plugin
   (`ClauseoProfile::session_meta_with_packs`), only with a token that wrote a skill.
-- **Codex** gets one index (`ClauseoProfile::codex_keys_with_packs`): the built-in lines first,
-  exactly as 0031 renders them (only with `SkillsWritten`), then one line per pack skill (only with
-  `PacksWritten`): `- <pack>--<skill> (<description>): <path>`. Each description is cut to 24 words
+- **Codex** gets one index (`ClauseoProfile::codex_keys_with_packs`): one line per pack skill (only
+  with `PacksWritten`), `- <pack>--<skill> (<description>): <path>`, under "The lawyer's skills:",
+  then the built-in lines as 0031 renders them (only with `SkillsWritten`) under "Clauseo's
+  skills:" (amended 1 Dec: the lawyer's skills come first, `SKILL_RULE`; with no pack line the
+  built-ins take no label). Each description is cut to 24 words
   and to 200 characters (at a character boundary, `…` included, so text with no whitespace is cut
   too), and filtered as 0031 filters paths (control and format characters, variation selectors,
   line and paragraph separators, host placeholders); a description that fails gives no use text.
   Lines stop at 40 entries, 600 words or 4,800 characters for the whole index, heading included;
-  the built-in lines come first and are never cut, and the count of pack lines dropped is logged.
+  the built-in lines are never cut, and the count of pack lines dropped is logged.
 
 ### Speed
 

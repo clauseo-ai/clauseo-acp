@@ -3,7 +3,7 @@ name: legal-drafting
 description: Use when drafting or revising a legal document for the lawyer, such as an advice note, opinion, memo, legal notice, reply, agreement or authorities table, or when marking up someone else's draft. Covers the register, drafting from the matter's papers with working notes and a figure table, the three classes of fact, open items written as requests, templates, the five-question review, and re-checking every citation before handing the document over.
 metadata:
   clauseo:
-    version: 2
+    version: 3
     author: Clauseo
     tools: [stetdoc]
     tier: builtin
@@ -109,9 +109,9 @@ Every write is saved when it returns. To continue an interrupted or multi-turn d
 When the work product is someone else's document (opposing counsel's draft, the client's template, the lawyer's own Word file), their .docx is the source of truth. Never round-trip it through Markdown: their styles, numbering and formatting carry meaning, and the lawyer expects their document back with the changes marked, unless they asked for a clean edit.
 
 - Edit the lawyer's Word file with stetdoc, as tracked changes. Your contributions are tracked insertions, deletions and margin comments; for markup work, the redline is the document.
+- **Change only the words that need changing.** To fix a word or a figure, replace that word or figure, never the whole sentence or paragraph, so each tracked change shows exactly what moved. Leave every other word as it is; its formatting is evidence.
 - When the lawyer asks for no tracked changes, an untracked change, a clean edit or no markup, make a clean edit with `stetdoc edit --no-track`: the text simply changes, with no tracked revision and no strike-through or underline. Never refuse it, and never make it by tracking the change and then accepting it, which could accept someone else's pending changes. Say in one plain sentence that the change is not tracked, so Word has nothing to accept or reject, and that the earlier version is in Versions.
 - Use `--manual` (old text struck through, new text underlined) only when the lawyer asks for it by name: a manual redline, strike-through and underline, or manual markup. This holds whatever the `stetdoc` skill says about `--manual`.
-- Make surgical edits only. Never rewrite text you are not changing; its formatting is evidence.
 - If you need a working copy, it goes in your work folder, never beside the lawyer's file.
 - Never accept or reject a tracked change unless the lawyer asks for it in this conversation.
 - Their existing citations are theirs. Check the ones your changes rely on; do not claim to have checked the rest.

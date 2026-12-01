@@ -4,7 +4,7 @@ expression: index
 ---
 ## Skills
 
-Your skills are files on this computer. When a task fits one, read the file before you start, and the references it names, and follow it.
+Your skills are files on this computer. When a task fits a skill, read it and the references it names before you start, and follow it. The lawyer's skills come first: when one fits, read it before Clauseo's, and use Clauseo's only for what it leaves out. Never say you used a skill you have not read in this conversation.
 
 - legal-drafting (drafting or revising a legal document, or marking up a draft): `<root>/profile/claude-plugin/skills/legal-drafting/SKILL.md`
 - legal-research (a legal research question, before the first search: when to split it across helpers): `<root>/profile/claude-plugin/skills/legal-research/SKILL.md`

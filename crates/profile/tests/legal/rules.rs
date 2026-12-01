@@ -449,3 +449,36 @@ fn research_never_goes_to_the_paper_reader() {
         assert_eq!(research.matches(line).count(), 1, "{line}");
     }
 }
+
+/// Which skill to follow and what to claim (Rohan's test, 1 Dec: Codex read the built-in
+/// `legal-drafting` skill, not the lawyer's saved one, then said it had used the lawyer's). The
+/// rule has one home, `SKILL_RULE`: Codex gets it once, under its index's heading, and Claude
+/// once, in its skills part, which says the lawyer's skills are the `clauseo-packs` ones.
+#[test]
+fn both_agents_follow_the_lawyers_skill_first_and_never_claim_an_unread_one() {
+    use clauseo_profile::skills::builtin::SKILL_RULE;
+    const FIRST: &str = "The lawyer's skills come first: when one fits, read it before Clauseo's, \
+                         and use Clauseo's only for what it leaves out.";
+    const NEVER: &str = "Never say you used a skill you have not read in this conversation.";
+    for line in [FIRST, NEVER] {
+        assert_eq!(SKILL_RULE.matches(line).count(), 1, "{line}");
+    }
+    let profile = launch_profile(&std::env::temp_dir().join("rules-skill-first"));
+    let index = profile.skills_index();
+    let head = index.split("\n\n- ").next().unwrap();
+    assert!(head.starts_with("## Skills\n\n"), "{index}");
+    assert_eq!(head.matches(SKILL_RULE).count(), 1, "{index}");
+    for macos in [false, true] {
+        let claude = profile.claude_instructions_for(macos);
+        assert_eq!(claude.matches(SKILL_RULE).count(), 1, "{claude}");
+        assert!(
+            claude.contains(
+                "The lawyer's skills are the `clauseo-packs` ones; the rest are Clauseo's."
+            ),
+            "{claude}"
+        );
+        // Codex's text without the index never holds the rule: its one place is the index.
+        let codex = profile.codex_instructions_for(macos);
+        assert!(!codex.contains(NEVER) && !codex.contains(FIRST), "{codex}");
+    }
+}

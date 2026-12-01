@@ -94,10 +94,23 @@ const USES: [(&str, &str); 6] = [
     ),
 ];
 
-/// The index's heading and its one rule.
-const INDEX_HEAD: &str = "## Skills\n\nYour skills are files on this computer. When a task fits \
-                          one, read the file before you start, and the references it names, and \
-                          follow it.";
+/// Which skill to follow and what to claim: the one home of the rule both agents get, Codex
+/// under its index's heading ([`index_text`]) and Claude in its skills part
+/// ([`claude_skills_part`]). The lawyer's skills are the packs: written, suggested or added.
+pub const SKILL_RULE: &str = "When a task fits a skill, read it and the references it names \
+                              before you start, and follow it. The lawyer's skills come first: \
+                              when one fits, read it before Clauseo's, and use Clauseo's only \
+                              for what it leaves out. Never say you used a skill you have not \
+                              read in this conversation.";
+
+/// The index's heading, before [`SKILL_RULE`].
+const INDEX_HEAD: &str = "## Skills\n\nYour skills are files on this computer.";
+
+/// The label over the lawyer's skills in the index, which come first.
+pub const LAWYERS_SKILLS: &str = "The lawyer's skills:";
+
+/// The label over Clauseo's skills in the index when the lawyer's are listed above them.
+pub const CLAUSEO_SKILLS: &str = "Clauseo's skills:";
 
 /// The source files of `name`, one of [`BUILTIN`], as they are in `assets/skills/<name>/`.
 pub fn source_files(name: &str) -> Vec<SkillFile> {
@@ -175,10 +188,11 @@ pub fn use_of(name: &str) -> Option<&'static str> {
         .map(|(_, line)| *line)
 }
 
-/// The skills index for Codex: a heading, one rule, then for each skill in `rendered` (the list
-/// the renderer renders, in its order) its name, its use and the path of its rendered `SKILL.md`
-/// under `skills_root` (the Claude plugin's `skills/`, where `write_rendered` puts it). Empty
-/// when nothing is rendered. Built per call, from the paths given, so nothing is cached.
+/// The skills index for Codex: a heading, [`SKILL_RULE`], then for each skill in `rendered` (the
+/// list the renderer renders, in its order) its name, its use and the path of its rendered
+/// `SKILL.md` under `skills_root` (the Claude plugin's `skills/`, where `write_rendered` puts
+/// it). Empty when nothing is rendered. Built per call, from the paths given, so nothing is
+/// cached.
 ///
 /// A path that is not UTF-8, holds a control or format character or a Unicode line or
 /// paragraph separator, or holds a placeholder the host fills in the instructions is left out
@@ -187,15 +201,34 @@ pub fn use_of(name: &str) -> Option<&'static str> {
 /// only neutralises Markdown: the model still reads the path's words, which the lawyer's data
 /// folder chooses (decision record 0031).
 pub fn codex_index(skills_root: &Path, rendered: &Rendered) -> String {
-    index_text(&index_lines(skills_root, rendered))
+    index_text(&[], &index_lines(skills_root, rendered))
 }
 
-/// The index's text for `lines`: the heading, the rule and the lines; empty with no line.
-pub(crate) fn index_text(lines: &[String]) -> String {
-    if lines.is_empty() {
-        return String::new();
+/// The index's text: the heading and the rule, then the lawyer's lines (`lawyers`) under
+/// [`LAWYERS_SKILLS`] and Clauseo's (`clauseo`) under [`CLAUSEO_SKILLS`]; Clauseo's alone take no
+/// label. Empty with no line.
+pub(crate) fn index_text(lawyers: &[String], clauseo: &[String]) -> String {
+    let head = format!("{INDEX_HEAD} {SKILL_RULE}");
+    match (lawyers.is_empty(), clauseo.is_empty()) {
+        (true, true) => String::new(),
+        (true, false) => format!("{head}\n\n{}", clauseo.join("\n")),
+        (false, true) => format!("{head}\n\n{LAWYERS_SKILLS}\n{}", lawyers.join("\n")),
+        (false, false) => format!(
+            "{head}\n\n{LAWYERS_SKILLS}\n{}\n\n{CLAUSEO_SKILLS}\n{}",
+            lawyers.join("\n"),
+            clauseo.join("\n")
+        ),
     }
-    format!("{INDEX_HEAD}\n\n{}", lines.join("\n"))
+}
+
+/// Claude's skills part, after its files line: which skills are the lawyer's (the pack plugin's,
+/// as Claude names them `clauseo-packs:<skill>`), then [`SKILL_RULE`]. Claude has no index: it
+/// lists the plugins' skills itself.
+pub fn claude_skills_part() -> String {
+    format!(
+        "## Skills\n\nThe lawyer's skills are the `{}` ones; the rest are Clauseo's. {SKILL_RULE}",
+        crate::packs::plugin::PLUGIN_NAME
+    )
 }
 
 /// [`codex_index`]'s lines, one per skill whose path may be listed. The browser's skill is never

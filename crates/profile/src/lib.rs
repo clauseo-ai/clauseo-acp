@@ -229,9 +229,10 @@ impl ClauseoProfile {
 
     /// Claude's instructions: [`Self::instructions_for`] Claude, then a blank line and
     /// [`instructions::claude_files`]'s line, then on macOS (`macos`) a blank line and
-    /// [`instructions::claude_shell`]'s line (Codex gets neither), then a blank line
-    /// and [`instructions::claude_scale`], last, as the timing harness appended it. The host takes
-    /// the part out on a cloud login, with the agents.
+    /// [`instructions::claude_shell`]'s line (Codex gets neither), then a blank line and
+    /// [`skills::builtin::claude_skills_part`] (Codex has the same rule in its index), then a
+    /// blank line and [`instructions::claude_scale`], last, as the timing harness appended it.
+    /// The host takes the part out on a cloud login, with the agents.
     pub fn claude_instructions_for(&self, macos: bool) -> String {
         let mut text = format!(
             "{}\n\n{}",
@@ -241,6 +242,7 @@ impl ClauseoProfile {
         if let Some(line) = instructions::claude_shell(macos) {
             text = format!("{text}\n\n{line}");
         }
+        text = format!("{text}\n\n{}", skills::builtin::claude_skills_part());
         match instructions::claude_scale() {
             Some(scale) => format!("{text}\n\n{scale}"),
             None => text,

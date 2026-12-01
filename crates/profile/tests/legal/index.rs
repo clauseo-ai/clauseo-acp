@@ -24,12 +24,11 @@ fn the_index_lists_every_rendered_skill_within_150_words() {
             "{name}"
         );
     }
-    let claude = profile.claude_options().meta_fragment();
-    assert!(
-        !serde_json::to_string(&claude)
-            .unwrap()
-            .contains("## Skills")
-    );
+    // Claude gets no index (its skills part holds the rule alone): no heading line, no entry.
+    let claude = serde_json::to_string(&profile.claude_options().meta_fragment()).unwrap();
+    let head = index.lines().nth(2).unwrap();
+    assert!(!claude.contains(head), "{head}");
+    assert!(!claude.contains("- legal-drafting ("));
     insta::assert_snapshot!(index.replace('\\', "/"));
 }
 
