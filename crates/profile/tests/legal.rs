@@ -377,10 +377,12 @@ fn the_rendered_frontmatter_is_name_and_description_alone() {
         // one provision is one line (9), research never goes to the paper reader (10), and the
         // report form's one home is the skill (11).
         // The matter brief's check before its read (D-044) is its version 2. The drafting skill's
-        // clean edit when the lawyer asks for no tracked changes (23 Nov) is its version 2.
+        // clean edit when the lawyer asks for no tracked changes (23 Nov) is its version 2, and a
+        // redline that changes only the words that need changing (1 Dec) its version 3.
         let version = match skill.name() {
             "legal-research" => "11",
-            "matter-brief" | "legal-drafting" => "2",
+            "legal-drafting" => "3",
+            "matter-brief" => "2",
             _ => "1",
         };
         assert_eq!(skill.entry().version, version, "{}", skill.name());

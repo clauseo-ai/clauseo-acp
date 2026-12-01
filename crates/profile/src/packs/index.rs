@@ -1,6 +1,6 @@
-//! Codex's skills index with the packs (decision record 0040, amending 0031's budget): the
-//! built-in lines first, exactly as 0031 renders them, then one line per pack skill this
-//! launch wrote:
+//! Codex's skills index with the packs (decision record 0040, amending 0031's budget): one line
+//! per pack skill this launch wrote, under "The lawyer's skills:", then the built-in lines as
+//! 0031 renders them, under "Clauseo's skills:" (the lawyer's come first: `SKILL_RULE`):
 //!
 //! ```text
 //! - <pack>--<skill> (<description, cut to 24 words and 200 characters>): `<path of its SKILL.md>`
@@ -10,9 +10,8 @@
 //! placeholder the host fills is replaced by no use text (0031's path filter). A path that
 //! fails that filter leaves its line out. Lines stop at [`INDEX_ENTRIES`] entries,
 //! [`INDEX_WORDS`] words or [`INDEX_CHARS`] characters for the whole index, heading included;
-//! the built-in lines come first and are never cut. Each line dropped is counted in one log
-//! line. Pack lines need this launch's [`PacksWritten`], as built-in lines need
-//! `SkillsWritten`.
+//! the built-in lines are never cut. Each line dropped is counted in one log line. Pack lines
+//! need this launch's [`PacksWritten`], as built-in lines need `SkillsWritten`.
 
 use std::path::Path;
 
@@ -36,17 +35,18 @@ pub const DESCRIPTION_WORDS: usize = 24;
 /// The most characters of a pack skill's description the index keeps, `…` included.
 pub const DESCRIPTION_CHARS: usize = 200;
 
-/// The index: the built-in lines when `builtin` is given (the Claude plugin's `skills/` and
-/// what it holds, from a successful `write_skills`), then the pack lines when `packs` is given.
+/// The index: the pack lines when `packs` is given, then the built-in lines when `builtin` is
+/// given (the Claude plugin's `skills/` and what it holds, from a successful `write_skills`).
 /// Empty when it lists nothing.
 pub fn codex_index_with_packs(
     builtin: Option<(&Path, &Rendered)>,
     packs: Option<&PacksWritten>,
 ) -> String {
-    let mut lines = builtin.map_or_else(Vec::new, |(root, rendered)| index_lines(root, rendered));
+    let builtin = builtin.map_or_else(Vec::new, |(root, rendered)| index_lines(root, rendered));
     let Some(packs) = packs else {
-        return index_text(&lines);
+        return index_text(&[], &builtin);
     };
+    let mut lines = Vec::new();
     let mut dropped = 0usize;
     let root = packs.skills_root();
     for skill in packs.skills() {
@@ -59,14 +59,14 @@ pub fn codex_index_with_packs(
             Some(text) => format!("- {} ({text}): {}", skill.name, code_span(path)),
             None => format!("- {}: {}", skill.name, code_span(path)),
         };
-        if lines.len() >= INDEX_ENTRIES {
+        if lines.len() + builtin.len() >= INDEX_ENTRIES {
             dropped += 1;
             continue;
         }
         // The whole index with this line, heading and built-ins included: past a budget, the
         // line goes and the built-ins stay whole.
         lines.push(line);
-        let text = index_text(&lines);
+        let text = index_text(&lines, &builtin);
         if text.split_whitespace().count() > INDEX_WORDS || text.chars().count() > INDEX_CHARS {
             lines.pop();
             dropped += 1;
@@ -78,7 +78,7 @@ pub fn codex_index_with_packs(
             "pack skills past the index's budget are left out of it"
         );
     }
-    index_text(&lines)
+    index_text(&lines, &builtin)
 }
 
 /// `description` as an index line's use text: none when it fails 0031's filter, else its first

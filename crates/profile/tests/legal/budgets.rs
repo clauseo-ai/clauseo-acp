@@ -30,11 +30,12 @@ const LEGAL_MAX: usize = 1550;
 /// paragraph on skills the lawyer saves (1 Dec).
 const SHARED_MAX: usize = 2050;
 /// Claude's whole `systemPrompt.append` on macOS: the tools part with the stetdoc line, the
-/// legal part, the files line, the shell line and "Working at scale"; raised to the next 50 for
-/// the version history line, again for the permission-settings line, and again for the files
-/// line (the orchestrator's ruling, 24 Nov: the cap rises by what it needs); 2450 for the
-/// interactive views part (29 Nov, 2443 words); 2500 for the legal part's research line (30 Nov,
-/// 2470 words); 2600 for the paragraph on skills the lawyer saves (1 Dec, 2555 words).
+/// legal part, the files line, the shell line, the skills part and "Working at scale"; raised
+/// to the next 50 for the version history line, again for the permission-settings line, and
+/// again for the files line (the orchestrator's ruling, 24 Nov: the cap rises by what it
+/// needs); 2450 for the interactive views part (29 Nov, 2443 words); 2500 for the legal part's
+/// research line (30 Nov, 2470 words); 2600 for the paragraph on skills the lawyer saves (1 Dec,
+/// 2555 words). The skills part (1 Dec, 2577 words) fit within it.
 const CLAUDE_MAX: usize = 2600;
 /// Codex's whole `developer_instructions` on macOS: the tools part with the stetdoc line, the
 /// legal part, the shell-net line (online with web search), the refusal line, the shell line and

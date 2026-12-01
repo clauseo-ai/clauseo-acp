@@ -25,7 +25,9 @@ fn only_claude_on_macos_is_told_which_commands_its_sandbox_blocks() {
         assert!(line.contains(&format!("`{command}`")), "{command}");
     }
     let profile = super::launch_profile(&std::env::temp_dir().join("claude-shell-line"));
-    // "Working at scale", when it ships, comes after the line (legal/subagents.rs).
+    // The skills part, then "Working at scale" when it ships, come after the line
+    // (legal/subagents.rs).
+    let skills = clauseo_profile::skills::builtin::claude_skills_part();
     let scale = super::subagents::claude_scale_suffix();
     // The files line (every OS) comes between the shared text and the shell line.
     let text = format!(
@@ -35,11 +37,11 @@ fn only_claude_on_macos_is_told_which_commands_its_sandbox_blocks() {
     );
     assert_eq!(
         profile.claude_instructions_for(true),
-        format!("{text}\n\n{line}{scale}")
+        format!("{text}\n\n{line}\n\n{skills}{scale}")
     );
     assert_eq!(
         profile.claude_instructions_for(false),
-        format!("{text}{scale}")
+        format!("{text}\n\n{skills}{scale}")
     );
     let meta = profile.session_meta(Some(AgentKind::Claude)).unwrap();
     assert_eq!(

@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use clauseo_profile::packs::index::{DESCRIPTION_CHARS, INDEX_CHARS, INDEX_ENTRIES, INDEX_WORDS};
 use clauseo_profile::packs::{self, PacksWritten};
-use clauseo_profile::skills::builtin::{BUILTIN, code_span};
+use clauseo_profile::skills::builtin::{BUILTIN, CLAUSEO_SKILLS, LAWYERS_SKILLS, code_span};
 use clauseo_profile::skills::stetdoc::STETDOC;
 use clauseo_profile::{BrowserSidecars, ClauseoProfile, ProfilePaths, SkillsWritten, write_skills};
 use clauseo_protocol::AgentKind;
@@ -99,8 +99,10 @@ fn entries_of(index: &str) -> Vec<String> {
         .collect()
 }
 
+/// The lawyer's skills come first, under their label, and Clauseo's after them under theirs
+/// (Rohan's test, 1 Dec: Codex followed `legal-drafting` over the lawyer's saved skill).
 #[test]
-fn the_index_puts_builtins_first_and_stops_at_40_entries_or_600_words() {
+fn the_index_lists_the_lawyers_skills_first_and_stops_at_40_entries_or_600_words() {
     let scratch = Scratch::new("index-budget");
     let profile = launch_profile(&scratch);
     let written = builtin_written(&profile);
@@ -118,8 +120,14 @@ fn the_index_puts_builtins_first_and_stops_at_40_entries_or_600_words() {
         names.len()
     );
     let builtins: Vec<&str> = [STETDOC].into_iter().chain(BUILTIN).collect();
-    assert_eq!(&names[..builtins.len()], builtins.as_slice());
-    assert_eq!(names[builtins.len()], "kit-0--s0");
+    assert_eq!(names[0], "kit-0--s0");
+    assert_eq!(&names[names.len() - builtins.len()..], builtins.as_slice());
+    let lawyers = format!("\n\n{LAWYERS_SKILLS}\n- kit-0--s0 ");
+    let clauseo = format!("\n\n{CLAUSEO_SKILLS}\n- {STETDOC} ");
+    let (Some(lawyers), Some(clauseo)) = (index.find(&lawyers), index.find(&clauseo)) else {
+        panic!("{index}");
+    };
+    assert!(lawyers < clauseo, "{index}");
     assert!(index.split_whitespace().count() <= INDEX_WORDS);
     // Long descriptions: the word cap binds first, and each is cut to 24 words.
     let scratch = Scratch::new("index-words");
@@ -147,7 +155,7 @@ fn the_index_puts_builtins_first_and_stops_at_40_entries_or_600_words() {
 
 /// The reviewer's case (D3): 40 descriptions of 1,000 characters with no whitespace passed both
 /// word cuts. Each is now cut to 200 characters, and the index stops at 4,800 characters, the
-/// built-in lines first and whole.
+/// built-in lines whole.
 #[test]
 fn review_index_word_cut_is_bypassed_without_whitespace() {
     let scratch = Scratch::new("index-chars");
@@ -165,9 +173,16 @@ fn review_index_word_cut_is_bypassed_without_whitespace() {
     assert!(index.split_whitespace().count() <= INDEX_WORDS);
     let names = entries_of(&index);
     assert!(names.len() > 4 && names.len() <= INDEX_ENTRIES, "{names:?}");
-    // The built-in lines are 0031's, whole, and first.
+    // The built-in lines are 0031's, whole, and last, under their label.
     let builtin = index_of(&codex_text(&profile, Some(&written), None)).to_owned();
-    assert!(index.starts_with(builtin.trim_end()), "{index}");
+    let (head, lines) = builtin.trim_end().split_once("\n\n- ").unwrap();
+    assert!(index.starts_with(&format!("{head}\n\n{LAWYERS_SKILLS}\n- kit-0--s0 ")));
+    assert!(
+        index
+            .trim_end()
+            .ends_with(&format!("\n\n{CLAUSEO_SKILLS}\n- {lines}")),
+        "{index}"
+    );
     for line in index.lines().filter(|line| line.starts_with("- kit-")) {
         let text = line
             .split_once(" (")
