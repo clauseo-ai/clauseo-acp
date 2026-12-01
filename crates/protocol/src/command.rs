@@ -20,6 +20,7 @@ use crate::{
     ElicitationId, ElicitationResponse, FieldChange, FileDecision, FolderRefId, InstallWhen,
     MatterId, PackId, PackList, PermissionRequestId, PrivacyPatch, PromptBlock, RemoveAddon,
     SetAddonOn, SetAddonScope, ThreadId, Timestamp, Title, ToolsPatch, TurnId, UiPatch, UpdateMode,
+    WrittenSkill,
 };
 #[cfg(doc)]
 use crate::{FileChoice, MatterPath, RawPayload};
@@ -415,6 +416,24 @@ pub enum HostCommand {
         pick: Vec<String>,
         /// Where they are on: `{"matter": X}` puts each in X only, as `SetAddonScope` does.
         scope: AddonScope,
+    },
+    /// Save a skill the lawyer wrote, or approved and edited from a draft the agent showed, as
+    /// its own skill pack added on this computer and turned on, with `scope` (`skill_add.rs`).
+    /// The agent never writes a skill: only this command does, from the lawyer's Save. Off the
+    /// host thread. `replaces` names a skill written here before, which it replaces (Edit);
+    /// without it a new id is taken, so no other skill is overwritten. Answers `Done`, then
+    /// `HostEvent::AddonsChanged`. Refused with `skill.invalid` for text no skill can hold (such
+    /// as the shell marker), `settings.locked`, `command.unknown_matter`, `addon.unknown` for a
+    /// `replaces` that is no skill written here, and `command.invalid` for an empty or too long
+    /// field.
+    SaveSkill {
+        /// What it says.
+        skill: WrittenSkill,
+        /// Where it is on.
+        scope: AddonScope,
+        /// The skill written here before that this one replaces.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        replaces: Option<PackId>,
     },
     /// Remove the skill pack `id` added on this computer: deletes its folder and its
     /// `skills.enabled` entry. Answers `Done`, and every app subscriber gets

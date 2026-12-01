@@ -5,7 +5,8 @@
 use super::*;
 use clauseo_protocol::{
     AddonFrom, AddonFromKind, AddonScope, CatalogueItem, CommandEnvelope, HostQuery,
-    PreviewedSkill, QueryResult, SkillFrom, SkillPreview, SkillSearch,
+    PreviewedSkill, QueryResult, SkillArea, SkillFrom, SkillPreview, SkillSearch, SuggestedSkill,
+    SuggestedSkillId, WrittenSkill,
 };
 use serde_json::json;
 
@@ -36,6 +37,10 @@ fn the_queries_read_as_the_contract_writes_them() {
             SkillFrom::Path("/picked/kit.zip".to_owned()),
             json!({"path": "/picked/kit.zip"}),
         ),
+        (
+            SkillFrom::Suggested(SuggestedSkillId::BailApplicationIn),
+            json!({"suggested": "bail_application_in"}),
+        ),
     ] {
         let query = HostQuery::PreviewSkill { from };
         assert_eq!(text(&query), json!({"preview_skill": {"from": body}}));
@@ -58,6 +63,7 @@ fn the_answers_read_as_the_contract_writes_them() {
             description: "Reads PDFs.".to_owned(),
             has_scripts: true,
             already_added: false,
+            body: None,
         }],
     });
     assert_eq!(
@@ -129,4 +135,68 @@ fn an_added_rows_icon_is_optional_on_the_wire() {
         Some("data:image/png;base64,iVBORw0KGgo=")
     );
     assert_eq!(text(&read), with_icon);
+}
+
+#[test]
+fn the_suggested_and_written_skills_read_as_the_contract_writes_them() {
+    assert_eq!(text(&HostQuery::SuggestedSkills), json!("suggested_skills"));
+    round_trips(&HostQuery::SuggestedSkills);
+    let list = QueryResult::SuggestedSkills(vec![SuggestedSkill {
+        id: SuggestedSkillId::ContractReview,
+        region: None,
+        area: SkillArea::Contracts,
+        author: "Anthropic".to_owned(),
+        licence: "Apache-2.0".to_owned(),
+        source_url: "https://github.com/anthropics/knowledge-work-plugins".to_owned(),
+        checked: clauseo_protocol::Date::new(2026, 12, 1).unwrap(),
+        first_start: true,
+    }]);
+    assert_eq!(
+        text(&list),
+        json!({"suggested_skills": [{"id": "contract_review", "area": "contracts",
+            "author": "Anthropic", "licence": "Apache-2.0",
+            "source_url": "https://github.com/anthropics/knowledge-work-plugins",
+            "checked": "2026-12-01", "first_start": true}]})
+    );
+    round_trips(&list);
+    let id = clauseo_protocol::PackId::new("my-skill").unwrap();
+    let query = HostQuery::WrittenSkill { id };
+    assert_eq!(text(&query), json!({"written_skill": {"id": "my-skill"}}));
+    round_trips(&query);
+    let written = QueryResult::WrittenSkill(WrittenSkill {
+        name: "N".to_owned(),
+        when: "W".to_owned(),
+        steps: "S".to_owned(),
+    });
+    assert_eq!(
+        text(&written),
+        json!({"written_skill": {"name": "N", "when": "W", "steps": "S"}})
+    );
+    round_trips(&written);
+}
+
+#[test]
+fn save_skill_refuses_blank_and_long_fields() {
+    let save = |name: &str, when: &str, steps: &str| {
+        CommandEnvelope {
+            command_id: fixtures::command_id(10),
+            command: clauseo_protocol::HostCommand::SaveSkill {
+                skill: WrittenSkill {
+                    name: name.to_owned(),
+                    when: when.to_owned(),
+                    steps: steps.to_owned(),
+                },
+                scope: AddonScope::All,
+                replaces: None,
+            },
+        }
+        .validate()
+    };
+    assert!(save("Name", "When", "Steps").is_ok());
+    assert!(save(" ", "When", "Steps").is_err());
+    assert!(save("Name", "\n", "Steps").is_err());
+    assert!(save("Name", "When", "").is_err());
+    assert!(save(&"n".repeat(81), "When", "Steps").is_err());
+    assert!(save("Name", &"w".repeat(1025), "Steps").is_err());
+    assert!(save("Name", "When", &"s".repeat(100 * 1024 + 1)).is_err());
 }

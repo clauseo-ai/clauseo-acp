@@ -7,7 +7,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::{Date, PackId};
+use crate::{AddonFromKind, Date, PackId};
 
 /// One pack as `ListSkillPacks` lists it. The manifest's fields are there when the pack read
 /// and checked (`state` `on`, `off` or `changed` from a stale hash, and `not_admitted` for a
@@ -53,6 +53,11 @@ pub struct PackStatus {
     /// lawyer's own `skills.extra` says, and `RemoveSkill` deletes it.
     #[serde(default)]
     pub added_here: bool,
+    /// How a pack added here reached this computer (`suggested` for a skill Clauseo suggests,
+    /// `written` for one the lawyer wrote); left out for any other pack, or one that did not
+    /// read.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub added_from: Option<AddonFromKind>,
 }
 
 /// Whether a pack loads in the next launch.

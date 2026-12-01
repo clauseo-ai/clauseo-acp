@@ -176,6 +176,7 @@ mod session;
 mod settings;
 mod setup;
 mod skill_add;
+pub use skill_add::{BODY_MAX, WRITTEN_NAME_MAX, WRITTEN_STEPS_MAX, WRITTEN_WHEN_MAX};
 mod skill_packs;
 mod stream;
 #[cfg(test)]
@@ -311,7 +312,10 @@ wire_types! {
         Language, Lite, Motion, PlanProvider, PlanView, PrivacyPatch, PrivacySettings,
         SettingsView, Theme, ToolsPatch, ToolsSettingsView, UiPatch, UiSettings,
     },
-    skill_add::{CatalogueItem, PreviewedSkill, SkillFrom, SkillPreview, SkillSearch},
+    skill_add::{
+        CatalogueItem, PreviewedSkill, SkillArea, SkillFrom, SkillPreview, SkillSearch,
+        SuggestedSkill, SuggestedSkillId, WrittenSkill,
+    },
     skill_packs::{PackReason, PackRefusal, PackState, PackStatus},
     addons::{
         Addon, AddonFrom, AddonFromKind, AddonKind, AddonList, AddonScope, AddonSource,

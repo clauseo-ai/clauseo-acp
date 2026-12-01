@@ -132,6 +132,15 @@ golden! { HostCommand::name_of {
         pick: vec!["pdf".to_owned()],
         scope: clauseo_protocol::AddonScope::All,
     };
+    SaveSkill => save_skill: HostCommand::SaveSkill {
+        skill: clauseo_protocol::WrittenSkill {
+            name: "Reply to a cheque-bounce notice".to_owned(),
+            when: "When the client has received a notice under section 138.".to_owned(),
+            steps: "1. List the dates.\n2. Draft the reply.".to_owned(),
+        },
+        scope: clauseo_protocol::AddonScope::All,
+        replaces: None,
+    };
     RemoveSkill => remove_skill: HostCommand::RemoveSkill {
         id: PackId::new("nda-review").unwrap(),
     };

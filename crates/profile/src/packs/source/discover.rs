@@ -74,6 +74,9 @@ pub struct Found {
     pub files: usize,
     /// Why it cannot be added as it is: `TooBig` past `added`'s caps, else the pack rule.
     pub problem: Option<Refusal>,
+    /// What it tells the agent: its `SKILL.md` after the frontmatter, as it would be added;
+    /// empty when it cannot be added.
+    pub body: String,
 }
 
 /// The skills in the tree at `top`; with `asked`, only those whose `name` or folder name is it
@@ -291,6 +294,7 @@ fn measure(dir: &Path, folder: String, head: Head) -> Found {
         bytes: 0,
         files: 0,
         problem: None,
+        body: String::new(),
     };
     count(dir, &mut found);
     if found.files > added::ADD_FILES_MAX || found.bytes > added::ADD_BYTES_MAX {
@@ -307,10 +311,13 @@ fn measure(dir: &Path, folder: String, head: Head) -> Found {
         });
         let day = Date::new(2026, 1, 1).map_err(|_bad| added::AddError::Invalid(Refusal::Io))?;
         added::build(&source, &source.slug, day, true)?;
-        Ok(scripts)
+        Ok((scripts, added::body_of(&source)))
     });
     match checked {
-        Ok(scripts) => found.has_scripts |= scripts,
+        Ok((scripts, body)) => {
+            found.has_scripts |= scripts;
+            found.body = body;
+        }
         Err(added::AddError::Invalid(refusal)) => found.problem = Some(refusal),
         Err(added::AddError::NoSkillMd) => found.problem = Some(Refusal::Skill),
     }

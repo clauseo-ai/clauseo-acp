@@ -53,6 +53,7 @@ bundled! {
         "claude-queue-two-prompts",
         "claude-send-now",
         "claude-session-failure",
+        "claude-skill-draft",
         "claude-steer-injected",
         "claude-tool-calls",
         "codex-auth-required",

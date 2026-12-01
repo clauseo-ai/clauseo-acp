@@ -168,6 +168,12 @@ pub(super) fn query(
         HostQuery::PreviewSkill { ref from } => {
             super::settings::add_skills::preview(actor, from.clone(), reply);
         }
+        HostQuery::SuggestedSkills => {
+            let _gone = reply.send(Ok(super::settings::add_skills::suggested_list()));
+        }
+        HostQuery::WrittenSkill { ref id } => {
+            super::settings::add_skills::written_skill(actor, id.clone(), reply);
+        }
         // From the cache (decision record 0051): never detected here.
         HostQuery::Protection => {
             let view = super::protection::view(actor);

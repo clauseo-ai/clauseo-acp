@@ -11,10 +11,10 @@ use crate::{
     AddonList, AgentId, AgentKind, AgentModels, AgentPrefs, AllowedSite, BlobHash, CheckpointId,
     ClientName, CompactString, ConfigOption, Count, Date, Error, FileChange, FileRefId,
     FolderPlace, LastExit, LastStop, MatterId, MatterKind, MatterPath, MatterSource, MatterStatus,
-    NamedChoice, PackList, PackStatus, Protection, ProtectionView, QueueHoldReason, RestoreRequest,
-    RevisionList, SearchAnswer, SearchRequest, Seq, SettingsView, SkillFrom, SkillPreview,
-    SkillSearch, SkippedFile, StreamId, ThreadId, ThreadStatus, Timestamp, TurnId, UpdateView,
-    ViewEntry, WordBlackline,
+    NamedChoice, PackId, PackList, PackStatus, Protection, ProtectionView, QueueHoldReason,
+    RestoreRequest, RevisionList, SearchAnswer, SearchRequest, Seq, SettingsView, SkillFrom,
+    SkillPreview, SkillSearch, SkippedFile, StreamId, SuggestedSkill, ThreadId, ThreadStatus,
+    Timestamp, TurnId, UpdateView, ViewEntry, WordBlackline, WrittenSkill,
 };
 
 /// Most entries one `PageEntries` returns: the size of a `Reset`'s view window (about 200 recent
@@ -220,6 +220,17 @@ pub enum HostQuery {
         /// Where to read.
         from: SkillFrom,
     },
+    /// The skills Clauseo suggests, in its order, from its built-in list; reads no file.
+    /// Answered `QueryResult::SuggestedSkills`. JSON: `"suggested_skills"`.
+    SuggestedSkills,
+    /// A skill the lawyer wrote in Clauseo (`SaveSkill`), as its form shows it, for Edit; read
+    /// off the host thread. Answered `QueryResult::WrittenSkill`; refused with
+    /// `addon.unknown` for a pack that is not one the lawyer wrote here.
+    /// JSON: `{"written_skill": {"id": "reply-to-a-notice"}}`.
+    WrittenSkill {
+        /// The pack.
+        id: PackId,
+    },
     /// This computer's sandbox and the firm's protection settings (decision record 0051).
     /// Answered `QueryResult::Protection`, from the host's cache, at once.
     /// JSON: `"protection"`.
@@ -324,6 +335,10 @@ pub enum QueryResult {
     SkillSearch(SkillSearch),
     /// For `PreviewSkill`.
     SkillPreview(SkillPreview),
+    /// For `SuggestedSkills`.
+    SuggestedSkills(Vec<SuggestedSkill>),
+    /// For `WrittenSkill`.
+    WrittenSkill(WrittenSkill),
     /// For `Protection`.
     Protection(ProtectionView),
     /// For `AllowedSites`.

@@ -19,6 +19,7 @@ pub(crate) mod tools;
 
 use clauseo_profile::packs::index::use_text;
 use clauseo_profile::packs::source::{FromKind, parse_link};
+use clauseo_profile::packs::suggested;
 use clauseo_profile::packs::{Pack, PackSkill};
 use clauseo_profile::skills::builtin::{AGENT_BROWSER, BUILTIN, use_of};
 use clauseo_profile::skills::stetdoc::STETDOC;
@@ -265,7 +266,11 @@ fn added_from(id: &str, pack: Option<&Pack>) -> AddonFrom {
     let text = match kind {
         FromKind::SkillsSh | FromKind::GitHub => parse_link(link).ok().map(|r| r.origin().text),
         FromKind::Url => (!link.is_empty()).then(|| link.to_owned()),
-        FromKind::Zip | FromKind::Folder => None,
+        // A suggested skill is known again by its page: the app words it by its id.
+        FromKind::Suggested => {
+            suggested::by_source_url(link).map(|skill| suggested::wire_id(skill.id))
+        }
+        FromKind::Zip | FromKind::Folder | FromKind::Written => None,
     };
     AddonFrom {
         kind: from_kind(kind),

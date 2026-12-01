@@ -105,6 +105,9 @@ impl CommandEnvelope {
         if let HostCommand::AddSkills { token, pick, .. } = &self.command {
             crate::skill_add::check_add(token, pick)?;
         }
+        if let HostCommand::SaveSkill { skill, .. } = &self.command {
+            crate::skill_add::check_written(skill)?;
+        }
         Ok(ValidatedCommand {
             command_id: self.command_id,
             command: self.command,
@@ -242,8 +245,9 @@ impl HostCommand {
             | Self::CancelScheduledUpdate {}
             // No fields; whether this computer has a set-up to retry or remove is state.
             | Self::RetryProtection {} | Self::RemoveSandboxSetup {}
-            // Checked in `CommandEnvelope::validate` (`skill_add::check_add`).
+            // Checked in `CommandEnvelope::validate` (`skill_add::check_add`, `check_written`).
             | Self::AddSkills { .. }
+            | Self::SaveSkill { .. }
             // A flag the host keeps the last of; and desktop's own, with no fields.
             | Self::SetNetwork { online: _ } | Self::KeychainReadAgain {}
             // An id by its type; whether the entry may be added or signed in to is the host's.

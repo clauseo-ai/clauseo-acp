@@ -298,6 +298,11 @@ fn run_command(actor: &mut Actor, ctx: &CommandCtx, command: HostCommand) {
         HostCommand::AddSkills { token, pick, scope } => {
             super::settings::add_skills::add_skills(actor, ctx, (token, pick, scope));
         }
+        HostCommand::SaveSkill {
+            skill,
+            scope,
+            replaces,
+        } => super::settings::add_skills::save_skill(actor, ctx, (skill, scope, replaces)),
         HostCommand::RemoveSkill { id } => {
             super::settings::add_skill::remove_skill(actor, ctx, id);
         }

@@ -73,6 +73,8 @@ pub(super) fn admit(bridge: &Bridge, label: &str, command: &HostCommand) -> Resu
             | HostCommand::RecheckBrowserPolicy {}
             // Adding what a preview staged: the host reads only its own staging folder.
             | HostCommand::AddSkills { .. }
+            // Saving a skill the lawyer wrote: text into a pack of its own (see main's arm).
+            | HostCommand::SaveSkill { .. }
             // Tools: the lawyer's own MCP servers, each a program that runs as the lawyer.
             | HostCommand::Mcp(_)
             // Suggested tools by id (0063): an entry of the host's built-in list only.
@@ -184,6 +186,12 @@ fn admit_main(bridge: &Bridge, command: &HostCommand) -> Result<(), HostError> {
         // link"): the host reads only its own staging folder, and the lawyer saw the skills
         // and where they come from first.
         | HostCommand::AddSkills { .. }
+        // Saving a skill the lawyer wrote, or a draft the agent showed that they approved and
+        // edited: the host writes the text as a pack of its own, never over another skill unless
+        // `replaces` names one written here. It grants no more than `AddSkills`, which this
+        // window may already send for any link it previews, and the agent cannot send it: only
+        // the lawyer's Save in the window does.
+        | HostCommand::SaveSkill { .. }
         // First start's suggested tools (0063). Safe from the window that shows agent output: it
         // names an entry of the host's built-in list by id only (no name, address, header or
         // program), the host takes those from its own list, adds only a web tool its maker runs,

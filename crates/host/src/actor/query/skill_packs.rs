@@ -206,5 +206,9 @@ fn shown(
         state,
         reason,
         added_here: false,
+        added_from: manifest
+            .filter(|manifest| manifest.added_here)
+            .and_then(|manifest| manifest.added_from)
+            .map(super::super::settings::add_skills::from_kind),
     }
 }

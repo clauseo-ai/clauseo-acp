@@ -133,6 +133,10 @@ pub enum AddonFromKind {
     Zip,
     /// A skill from a folder on this computer.
     Folder,
+    /// A skill Clauseo suggests; `text` is its `SuggestedSkillId`.
+    Suggested,
+    /// A skill the lawyer wrote in Clauseo (`SaveSkill`); `text` is its id.
+    Written,
     /// A tool that runs a program on this computer.
     Program,
     /// A tool at an `https` address.

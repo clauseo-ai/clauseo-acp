@@ -280,6 +280,8 @@ impl Bridge {
                         | HostQuery::ListAddons { .. }
                         | HostQuery::SearchSkills { .. }
                         | HostQuery::PreviewSkill { .. }
+                        | HostQuery::SuggestedSkills
+                        | HostQuery::WrittenSkill { .. }
                         | HostQuery::Protection
                         | HostQuery::AllowedSites
                 ) => {}
@@ -287,7 +289,7 @@ impl Bridge {
                 return Err(invalid(
                     "the settings window reads only the settings, the update state, the skill \
                      packs, the skills and tools list, the skill search and preview, the \
-                     protection view and the allowed sites",
+                     suggested and written skills, the protection view and the allowed sites",
                 ));
             }
             _ => return Err(invalid(format!("window {label} may send no query"))),
@@ -327,6 +329,14 @@ impl Bridge {
             | HostQuery::PreviewSkill {
                 from: SkillFrom::SkillsSh(_) | SkillFrom::Url(_),
             }
+            // A suggested skill's preview stages a copy built into Clauseo, by id: nothing is
+            // read from the lawyer's disk or downloaded. The built-in list reads no file.
+            | HostQuery::PreviewSkill {
+                from: SkillFrom::Suggested(_),
+            }
+            | HostQuery::SuggestedSkills
+            // A skill the lawyer wrote here, for Edit: reads that one pack's SKILL.md.
+            | HostQuery::WrittenSkill { .. }
             // The sandbox's view (0051): the host's cache, read only. Both windows show it.
             | HostQuery::Protection
             // The sites allowed despite the block list (0053, PR 2): stored state, no paths.

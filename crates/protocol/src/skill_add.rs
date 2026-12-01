@@ -8,7 +8,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::{AddonFrom, Error};
+use crate::{AddonFrom, Date, Error, McpSuggestionRegion};
 
 /// The most skills one `AddSkills` picks (a pack's own cap on skills is 32 per pack; each
 /// picked skill is its own pack, so this bounds one command's work).
@@ -55,6 +55,9 @@ pub enum SkillFrom {
     Url(String),
     /// A folder, a `SKILL.md` or a `.zip` on this computer, as `pick_skill` returned it.
     Path(String),
+    /// A skill Clauseo suggests (`SuggestedSkills`), from the copy built into Clauseo: nothing
+    /// is downloaded.
+    Suggested(SuggestedSkillId),
 }
 
 /// `PreviewSkill`'s answer: the token `AddSkills` names it by (it lasts 30 minutes), where it
@@ -83,7 +86,14 @@ pub struct PreviewedSkill {
     pub has_scripts: bool,
     /// Whether a skill added before holds its id: adding it replaces that one.
     pub already_added: bool,
+    /// What the skill tells the agent: its `SKILL.md` after the frontmatter, at most
+    /// [`BODY_MAX`] bytes (cut at a character), so the lawyer can read it before adding it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub body: Option<String>,
 }
+
+/// The most bytes of a previewed skill's `body`.
+pub const BODY_MAX: usize = 64 * 1024;
 
 /// `SearchSkills`' answer: at most 30 catalogue items, most relevant first.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -108,4 +118,116 @@ pub struct CatalogueItem {
     pub installs: u32,
     /// Its page: `https://skills.sh/<id>`.
     pub page: String,
+}
+
+/// The skills Clauseo suggests, each a copy built into Clauseo of a skill someone published
+/// under a licence that lets Clauseo share it (`profile::packs::suggested`, its one home). The
+/// app words each by id (its name and what it does); the host gives the rest.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub enum SuggestedSkillId {
+    /// A legal notice, or a reply to one (India).
+    LegalNoticeIn,
+    /// A cheque-bounce case under section 138 of the Negotiable Instruments Act (India).
+    ChequeBounceIn,
+    /// A bail or anticipatory bail application under the BNSS (India).
+    BailApplicationIn,
+    /// A written statement in a civil suit (India).
+    WrittenStatementIn,
+    /// A list of dates and events for a filing (India).
+    ListOfDatesIn,
+    /// The checks a draft passes before it is filed (India).
+    PreFilingCheckIn,
+    /// An incoming NDA, rated and marked up (India).
+    NdaReviewIn,
+    /// A commercial contract reviewed against a playbook (any country's law).
+    ContractReview,
+    /// An employment settlement agreement (England and Wales).
+    SettlementAgreementUk,
+}
+
+/// What kind of work a suggested skill is for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub enum SkillArea {
+    /// Work on any court filing: chronologies, checks before filing.
+    Litigation,
+    /// Civil suits and notices.
+    Civil,
+    /// Criminal cases.
+    Criminal,
+    /// Contracts and commercial work.
+    Contracts,
+    /// Employment.
+    Employment,
+}
+
+/// One skill Clauseo suggests (`SuggestedSkills`): where it comes from, whose law it follows
+/// and what it is for. Whether it is added is the skills list's (an added row whose `from` is
+/// `{"kind": "suggested", "text": <id>}`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct SuggestedSkill {
+    /// Which skill.
+    pub id: SuggestedSkillId,
+    /// Whose law it follows; `None` for one that follows no one country's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub region: Option<McpSuggestionRegion>,
+    /// What it is for.
+    pub area: SkillArea,
+    /// Who wrote it, as they name themselves.
+    pub author: String,
+    /// Its licence, as an SPDX id (`MIT`).
+    pub licence: String,
+    /// Where it was published: an `https` page.
+    pub source_url: String,
+    /// The day Clauseo last read every file of it.
+    pub checked: Date,
+    /// Whether first start offers it too; every suggestion is in Skills and Settings.
+    pub first_start: bool,
+}
+
+/// A skill the lawyer writes in Clauseo, as its form holds it (`SaveSkill`, `WrittenSkill`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct WrittenSkill {
+    /// Its name: 1 to [`WRITTEN_NAME_MAX`] characters.
+    pub name: String,
+    /// When Clauseo should use it: 1 to [`WRITTEN_WHEN_MAX`] characters, kept on one line.
+    pub when: String,
+    /// What Clauseo should do: 1 to [`WRITTEN_STEPS_MAX`] bytes.
+    pub steps: String,
+}
+
+/// The most characters of a written skill's name.
+pub const WRITTEN_NAME_MAX: usize = 80;
+
+/// The most characters of a written skill's `when` (Claude Code's own cap on a description).
+pub const WRITTEN_WHEN_MAX: usize = 1024;
+
+/// The most bytes of a written skill's `steps`.
+pub const WRITTEN_STEPS_MAX: usize = 100 * 1024;
+
+/// `SaveSkill`'s shape: each field non-blank and within its cap. Whether the text makes a skill
+/// that loads is the host's check.
+pub(crate) fn check_written(skill: &WrittenSkill) -> Result<(), Error> {
+    let bad = |rule| {
+        Err(Error::Format {
+            kind: "SaveSkill",
+            rule,
+        })
+    };
+    if skill.name.trim().is_empty() || skill.name.chars().count() > WRITTEN_NAME_MAX {
+        return bad("the name is 1 to 80 characters");
+    }
+    if skill.when.trim().is_empty() || skill.when.chars().count() > WRITTEN_WHEN_MAX {
+        return bad("when is 1 to 1,024 characters");
+    }
+    if skill.steps.trim().is_empty() || skill.steps.len() > WRITTEN_STEPS_MAX {
+        return bad("the steps are 1 to 100 KiB");
+    }
+    Ok(())
 }

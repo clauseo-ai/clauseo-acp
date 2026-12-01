@@ -603,6 +603,9 @@ mod stop_hold;
 #[cfg(test)]
 #[path = "host/subscribe.rs"]
 mod subscribe;
+#[cfg(test)]
+#[path = "host/suggested_skills.rs"]
+mod suggested_skills;
 #[cfg(all(test, unix))]
 #[path = "host/symlink.rs"]
 mod symlink;

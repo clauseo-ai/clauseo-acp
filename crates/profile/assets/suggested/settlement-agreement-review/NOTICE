@@ -1,0 +1,6 @@
+This skill is adapted by Clauseo from settlement-agreement-review by Andrew Bird
+(https://github.com/b1rdmania/settlement-agreement-review, commit 434bff56db5d6fb9e885677cdad41d1bcd8d2a27),
+under the Apache License 2.0 in LICENSE.
+
+Clauseo changed this file:
+- The description is rewritten without its slash-command hint, and the heading no longer names a command.
