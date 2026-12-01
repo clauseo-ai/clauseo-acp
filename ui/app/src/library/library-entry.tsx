@@ -1,6 +1,6 @@
-// Skills and connectors' row on the rail's foot, above the scratch matter, drawn as that row is:
-// the shelf glyph, the place's name, and its count ("9 skills, 6 connectors"), with a yellow "New"
-// tag until the lawyer first opens it. Whether it was opened is kept by seen.ts.
+// Skills and connectors' row on the rail's foot, one line before Settings' gear: the shelf glyph and the place's name,
+// its count ("9 skills, 6 connectors") under the pointer and to assistive technology, and a yellow dot on the glyph,
+// "New", until the lawyer first opens it. Whether it was opened is kept by seen.ts.
 import "./library-entry.css";
 import { Icon, type IconProps } from "@clauseo/components/icons/icon.tsx";
 import { useDisplay } from "@clauseo/components/lib/display.ts";
@@ -28,25 +28,27 @@ export function LibraryRow({
   onOpen: () => void;
 }) {
   const { lang } = useDisplay();
+  const isNew = lb(lang, "New");
   return (
-    <div className="room-scratch lib-entry">
+    <div className="lib-entry">
       <button
         type="button"
         className="room-matter-row"
         aria-current={current ? "page" : undefined}
+        title={note === "" ? undefined : note}
         data-testid="library-entry"
         onClick={onOpen}
       >
-        <IconLibrary size={16} className="room-scratch-icon" />
-        <span className="room-scratch-text">
-          <span className="room-matter-name">{lb(lang, "Skills and connectors")}</span>
-          {(note !== "" || fresh) && (
-            <span className="room-matter-note lib-entry-note">
-              {note}
-              {fresh && <span className="lib-new">{lb(lang, "New")}</span>}
-            </span>
-          )}
+        <span className="lib-entry-icon">
+          <IconLibrary size={16} />
+          {fresh && <span className="lib-new" title={isNew} />}
         </span>
+        <span className="room-matter-name lib-entry-name">{lb(lang, "Skills and connectors")}</span>
+        {(note !== "" || fresh) && (
+          <span className="sr-only">
+            {[note, fresh ? isNew : ""].filter((x) => x !== "").join(", ")}
+          </span>
+        )}
       </button>
     </div>
   );

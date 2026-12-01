@@ -116,8 +116,8 @@
   }
   /* the title sits over the reading column, in its measure, on the lead's line. The tools never give way to it: it
      takes what they leave, and once that is less than its place over the column and 18rem, it moves left toward the
-     lead before it narrows. A long title wraps to two lines at most, then ends in an ellipsis, the whole of it in its
-     tooltip. --title-x is where the reading column starts, from the lead's end; --title-least what the title keeps */
+     lead before it narrows. A long title stays on one line, centred in the toolbar, and ends in an ellipsis, the whole of
+     it under the pointer. --title-x is where the reading column starts, from the lead's end; --title-least what the title keeps */
   .room-matter {
     --title-x: calc(var(--work-x) + var(--gutter-start) - var(--lead-w));
     flex: 1 1 0;
@@ -134,12 +134,9 @@
   }
   .room-title {
     @apply text-title font-chrome stretch-voice tracking-title;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
     overflow: hidden;
-    overflow-wrap: anywhere;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .room-next {
     @apply text-small text-muted;
@@ -311,22 +308,33 @@
   .room-matter-note {
     @apply text-small text-quiet;
   }
-  .room-scratch {
-    margin-top: var(--s4);
-    padding-top: var(--s4);
-    box-shadow: inset 0 var(--hairline) 0 var(--divide-mid);
-  }
-  .room-scratch .room-matter-row {
+  /* New matter and what the room sets beside it (Home) on the head's first line */
+  .room-rail-first {
     display: flex;
-    align-items: flex-start;
-    gap: var(--s3);
+    gap: var(--s2);
   }
-  .room-scratch-icon {
+  /* Quick questions, the scratch matter: the list's first row, its icon before its name, a hairline under it */
+  .room-quick {
+    margin-top: var(--s2);
+  }
+  .room-quick::after {
+    content: "";
+    height: var(--hairline);
+    margin: var(--s2) var(--s3) 0;
+    background: var(--divide-mid);
+  }
+  .room-matter-row[data-icon] {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--s3);
+  }
+  .room-matter-row[data-icon] > * {
+    grid-column: 2;
+  }
+  .room-matter-row[data-icon] > svg {
+    grid-column: 1;
+    grid-row: 1;
     margin-top: var(--s0-5);
     color: var(--muted);
-  }
-  .room-scratch-text {
-    display: grid;
   }
 
   /* ---------- the work, on the highest surface ---------- */
@@ -413,16 +421,16 @@
   }
 
   /* ---------- Settings, at the rail's foot ---------- */
-  /* the gear before the words, as the scratch matter's icon stands before its name; it takes the words' colour */
+  /* the gear alone, named to assistive technology and under the pointer, at the end of the foot's line */
   .room-settings {
     @apply text-ui text-muted;
     flex: none;
     display: flex;
     align-items: center;
-    justify-content: flex-start;
-    gap: var(--s3);
+    justify-content: center;
+    width: var(--size-control);
     min-height: var(--size-control);
-    padding: 0 var(--s3);
+    margin-left: auto;
     border-radius: var(--r-tile);
     transition: background-color var(--dur-quick) var(--ease-arrive);
     @apply is-hover:bg-ground-hover is-hover:text-primary is-active:bg-ground-press;
@@ -431,10 +439,12 @@
     outline: var(--ring-w) solid var(--primary);
     outline-offset: var(--ring-gap);
   }
-  /* the scratch matter and Settings, on the rail's foot: they stay in view as the matters scroll under them */
+  /* the foot (Skills and connectors and Settings, and the room's notice): it stays in view as the matters scroll under
+     it */
   .room-rail-foot {
     position: sticky;
     bottom: 0;
+    padding-top: var(--s2);
     padding-bottom: var(--s4);
     z-index: 1;
     margin-top: auto;
@@ -448,6 +458,18 @@
   }
   .room-rail-foot .room-settings {
     margin-top: 0;
+  }
+  /* one line: the room's place, a hairline, Settings' gear */
+  .room-foot-line {
+    display: flex;
+    align-items: center;
+    gap: var(--s1);
+  }
+  .room-foot-sep {
+    flex: none;
+    width: var(--hairline);
+    height: var(--s5);
+    background: var(--divide-mid);
   }
   /* a test build's label (test-build.tsx): a muted tag, quiet and not a control, at the rail's foot and in About */
   .test-build {

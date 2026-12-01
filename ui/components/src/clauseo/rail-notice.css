@@ -47,11 +47,11 @@
     outline: var(--ring-w) solid var(--primary);
     outline-offset: var(--ring-gap);
   }
-  /* at the rail's foot: its own row, the rail's matters scrolling above it, Scratch matter's hairline under it */
+  /* at the rail's foot: its own row, the rail's matters scrolling above it, the foot's line under it */
   .room-rail-foot > .rail-notice {
     margin-top: var(--s3);
   }
-  .room-rail-foot > .rail-notice + .room-scratch {
+  .room-rail-foot > .rail-notice + .room-foot-line {
     margin-top: var(--s3);
   }
   /* at the work's head (room.tsx's .room-notices): in one column, before the thread, so the docked composer never covers

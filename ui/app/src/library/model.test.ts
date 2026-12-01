@@ -10,7 +10,7 @@ import { addonsList, listed } from "./addons-list.ts";
 import { caseLawFacts, type CaseLawFacts } from "./addons-source.ts";
 import { caseLawShown } from "./case-law-model.ts";
 import { assistantName } from "./assistant.ts";
-import { fromLine, haveCount, nameOf, rowLine, scopeTag } from "./model.ts";
+import { countLine, fromLine, haveCount, nameOf, rowLine, scopeTag } from "./model.ts";
 
 const NAMES = new Map([
   ["sharma", "Sharma v. State of Delhi"],
@@ -269,4 +269,12 @@ test("with no app feed, the list is complete once list_addons answers: the rail'
   await tick();
   expect(list.state()).toMatchObject({ complete: true });
   expect(list.state().items?.length).toBe(7);
+});
+
+test("the rail row's count says one skill or one connector in the singular, and every other count in the plural", () => {
+  expect(countLine("en", { skills: 7, connectors: 1 })).toBe("7 skills, 1 connector");
+  expect(countLine("en", { skills: 1, connectors: 3 })).toBe("1 skill, 3 connectors");
+  expect(countLine("en", { skills: 1, connectors: 1 })).toBe("1 skill, 1 connector");
+  expect(countLine("en", { skills: 0, connectors: 0 })).toBe("0 skills, 0 connectors");
+  expect(countLine("en", { skills: 8, connectors: 2 })).toBe("8 skills, 2 connectors");
 });

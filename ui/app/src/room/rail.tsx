@@ -1,5 +1,5 @@
 // The room's rail: the parts' Rail with a MatterRow for every matter the host lists (matters.ts), the scratch matter
-// only at its foot. The matters stand in Needs you (triage.ts: a permission or a question waiting, then an answer
+// as Quick questions, the list's first row. The matters stand in Needs you (triage.ts: a permission or a question waiting, then an answer
 // ready and unseen, then a failure unseen), then Working (answering now), then Pinned, then the rest, Working and the
 // rest each by their latest activity; the rest is headed "Other matters" under any group above it, "Matters" alone. With the
 // NextHost's matters part, Pinned, Recent (the five opened last), finding by name and client, and each row's menu (Pin,
@@ -8,7 +8,7 @@
 // alone. What each row says it's doing comes from matters.ts's status,
 // its moments put in the lawyer's clock as the rail renders, so nothing ticks at rest; the open matter's row says
 // nothing, since the lawyer is looking at it. Until the list arrives, and if it can't be read, the rail draws no list
-// and no scratch row; while the scratch matter is open, its row also heads the list, as an open matter's (run 3). Under
+// and no Quick questions; open, Quick questions opens as any matter does, its conversations under it. Under
 // the open matter's row stand its conversations (conversations.ts), with New conversation,
 // in rail-order.ts's order (what needs the lawyer, then what's answering, then the rest): a draft says "Not started
 // yet", muted, and a thread with no title yet says "New conversation"; a row not open says what it's doing.
@@ -152,6 +152,7 @@ export function RoomRail({
   onSettings,
   notice,
   place,
+  beside,
 }: {
   /** For Find's search inside the matters, and opening a paper it finds. */
   transport: HostTransport;
@@ -181,10 +182,12 @@ export function RoomRail({
   /** Settings at the rail's foot, pressed; left out where there is no settings window to open (outside the desktop
    * app), and the rail draws no Settings. */
   onSettings?: (() => void) | undefined;
-  /** Optional: what the room says about Clauseo itself (R23's update notice), at the rail's foot above Scratch matter. */
+  /** Optional: what the room says about Clauseo itself (R23's update notice), at the rail's foot. */
   notice?: ReactNode;
-  /** Optional: Skills and connectors' row (library/room-place.tsx), above Scratch matter. */
+  /** Optional: Skills and connectors' row (library/room-place.tsx), on the foot's line before Settings. */
   place?: ReactNode;
+  /** Optional: Home's button (home/home-row.tsx), beside New matter. */
+  beside?: ReactNode;
 }) {
   const w = useWords();
   const every = useSyncExternalStore(threads.subscribe, threads.view, threads.view);
@@ -332,32 +335,25 @@ export function RoomRail({
   const working = of("working");
   const rest = of("rest");
   const above = pinned.length + needs.length + working.length > 0;
-  // the scratch matter while it is open (run 3): its row heads the list with its conversations and New conversation
-  // under it, as an open matter's, so a quick question can start afresh or go back to an earlier one; its row has no
-  // menu (no folder of the lawyer's to show, pin or remove). Its foot row stays the way in
-  const scratchOpen = scratch !== undefined && view.open?.matter === scratch.matter;
+  // Quick questions, the scratch matter: the list's first row, always, opened as any matter is, its conversations and
+  // New conversation under it, so a quick question can start afresh or go back to an earlier one; its row has no menu
+  // (no folder of the lawyer's to show, pin or remove)
+  const quick =
+    scratch === undefined
+      ? undefined
+      : {
+          ...row(scratch),
+          name: w.t("Quick questions"),
+          hint: "",
+          moved: false,
+          pinned: undefined,
+          onPin: undefined,
+          onLocate: undefined,
+          onReveal: undefined,
+          onRemove: undefined,
+          testIds: { row: "quick-questions" },
+        };
   const groups: RailGroup[] = [
-    ...(scratchOpen
-      ? [
-          {
-            when: w.t("Quick questions"),
-            matters: [
-              {
-                ...row(scratch),
-                name: w.t("Scratch matter"),
-                hint: "",
-                moved: false,
-                pinned: undefined,
-                onPin: undefined,
-                onLocate: undefined,
-                onReveal: undefined,
-                onRemove: undefined,
-              },
-            ],
-            testId: "rail-scratch",
-          },
-        ]
-      : []),
     ...(needs.length === 0
       ? []
       : [{ when: frame(w.lang, "Needs you"), matters: needs.map(row), testId: "rail-needs-you" }]),
@@ -423,14 +419,8 @@ export function RoomRail({
               onPreload: () => void preloadFind(),
             },
           })}
-      {...(scratch === undefined
-        ? {}
-        : {
-            scratch: {
-              current: view.open?.matter === scratch.matter,
-              onOpen: openScratch(scratch.matter),
-            },
-          })}
+      {...(quick === undefined ? {} : { scratch: quick })}
+      {...(beside === undefined ? {} : { beside })}
       empty={view.phase === "ready"}
       aside={
         <RailSwitch
@@ -501,7 +491,12 @@ export function RoomRail({
       {...(onSettings === undefined ? {} : { onSettings })}
       {...(notice === undefined ? {} : { notice })}
       {...(place === undefined ? {} : { place })}
-      testIds={{ newMatter: "new-matter", find: "find", settings: "open-settings" }}
+      testIds={{
+        newMatter: "new-matter",
+        find: "find",
+        settings: "open-settings",
+        scratch: "rail-scratch",
+      }}
     />
   );
 }

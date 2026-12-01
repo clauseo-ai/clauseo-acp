@@ -211,7 +211,9 @@ test("the rail's row counts what the lawyer has, once every source is heard, say
   await play({ connectors_changed: caseLaw("not_added") });
   // the skills listed, and the connectors that are the lawyer's: not Case Law unadded, nor the browser
   const entry = h!.one("library-entry")!;
-  expect(entry.textContent).toBe("Skills and connectors8 skills, 2 connectorsNew");
+  // one line: the count is under the pointer and said to assistive technology, with New
+  expect(entry.textContent).toBe("Skills and connectors8 skills, 2 connectors, New");
+  expect(entry.getAttribute("title")).toBe("8 skills, 2 connectors");
   expect(h!.one("library")).toBeNull();
   await open();
   expect(h!.one("library")).not.toBeNull();
@@ -495,7 +497,7 @@ test("Case Law not offered: Not available yet., no button, no Retry, and not in 
   await play({ mcp_tools_changed: TOOLS });
   await play({ connectors_changed: caseLaw(null) }, "not_offered");
   expect(h!.one("library-entry")?.textContent).toBe(
-    "Skills and connectors8 skills, 2 connectorsNew",
+    "Skills and connectors8 skills, 2 connectors, New",
   );
   await open();
   await tab("Connectors");

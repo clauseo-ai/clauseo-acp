@@ -45,7 +45,7 @@ describe("Settings at the rail's foot", () => {
     expect(button?.dataset["testid"]).toBe("open-settings");
     expect(button?.type).toBe("button");
     expect(txt(button)).toBe("Settings");
-    expect(button?.title).toBe("⌘,");
+    expect(button?.title).toBe("Settings (⌘,)");
     expect(button?.getAttribute("aria-keyshortcuts")).toBe("Meta+Comma");
     expect(document.querySelector("a.room-settings")).toBeNull();
     await act(async () => button?.click());
@@ -72,7 +72,7 @@ describe("Settings at the rail's foot", () => {
     showDisplay({ ...DEFAULT_DISPLAY, platform: "windows", motion: "reduced" });
     await mount(<Rail open groups={[]} onSettings={() => {}} />);
     const button = document.querySelector<HTMLButtonElement>("button.room-settings");
-    expect(button?.title).toBe("Ctrl+,");
+    expect(button?.title).toBe("Settings (Ctrl+,)");
     expect(button?.getAttribute("aria-keyshortcuts")).toBe("Control+Comma");
   });
 
@@ -89,7 +89,7 @@ describe("Settings at the rail's foot", () => {
 });
 
 describe("the Test build label at the rail's foot", () => {
-  test("a test build shows it beside Settings, as a tag that is no control", async () => {
+  test("a test build shows it above Settings' line, as a tag that is no control", async () => {
     showDisplay({ ...DEFAULT_DISPLAY, testBuild: true, releaseMode: "test", motion: "reduced" });
     await mount(
       <Rail open groups={[]} onSettings={() => {}} testIds={{ settings: "open-settings" }} />,
@@ -98,7 +98,8 @@ describe("the Test build label at the rail's foot", () => {
     expect(txt(tag)).toBe("Test build");
     expect(tag?.closest("button")).toBeNull();
     expect(tag?.getAttribute("role")).toBeNull();
-    expect(document.querySelector(".room-settings")?.previousElementSibling).toBe(tag);
+    expect(tag?.nextElementSibling).toBe(document.querySelector(".room-foot-line"));
+    expect(document.querySelector(".room-foot-line .room-settings")).not.toBeNull();
   });
 
   test("a test build with no Settings still shows it, at the foot", async () => {

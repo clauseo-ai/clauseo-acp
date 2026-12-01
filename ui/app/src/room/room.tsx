@@ -428,7 +428,7 @@ function RoomFrame({
   const title =
     open !== null
       ? scratch
-        ? w.t("Scratch matter")
+        ? w.t("Quick questions")
         : open.name
       : // the first screen stands with no title: the rail says "No matters yet" (design, welcome.tsx)
         view.phase === "ready" && !welcome
@@ -469,9 +469,7 @@ function RoomFrame({
           open !== null && !scratch && !library.shown ? (langOfText(title) ?? "en") : w.lang
         }
         titleHint=""
-        subtitle={
-          scratch && !library.shown ? mt(w.lang, "Quick questions, kept like any matter") : ""
-        }
+        subtitle={scratch && !library.shown ? mt(w.lang, "Kept like any matter") : ""}
         history={[]}
         canUndo={false}
         railOpen={layout.rail.shown}
@@ -509,6 +507,7 @@ function RoomFrame({
           onSettings={openSettings}
           {...(place === "rail" ? { notice } : {})}
           place={library.row}
+          beside={library.homeRow}
         />
       )}
       {newMounted && (

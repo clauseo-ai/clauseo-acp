@@ -3,20 +3,17 @@
 // place closes when a matter or a conversation opens from the rail, or a new matter is made (the
 // room calls close). The list's source starts with the room, so the rail's count and the MCP
 // servers' catch-up are heard from the first frame.
-import { useDisplay, type Lang } from "@clauseo/components/lib/display.ts";
+import { useDisplay } from "@clauseo/components/lib/display.ts";
 import { lb } from "@clauseo/components/lib/words-library.ts";
 import { useState, type ReactNode } from "react";
 import type { HostTransport } from "../transport/host-transport.ts";
 import type { AgentKind, MatterId } from "../transport/protocol.ts";
 import { addonsSourceOf, useAddons } from "./addons-source.ts";
-import { haveCount } from "./model.ts";
+import { countLine, haveCount } from "./model.ts";
 import { LibraryRow } from "./library-entry.tsx";
 import { LibraryLazy } from "./library-lazy.tsx";
 import { markSeen, wasSeen } from "./seen.ts";
 import type { LibraryStart } from "./open-library.ts";
-
-const countLine = (lang: Lang, n: { skills: number; connectors: number }) =>
-  lb(lang, "{skills} skills, {connectors} connectors", n);
 
 export type LibraryPlace = {
   /** Whether the place stands in the centre. */

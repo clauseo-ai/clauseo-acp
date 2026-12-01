@@ -1,4 +1,4 @@
-// The Snoozed shelf (U16b), at the foot of the rail's list above Scratch matter: folded, "Snoozed", how many, and when
+// The Snoozed shelf (U16b), at the foot of the rail's list, above its foot: folded, "Snoozed", how many, and when
 // the next comes back; open, what the room draws (rail-shelf-rows.tsx, loaded later).
 import type { ReactNode } from "react";
 import { useDisplay } from "../lib/display.ts";

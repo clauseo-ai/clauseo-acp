@@ -29,7 +29,8 @@ export type RoomToolbarProps = {
   /** The matter's name as filed, in English in both languages. Empty, the toolbar draws no heading at all, never an
    * empty one: a title still on its way, or one that could not be read. */
   title: string;
-  /** The title's hint, under the pointer: the matter's client, where there is one. */
+  /** The title's hint, under the pointer after the whole title (one line, it may end in an ellipsis): the matter's
+   * client, where there is one. */
   titleHint: string;
   /** The plan: its name, the share left, that share in words, and the state's line, "Plenty left.", with the reset's
    * own sentence after it, "Resets at 9:40 pm.", which a tight toolbar leaves out (shell.css). state follows the share unless given: close to the limit from 75% used, that is under a quarter left,
@@ -255,7 +256,7 @@ export function RoomToolbar(p: RoomToolbarProps) {
             level={1}
             className={cn("room-title", titleLang === "en" && "as-en")}
             lang={titleLang}
-            title={p.titleHint}
+            title={p.titleHint === "" ? p.title : `${p.title}, ${p.titleHint}`}
             data-testid={p.testIds?.title}
             data-tauri-drag-region
           >

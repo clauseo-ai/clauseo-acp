@@ -92,7 +92,7 @@ export function findView(input: FindInput): FindView {
   /** A matter's name: as the room lists it, else as the host found it, else the scratch matter's own words. */
   const nameOf = (matter: MatterId, title: string | undefined): string | undefined => {
     const held = byId.get(matter);
-    if (held?.kind === "scratch") return t(lang, "Scratch matter");
+    if (held?.kind === "scratch") return t(lang, "Quick questions");
     return held?.name ?? (title === undefined || title === "" ? undefined : title);
   };
   // RO-19's day, as Recent says it: "today", in the line's lower case (RO-30), else its weekday and date

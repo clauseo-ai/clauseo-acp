@@ -56,7 +56,7 @@ export function recentDays({
       return {
         id: thread.thread,
         title: thread.title ?? untitled,
-        matter: matter.kind === "scratch" ? t(lang, "Scratch matter") : matter.name,
+        matter: matter.kind === "scratch" ? t(lang, "Quick questions") : matter.name,
         state,
         ...(moment === null ? {} : { at: moment.time, day: moment.day }),
         current: thread.thread === current,

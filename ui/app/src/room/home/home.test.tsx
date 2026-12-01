@@ -89,8 +89,13 @@ async function openHome() {
 test("Home is a new conversation in the open matter: its question and picker over the room's composer", async () => {
   await mount();
   expect(h!.one("home")).toBeNull();
+  // Home is a house beside New matter, named to assistive technology and under the pointer
   const entry = h!.one("home-entry");
-  expect(entry?.textContent).toBe("Home");
+  expect(entry?.getAttribute("aria-label")).toBe("Home");
+  expect(entry?.title).toBe("Home");
+  expect(
+    entry?.closest(".room-rail-first")?.querySelector('[data-testid="new-matter"]'),
+  ).not.toBeNull();
   await openHome();
   expect(entry?.getAttribute("aria-current")).toBe("page");
   expect(h!.one("home")?.querySelector("h2")?.textContent).toBe("Start a conversation");
@@ -103,7 +108,7 @@ test("Home is a new conversation in the open matter: its question and picker ove
   // the conversations active last, every matter's, the scratch matter's named as the room names it
   expect(texts("home-conversation")).toEqual([
     "Export credit termsKapoor Exports",
-    "Limitation for a cheque bounceScratch matter",
+    "Limitation for a cheque bounceQuick questions",
     "Bail conditionsSharma v. State of Delhi",
   ]);
 });
@@ -127,14 +132,12 @@ test("picking the scratch matter moves Home's new conversation there, and Home s
   await h!.click(picker());
   await h!.settle();
   const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
-    (o) => o.textContent === "Scratch matter, for quick questions",
+    (o) => o.textContent === "Quick questions",
   );
   expect(option).toBeDefined();
   await h!.click(option ?? null);
   await h!.settle();
-  await vi.waitFor(() =>
-    expect(picker()?.textContent).toContain("Scratch matter, for quick questions"),
-  );
+  await vi.waitFor(() => expect(picker()?.textContent).toContain("Quick questions"));
   await h!.settle();
   expect(h!.one("home")).not.toBeNull();
   expect(h!.one("home-entry")?.getAttribute("aria-current")).toBe("page");

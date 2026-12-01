@@ -110,21 +110,23 @@ const find = () => rail()?.querySelector<HTMLInputElement>('[data-testid="find"]
 /** Find's label, read by a screen reader. */
 const findLabel = () => find()?.closest("label")?.querySelector(".sr-only")?.textContent;
 
-test("the scratch matter is never a row of the list: only the foot's row opens it, titled Scratch matter", async () => {
+test("the scratch matter is Quick questions, the list's first row above every group, never in a group", async () => {
   await mount(today([A, SCRATCH, B]));
   expect(names()).toEqual([B.name, A.name]);
-  const foot = rail()?.querySelector<HTMLButtonElement>('[data-kind="scratch"]');
-  expect(foot).not.toBeNull();
-  // the foot comes after every group
+  const quick = rail()?.querySelector<HTMLButtonElement>('[data-kind="scratch"]');
+  expect(quick?.querySelector(".room-matter-name")?.textContent).toBe("Quick questions");
+  // it stands before every group, in no group of its own, and the rail's foot holds no row of it
   const groups = rail()?.querySelector(".room-groups");
-  expect(groups?.compareDocumentPosition(foot as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-  expect(groups?.textContent).not.toContain("Scratch");
-  await act(async () => foot?.click());
-  expect(title()).toBe("Scratch matter");
-  expect(foot?.getAttribute("aria-current")).toBe("page");
+  expect(groups?.compareDocumentPosition(quick as Node)).toBe(Node.DOCUMENT_POSITION_PRECEDING);
+  expect(groups?.textContent).not.toContain("Quick questions");
+  expect(rail()?.querySelector(".room-rail-foot [data-kind=scratch]")).toBeNull();
+  await act(async () => quick?.click());
+  await settle();
+  expect(title()).toBe("Quick questions");
+  expect(rail()?.querySelector('[data-kind="scratch"]')?.getAttribute("aria-current")).toBe("page");
 });
 
-test("with a NextHost, a scratch matter with a date and a pin still stands only at the foot", async () => {
+test("with a NextHost, a scratch matter with a date and a pin still stands only as Quick questions", async () => {
   const tomorrow = new Date(NOW + 86_400_000);
   const pad = (n: number) => String(n).padStart(2, "0");
   // tomorrow on the computer's own calendar: the app's day is local, not UTC

@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
-// The scratch matter on the rail (run 3), in the real room over FakeTransport: opened from its foot row, its row heads
-// the list under "Quick questions" with its conversations under it and New conversation, as an open matter's, so a
-// quick question can start afresh instead of always reopening the last one; New conversation's first Ask makes a thread
-// in the scratch matter. Closed, the list has no scratch group.
+// The scratch matter on the rail, in the real room over FakeTransport: Quick questions, the list's first row, opens as
+// any matter's row does, its conversations under it and New conversation, so a quick question can start afresh instead
+// of always reopening the last one; New conversation's first Ask makes a thread in the scratch matter. Closed, it is one
+// row with no conversations.
 import { afterEach, expect, test } from "vitest";
 import { uuid } from "../testing/stream-script.ts";
 import type { MatterSummary, ThreadSummary } from "../transport/protocol.ts";
@@ -55,13 +55,19 @@ const group = () => h!.one("rail-scratch");
 const titles = () =>
   [...(group()?.querySelectorAll(".room-conv-title") ?? [])].map((e) => e.textContent);
 
-test("the open scratch matter lists its conversations under its row, with New conversation", async () => {
+test("Quick questions heads the list closed; pressed, its conversations open under its row, with New conversation", async () => {
   await mount();
-  expect(group()).toBeNull();
+  // closed: one row, the list's first, with no heading of its own and no conversations
+  expect(group()?.querySelector(".room-matter-name")?.textContent).toBe("Quick questions");
+  expect(group()?.querySelector("h2, h3")).toBeNull();
+  expect(titles()).toEqual([]);
+  expect(document.querySelector(".room-rail .room-matter-row")).toBe(
+    group()?.querySelector(".room-matter-row"),
+  );
   await h!.click(document.querySelector('[data-kind="scratch"]'));
   await h!.settle();
-  expect(group()?.querySelector("h2, h3")?.textContent).toBe("Quick questions");
-  expect(group()?.querySelector(".room-matter-name")?.textContent).toBe("Scratch matter");
+  expect(group()?.querySelector(".room-matter-name")?.textContent).toBe("Quick questions");
+  expect(group()?.querySelector(".room-matter-row")?.getAttribute("aria-current")).toBe("page");
   expect(titles()).toEqual(["Limitation for a cheque bounce", "Stamp duty on a lease"]);
   expect(group()?.querySelector('[data-testid="new-conversation"]')).not.toBeNull();
 });

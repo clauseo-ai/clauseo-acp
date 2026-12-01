@@ -1,11 +1,12 @@
-// Home (run 3): a new conversation's page, as T3 Chat's home is. Its row stands on the rail's foot above Skills and
-// connectors, drawn as that row is; pressed, the work becomes a new conversation (home-draft.ts) with Home's head over
+// Home (run 3): a new conversation's page, as T3 Chat's home is. Its button stands beside New matter on the rail's
+// head; pressed, the work becomes a new conversation (home-draft.ts) with Home's head over
 // its composer and the recent conversations under it (home.tsx), the wall hidden and the title bar saying Home. Its
 // parts load in their own chunk the first time (pointed at or focused, the row starts it), so a room that never opens
 // it carries none of them. Opening Skills and connectors closes Home, and everything that closes Skills and connectors
 // (a matter or a conversation opened, a new matter made) closes Home too; so does its draft's first Ask. The room sees
 // both as one place (useRoomPlaces, home-place.ts). This file: the row and the lazy parts.
 import { Icon, type IconProps } from "@clauseo/components/icons/icon.tsx";
+import { Button } from "@clauseo/components/ui/button.tsx";
 import { useDisplay } from "@clauseo/components/lib/display.ts";
 import { late } from "@clauseo/components/lib/late.ts";
 import { rt } from "@clauseo/components/lib/words-room.ts";
@@ -28,26 +29,28 @@ function IconHome(props: IconProps) {
   );
 }
 
-/** Home's row on the rail's foot, as Skills and connectors' is drawn. */
+/** Home on the rail: a house beside New matter, named to assistive technology and under the pointer; set in while
+ * Home stands. */
 export function HomeRow({ current, onOpen }: { current: boolean; onOpen: () => void }) {
   const { lang } = useDisplay();
+  const name = rt(lang, "Home");
   return (
-    <div className="room-scratch">
-      <button
-        type="button"
-        className="room-matter-row"
-        aria-current={current ? "page" : undefined}
-        data-testid="home-entry"
-        onPointerEnter={() => void load()}
-        onFocus={() => void load()}
-        onClick={onOpen}
-      >
-        <IconHome size={16} className="room-scratch-icon" />
-        <span className="room-scratch-text">
-          <span className="room-matter-name">{rt(lang, "Home")}</span>
-        </span>
-      </button>
-    </div>
+    <Button
+      kind="tone"
+      shape="icon"
+      // muted as New matter beside it; set into the ground while Home stands, as the place the lawyer is in (on the
+      // button's own utilities, which a components-layer rule would lose to)
+      className="room-home text-muted is-hover:text-primary aria-[current=page]:bg-inset aria-[current=page]:text-primary aria-[current=page]:shadow-set-in"
+      aria-label={name}
+      title={name}
+      aria-current={current ? "page" : undefined}
+      data-testid="home-entry"
+      onPointerEnter={() => void load()}
+      onFocus={() => void load()}
+      onClick={onOpen}
+    >
+      <IconHome size={16} />
+    </Button>
   );
 }
 

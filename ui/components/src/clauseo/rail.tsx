@@ -1,12 +1,12 @@
 // The rail: the matters on the bare ground, in the groups the room gives (Needs you, Working, the rest), with the
-// current matter's conversations opened under its row, finding a matter, and the scratch matter at its foot. Matters,
-// their states and their groups come in as props.
+// current matter's conversations opened under its row, finding a matter, and Quick questions (the scratch matter) as
+// the list's first row. Matters, their states and their groups come in as props.
 import { useLayoutEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { flushSync } from "react-dom";
 import { Button } from "../ui/button.tsx";
 import { Kbd } from "../ui/kbd.tsx";
 import { searchBoxOpen, searchInput } from "../ui/recipes.ts";
-import { IconNewMatter, IconScratchMatter, IconSearch, IconSettings } from "../icons/icons.tsx";
+import { IconConversation, IconNewMatter, IconSearch, IconSettings } from "../icons/icons.tsx";
 import { cn } from "../lib/cn.ts";
 import { useDisplay } from "../lib/display.ts";
 import { useWords } from "../lib/words.ts";
@@ -174,11 +174,12 @@ function FindField({
   );
 }
 
-/** The rail: matters on the bare ground, in the room's groups, under a full-width New matter, with Scratch matter,
- * "Quick questions", below a hairline. Pinned matters stand under "Pinned", above the
- * last group (the rest) and under the others (Needs you, Working). With no
- * matters at all, the rail says so. Given find, a field under New matter finds any matter; given settings, the
- * rail's foot links to them, and given onSettings, its Settings is a button that opens them (their own window). */
+/** The rail: matters on the bare ground, in the room's groups, under New matter (with what the room sets beside it),
+ * and Quick questions, the scratch matter, as the list's first row above a hairline, opening as any matter's row does.
+ * Pinned matters stand under "Pinned", above the last group (the rest) and under the others (Needs you, Working).
+ * With no matters at all, the rail says so. Given find, a field under New matter finds any matter; given settings,
+ * the rail's foot links to them, and given onSettings, its Settings is a gear that opens them (their own window),
+ * on one line with the room's place (Skills and connectors). */
 export function Rail({
   groups,
   pinned = [],
@@ -198,6 +199,7 @@ export function Rail({
   empty = true,
   onEscape,
   aside,
+  beside,
   list,
   onHover,
   shelf,
@@ -211,8 +213,11 @@ export function Rail({
   /** Optional: New matter hovered or focused, before it is pressed (the room loads its dialog then). */
   onNewMatterPreload?: () => void;
   find?: RailFind;
-  /** The scratch matter: whether it's the room, and its row pressed. Left out, the foot has no scratch row. */
-  scratch?: { current?: boolean; onOpen?: () => void };
+  /** Quick questions, the scratch matter: its row, the list's first, as a matter's row (current, opened with its
+   * conversations); its name is "Quick questions" unless given. Left out, the list has no such row. */
+  scratch?: Partial<MatterRowProps>;
+  /** Optional: what stands beside New matter on the head's first line (Home). */
+  beside?: ReactNode;
   /** Whether no matter means there are none, so the rail says "No matters yet". Default true; false while the list
    * is on its way or couldn't be read, when the rail draws no list at all. */
   empty?: boolean;
@@ -228,12 +233,12 @@ export function Rail({
   /** Optional: what sets this rail apart where several stand on one page, added to its name, "Matters, …". */
   label?: string;
   /** Optional: what the room says about Clauseo itself (an update, the first crash, a lab's terms),
-   * as a RailNotice, in its own row at the rail's foot above Scratch matter. */
+   * as a RailNotice, in its own row at the rail's foot. */
   notice?: ReactNode;
-  /** Optional: a place of the room's own (Skills and connectors): a foot row above Scratch matter. */
+  /** Optional: a place of the room's own (Skills and connectors): the foot's line, before Settings' gear. */
   place?: ReactNode;
-  /** Optional: test ids for New matter, Find's field, the scratch matter's row (which also carries
-   * data-kind="scratch") and Settings. */
+  /** Optional: test ids for New matter, Find's field, Quick questions' list (its row carries data-kind="scratch") and
+   * Settings. */
   testIds?: { newMatter?: string; scratch?: string; find?: string; settings?: string };
   /** Optional: New matter's button, so a dialog it opens can give focus back to it on close. */
   newMatterRef?: Ref<HTMLButtonElement>;
@@ -243,7 +248,7 @@ export function Rail({
   list?: ReactNode;
   /** Optional: the pointer came over the rail (true) or left it (false). */
   onHover?: (over: boolean) => void;
-  /** Optional (U16b): the Snoozed shelf, at the foot of the groups, above Scratch matter. */
+  /** Optional (U16b): the Snoozed shelf, at the foot of the groups. */
   shelf?: ReactNode;
   /** Optional (U16b): the focus came into the rail (true), or left it (false), for another control on the page
    * (`elsewhere`) or for none; going into one of its menus is not leaving. */
@@ -266,7 +271,7 @@ export function Rail({
     const rail = nav.current;
     if (rail === null || finding || rail.clientHeight === 0) return;
     const row = rail.querySelector<HTMLElement>(
-      ".room-groups .room-matter-row[aria-current='page']",
+      ":is(.room-groups, .room-quick) .room-matter-row[aria-current='page']",
     );
     if (row === null) return;
     const house = row.closest<HTMLElement>(".room-house") ?? row;
@@ -368,24 +373,43 @@ export function Rail({
       : platform === "mac"
         ? { cap: "⌘K", aria: "Meta+K" }
         : { cap: "Ctrl+K", aria: "Control+K" };
-  const scratchRow = scratch !== undefined && (
-    <div className="room-scratch">
-      <button
-        type="button"
-        className="room-matter-row"
-        aria-current={scratch.current === true ? "page" : undefined}
-        data-kind="scratch"
-        data-testid={testIds?.scratch}
-        onClick={scratch.onOpen}
-      >
-        <IconScratchMatter size={16} className="room-scratch-icon" />
-        <span className="room-scratch-text">
-          <span className="room-matter-name">{w.t("Scratch matter")}</span>
-          <span className="room-matter-note">{w.t("Quick questions")}</span>
-        </span>
-      </button>
-    </div>
+  // Quick questions heads the matters' list, where the groups or no matters stand: never over Find's lists or Recent
+  const quick = scratch !== undefined && !finding && list === undefined && (
+    <ul className="room-matters room-quick" data-testid={testIds?.scratch}>
+      <MatterRow
+        name={w.t("Quick questions")}
+        note=""
+        hint=""
+        {...scratch}
+        kind="scratch"
+        icon={<IconConversation size={16} />}
+      />
+    </ul>
   );
+  const settingsWords = ui(w.lang, "Settings");
+  const settingsKey = platform === "mac" ? "⌘," : "Ctrl+,";
+  const settingsInner = (
+    <>
+      <IconSettings size={16} />
+      <span className="sr-only">{settingsWords}</span>
+    </>
+  );
+  const settingsProps = {
+    className: "room-settings",
+    title: `${settingsWords} (${settingsKey})`,
+    "aria-keyshortcuts": platform === "mac" ? "Meta+Comma" : "Control+Comma",
+    "data-testid": testIds?.settings,
+  };
+  const gear =
+    onSettings !== undefined ? (
+      <button type="button" {...settingsProps} onClick={onSettings}>
+        {settingsInner}
+      </button>
+    ) : settings !== undefined ? (
+      <a {...settingsProps} href={settings}>
+        {settingsInner}
+      </a>
+    ) : null;
   return (
     <nav
       ref={nav}
@@ -425,18 +449,21 @@ export function Rail({
       {/* New matter and Find stand on a sticky head, as the scratch matter and Settings stand on the foot */}
       <div className="room-rail-head">
         {brand && <RailBrand at="rail" platform={platform} />}
-        <Button
-          kind="tone"
-          className="w-full flex-none justify-start px-s3 text-muted is-hover:text-primary"
-          onClick={onNewMatter}
-          onPointerEnter={onNewMatterPreload}
-          onFocus={onNewMatterPreload}
-          {...(newMatterRef === undefined ? {} : { ref: newMatterRef })}
-          {...(testIds?.newMatter === undefined ? {} : { "data-testid": testIds.newMatter })}
-        >
-          <IconNewMatter size={16} />
-          {w.t("New matter")}
-        </Button>
+        <div className="room-rail-first">
+          <Button
+            kind="tone"
+            className="min-w-0 flex-1 justify-start px-s3 text-muted is-hover:text-primary"
+            onClick={onNewMatter}
+            onPointerEnter={onNewMatterPreload}
+            onFocus={onNewMatterPreload}
+            {...(newMatterRef === undefined ? {} : { ref: newMatterRef })}
+            {...(testIds?.newMatter === undefined ? {} : { "data-testid": testIds.newMatter })}
+          >
+            <IconNewMatter size={16} />
+            {w.t("New matter")}
+          </Button>
+          {beside}
+        </div>
         {find !== undefined && (
           <FindField
             label={find.results === undefined ? words.label : mt(w.lang, "Find")}
@@ -467,6 +494,7 @@ export function Rail({
         )}
         {!finding && aside}
       </div>
+      {quick}
       {inside && find?.results !== undefined ? (
         <div className="room-groups room-groups-find room-find-results" data-finding="">
           {find.results({
@@ -508,46 +536,22 @@ export function Rail({
           {!finding && shelf}
         </div>
       )}
-      {/* with Settings, the scratch matter and Settings stand on the rail's foot, always in view as the list scrolls */}
-      {settings === undefined &&
-      onSettings === undefined &&
-      notice === undefined &&
-      place === undefined &&
-      !testBuild ? (
-        scratchRow
-      ) : (
+      {/* the foot, always in view as the list scrolls: the room's notice, then one line of its place (Skills and
+          connectors) and Settings' gear. Key caps stand on inline prompts only: Settings' shortcut is named to assistive
+          technology and under the pointer */}
+      {(gear !== null || notice !== undefined || place !== undefined || testBuild) && (
         <div className="room-rail-foot">
           {notice}
-          {place}
-          {scratchRow}
-          {/* a test build says so, in a muted tag beside Settings: it is not a control and not an alert */}
+          {/* a test build says so, in a muted tag: it is not a control and not an alert */}
           {testBuild && <TestBuildTag />}
-          {/* key caps stand on inline prompts only: the shortcut is named to assistive technology and under the pointer */}
-          {onSettings !== undefined ? (
-            <button
-              type="button"
-              className="room-settings"
-              onClick={onSettings}
-              title={platform === "mac" ? "⌘," : "Ctrl+,"}
-              aria-keyshortcuts={platform === "mac" ? "Meta+Comma" : "Control+Comma"}
-              data-testid={testIds?.settings}
-            >
-              <IconSettings size={16} />
-              <span className="deva-nudge">{ui(w.lang, "Settings")}</span>
-            </button>
-          ) : (
-            settings !== undefined && (
-              <a
-                className="room-settings"
-                href={settings}
-                title={platform === "mac" ? "⌘," : "Ctrl+,"}
-                aria-keyshortcuts={platform === "mac" ? "Meta+Comma" : "Control+Comma"}
-                data-testid={testIds?.settings}
-              >
-                <IconSettings size={16} />
-                <span className="deva-nudge">{ui(w.lang, "Settings")}</span>
-              </a>
-            )
+          {(place !== undefined || gear !== null) && (
+            <div className="room-foot-line">
+              {place}
+              {place !== undefined && gear !== null && (
+                <span className="room-foot-sep" aria-hidden="true" />
+              )}
+              {gear}
+            </div>
           )}
         </div>
       )}

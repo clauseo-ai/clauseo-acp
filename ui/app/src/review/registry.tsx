@@ -60,7 +60,6 @@ import {
   railHost,
   refusingHost,
   roomHost,
-  scratchHost,
   type Step,
   threadHost,
   type ThreadState,
@@ -563,14 +562,7 @@ export const REGISTRY: readonly Entry[] = [
     "matter.folder_refused",
     "Documents/Acme",
   ),
-  // the design's words (design/03-system/src/lib/words-matters.ts), approved with it
-  {
-    id: "U2-32",
-    words: matterWords("Quick questions, kept like any matter"),
-    screen: "room/toolbar",
-    height: 200,
-    render: () => <RoomOver host={scratchHost} />,
-  },
+  // U2-32, retired: the scratch matter's title is Quick questions now, its line UC-2343 (registry-uc-sidebar.tsx)
   railState("U2-33", frameWords("Stopped on {day} at {time}")),
   // U2-34, retired: the Folder row's label names it for a screen reader too
   ...U16B,
