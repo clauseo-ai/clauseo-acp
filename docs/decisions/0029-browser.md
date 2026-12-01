@@ -974,8 +974,7 @@ shows running with the run's own profile.
 
 ### Windows fixes from G17 (`downloads.rs`, `downloads/marks.rs`, `logon.rs`)
 
-G17's Windows run (clauseo-acp-private #436, `measurements/g17-browser/results/windows/NOTES.md`,
-Chrome for Testing 157.0.8103.38, Google Chrome 157.0.8103.39, Edge 156.0.4314.58) found two
+A Windows test run (Chrome for Testing 157.0.8103.38, Google Chrome 157.0.8103.39, Edge 156.0.4314.58) found two
 bugs in the guard; a third change, the condition for Safe Browsing off, makes downloads keep the
 OS's marks. Chromium source below is `main` as of 2026-11-06.
 

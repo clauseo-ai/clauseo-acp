@@ -37,7 +37,7 @@ page never sends them. For the same reason `answer_permission` refuses the four
 option ids claude-agent-acp 0.89.1 offers on leaving plan mode that switch the session's mode:
 `exit-plan-bypass` and `exit-plan-clear-bypass` (`allow_always`, to `bypassPermissions`), and
 `exit-plan-auto` and `exit-plan-clear-auto` (auto mode). Follow-up: a mode command that
-classifies the mode and draws that confirm first. Since clauseo-acp-private#162 the host sends
+classifies the mode and draws that confirm first. Since the pre-write guard landed, the host sends
 `allowDangerouslySkipPermissions: false` in every session's meta, so the bypass options are no
 longer offered; the refusal stays for an adapter that offers them anyway. A Tauri rejection (an argument
 that does not decode, a command no capability grants) reaches the page as a plain string; the

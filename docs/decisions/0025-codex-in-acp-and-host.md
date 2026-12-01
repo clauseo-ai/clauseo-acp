@@ -35,7 +35,7 @@ agent message text to one that does not (`:29655-29658`, `:44519-44523`). It nev
   Additive (0002, "Types outside the log"); the bridge allows it.
 - **What the mode allows.** Rohan decided to keep `workspace-write`. codex-acp describes it as
   "edit workspace files; ask before writing outside the workspace" (`dist/index.js:34277-34281`),
-  and G8a (clauseo-acp-private #255) saw it create, change and delete matter files with no
+  and a live test saw it create, change and delete matter files with no
   permission request. So Codex edits files inside the matter folder without asking, and asks
   before writing outside it or escalating; Undo per turn is the lawyer's way back. No screen may
   promise per-edit approval for Codex. The Word-open guard still applies to Codex's writes,
@@ -160,7 +160,7 @@ agent message text to one that does not (`:29655-29658`, `:44519-44523`). It nev
   `workspace-write` into read-only on Windows (`codex-rs/config/src/config_toml.rs:687-700`), and
   #274's by-hand proof saw Codex ask before reading a skill file. This keeps Rohan's
   `workspace-write` decision on Windows. Unelevated is Codex's restricted-token sandbox: it needs
-  no admin setup, and G8a verified it (clauseo-acp-private #281). It works only from the lawyer's
+  no admin setup, and a live test verified it. It works only from the lawyer's
   desktop session, since from session 0 Codex's sandbox cannot start PowerShell (G8a). It is
   revisited when stage C's S15 (Clauseo's own Windows sandbox) lands: S15 chooses Codex's sandbox
   inside its own or its own alone, and updates this record.

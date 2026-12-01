@@ -264,8 +264,8 @@ documents with 3 changed).
   per MiB of text (about 57 ms for 40 MiB), on top of reading the file.
 - Retention: every version is kept. No pruning, squashing, gc or repack. `Retention::KeepAll` is
   passed at open, so a later policy is a new variant.
-- No automatic repack either (orchestrator, 2026-11-04, after the R9 spike,
-  clauseo-ai/clauseo-acp-private#224). Loose growth was about 131 MB per 100 turns (20 Word
+- No automatic repack either (decided 2026-11-04, after a measurement
+  spike). Loose growth was about 131 MB per 100 turns (20 Word
   documents of 30 KB to 2 MB, 3 changed per turn). `git repack -a -d` saves 25 to 38 % on whole
   `.docx` blobs, but gix 0.89 writes no delta pack (0 % on whole blobs). A loose-to-packed repack
   of 300 such turns took 17.5 s wall on Windows (2 vCPUs, Defender on) and 5.0 s on the Mac mini;

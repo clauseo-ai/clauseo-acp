@@ -58,8 +58,7 @@ more fact: the file.
 
 After a Word crash its owner file stays (research 38, point 1: 3 of 3 crashes), and Word's next
 open and close of that document does not remove it. So an owner-file-only check would refuse
-for good: undo, restore, this permission check and the pre-write guard alike
-(clauseo-ai/clauseo-acp-private#224). `held_open` now passes over an owner file the stale rule
+for good: undo, restore, this permission check and the pre-write guard alike. `held_open` now passes over an owner file the stale rule
 finds stale (`crates/matters/src/locks/stale.rs`), checked for each owner file found:
 
 - macOS: stale only when no `Microsoft Word` process runs at all, `F_GETLK` sees no lock on the
