@@ -185,7 +185,10 @@ fn a_sample_asked_for_before_documents_answers_still_gets_its_papers() {
 fn each_office_paper_names_its_application_and_a_version_word_accepts() {
     let mut checked = 0;
     for (name, bytes) in shipped() {
-        if !(name.ends_with(".docx") || name.ends_with(".xlsx")) {
+        let office = Path::new(&name).extension().is_some_and(|ext| {
+            ext.eq_ignore_ascii_case("docx") || ext.eq_ignore_ascii_case("xlsx")
+        });
+        if !office {
             continue;
         }
         let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
