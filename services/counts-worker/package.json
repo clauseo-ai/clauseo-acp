@@ -1,6 +1,7 @@
 {
   "name": "clauseo-counts-worker",
   "private": true,
+  "license": "GPL-3.0-or-later",
   "type": "module",
   "description": "Checks and tests for the counts Worker: wrangler, and the deploy guard's TOML reader.",
   "scripts": {

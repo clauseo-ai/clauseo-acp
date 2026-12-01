@@ -1,10 +1,10 @@
 # AGENTS.md
 
 Clauseo is a desktop ACP client for lawyers: a Rust session host, a thin Tauri 2 shell and a React UI.
-The lawyer brings their own agent (Claude Code or Codex). This file is for coding agents and people
+The lawyer brings their own agent (Claude Code or Codex). It is for coding agents and people
 alike. `CLAUDE.md` imports it, so Claude Code and Codex read the same rules.
 
-Words: "agent" means the lawyer's ACP agent (Claude Code, Codex). "You" is the coding agent reading this. Use the words in `GLOSSARY.md` exactly.
+Words: "agent" is the lawyer's ACP agent (Claude Code, Codex); "you" is the coding agent reading this. Use `GLOSSARY.md`'s words exactly.
 
 ## Read next
 
@@ -13,16 +13,15 @@ Words: "agent" means the lawyer's ACP agent (Claude Code, Codex). "You" is the c
 - `CONTRIBUTING.md`: the steps from task to merge.
 - `docs/review-lessons.md`: rules from past reviews, each with the defect it prevents.
 - The contract at the top of each crate you touch (`//!` in `lib.rs`).
-- Plans and task briefs are in the private repo `../clauseo-acp-private` (start at `START-HERE.md`); outside contributors lack it, so this repo must make sense without it.
+- Maintainers' plans and briefs are in a private repo (`../clauseo-acp-private`); this repo must make sense without it.
 
 ## Commands
 
 - `cargo xtask check --quick`: changed crates only. Run it before every report.
 - `cargo xtask check`: exactly CI's fast lane plus this OS's tests.
 - `cargo xtask buildtime`: build-loop timings against `budgets.toml`.
-- `cargo xtask setup`: installs the pinned cargo tools and checks gitleaks and lefthook.
-- `pnpm -C ui install --frozen-lockfile`: frontend dependencies.
-- Run xtask commands from the repo root (the alias is in `.cargo/config.toml`).
+- `cargo xtask setup`: the pinned cargo tools; checks gitleaks and lefthook. `pnpm -C ui install --frozen-lockfile`: the frontend's.
+- Run xtask from the repo root (the alias is in `.cargo/config.toml`).
 
 ## Map
 
@@ -42,6 +41,7 @@ Words: "agent" means the lawyer's ACP agent (Claude Code, Codex). "You" is the c
 - `crates/sandbox`: the agent jail: policy, link scan, tiers, denials, launchers.
 - `crates/settings`: settings, data folders and the policy layer.
 - `crates/store`: the event log, snapshots, blobs and receipts in one SQLite file.
+- `crates/blocklist`, `connectors`, `engines`, `pdf`, `profile`, `search`: see `ARCHITECTURE.md`.
 - `ui/app`: the React app, the room (`src/room/`); `ui/components`: tokens, words, parts. New strings: `src/review/registry.tsx`. Tauri APIs only in `src/transport`.
 - `ui/e2e`: Playwright tests of the real app over CDP on Windows, and the speed scoreboard. `cargo xtask check` typechecks and unit-tests it; no lint or write rule yet (#86).
 - `xtask`: checks, build timing, budgets. Builds without any app crate. Frozen: no new checks (exceptions: its main.rs).
