@@ -1,0 +1,30 @@
+/* A skill the agent drafted, in the answer (skill-draft.tsx): a card set into the answer as a paper's would be, a
+   yellow rule at its start for a thing not yet saved, its head small and muted, the name in the answer's voice, then
+   when it applies, then its one action. */
+@layer components {
+  .skill-draft {
+    display: grid;
+    gap: var(--s1);
+    margin-block: var(--s3);
+    padding: var(--s3) var(--s4);
+    border-radius: var(--r-card);
+    background: var(--well);
+    box-shadow:
+      var(--set-in-field),
+      inset var(--s1) 0 0 var(--yellow);
+    min-width: 0;
+  }
+  .skill-draft-head {
+    @apply text-small font-chip text-muted;
+  }
+  .skill-draft-name {
+    @apply text-ui font-chip text-primary;
+  }
+  .skill-draft-when {
+    @apply text-small text-primary;
+  }
+  .skill-draft-acts {
+    display: flex;
+    margin-top: var(--s2);
+  }
+}

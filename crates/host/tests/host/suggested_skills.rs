@@ -115,7 +115,7 @@ fn the_suggested_list_comes_in_its_order_and_a_suggested_skill_adds_from_clauseo
         kind: AddonKind::Skill,
         id: "bail-application".to_owned(),
     }));
-    assert!(pack_folders(&dir).is_empty());
+    assert_eq!(pack_folders(&dir), Vec::<String>::new());
     host.shutdown();
 }
 

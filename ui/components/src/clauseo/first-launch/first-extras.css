@@ -1,0 +1,38 @@
+/* First start's Skills and tools step (first-extras.tsx): the step's own measure and rhythm (first-steps.css), its two
+   columns side by side on a wide window and one over the other on a narrow one, each led by its name and one line on
+   what it is, then its cards (suggested-tools.css). Every value is a token. */
+@layer components {
+  .fs-extras-cols {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s6);
+    align-items: start;
+  }
+  .fs-extras-col {
+    display: grid;
+    gap: var(--s2);
+    align-content: start;
+    min-width: 0;
+  }
+  .fs-extras-head {
+    @apply text-title font-chrome stretch-voice tracking-title text-primary;
+  }
+  .fs-extras-what {
+    @apply text-small text-muted;
+    margin-bottom: var(--s2);
+  }
+  .fs-extras-later {
+    text-align: center;
+  }
+}
+@variant max-mid {
+  .fs-extras-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@layer components {
+  /* a tool card's line once its Add or sign-in was pressed: where it stands, or the refusal */
+  .fs-extras-note {
+    @apply text-small text-muted;
+  }
+}

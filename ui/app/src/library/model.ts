@@ -5,6 +5,7 @@ import type { Lang } from "@clauseo/components/lib/display.ts";
 import { cr } from "@clauseo/components/lib/words-connectors-room.ts";
 import { lb, type LibraryKey } from "@clauseo/components/lib/words-library.ts";
 import { sk } from "@clauseo/components/lib/words-skills.ts";
+import { FACTS, suggestionOf } from "./suggested-skills.ts";
 import { CASE_LAW } from "../store/connectors.ts";
 import type { AddonStatus, AddonView } from "./addons.ts";
 import type { CaseLawFacts } from "./addons-source.ts";
@@ -62,6 +63,8 @@ const BUILT_IN: Record<string, { name: LibraryKey; line: LibraryKey }> = {
 /** The item's name: the app's words for a built-in it knows, else the host's. */
 export function nameOf(lang: Lang, a: AddonView): string {
   if (a.id === CASE_LAW) return cr(lang, "Clauseo Case Law");
+  const suggested = suggestionOf(a);
+  if (suggested !== null) return sk(lang, FACTS[suggested].name);
   const own = a.source === "built_in" ? BUILT_IN[a.id] : undefined;
   return own === undefined ? a.name : lb(lang, own.name);
 }
@@ -73,6 +76,8 @@ export function descriptionOf(lang: Lang, a: AddonView): string {
       lang,
       "Find and read Supreme Court, High Court and tribunal judgments and central Acts, and see who cites each judgment.",
     );
+  const suggested = suggestionOf(a);
+  if (suggested !== null) return sk(lang, FACTS[suggested].does);
   const own = a.source === "built_in" ? BUILT_IN[a.id] : undefined;
   return own === undefined ? a.description : lb(lang, own.line);
 }
@@ -109,6 +114,10 @@ export function fromLine(lang: Lang, a: AddonView): string {
       return lb(lang, "MCP server at {host}", { host: hostOf(f.text) });
     case "import":
       return lb(lang, "MCP server, brought over from {app}", { app: f.text });
+    case "suggested":
+      return sk(lang, "Suggested by Clauseo");
+    case "written":
+      return sk(lang, "Written by you");
   }
 }
 

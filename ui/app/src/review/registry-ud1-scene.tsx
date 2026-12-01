@@ -54,7 +54,11 @@ export type Scene = {
 function host(s: Scene): () => FakeTransport {
   return () => {
     const step = s.step ?? "plan";
-    keepMarks({ welcomed: step !== "welcome", connected: step === "matter" });
+    keepMarks({
+      welcomed: step !== "welcome",
+      connected: step === "extras" || step === "matter",
+      extras: step === "matter",
+    });
     const made = sceneTransport(s);
     if (s.permissions !== undefined) providePermissions(made, s.permissions);
     if (s.tools !== undefined) {

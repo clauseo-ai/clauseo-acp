@@ -3,6 +3,7 @@
    No animation runs at rest: the only motion is a screen arriving, once, Welcome's demo playing once (run 3's steps,
    below), and the working line's own pen while npm puts the download together. */
 @import "./first-steps.css";
+@import "./first-extras.css";
 
 @layer components {
   /* ---------- the first screen: the room's frame, its work reaching across until there are papers ---------- */

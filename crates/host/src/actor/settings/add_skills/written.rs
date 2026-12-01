@@ -28,12 +28,13 @@ pub(in crate::actor) fn written_skill(actor: &Actor, id: PackId, reply: Reply<Qu
     answer(actor, reply, move || {
         written::read(&root, id.as_str())
             .map(QueryResult::WrittenSkill)
-            .ok_or_else(|| unknown())
+            .ok_or_else(unknown)
     });
 }
 
 /// `SaveSkill`: checked on the actor as `AddSkills` is, written off it, then recorded and put in
-/// `scope` by `on_added`, as an added skill is.
+/// `scope` by `on_added`, as an added skill is; an edit (`replaces`) keeps its scope and every
+/// matter's switch.
 pub(in crate::actor) fn save_skill(
     actor: &mut Actor,
     ctx: &CommandCtx,
@@ -57,6 +58,7 @@ pub(in crate::actor) fn save_skill(
     let today = added::utc_date(actor.clock.now().wall.as_millis());
     let clock = Arc::clone(&actor.clock);
     let ctx = *ctx;
+    let place = replaces.is_none();
     actor.spawn_post(async move {
         let done = off_actor(clock, ADD_JOB, move || {
             let today = today.ok_or_else(|| Error::Internal("no date for today".to_owned()))?;
@@ -64,7 +66,12 @@ pub(in crate::actor) fn save_skill(
             write(&skill, replaces, (&root, &adding), today, &admission)
         })
         .await;
-        Input::SkillsAdded(Box::new(SkillsAdded { ctx, scope, done }))
+        Input::SkillsAdded(Box::new(SkillsAdded {
+            ctx,
+            scope,
+            place,
+            done,
+        }))
     });
 }
 
@@ -79,7 +86,7 @@ fn write(
     let source = written::source(skill).map_err(add_error)?;
     let id = written::fresh_id(root, &source.slug, replaces).map_err(|error| match error {
         AddError::Invalid(Refusal::BadId) if replaces.is_some() => unknown(),
-        other => add_error(other),
+        other @ (AddError::NoSkillMd | AddError::Invalid(_)) => add_error(other),
     })?;
     if admission.refusal_for(&id, true).is_some() {
         return Err(Error::refused(

@@ -129,8 +129,11 @@ fn hash_of(files: &[(&str, &[u8])]) -> String {
     hasher
         .finalize()
         .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect()
+        .fold(String::new(), |mut out, byte| {
+            use std::fmt::Write as _;
+            let _infallible = write!(out, "{byte:02x}");
+            out
+        })
 }
 
 #[test]

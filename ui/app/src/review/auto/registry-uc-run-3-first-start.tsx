@@ -1,7 +1,7 @@
 // Run 3's first start (UC-1736 to UC-1787, UC-run-3-first-start.json): the steps Rohan approved as a prototype
 // (first-steps.tsx), each line on the step that shows it, over the first run's scenes (registry-ud1-scene.tsx); and
 // Home's first tasks (home/tasks.ts), the real room with Home's row pressed on a fresh matter of each kind: the
-// lawyer's own folder, the sample, and the scratch matter. The aria label "{n} of 4" is said, not drawn. Hindi
+// lawyer's own folder, the sample, and the scratch matter. The aria label "{n} of 5" is said, not drawn. Hindi
 // provisional.
 import { detailed, fakeNext } from "../../room/fake-next.ts";
 import { FakeTransport } from "../../transport/fake-transport.ts";
@@ -82,7 +82,7 @@ const tasks = (id: string, key: RoomKey, host: () => FakeTransport): Entry => ({
 });
 
 const ENTRIES: Entry[] = [
-  steps("UC-1736", "{n} of 4", WELCOME_S),
+  steps("UC-1736", "{n} of 5", WELCOME_S),
   steps("UC-1737", "Hand it a matter. It does the work.", WELCOME_S),
   steps(
     "UC-1738",

@@ -22,5 +22,15 @@
 @import "./workspace.css";
 /* Settings › Skills' Add a skill (library/add-skill.tsx): its body is a bare chunk too */
 @import "../library/add-skill.css";
+/* Settings › Skills' dialogs: a suggested skill's question, and Write a skill (library/skill-dialog.tsx) */
+@import "@clauseo/components/clauseo/wide-dialog.css";
 @source ".";
 @source not "./**/*.test.*";
+@layer components {
+  /* Settings › Skills' Write a skill (skills.tsx): what a skill is over its button, and the line once one is saved */
+  .skills-write {
+    display: grid;
+    gap: var(--s2);
+    justify-items: start;
+  }
+}

@@ -2,7 +2,7 @@ import { useContext } from "react";
 import { CopyButton } from "../ui/copy-button.tsx";
 import { TokenLines } from "./highlight/code-block.tsx";
 import { useHighlight } from "./highlight/use-highlight.ts";
-import { CodeCopyContext, InertLinksContext } from "./host.ts";
+import { CodeCopyContext, FenceViewContext, InertLinksContext } from "./host.ts";
 
 /**
  * A fenced or indented code block: the `pre` component, given its code's text and language (to-react.ts). It shows
@@ -15,8 +15,24 @@ import { CodeCopyContext, InertLinksContext } from "./host.ts";
  * final once the turn ends. A closed fence that is still the tail colours when the next block starts.
  */
 export function CodeBlock({ text = "", lang }: { text?: string; lang?: string | undefined }) {
-  const body = text.endsWith("\n") ? text.slice(0, -1) : text;
   const finished = !useContext(InertLinksContext);
+  const view = useContext(FenceViewContext);
+  const drawn = view === null || lang === undefined ? null : view(lang, text, finished);
+  if (drawn !== null) return drawn;
+  return <Code text={text} lang={lang} finished={finished} />;
+}
+
+/** The block as code: plain, then coloured once its fence has closed, with Copy where the host gives its words. */
+function Code({
+  text,
+  lang,
+  finished,
+}: {
+  text: string;
+  lang: string | undefined;
+  finished: boolean;
+}) {
+  const body = text.endsWith("\n") ? text.slice(0, -1) : text;
   const lines = useHighlight(body, lang ?? "", finished);
   const words = useContext(CodeCopyContext);
   const pre = (

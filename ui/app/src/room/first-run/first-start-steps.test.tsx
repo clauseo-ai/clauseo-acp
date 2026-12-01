@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 // First start in steps (run 3, first-steps.tsx and first-screen.tsx) in the real room over the fake host: a fresh start
 // opens at Welcome, with Clauseo shown at work, and Get started moves to Plan, kept for the next start; Plan's Continue
-// waits for a plan that can answer, and each plan keeps its own sign-in, so both can be connected; Matter offers the
+// waits for a plan that can answer, and each plan keeps its own sign-in, so both can be connected, then moves to Skills
+// and tools (first-extras.test.tsx), whose Continue always stands; Matter offers the
 // lawyer's folder, the sample and a quick question. The sample is a `sample` create of the sample's name (the next
 // number when the name is taken, and its own line when the host refuses it), and lands on Home's first tasks, whose
 // press fills the composer and sends nothing; a quick question opens the scratch matter's own tasks.
@@ -63,7 +64,7 @@ test("a fresh start opens at Welcome, shown at work; Get started moves to Plan, 
   await press(byId("get-started"));
   expect(byId("first-welcome")).toBeNull();
   expect(byId("first-plans")).not.toBeNull();
-  expect(readMarks()).toEqual({ welcomed: true, connected: false });
+  expect(readMarks()).toEqual({ welcomed: true, connected: false, extras: false });
   // a new start reads the mark back: Plan, not Welcome again
   await unmountRoom();
   await mountFirstRun({ step: "plan", matters: [], first: SIGNED_OUT });
@@ -93,8 +94,13 @@ test("Plan's Continue waits for a plan that can answer; each plan keeps its own 
   expect(go()?.disabled).toBe(false);
   expect(byId("plans-wait")).toBeNull();
   await press(go());
+  await settle();
+  expect(byId("first-extras")).not.toBeNull();
+  expect(readMarks()).toEqual({ welcomed: true, connected: true, extras: false });
+  // both are optional: Continue stands with nothing added, and moves to Matter
+  await press(byId("first-extras-continue"));
   expect(byId("first-matter")).not.toBeNull();
-  expect(readMarks()).toEqual({ welcomed: true, connected: true });
+  expect(readMarks()).toEqual({ welcomed: true, connected: true, extras: true });
 });
 
 test("Matter offers the lawyer's folder, the sample and a quick question; the sample lands on Home's first tasks", async () => {
@@ -234,11 +240,18 @@ test("a new step's heading takes the focus: Get started, Continue and Back never
   expect(document.activeElement?.textContent).toBe("Connect the plan Clauseo runs on");
   await play(t, signIn(CLAUDE, SIGNED_IN));
   await press(byId("plans-continue"));
+  await settle();
+  expect(document.activeElement?.textContent).toBe("Add skills and tools for your work");
+  await press(byId("first-extras-continue"));
   expect(document.activeElement?.textContent).toBe("Pick your first matter");
   await press(byId("first-back"));
+  await settle();
+  expect(byId("first-extras")).not.toBeNull();
+  expect(document.activeElement?.textContent).toBe("Add skills and tools for your work");
+  await press(byId("first-extras-back"));
   expect(byId("first-plans")).not.toBeNull();
   expect(document.activeElement?.textContent).toBe("Connect the plan Clauseo runs on");
-  expect(readMarks()).toEqual({ welcomed: true, connected: false });
+  expect(readMarks()).toEqual({ welcomed: true, connected: false, extras: false });
 });
 
 test("Plan says why nothing can be connected: offline, or a firm's policy that leaves no plan", async () => {

@@ -3,7 +3,9 @@
 // was stopped or failed, Try again, which sends the same question as a new turn (its words; a paper it mentioned goes
 // as the words that named it). Code mode is said once, in the model menu (code-mode.ts), never per answer. Nothing
 // shows while the turn runs: the line comes with the turn's step. The texts are
-// read from the store on the press, so a flush renders nothing here.
+// read from the store on the press, so a flush renders nothing here. On the thread's latest answer, once its turn ended
+// well, Save as a skill sends "Turn what we just did into a skill." as the lawyer's next message: Clauseo's agent
+// answers with a draft the lawyer reviews and saves (library/skill-draft.tsx); nothing is saved by the press.
 import { useRef, useState } from "react";
 import { IconTryAgain } from "@clauseo/components/icons/icons.tsx";
 import { mt } from "@clauseo/components/lib/words-matters.ts";
@@ -55,6 +57,20 @@ export function AnswerActions({
       retryable(paged.get(step) ?? v?.entries.get(step)),
   );
   const has = useStreamPart(store, stream, (v) => answerText(ids, v, paged) !== "");
+  // the latest answer, its turn over and ended well: what the lawyer may want done this way every time
+  const done = useStreamPart(store, stream, (v) => {
+    const stop = (paged.get(step) ?? v?.entries.get(step))?.step?.stop;
+    return latest && !turnRunning(v?.header?.header?.status) && stop === "end_turn";
+  });
+  const send = (text: string) => {
+    if (resend === undefined || sending.current) return;
+    sending.current = true;
+    setGoing(true);
+    void resend(text).finally(() => {
+      sending.current = false;
+      setGoing(false);
+    });
+  };
   const retry = () => {
     if (resend === undefined || question === undefined || sending.current) return;
     const view = store.view(stream);
@@ -62,12 +78,7 @@ export function AnswerActions({
     if (asked === undefined) return;
     const text = questionText(question, asked, paged.has(question) ? undefined : view?.texts);
     if (text.trim() === "") return;
-    sending.current = true;
-    setGoing(true);
-    void resend(text).finally(() => {
-      sending.current = false;
-      setGoing(false);
-    });
+    send(text);
   };
   return (
     <div className="mt-s1 flex flex-wrap items-center gap-x-s2" data-testid="answer-actions">
@@ -89,6 +100,17 @@ export function AnswerActions({
         >
           <IconTryAgain size={16} />
           <span className="deva-nudge">{mt(w.lang, "Try again")}</span>
+        </Button>
+      )}
+      {done && has && resend !== undefined && (
+        <Button
+          kind="quiet"
+          size="small"
+          data-testid="answer-save-skill"
+          aria-disabled={going || undefined}
+          onClick={() => send(th(w.lang, "Turn what we just did into a skill."))}
+        >
+          <span className="deva-nudge">{th(w.lang, "Save as a skill")}</span>
         </Button>
       )}
     </div>

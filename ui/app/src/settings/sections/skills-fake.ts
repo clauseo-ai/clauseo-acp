@@ -11,6 +11,7 @@ import type {
   QueryResult,
 } from "../../transport/protocol.ts";
 import { FakeSkillLinks } from "../../library/add-skill-fake.ts";
+import { SUGGESTED, suggestedAnswer } from "../../library/suggested-skills-fake.ts";
 
 type SkillCommand = Extract<
   HostCommand,
@@ -40,6 +41,19 @@ export const PACKS: PackStatus[] = [
   }),
 ];
 
+/** The packs a lawyer has once they wrote a skill and added a suggested one: the list's own, written by you, suggested. */
+export const OWN_PACKS: PackStatus[] = [
+  pack("reply-to-a-cheque-bounce", "Reply to a cheque-bounce notice", {
+    added_here: true,
+    added_from: "written",
+  }),
+  pack("bail-application", "bail-application", {
+    added_here: true,
+    added_from: "suggested",
+    source_url: SUGGESTED[1]?.source_url ?? "",
+  }),
+];
+
 export class FakeSkills {
   packs: PackStatus[];
   /** What the picker answers next: a path, or null for Cancel. */
@@ -60,6 +74,8 @@ export class FakeSkills {
     return {
       query: async (query: HostQuery): Promise<QueryResult> => {
         if (query === "list_skill_packs") return { skill_packs: this.packs.map((p) => ({ ...p })) };
+        const suggested = suggestedAnswer(query);
+        if (suggested !== null) return suggested;
         const answer = await this.links.query(query);
         if (answer === null) throw new Error("not scripted");
         return answer;

@@ -3592,7 +3592,10 @@ export type HostCommand =
 ({ save_skill: {
 	/**  What it says. */
 	skill: WrittenSkill,
-	/**  Where it is on. */
+	/**
+	 *  Where a new skill is on; an edit (`replaces`) keeps the skill's scope and every
+	 *  matter's switch, and ignores this.
+	 */
 	scope: AddonScope,
 	/**  The skill written here before that this one replaces. */
 	replaces?: PackId,
@@ -6119,6 +6122,12 @@ export type PackStatus = {
 	 *  lawyer's own `skills.extra` says, and `RemoveSkill` deletes it.
 	 */
 	added_here?: boolean,
+	/**
+	 *  How a pack added here reached this computer (`suggested` for a skill Clauseo suggests,
+	 *  `written` for one the lawyer wrote); left out for any other pack, or one that did not
+	 *  read.
+	 */
+	added_from?: AddonFromKind,
 };
 
 /**  One pack of credits the lawyer can buy. */

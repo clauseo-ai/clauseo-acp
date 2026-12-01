@@ -72,7 +72,7 @@ fn blank_parts_are_refused() {
 fn a_new_id_never_lands_on_another_folder_and_replaces_only_a_written_skill() {
     let data = Scratch::new("written-ids");
     let (packs, adding) = (data.path().join(PACKS_DIR), data.path().join(ADDING_DIR));
-    std::fs::create_dir_all(packs.join("notice")).unwrap();
+    crate::support::fresh_dir(&packs.join("notice")).unwrap();
     assert_eq!(fresh_id(&packs, "notice", None).unwrap(), "notice-2");
     // The folder is no written skill: Edit cannot name it.
     assert_eq!(

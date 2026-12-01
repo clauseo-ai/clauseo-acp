@@ -4,7 +4,9 @@
 // picked and then shows that item. The list comes through addons-source.ts alone, read again each
 // time the place opens; the changes go through addon-acts.ts, and a refusal says one line above the
 // list. Add a skill (RC A1, add-skill.tsx) opens in the panel from the head's button on Skills, and
-// the list is read again after Add; adding a connector comes later (L4); Clauseo Case Law's Add
+// the list is read again after Add; it offers three ways: the skills Clauseo suggests (suggested-skill-cards.tsx), the
+// lawyer's own (write-skill.tsx, which a written skill's Edit opens too), and a link or a file. Adding a connector comes
+// later (L4); Clauseo Case Law's Add
 // opens today's flow, Settings at Connectors.
 import "./library.css";
 import { useDisplay } from "@clauseo/components/lib/display.ts";
@@ -19,6 +21,13 @@ import type { AgentKind, MatterId } from "../transport/protocol.ts";
 import { switchActs, useAddonActs } from "./addon-acts.ts";
 import { useAddons, type AddonsSource } from "./addons-source.ts";
 import { AddSkillPanel } from "./add-skill.tsx";
+import { guessRegion } from "@clauseo/components/clauseo/suggested-order.ts";
+import { Say } from "@clauseo/components/clauseo/say.tsx";
+import { sk } from "@clauseo/components/lib/words-skills.ts";
+import type { AddonView } from "./addons.ts";
+import { SuggestedSkillCards } from "./suggested-skill-cards.tsx";
+import { addedFromAddons, useSuggestedSkills } from "./suggested-skills.ts";
+import { WriteSkill } from "./write-skill.tsx";
 import { useAssistant } from "./assistant.ts";
 import { useHereOn } from "./here-read.ts";
 import type { CaseLawActs } from "./case-law.tsx";
@@ -63,6 +72,8 @@ export function Library({
   const items = changes.items;
   const [lens, setLens] = useState<Lens>(known === null ? "all" : { matter: known });
   const [removing, setRemoving] = useState<string | null>(null);
+  // a written skill's Edit: its form, over the place
+  const [editing, setEditing] = useState<AddonView | null>(null);
   // Add a skill in the panel, until a row is picked or the head's button pressed again
   const [adding, setAdding] = useState(false);
   const acts = switchActs(transport, lens, names, known, changes);
@@ -167,6 +178,8 @@ export function Library({
                       known={known}
                       names={names}
                       lens={lens}
+                      items={items}
+                      onChanged={() => source.read()}
                       onAdded={() => {
                         setAdding(false);
                         source.read();
@@ -188,6 +201,7 @@ export function Library({
                       caseLaw={caseLaw}
                       acts={acts}
                       onRemove={() => setRemoving(picked.id)}
+                      onEdit={() => setEditing(picked)}
                     />
                   )}
                 </aside>
@@ -196,6 +210,15 @@ export function Library({
           </TabsPanel>
         ))}
       </Tabs>
+      {editing !== null && (
+        <WriteSkill
+          transport={transport}
+          start={{ k: "edit", id: editing.id, name: editing.name }}
+          matter={null}
+          onClose={() => setEditing(null)}
+          onSaved={() => source.read()}
+        />
+      )}
       {removed !== null && (
         <RemoveConfirm
           a={removed}
@@ -214,13 +237,16 @@ export function Library({
   );
 }
 
-/** The panel's Add a skill: its head, then the flow, with the matter open last to put the skills in
- * alone and the lens's matter, if any, as where they start. */
+/** The panel's Add a skill: what a skill is, then its three ways: the skills Clauseo suggests, the lawyer's own, and a
+ * link or a file; each with the matter open last to put a skill in alone and the lens's matter, if any, as where it
+ * starts. A suggested skill added keeps the panel open (its card says Added, with Undo); a link's skills close it. */
 function AddSkill({
   transport,
   known,
   names,
   lens,
+  items,
+  onChanged,
   onAdded,
   onClose,
 }: {
@@ -228,21 +254,94 @@ function AddSkill({
   known: MatterId | null;
   names: ReadonlyMap<MatterId, string>;
   lens: Lens;
+  items: readonly AddonView[] | null;
+  /** A suggested skill added or undone: the list read again, the panel kept. */
+  onChanged: () => void;
   onAdded: () => void;
   onClose: () => void;
 }) {
   const { lang } = useDisplay();
   const name = known === null ? undefined : names.get(known);
+  const matter = known === null || name === undefined ? null : { id: known, name };
+  const suggested = useSuggestedSkills(transport);
+  const [region] = useState(guessRegion);
+  const [writing, setWriting] = useState(false);
+  const [saved, setSaved] = useState<string | null>(null);
   return (
     <div className="lib-explain" data-testid="library-add">
       <h3 className="lib-explain-head">{lb(lang, "Add a skill")}</h3>
-      <AddSkillPanel
-        transport={transport}
-        matter={known === null || name === undefined ? null : { id: known, name }}
-        scope0={lens === "all" || name === undefined ? "all" : { matter: lens.matter }}
-        onAdded={onAdded}
-        onClose={onClose}
-      />
+      <p>
+        <Say>
+          {sk(
+            lang,
+            "A skill is a saved way of doing a task. Clauseo follows it every time that task comes up.",
+          )}
+        </Say>
+      </p>
+      {suggested !== null && suggested.length > 0 && (
+        <section className="lib-add-part" data-testid="library-add-suggested">
+          <h4 className="lib-detail-label">{sk(lang, "Suggested skills")}</h4>
+          <SuggestedSkillCards
+            transport={transport}
+            list={suggested}
+            added={addedFromAddons(items)}
+            region={region}
+            matter={matter}
+            level={4}
+            onChanged={onChanged}
+          />
+        </section>
+      )}
+      <section className="lib-add-part" data-testid="library-add-write">
+        <h4 className="lib-detail-label">{sk(lang, "Write a skill")}</h4>
+        <p>
+          <Say>
+            {sk(lang, "Or ask Clauseo in a conversation: turn what we just did into a skill.")}
+          </Say>
+        </p>
+        <span>
+          <Button
+            kind="tone"
+            size="small"
+            data-testid="library-write-skill"
+            onClick={() => {
+              setSaved(null);
+              setWriting(true);
+            }}
+          >
+            {sk(lang, "Write a skill")}
+          </Button>
+        </span>
+        {saved !== null && (
+          <p role="status" data-testid="library-skill-saved">
+            <Say>
+              {sk(lang, "Saved. Clauseo follows {name} from your next message.", { name: saved })}
+            </Say>
+          </p>
+        )}
+      </section>
+      <section className="lib-add-part" data-testid="library-add-link">
+        <h4 className="lib-detail-label">{sk(lang, "From a link or a file")}</h4>
+        <AddSkillPanel
+          transport={transport}
+          matter={matter}
+          scope0={lens === "all" || name === undefined ? "all" : { matter: lens.matter }}
+          onAdded={onAdded}
+          onClose={onClose}
+        />
+      </section>
+      {writing && (
+        <WriteSkill
+          transport={transport}
+          start={{ k: "new" }}
+          matter={matter}
+          onClose={() => setWriting(false)}
+          onSaved={(saidName) => {
+            setSaved(saidName);
+            onChanged();
+          }}
+        />
+      )}
     </div>
   );
 }

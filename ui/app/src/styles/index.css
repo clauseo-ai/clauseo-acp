@@ -31,6 +31,10 @@
 @import "@clauseo/components/clauseo/first-launch/first-launch.css";
 /* the helper card (room/thread/helper-card.tsx), whose chunk loads bare and so can own no sheet */
 @import "../room/thread/helper-card.css";
+/* a skill the agent drafted, in the thread's bare chunk (library/skill-draft.tsx), and the skill dialogs it and Skills
+   and connectors open (wide-dialog.css) */
+@import "../library/skill-draft.css";
+@import "@clauseo/components/clauseo/wide-dialog.css";
 @source "..";
 @source not "../gallery";
 @source not "../review";

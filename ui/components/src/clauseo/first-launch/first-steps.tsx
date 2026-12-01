@@ -1,6 +1,7 @@
-// First start's three screens (run 3, the prototype Rohan approved): Welcome shows what Clauseo is by showing it at
-// work, Plan connects the Claude or ChatGPT plan it runs on, and Matter picks the first matter. One step per screen,
-// four marks at the top (the fourth is the first task, on Home). Each says what it is for before it asks. The app's
+// First start's screens (run 3, the prototype Rohan approved): Welcome shows what Clauseo is by showing it at work, Plan
+// connects the Claude or ChatGPT plan it runs on, Skills and tools offers the suggested ones (first-extras.tsx, Rohan's
+// ask of 1 Dec), and Matter picks the first matter. One step per screen, five marks at the top (the fifth is the first
+// task, on Home). Each says what it is for before it asks. The app's
 // first-screen.tsx decides the step and does the acts; these are the screens. Clauseo does the work in every
 // sentence; Claude and ChatGPT are named only as the plan it runs on. No ACP, agent, MCP or connector.
 import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from "react";
@@ -17,7 +18,15 @@ import { PickerLine } from "../picker-line.tsx";
 
 /** A step's heading, which takes the focus when the step came in place of another (Get started, Continue, Back), so
  * the keyboard and a screen reader start on the new step, never on a button that is gone. */
-function StepHeading({ id, focus, children }: { id: string; focus: boolean; children: ReactNode }) {
+export function StepHeading({
+  id,
+  focus,
+  children,
+}: {
+  id: string;
+  focus: boolean;
+  children: ReactNode;
+}) {
   const ref = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (focus) ref.current?.focus();
@@ -29,12 +38,13 @@ function StepHeading({ id, focus, children }: { id: string; focus: boolean; chil
   );
 }
 
-/** The four marks over every step: how far first start has come. */
-export function StepMarks({ at }: { at: 1 | 2 | 3 }) {
+/** The five marks over every step: how far first start has come (Welcome, Plan, Skills and tools, Matter, and the
+ * first task on Home). */
+export function StepMarks({ at }: { at: 1 | 2 | 3 | 4 }) {
   const w = useFirstLaunchWords();
   return (
-    <div className="fs-marks" role="img" aria-label={w("{n} of 4", { n: at })}>
-      {[1, 2, 3, 4].map((n) => (
+    <div className="fs-marks" role="img" aria-label={w("{n} of 5", { n: at })}>
+      {[1, 2, 3, 4, 5].map((n) => (
         <span key={n} data-on={n <= at ? "" : undefined} />
       ))}
     </div>
@@ -448,7 +458,7 @@ export function FirstMatterStep({
   error: ReactNode;
   errorAction: ReactNode;
   folderRef?: Ref<HTMLButtonElement> | undefined;
-  /** Back to Plan: another plan, or a plan signed out since. */
+  /** Back to the step before: Skills and tools. */
   onBack: () => void;
   /** The step came in place of another: its heading takes the focus. */
   focus?: boolean;
@@ -460,9 +470,9 @@ export function FirstMatterStep({
   return (
     <section className="fs-screen fs-matter" aria-labelledby={head} data-testid="first-matter">
       <div className="fs-top">
-        <StepMarks at={3} />
+        <StepMarks at={4} />
         <Button kind="quiet" size="small" onClick={onBack} disabled={busy} data-testid="first-back">
-          {w("Back to plans")}
+          {w("Back to skills and tools")}
         </Button>
       </div>
       <StepHeading id={head} focus={focus}>

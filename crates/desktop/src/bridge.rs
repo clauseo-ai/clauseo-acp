@@ -325,14 +325,11 @@ impl Bridge {
             // the words to skills.sh only, and writes nothing but its log.
             | HostQuery::SearchSkills { .. }
             // A preview of a skills.sh name or an https link: the host downloads it into its
-            // own staging folder, nothing else (0040, "Adding from a link").
+            // own staging folder, nothing else (0040, "Adding from a link"). A suggested skill's
+            // stages a copy built into Clauseo, by id: nothing is read from the lawyer's disk or
+            // downloaded (0064). The built-in list reads no file.
             | HostQuery::PreviewSkill {
-                from: SkillFrom::SkillsSh(_) | SkillFrom::Url(_),
-            }
-            // A suggested skill's preview stages a copy built into Clauseo, by id: nothing is
-            // read from the lawyer's disk or downloaded. The built-in list reads no file.
-            | HostQuery::PreviewSkill {
-                from: SkillFrom::Suggested(_),
+                from: SkillFrom::SkillsSh(_) | SkillFrom::Url(_) | SkillFrom::Suggested(_),
             }
             | HostQuery::SuggestedSkills
             // A skill the lawyer wrote here, for Edit: reads that one pack's SKILL.md.

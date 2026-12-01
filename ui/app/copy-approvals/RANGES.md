@@ -106,6 +106,15 @@ The fixes after Rohan's second test run (UC-run-2-fixes.json) take the next bloc
 | --------------------------------------------------------------------------------- | ------------------ | ---------- |
 | run 2 fixes: Rename on the rail, the composer's model line, Home, the Browser row | UC-1700 to UC-1729 | 2026-11-30 |
 
+### Suggested skills and skills a lawyer writes: UC-1900 to UC-1979
+
+The suggested skills thread (UC-skills-suggested-and-written.json) takes UC-1900 to UC-1979, handed out 2026-12-01,
+leaving UC-1788 to UC-1899 for the threads working beside it.
+
+| Part                                                                                 | UC ids             | Handed out |
+| ------------------------------------------------------------------------------------ | ------------------ | ---------- |
+| suggested skills, their question, writing a skill, a drafted skill, Skills and tools | UC-1900 to UC-1979 | 2026-12-01 |
+
 ## Other prefixes: closed to new ids
 
 **Every new lawyer-facing string takes a UC id from its thread's block, whatever screen it's on.**

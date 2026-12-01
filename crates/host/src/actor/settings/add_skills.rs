@@ -57,6 +57,9 @@ const SCOPE: &str = "skills.scope";
 pub(crate) struct SkillsAdded {
     pub(super) ctx: CommandCtx,
     pub(super) scope: AddonScope,
+    /// Whether the packs are put in `scope`: false for an edited skill (`SaveSkill` with
+    /// `replaces`), which keeps its scope and every matter's switch.
+    pub(super) place: bool,
     pub(super) done: Result<Added, Error>,
 }
 
@@ -126,7 +129,12 @@ pub(in crate::actor) fn add_skills(
             Ok(added)
         })
         .await;
-        Input::SkillsAdded(Box::new(SkillsAdded { ctx, scope, done }))
+        Input::SkillsAdded(Box::new(SkillsAdded {
+            ctx,
+            scope,
+            place: true,
+            done,
+        }))
     });
 }
 
@@ -216,12 +224,23 @@ fn keep_icons(route: &Route, icons: &Path, origin: &Origin, packs: &[(PackId, St
 /// events and `Done`, or why it stopped (the packs written before it stay, recorded, with the
 /// scope but no matter's switch: see `place_added`).
 pub(in crate::actor) fn on_added(actor: &mut Actor, added: SkillsAdded) {
-    let SkillsAdded { ctx, scope, done } = added;
+    let SkillsAdded {
+        ctx,
+        scope,
+        place,
+        done,
+    } = added;
     let result = done.and_then(|added| {
         let recorded = record(actor, &added.packs);
         let ids: Vec<&str> = added.packs.iter().map(|(id, _)| id.as_str()).collect();
         let switches = added.stopped.is_none();
-        let placed = recorded.and_then(|()| place_added(actor, &ids, scope, switches));
+        let placed = recorded.and_then(|()| {
+            if place {
+                place_added(actor, &ids, scope, switches)
+            } else {
+                Ok(Vec::new())
+            }
+        });
         if !added.packs.is_empty() {
             let changed = HostEvent::SettingsChanged(super::view(actor));
             super::super::app::publish(actor, &changed);

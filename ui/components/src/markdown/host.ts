@@ -1,7 +1,7 @@
 // What the renderer asks of the host, and the answer's id scope. The app provides MarkdownHost later
 // (open_external, open_reference); until then every action is a no-op. The webview never navigates:
 // every link click is cancelled and handed here instead.
-import { createContext } from "react";
+import { createContext, type ReactNode } from "react";
 
 export type MarkdownHost = {
   /** Open an http(s) or mailto URL outside the app; `shown` is the link's visible text, which the host compares with
@@ -43,6 +43,16 @@ export const InertLinksContext = createContext(false);
  * none (the default, and every surface but the thread's answers), a code block is its `pre` alone.
  */
 export const CodeCopyContext = createContext<((copied: boolean) => string) | null>(null);
+
+/**
+ * A fenced block the host draws as something of its own, by the fence's language: the thread's answers draw a
+ * `clauseo-skill` block, a skill the agent drafted, as a card the lawyer reviews and saves. It answers null for any
+ * block it does not draw, which then shows as code. `finished` is false while the fence may still be open (the
+ * streaming tail). With none (the default, and every surface but the thread's answers), every block is code.
+ */
+export type FenceView = (lang: string, text: string, finished: boolean) => ReactNode | null;
+
+export const FenceViewContext = createContext<FenceView | null>(null);
 
 /** The answer's own part of every generated id, so many answers on one page never share an id. */
 export const AnswerScopeContext = createContext("");

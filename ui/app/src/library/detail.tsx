@@ -5,6 +5,8 @@
 import { useDisplay } from "@clauseo/components/lib/display.ts";
 import { cr } from "@clauseo/components/lib/words-connectors-room.ts";
 import { lb } from "@clauseo/components/lib/words-library.ts";
+import { Button } from "@clauseo/components/ui/button.tsx";
+import { sk } from "@clauseo/components/lib/words-skills.ts";
 import { CASE_LAW } from "../store/connectors.ts";
 import type { MatterId } from "../transport/protocol.ts";
 import type { AddonView } from "./addons.ts";
@@ -150,6 +152,7 @@ export function ItemDetail({
   caseLaw,
   acts,
   onRemove,
+  onEdit,
 }: {
   a: AddonView;
   names: ReadonlyMap<MatterId, string>;
@@ -157,6 +160,8 @@ export function ItemDetail({
   caseLaw: CaseLawActs;
   acts: SwitchActs;
   onRemove: () => void;
+  /** A skill the lawyer wrote: Edit opens its form. */
+  onEdit?: (() => void) | undefined;
 }) {
   const { lang } = useDisplay();
   const isCaseLaw = a.id === CASE_LAW && a.source === "built_in";
@@ -197,6 +202,13 @@ export function ItemDetail({
         </div>
       </header>
       {description !== "" && <p className="lib-detail-desc">{description}</p>}
+      {onEdit !== undefined && a.from?.kind === "written" && (
+        <span>
+          <Button kind="tone" size="small" data-testid="library-edit-skill" onClick={onEdit}>
+            {sk(lang, "Edit")}
+          </Button>
+        </span>
+      )}
       {trouble !== null && (
         <div className="lib-trouble" role="status">
           <p>{trouble}</p>

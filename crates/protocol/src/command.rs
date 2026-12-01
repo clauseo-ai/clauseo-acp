@@ -429,7 +429,8 @@ pub enum HostCommand {
     SaveSkill {
         /// What it says.
         skill: WrittenSkill,
-        /// Where it is on.
+        /// Where a new skill is on; an edit (`replaces`) keeps the skill's scope and every
+        /// matter's switch, and ignores this.
         scope: AddonScope,
         /// The skill written here before that this one replaces.
         #[serde(default, skip_serializing_if = "Option::is_none")]

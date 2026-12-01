@@ -276,7 +276,7 @@ export const HI = {
   Download: "डाउनलोड करें",
   // run 3: first start in steps (first-steps.tsx; provisional, hi provisional): the marks, Welcome and its work shown,
   // Plan, Matter
-  "{n} of 4": "4 में से {n}",
+  "{n} of 5": "5 में से {n}",
   "Hand it a matter. It does the work.": "इसे एक मामला सौंपें। काम यह करेगा।",
   "Whole tasks, start to finish, in your matter's own folder. Every change is saved and can be undone.":
     "पूरे काम, शुरू से आख़िर तक, आपके मामले के अपने फ़ोल्डर में। हर बदलाव सहेजा जाता है और वापस लिया जा सकता है।",
@@ -322,6 +322,8 @@ export const HI = {
   "Or start a new, empty matter": "या एक नया, ख़ाली मामला शुरू करें",
   // run 3's review: Matter's way back to Plan, and why Plan's Continue waits
   "Back to plans": "प्लान पर वापस",
+  // UC-1900 on: Matter's way back to the skills and tools step
+  "Back to skills and tools": null,
   "This computer is offline, so no plan can be connected yet. Once it's back online, sign in to a plan and press Continue.":
     "यह कंप्यूटर ऑफ़लाइन है, इसलिए अभी कोई प्लान नहीं जुड़ सकता। ऑनलाइन होने पर किसी प्लान में साइन इन करें और जारी रखें दबाएँ।",
   "Your firm's settings leave no plan for Clauseo to connect. Ask your IT team to turn on Claude or ChatGPT for Clauseo.":
