@@ -2,7 +2,7 @@
 // read from its block. Pure, but for the card it hands back.
 import { createElement } from "react";
 import type { FenceView } from "@clauseo/components/markdown/host.ts";
-import type { WrittenSkill } from "../transport/bindings.ts";
+import type { MatterId, WrittenSkill } from "../transport/bindings.ts";
 import type { HostTransport } from "../transport/host-transport.ts";
 import { SkillDraft } from "./skill-draft.tsx";
 
@@ -38,8 +38,12 @@ const nameSoFar = (text: string): string | null => {
   return m?.[1]?.trim() ?? null;
 };
 
-/** The thread's fence view: a `clauseo-skill` block as a draft's card; every other block as code. */
-export function skillDraftView(transport: HostTransport): FenceView {
+/** The thread's fence view: a `clauseo-skill` block as a draft's card; every other block as code. `matter` is the
+ * conversation's, which the card's Edit… offers the skill to alone. */
+export function skillDraftView(
+  transport: HostTransport,
+  matter: { id: MatterId; name: string } | null = null,
+): FenceView {
   return (lang, text, finished) => {
     if (lang !== DRAFT_LANG) return null;
     const draft = parseDraft(text);
@@ -48,6 +52,7 @@ export function skillDraftView(transport: HostTransport): FenceView {
       transport,
       draft: finished ? draft : null,
       name: draft?.name ?? nameSoFar(text),
+      matter,
     });
   };
 }

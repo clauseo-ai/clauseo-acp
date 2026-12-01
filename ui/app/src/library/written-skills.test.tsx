@@ -1,7 +1,9 @@
 // @vitest-environment happy-dom
 // The skills a lawyer writes (UC-1900 on), over FakeTransport: a `clauseo-skill` block in an answer is a draft (its
-// name, when and steps), shown as a card that saves nothing on its own; its Save skill sends `save_skill` once, for
-// every matter, and its Edit… opens the form with the draft in it, whose Save skill sends what the lawyer edited. A
+// name, when and steps), shown as a card that saves nothing on its own: every step as written, Save skill held until
+// all of it has been in view, then sending `save_skill` once, for every matter; a draft already saved says Saved. Its
+// Edit… opens the form with the draft in it and the conversation's matter, whose Save skill sends what the lawyer
+// edited. A
 // blank part, or the shell marker, is refused in the form and sends nothing. Edit reads the skill back and saves over it (`replaces`), never offering a scope.
 import { settled } from "@clauseo/components/lib/late.ts";
 import { MarkdownHostContext } from "@clauseo/components/markdown/host.ts";
@@ -129,9 +131,9 @@ test("the draft's card shows the skill and saves nothing until Save skill, which
   expect(card).toContain("A new skill, ready to save");
   expect(card).toContain("Reply to a cheque-bounce notice");
   expect(card).toContain("When the client has received a notice under section 138.");
-  expect(byId("skill-draft-steps")?.textContent).toBe("1. List the dates.2. Draft the reply.");
-  // short steps: no fold
-  expect(byId("skill-draft-fold")).toBeNull();
+  expect(byId("skill-draft-steps")?.textContent).toBe("1. List the dates.\n2. Draft the reply.");
+  // short steps fit: nothing more to read
+  expect(byId("skill-draft-unread")).toBeNull();
   expect(sent).toEqual([]);
   await press("skill-draft-save");
   await press("skill-draft-save");
@@ -159,7 +161,33 @@ test("a refused save says so on the card and keeps Save skill", async () => {
   expect(byId("skill-draft-save")).not.toBeNull();
 });
 
-test("a streaming draft holds Save skill and Edit…; long steps fold behind Show all", async () => {
+/** Lays the steps' box out as `height` tall in a box `view` tall, scrolled to `top` (happy-dom lays nothing out). */
+function layOut(height: number, view: number) {
+  const at = { top: 0 };
+  const own = (key: "scrollHeight" | "clientHeight" | "scrollTop", value: () => number) =>
+    Object.defineProperty(HTMLElement.prototype, key, {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.dataset["testid"] === "skill-draft-steps" ? value() : 0;
+      },
+    });
+  own("scrollHeight", () => height);
+  own("clientHeight", () => view);
+  own("scrollTop", () => at.top);
+  return {
+    scrollTo: async (top: number) => {
+      at.top = top;
+      await act(async () => byId("skill-draft-steps")?.dispatchEvent(new Event("scroll")));
+      await settle();
+    },
+    undo: () => {
+      for (const key of ["scrollHeight", "clientHeight", "scrollTop"])
+        delete (HTMLElement.prototype as unknown as Record<string, unknown>)[key];
+    },
+  };
+}
+
+test("a streaming draft holds Save skill and Edit…", async () => {
   const { transport, sent } = host();
   const view = skillDraftView(transport);
   await show(view("clauseo-skill", "name: Reply\n", false));
@@ -167,15 +195,103 @@ test("a streaming draft holds Save skill and Edit…; long steps fold behind Sho
   expect(byId<HTMLButtonElement>("skill-draft-edit")?.disabled).toBe(true);
   await press("skill-draft-save");
   expect(sent).toEqual([]);
+});
+
+test("long steps show every line as written, and Save skill waits until the box is read to its end", async () => {
+  const { transport, sent } = host();
+  const steps = [
+    "## Before you start",
+    "",
+    ...Array.from({ length: 30 }, (_, i) => `${i + 1}. Step **${i + 1}**.`),
+    "```",
+    "31. Never name the client.",
+  ].join("\n");
+  const box = layOut(900, 300);
+  try {
+    await show(
+      skillDraftView(transport)("clauseo-skill", `name: Long\nwhen: Always.\n---\n${steps}`, true),
+    );
+    // nothing folded, nothing taken out: the lines as the agent wrote them
+    expect(byId("skill-draft-steps")?.textContent).toBe(steps);
+    expect(byId("skill-draft-fold")).toBeNull();
+    expect(byId<HTMLButtonElement>("skill-draft-save")?.disabled).toBe(true);
+    expect(byId("skill-draft-unread")?.textContent).toBe("Read the whole skill");
+    await press("skill-draft-save");
+    expect(sent).toEqual([]);
+    // part way is not the end
+    await box.scrollTo(300);
+    expect(byId<HTMLButtonElement>("skill-draft-save")?.disabled).toBe(true);
+    await box.scrollTo(600);
+    expect(byId<HTMLButtonElement>("skill-draft-save")?.disabled).toBe(false);
+    expect(byId("skill-draft-unread")).toBeNull();
+    await press("skill-draft-save");
+    expect(sent).toEqual([
+      { save_skill: { skill: { name: "Long", when: "Always.", steps }, scope: "all" } },
+    ]);
+  } finally {
+    box.undo();
+  }
+});
+
+test("a draft already saved as a skill, same name and text, says Saved; one with other text offers Save", async () => {
+  const rows = (steps: string) => {
+    const asked: HostQuery[] = [];
+    const transport = new FakeTransport({
+      query: async (query) => {
+        asked.push(query);
+        if (typeof query === "object" && "list_addons" in query)
+          return {
+            addons: {
+              items: [
+                {
+                  kind: "skill",
+                  id: "reply-to-a-cheque-bounce",
+                  name: "Reply to a cheque-bounce notice",
+                  description: "",
+                  source: "added",
+                  from: { kind: "written", text: "" },
+                  scope: "all",
+                  on: true,
+                  status: "ready",
+                  can_remove: true,
+                  locked: false,
+                },
+              ],
+            },
+          };
+        if (typeof query === "object" && "written_skill" in query)
+          return {
+            written_skill: {
+              name: "Reply to a cheque-bounce notice",
+              when: "When the client has received a notice under section 138.",
+              steps,
+            },
+          };
+        throw new Error("not scripted");
+      },
+    });
+    return { transport, asked };
+  };
+  const same = rows("1. List the dates.\n2. Draft the reply.");
+  await show(skillDraftView(same.transport)("clauseo-skill", BLOCK, true));
+  expect(same.asked).toContainEqual({ written_skill: { id: "reply-to-a-cheque-bounce" } });
+  expect(byId("skill-draft-saved")?.textContent).toBe("Saved as a skill");
+  expect(byId("skill-draft-save")).toBeNull();
   await act(async () => root?.unmount());
   el?.remove();
-  const steps = Array.from({ length: 12 }, (_, i) => `${i + 1}. Step ${i + 1}.`).join("\n");
-  await show(view("clauseo-skill", `name: Long\nwhen: Always.\n---\n${steps}`, true));
-  expect(byId("skill-draft-steps")?.querySelectorAll("p")).toHaveLength(8);
-  expect(byId("skill-draft-fold")?.textContent).toBe("Show all");
-  await press("skill-draft-fold");
-  expect(byId("skill-draft-steps")?.querySelectorAll("p")).toHaveLength(12);
-  expect(byId("skill-draft-fold")?.textContent).toBe("Show less");
+  const other = rows("1. Something else.");
+  await show(skillDraftView(other.transport)("clauseo-skill", BLOCK, true));
+  expect(byId("skill-draft-saved")).toBeNull();
+  expect(byId("skill-draft-save")).not.toBeNull();
+});
+
+test("Edit… offers the conversation's matter in the form", async () => {
+  const { transport, sent } = host();
+  const matter = { id: "11111111-1111-4111-8111-111111111111", name: "Sharma" };
+  await show(skillDraftView(transport, matter)("clauseo-skill", BLOCK, true));
+  await press("skill-draft-edit");
+  expect(byId("write-skill")?.textContent).toContain("Only Sharma");
+  expect(sent).toEqual([]);
 });
 
 test("Edit… opens the form with the draft in it, and only its Save skill sends save_skill as edited", async () => {

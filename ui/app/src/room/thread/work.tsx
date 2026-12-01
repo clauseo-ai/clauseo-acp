@@ -352,6 +352,8 @@ export function Work({
                       stream={stream}
                       busy={busy}
                       sent={session.sentTurn}
+                      matterId={matterId}
+                      matterName={matter?.name ?? null}
                     />
                   </MatterFolderContext>
                 </FolderSupportContext>

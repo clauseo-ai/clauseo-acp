@@ -1,10 +1,13 @@
 // A skill Clauseo's agent drafted in a conversation (UC-1900 on): when the lawyer asks for a skill, the agent follows
 // Clauseo's skill-writer skill and answers with a `clauseo-skill` fenced block (`name: …`, `when: …`, a `---` line,
 // then the steps). The thread draws that block as this card, never as code: "A new skill, ready to save", the
-// skill's name, when it applies and its steps (folded past a few lines), then Save skill, which sends `save_skill`
-// for every matter at once, and a quiet Edit…, which opens the form (write-skill.tsx) with the draft in it. Until the
-// lawyer presses one of the two saves, nothing is written. While the block still streams the card shows what has
-// come, its buttons held; a finished block that is no draft shows as code.
+// skill's name, when it applies and every step exactly as written (plain text, nothing taken out), in a box that
+// scrolls when long, then Save skill, which sends `save_skill` for every matter at once, and a quiet Edit…, which opens
+// the form (write-skill.tsx) with the draft in it and the conversation's matter to offer. Save skill waits until the
+// box has been scrolled to its end, so what it saves has all been on screen. Until the lawyer presses one of the two
+// saves, nothing is written; a draft already saved as a skill, same name and text, says so instead of offering Save.
+// While the block still streams the card shows what has come, its buttons held; a finished block that is no draft
+// shows as code.
 import { useDisplay } from "@clauseo/components/lib/display.ts";
 import { langOfText } from "@clauseo/components/lib/script.ts";
 import { sk } from "@clauseo/components/lib/words-skills.ts";
@@ -13,8 +16,8 @@ import { Done } from "@clauseo/components/clauseo/first-launch/parts.tsx";
 import { Say } from "@clauseo/components/clauseo/say.tsx";
 import { Button } from "@clauseo/components/ui/button.tsx";
 import { late } from "@clauseo/components/lib/late.ts";
-import { lazy, Suspense, useId, useRef, useState } from "react";
-import type { WrittenSkill } from "../transport/bindings.ts";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { MatterId, WrittenSkill } from "../transport/bindings.ts";
 import type { HostTransport } from "../transport/host-transport.ts";
 /** The form, its own chunk (it takes the dialog primitives, which the thread's bare chunk can't): loaded on Edit's
  * press (PRELOADED_CHUNKS, vite.config.ts). */
@@ -22,42 +25,66 @@ const WriteSkill = lazy(() =>
   late(import("./write-skill.tsx")).then((m) => ({ default: m.WriteSkill })),
 );
 
-/** Steps past this many lines start folded, with Show all. */
-const FOLD_LINES = 8;
+/** Whether the box's last line is in view: scrolled to its end, or nothing to scroll. */
+const atEnd = (box: HTMLElement) => box.scrollTop + box.clientHeight >= box.scrollHeight - 2;
 
-/** The steps' lines as the card draws them, plainly: blank lines and fence marks left out, a heading's `#`s and bold's
- * `**` taken off. Kept here, not shared with skill-text-lines.ts, so the thread's bare chunk takes no shared chunk. */
-const stepLines = (steps: string): string[] =>
-  steps
-    .replace(/\r\n/g, "\n")
-    .split("\n")
-    .filter((line) => line.trim() !== "" && !/^\s*(```|~~~)/.test(line))
-    .map((line) => line.replace(/^\s{0,3}#{1,6}\s+/, "").replace(/\*\*(.+?)\*\*/g, "$1"));
+/** Whether a skill the lawyer wrote already holds this draft: the same name, when and steps. */
+async function savedBefore(transport: HostTransport, draft: WrittenSkill): Promise<boolean> {
+  const answer = await transport.query({ list_addons: {} });
+  for (const row of answer.addons?.items ?? []) {
+    if (row.kind !== "skill" || row.from?.kind !== "written" || row.name !== draft.name) continue;
+    const kept = (await transport.query({ written_skill: { id: row.id } })).written_skill;
+    if (kept?.when.trim() === draft.when.trim() && kept.steps.trim() === draft.steps.trim())
+      return true;
+  }
+  return false;
+}
 
 export function SkillDraft({
   transport,
   draft,
   name,
+  matter = null,
 }: {
   transport: HostTransport;
   /** The whole draft once its block has closed; null while it streams. */
   draft: WrittenSkill | null;
   name: string | null;
+  /** The conversation's matter, which Edit…'s form offers the skill to alone; null offers every matter only. */
+  matter?: { id: MatterId; name: string } | null;
 }) {
   const { lang } = useDisplay();
-  const stepsId = useId();
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [unfolded, setUnfolded] = useState(false);
+  // every step has been in view: the box fits, or was scrolled to its end
+  const [read, setRead] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
   // two presses in one moment send one save: the ref holds before React renders the state
   const sending = useRef(false);
-  const lines = draft === null ? [] : stepLines(draft.steps);
-  const folds = lines.length > FOLD_LINES;
-  const shown = folds && !unfolded ? lines.slice(0, FOLD_LINES) : lines;
+  const finished = draft !== null;
+  const look = useCallback(() => {
+    if (box.current !== null && atEnd(box.current)) setRead(true);
+  }, []);
+  useLayoutEffect(() => {
+    if (finished) look();
+  }, [finished, look]);
+  // a reopened card whose skill was saved before shows Saved, not a second Save
+  const [dName, dWhen, dSteps] = draft === null ? [] : [draft.name, draft.when, draft.steps];
+  useEffect(() => {
+    if (dName === undefined || dWhen === undefined || dSteps === undefined) return;
+    let live = true;
+    savedBefore(transport, { name: dName, when: dWhen, steps: dSteps }).then(
+      (yes) => live && yes && setSaved((was) => was ?? dName),
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [transport, dName, dWhen, dSteps]);
   const save = () => {
-    if (draft === null || sending.current || saved !== null) return;
+    if (draft === null || !read || sending.current || saved !== null) return;
     sending.current = true;
     setBusy(true);
     setFailed(false);
@@ -95,29 +122,23 @@ export function SkillDraft({
         </p>
       )}
       {draft !== null && (
+        // every line as the agent wrote it; a box that scrolls takes the keyboard too
         <div
-          id={stepsId}
+          ref={box}
           className="skill-draft-steps"
           data-testid="skill-draft-steps"
           dir="auto"
           lang={langOfText(draft.steps)}
+          tabIndex={0}
+          onScroll={look}
         >
-          {shown.map((line, i) => (
-            <p key={i}>{line}</p>
-          ))}
+          {draft.steps}
         </div>
       )}
-      {folds && (
-        <button
-          type="button"
-          className="asked-fold skill-draft-fold"
-          aria-expanded={unfolded}
-          aria-controls={stepsId}
-          data-testid="skill-draft-fold"
-          onClick={() => setUnfolded(!unfolded)}
-        >
-          <Say>{th(lang, unfolded ? "Show less" : "Show all")}</Say>
-        </button>
+      {draft !== null && !read && saved === null && (
+        <p className="skill-draft-line" data-testid="skill-draft-unread">
+          <Say>{sk(lang, "Read the whole skill")}</Say>
+        </p>
       )}
       {failed && saved === null && (
         <p className="skill-draft-line" role="status" data-testid="skill-draft-trouble">
@@ -134,7 +155,7 @@ export function SkillDraft({
             <Button
               kind="primary"
               size="small"
-              disabled={draft === null}
+              disabled={draft === null || !read}
               aria-busy={busy ? true : undefined}
               onClick={save}
               data-testid="skill-draft-save"
@@ -158,7 +179,7 @@ export function SkillDraft({
           <WriteSkill
             transport={transport}
             start={{ k: "draft", draft }}
-            matter={null}
+            matter={matter}
             onClose={() => setEditing(false)}
             onSaved={setSaved}
           />

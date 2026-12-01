@@ -14,6 +14,7 @@ import { CodeCopyContext, FenceViewContext } from "@clauseo/components/markdown/
 import { skillDraftView } from "../../library/skill-draft-view.ts";
 import { useStreamPart, useViewStore } from "../../store/hooks.ts";
 import type { StreamView } from "../../store/view.ts";
+import type { MatterId } from "../../transport/bindings.ts";
 import type { HostTransport } from "../../transport/host-transport.ts";
 import type { EntryId, StreamId, Timestamp, TurnId, ViewEntry } from "../../transport/protocol.ts";
 import { firstReadMarks, isFirstReadTurn, subscribeMarks } from "../first-read/marks.ts";
@@ -295,6 +296,9 @@ export type ThreadListProps = {
   busy: boolean;
   /** The turn the lawyer's latest question from here started, while it runs: a new one takes the view to the end. */
   sent?: string | null;
+  /** The open matter's id and name, for a drafted skill's Edit… (skill-draft.tsx). */
+  matterId?: MatterId | null;
+  matterName?: string | null;
 };
 
 /** The open thread: Thread's log and scroller, the older pages above, the live exchanges. */
@@ -303,6 +307,8 @@ export const ThreadList = memo(function ThreadList({
   stream,
   busy,
   sent = null,
+  matterId = null,
+  matterName = null,
 }: ThreadListProps) {
   const w = useWords();
   const store = useViewStore();
@@ -339,7 +345,14 @@ export const ThreadList = memo(function ThreadList({
     [w.lang],
   );
   // a skill the agent drafted shows as a card to review and save, never as code (skill-draft.tsx)
-  const fenceView = useMemo(() => skillDraftView(transport), [transport]);
+  const fenceView = useMemo(
+    () =>
+      skillDraftView(
+        transport,
+        matterId === null || matterName === null ? null : { id: matterId, name: matterName },
+      ),
+    [transport, matterId, matterName],
+  );
   return (
     // it rests once there is something to rest on: a reopened thread's view arrives after the mount, and the thread
     // settles at its end then, and follows what comes in while the lawyer stays there; a question sent from here goes
