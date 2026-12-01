@@ -665,14 +665,14 @@
     "note": "First run, the welcome's counts block (welcome.tsx), in place of UD1-07 and UC-750"
   },
   "UD1-105": {
-    "en": "They never include your papers, your questions, the answers, or the names of your clients, matters or files, so nothing can touch client confidentiality.",
-    "hi": "इनमें आपके दस्तावेज़, आपके प्रश्न, उत्तर, या आपके मुवक्किलों, मामलों या फ़ाइलों के नाम कभी नहीं होते, इसलिए मुवक्किल की गोपनीयता पर कोई आँच नहीं आ सकती।",
+    "en": "They never include your papers, your questions, the answers, or the names of your clients, matters or files.",
+    "hi": "इनमें आपके दस्तावेज़, आपके प्रश्न, उत्तर, या आपके मुवक्किलों, मामलों या फ़ाइलों के नाम कभी नहीं होते।",
     "hi_status": "provisional",
     "hi_at": "2026-12-01",
     "hi_by": "run 4 fixes (provisional; Hindi-speaking lawyer to review)",
     "status": "provisional",
     "at": "2026-12-01",
-    "by": "run 4 fixes (provisional; proposal A's \"or any names\" narrowed for truth: a crash report names Clauseo's own source file, and the counts name the plan)",
+    "by": "run 4 fixes (provisional; proposal A's \"or any names\" narrowed for truth: a crash report names Clauseo's own source file, and the counts name the plan; \"so nothing can touch client confidentiality\" dropped, as it claims more than decision 0060's counts rule shows)",
     "note": "First run, the welcome's counts block (welcome.tsx), in place of UD1-07 and UC-750"
   },
   "UD1-106": {

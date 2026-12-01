@@ -42,7 +42,7 @@ test("welcome: the one question, the lede, and the counts switch on by default; 
 const WHY =
   "Clauseo is new. Anonymous counts tell us which features lawyers use, how long answers take and when Clauseo crashes, so we fix what matters first.";
 const NEVER =
-  "They never include your papers, your questions, the answers, or the names of your clients, matters or files, so nothing can touch client confidentiality.";
+  "They never include your papers, your questions, the answers, or the names of your clients, matters or files.";
 const OFF = "You can turn this off any time in Settings › Privacy.";
 /** The counts block on the welcome: its group, named by its heading. */
 const countsBlock = () => byId("counts-switch")?.closest<HTMLElement>('[role="group"]') ?? null;

@@ -42,7 +42,7 @@ export function Counts({
       <p>
         <Say>
           {w(
-            "They never include your papers, your questions, the answers, or the names of your clients, matters or files, so nothing can touch client confidentiality.",
+            "They never include your papers, your questions, the answers, or the names of your clients, matters or files.",
           )}
         </Say>
       </p>

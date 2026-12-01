@@ -12,8 +12,8 @@ export const HI = {
   "Help a small team make Clauseo better": "एक छोटी टीम को Clauseo बेहतर बनाने में मदद करें",
   "Clauseo is new. Anonymous counts tell us which features lawyers use, how long answers take and when Clauseo crashes, so we fix what matters first.":
     "Clauseo नया है। गुमनाम गिनती से हमें पता चलता है कि वकील कौन-सी सुविधाएँ इस्तेमाल करते हैं, उत्तर कितना समय लेते हैं और Clauseo कब क्रैश होता है, ताकि हम सबसे ज़रूरी चीज़ें पहले ठीक करें।",
-  "They never include your papers, your questions, the answers, or the names of your clients, matters or files, so nothing can touch client confidentiality.":
-    "इनमें आपके दस्तावेज़, आपके प्रश्न, उत्तर, या आपके मुवक्किलों, मामलों या फ़ाइलों के नाम कभी नहीं होते, इसलिए मुवक्किल की गोपनीयता पर कोई आँच नहीं आ सकती।",
+  "They never include your papers, your questions, the answers, or the names of your clients, matters or files.":
+    "इनमें आपके दस्तावेज़, आपके प्रश्न, उत्तर, या आपके मुवक्किलों, मामलों या फ़ाइलों के नाम कभी नहीं होते।",
   "You can turn this off any time in Settings › Privacy.":
     "आप इसे कभी भी सेटिंग्स › निजता में बंद कर सकते हैं।",
   "What's sent": "क्या भेजा जाता है",
