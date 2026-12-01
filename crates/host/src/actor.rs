@@ -39,6 +39,7 @@ mod allowed;
 mod app;
 mod app_lists;
 mod blocked;
+mod bring_in;
 mod browser_install;
 mod browser_policy;
 mod commands;
@@ -225,6 +226,8 @@ pub(crate) struct Actor {
     /// Matter folders whose `ListMatters` stat is still running (`folder_state.rs`).
     pub(crate) stats_running: folder_state::Running,
     pub(crate) files: papers::FileRefs,
+    /// The bring-in previews not yet used (`bring_in.rs`).
+    pub(crate) bring_ins: bring_in::BringIns,
     /// Each matter's background scan for tracked changes (`papers/scan.rs`).
     pub(crate) paper_scans: papers::scan::PaperScans,
     /// The matter whose folder is watched, the last one opened (`papers/follow.rs`).
@@ -545,6 +548,7 @@ impl Actor {
             Input::Connector(input) => connectors::on_input(self, *input),
             Input::View(input) => turn::views::on_input(self, *input),
             Input::Mcp(input) => mcp::on_input(self, *input),
+            Input::BringIn(confirmed) => bring_in::on_confirmed(self, *confirmed),
             Input::Protection(done) => protection::work::on_done(self, *done),
             Input::Allowed(input) => allowed::on_input(self, *input),
             Input::SiteBlocked { session, site } => blocked::site_blocked(self, session, site),

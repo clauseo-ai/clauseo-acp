@@ -69,11 +69,15 @@ pub(crate) fn on_main_resized<R: Runtime>(
 
 /// Every window's event as Tauri hands it over: the counts' focus (`counts::on_window_event`),
 /// then [`on_window_event`], whose task is short and bounded (one host command), like the
-/// bridge's others, then [`on_main_resized`].
+/// bridge's others, then [`on_main_resized`], then a drag or drop of files on `main`, which its
+/// page hears (`bring_in::on_drop`).
 pub(crate) fn on_any_window_event<R: Runtime>(window: &tauri::Window<R>, event: &WindowEvent) {
     crate::counts::on_window_event(window, event);
     drop(on_window_event(window, event));
     let _read = on_main_resized(window, event);
+    if let WindowEvent::DragDrop(drop) = event {
+        crate::bring_in::on_drop(window, drop);
+    }
 }
 
 /// Brings the first instance's window forward when the app is launched again.

@@ -451,6 +451,9 @@ retried as they are; the others need the lawyer or a fix first. Meanings are in 
 | Versions: Restore of one document whose name is now a folder, or whose folder is now a file; nothing was written; the dialog says so when Restore finds it (the band, when the preview does), naming the folder or file in the way (`HostError::files`) | `ErrorCode::MatterFileFolderClash` | no |
 | A message naming another agent while the conversation's agent may still be working in the background (a command it left running, or a call in flight): nothing was sent, the draft is kept, and the line says to send again once that work ends | `ErrorCode::ThreadBackgroundWork` | yes |
 | A message moving the conversation to another agent whose context has no room for any of the earlier conversation: the turn failed before anything was sent, the conversation stays with its agent, and the step card says so | `ErrorCode::PromptHandoffTooLong` | no |
+| Bringing a file or folder into the matter: the preview is out of date (over 10 minutes old, used, or Clauseo restarted) or something changed since (its copy's name is taken, the source is gone or refused now); nothing was copied, and the card asks to look again | `ErrorCode::MatterBringInStale` | no |
+| Bringing a file or folder into the matter: the copy failed part way (no space, no permission); the card says so and offers Try again | `ErrorCode::MatterBringInFailed` | yes |
+| Bringing a file or folder into the matter: the lawyer chose Cancel in the desktop's confirm; nothing was copied, and the card closes with nothing said | `ErrorCode::MatterBringInDeclined` | no |
 | A code from a newer Clauseo | `ErrorCode::Unknown` | no |
 
 A failed turn shows its code from `turn_failed` on the step card (section 3).

@@ -313,6 +313,7 @@ pub use clauseo_acp::McpServer;
 #[cfg(feature = "test-support")]
 pub use clock::ManualClock;
 pub use clock::{Clock, Now, SystemClock};
+pub use config::bring_in::{BringInAsk, BringInAskItem, BringInConfirm};
 pub use config::mcp::{
     McpFileStamp, McpFinder, McpFound, McpHereFinder, McpImportFinder, McpLaunchAsk,
     McpLaunchConfirm, McpResolver, find_mcp_imports_in, shown as mcp_shown,

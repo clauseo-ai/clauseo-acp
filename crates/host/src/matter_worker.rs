@@ -209,6 +209,13 @@ pub(crate) enum MatterJob {
     },
     /// `Matter::papers`: the folder as it is now, its first `limit` files.
     ListPapers { limit: usize },
+    /// `Matter::bring_in`: copies a preview's ready items into the folder (`actor/bring_in.rs`).
+    BringIn {
+        items: Vec<clauseo_matters::Planned>,
+        refused: Vec<PathBuf>,
+        others: Vec<PathBuf>,
+        home: Option<PathBuf>,
+    },
     /// `Matter::edited_since`: the files of the step from `before` to `after` whose content
     /// now differs from `after`; writes nothing.
     EditedSince {
@@ -270,6 +277,8 @@ pub(crate) enum MatterReply {
     /// The blackline's folder with both sides in it.
     SidesWritten(Result<BlacklineDir, Error>),
     Revisions(Box<crate::revisions::RevisionsDone>),
+    /// A bring-in's copy.
+    BroughtIn(Result<(), Error>),
 }
 
 impl MatterReply {
@@ -294,6 +303,7 @@ impl MatterReply {
             Self::Discarded(_) => "Discarded",
             Self::SidesWritten(_) => "SidesWritten",
             Self::Revisions(_) => "Revisions",
+            Self::BroughtIn(_) => "BroughtIn",
         }
     }
 }
@@ -542,6 +552,20 @@ fn handle(settings: &Settings, slot: &mut Slot, job: MatterJob) -> MatterReply {
             MatterReply::StillGone(open(settings, slot).map(|matter| matter.still_gone(&paths)))
         }
         MatterJob::Revisions(job) => crate::revisions::reply(open(settings, slot), &job),
+        MatterJob::BringIn {
+            items,
+            refused,
+            others,
+            home,
+        } => MatterReply::BroughtIn(open(settings, slot).and_then(|matter| {
+            let request = clauseo_matters::BringInRequest {
+                refused: &refused,
+                others: &others,
+                home: home.as_deref(),
+                items: &items,
+            };
+            Ok(matter.bring_in(&request)?)
+        })),
         MatterJob::Discard => MatterReply::Discarded(match std::mem::replace(slot, Slot::Empty) {
             Slot::Open(matter) => matter.discard().map_err(Error::from),
             Slot::Empty | Slot::Unopened { .. } => Ok(()),

@@ -130,6 +130,13 @@ mint_id!(
     BlockedSiteId,
 );
 
+/// A bare UUID: a bring-in preview's token (`actor/bring_in.rs`), random past its time.
+impl MintId for Uuid {
+    fn from_uuid(u: Uuid) -> Result<Self, clauseo_protocol::Error> {
+        Ok(u)
+    }
+}
+
 /// The host's id source, typed.
 pub(crate) struct Ids(Box<dyn IdSource>);
 

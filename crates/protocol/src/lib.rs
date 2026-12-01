@@ -143,6 +143,7 @@ mod addons;
 mod allowed_sites;
 mod approval;
 mod blackline;
+mod bring_in;
 mod browser_install;
 mod browser_policy;
 mod command;
@@ -208,6 +209,8 @@ macro_rules! wire_types {
 
 // Not wire types: a matter's stored switches, and the add-on commands' id bound.
 pub use addons::{AddonSwitches, MAX_ADDON_ID_BYTES};
+// Not wire types: a bring-in preview's bound on its paths, and its shape check.
+pub use bring_in::{BRING_IN_SOURCES_MAX, check_bring_in_sources};
 
 // Every type that crosses the boundary: each derives `specta::Type` under the `specta` feature.
 wire_types! {
@@ -312,6 +315,7 @@ wire_types! {
         SettingsView, Theme, ToolsPatch, ToolsSettingsView, UiPatch, UiSettings,
     },
     skill_add::{CatalogueItem, PreviewedSkill, SkillFrom, SkillPreview, SkillSearch},
+    bring_in::{BringInItem, BringInPlan, BringInPreview, BringInRefusal},
     skill_packs::{PackReason, PackRefusal, PackState, PackStatus},
     addons::{
         Addon, AddonFrom, AddonFromKind, AddonKind, AddonList, AddonScope, AddonSource,

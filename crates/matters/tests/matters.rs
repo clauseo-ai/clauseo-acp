@@ -170,3 +170,7 @@ mod restore_one;
 #[cfg(test)]
 #[path = "matters/restore_record.rs"]
 mod restore_record;
+
+#[cfg(test)]
+#[path = "matters/bring_in.rs"]
+mod bring_in;

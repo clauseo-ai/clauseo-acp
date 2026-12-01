@@ -127,6 +127,10 @@ golden! { HostCommand::name_of {
     AddSkill => add_skill: HostCommand::AddSkill {
         path: "/Users/lawyer/Skills/nda-review".to_owned(),
     };
+    BringIn => bring_in: HostCommand::BringIn {
+        matter: matter_id(1),
+        token: "t1".to_owned(),
+    };
     AddSkills => add_skills: HostCommand::AddSkills {
         token: "t1".to_owned(),
         pick: vec!["pdf".to_owned()],

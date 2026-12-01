@@ -228,7 +228,7 @@ pub fn later_variants() -> Vec<DomainEvent> {
     .chain(later::holds())
     .chain(helpers::other_ends())
     .chain(later::unsent())
-    .chain(later::switches())
+    .chain(later::switches().into_iter().chain(later::bring_in()))
     .collect()
 }
 

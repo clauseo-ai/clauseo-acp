@@ -288,6 +288,14 @@ export const ERROR_WORDS: Record<WordedCode, ErrorKey> = {
   // failed, nothing reached the agent, no move (issue 4a); the question goes back into an empty field. Provisional
   "prompt.handoff_too_long":
     "Your message didn't go to the other plan, because this conversation is too long to hand over. The conversation stays where it is. To ask the other plan, start a new conversation with it and send your message there. To stay, send it here again.",
+  // bringing a file or folder in from outside the matter (room/bring-in): the preview is out of date or something
+  // changed since, so nothing was copied; the copy failed part way; the lawyer chose Cancel in the native confirm,
+  // which the room shows no line for. Provisional
+  "matter.bring_in_stale":
+    "Something changed since Clauseo looked, so nothing was brought in. Try again.",
+  "matter.bring_in_failed":
+    "Clauseo couldn't finish copying it into the matter. The computer may be out of space, or the original couldn't be read. Try again.",
+  "matter.bring_in_declined": "Nothing was brought in.",
   // a code from a newer Clauseo: as internal reads, since this version can say nothing truer
   unknown: "Something went wrong inside Clauseo.",
 };

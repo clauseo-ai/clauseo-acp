@@ -8,13 +8,13 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer, de};
 
 use crate::open_enum::open_unit_enum;
 use crate::{
-    AddonList, AgentId, AgentKind, AgentModels, AgentPrefs, AllowedSite, BlobHash, CheckpointId,
-    ClientName, CompactString, ConfigOption, Count, Date, Error, FileChange, FileRefId,
-    FolderPlace, LastExit, LastStop, MatterId, MatterKind, MatterPath, MatterSource, MatterStatus,
-    NamedChoice, PackList, PackStatus, Protection, ProtectionView, QueueHoldReason, RestoreRequest,
-    RevisionList, SearchAnswer, SearchRequest, Seq, SettingsView, SkillFrom, SkillPreview,
-    SkillSearch, SkippedFile, StreamId, ThreadId, ThreadStatus, Timestamp, TurnId, UpdateView,
-    ViewEntry, WordBlackline,
+    AddonList, AgentId, AgentKind, AgentModels, AgentPrefs, AllowedSite, BlobHash, BringInPreview,
+    CheckpointId, ClientName, CompactString, ConfigOption, Count, Date, Error, FileChange,
+    FileRefId, FolderPlace, LastExit, LastStop, MatterId, MatterKind, MatterPath, MatterSource,
+    MatterStatus, NamedChoice, PackList, PackStatus, Protection, ProtectionView, QueueHoldReason,
+    RestoreRequest, RevisionList, SearchAnswer, SearchRequest, Seq, SettingsView, SkillFrom,
+    SkillPreview, SkillSearch, SkippedFile, StreamId, ThreadId, ThreadStatus, Timestamp, TurnId,
+    UpdateView, ViewEntry, WordBlackline,
 };
 
 /// Most entries one `PageEntries` returns: the size of a `Reset`'s view window (about 200 recent
@@ -258,6 +258,18 @@ pub enum HostQuery {
         /// The Word file.
         path: MatterPath,
     },
+    /// What bringing files or folders from elsewhere on the computer into a matter would do
+    /// (`bring_in.rs`): reads each path's kind and, for a folder, its files' count and bytes,
+    /// off the host thread; names no file inside a folder and writes nothing. Answered
+    /// `QueryResult::BringInPreview`; `command.invalid` for 0 or more than 20 paths, and
+    /// `command.unknown_matter`. JSON: `{"preview_bring_in": {"matter": "...", "from": [".."]}}`.
+    PreviewBringIn {
+        /// The matter they would go into.
+        matter: MatterId,
+        /// Full paths on this computer, as the lawyer dropped or wrote them; `~/` is the home
+        /// folder.
+        from: Vec<String>,
+    },
 }
 
 /// A query's answer.
@@ -332,6 +344,8 @@ pub enum QueryResult {
     WordBlackline(WordBlackline),
     /// For `ListRevisions`.
     Revisions(RevisionList),
+    /// For `PreviewBringIn`.
+    BringInPreview(BringInPreview),
 }
 
 /// A picked folder's check, for `FolderSupport`. A struct, so later fields are additive; it

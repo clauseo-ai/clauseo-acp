@@ -194,6 +194,8 @@ pub(crate) enum MatterTag {
     CameBack(super::turn::CameBackCheck),
     /// A Word blackline's sides, then its stetdoc runs (`query/blackline.rs`).
     Blackline(Box<super::query::blackline::Ask>),
+    /// A `BringIn` command's copy (`bring_in.rs`).
+    BringIn(CommandId),
 }
 
 /// Everything else the actor reads, posted by its own tasks and by other threads.
@@ -295,6 +297,8 @@ pub(crate) enum Input {
     View(Box<super::turn::views::ViewInput>),
     /// A keychain thread of an MCP server command (`mcp.rs`).
     Mcp(Box<super::mcp::McpInput>),
+    /// A bring-in's confirm answered, off the actor (`bring_in.rs`).
+    BringIn(Box<super::bring_in::Confirmed>),
     /// A sandbox set-up, removal or check ended, from its thread (`protection/work.rs`).
     Protection(Box<super::protection::work::Done>),
     /// A session proxy's sink reports a site the block list made it refuse (`blocked.rs`), as
@@ -359,6 +363,7 @@ impl std::fmt::Debug for Input {
             Self::Connector(_) => "Connector",
             Self::View(_) => "View",
             Self::Mcp(_) => "Mcp",
+            Self::BringIn(_) => "BringIn",
             Self::Protection(_) => "Protection",
             Self::SiteBlocked { .. } => "SiteBlocked",
             #[cfg(feature = "test-support")]

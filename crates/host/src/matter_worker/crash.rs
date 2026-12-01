@@ -211,7 +211,8 @@ fn failed_in_history(settings: &Settings, reply: &MatterReply) -> bool {
         | MatterReply::EditedSince(_)
         | MatterReply::StillGone(_)
         | MatterReply::Discarded(_)
-        | MatterReply::SidesWritten(_) => return false,
+        | MatterReply::SidesWritten(_)
+        | MatterReply::BroughtIn(_) => return false,
     };
     in_history(&settings.matters_root, error)
 }

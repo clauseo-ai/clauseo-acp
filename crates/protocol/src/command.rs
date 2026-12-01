@@ -416,6 +416,24 @@ pub enum HostCommand {
         /// Where they are on: `{"matter": X}` puts each in X only, as `SetAddonScope` does.
         scope: AddonScope,
     },
+    /// Copy what the preview `token` (`HostQuery::PreviewBringIn`) found ready into the matter's
+    /// folder, at the paths it named (`bring_in.rs`), on the matter's thread; the originals are
+    /// left as they are. Answers `Done` with no receipt (a repeat finds its token used). The next
+    /// checkpoint records the copies as the lawyer's change. Refused with
+    /// `matter.turn_running` while a turn, an undo or a restore runs or waits in the matter,
+    /// `matter.bring_in_stale` for a token unknown, used, over 10 minutes old or another
+    /// matter's, or when a path it named is taken or its source changed since (nothing is
+    /// copied then), `matter.folder_missing` and `command.unknown_matter`. Every copy waits for
+    /// the desktop's native confirm, asked off the actor: a Cancel, or no confirm wired, is
+    /// `matter.bring_in_declined`; a turn that started meanwhile, `matter.turn_running`. A copy
+    /// that fails part way is `matter.bring_in_failed`. Only the main window sends it.
+    /// JSON: `{"bring_in": {"matter": "..", "token": ".."}}`.
+    BringIn {
+        /// The matter.
+        matter: MatterId,
+        /// The preview's token.
+        token: String,
+    },
     /// Remove the skill pack `id` added on this computer: deletes its folder and its
     /// `skills.enabled` entry. Answers `Done`, and every app subscriber gets
     /// `HostEvent::SettingsChanged`. Refused with `settings.refused` for a pack not added on

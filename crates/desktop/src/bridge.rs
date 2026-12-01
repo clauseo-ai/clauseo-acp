@@ -333,7 +333,11 @@ impl Bridge {
             | HostQuery::AllowedSites
             // The room's tracked changes in a Word file: the host reads a private copy with
             // stetdoc and writes nothing.
-            | HostQuery::ListRevisions { .. } => {}
+            | HostQuery::ListRevisions { .. }
+            // What bringing paths into a matter would do: the host stats each path and counts a
+            // folder's files; it names no file inside a folder and writes nothing. The copy
+            // waits for the native confirm (`bring_in.rs`).
+            | HostQuery::PreviewBringIn { .. } => {}
             HostQuery::Search(request) => return search::page(self, label, request.clone()).await,
             // The New matter dialog's folder warning: only a ref this run's picker issued, as
             // for `CreateMatter`.

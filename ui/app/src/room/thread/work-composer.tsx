@@ -58,7 +58,7 @@ import { useDisplay, type Lang } from "@clauseo/components/lib/display.ts";
 import { StoreContext } from "../../store/hooks.ts";
 import type { StreamView } from "../../store/view.ts";
 import type { HostTransport } from "../../transport/host-transport.ts";
-import type { EntryId, StreamId, ThreadId } from "../../transport/protocol.ts";
+import type { EntryId, MatterId, StreamId, ThreadId } from "../../transport/protocol.ts";
 import { MatterHoldWait } from "@clauseo/components/clauseo/queue-wait.tsx";
 import { useMatterHeld } from "../queue-model.ts";
 import { QueueSlot } from "../queue-slot.tsx";
@@ -87,6 +87,8 @@ import { holdLine, useHold } from "../first-run/hold.ts";
 import { useStopKey } from "./stop-key.ts";
 import type { AskHow, Drafts } from "./session.ts";
 import { ProtectionContext } from "../protection/context.ts";
+import { BringInLine } from "../bring-in/bring-in-line.tsx";
+import { useBringIn } from "../bring-in/use-bring-in.ts";
 
 export function WorkComposer({
   ref,
@@ -115,6 +117,7 @@ export function WorkComposer({
   transport = null,
   stream = null,
   thread = null,
+  matter = null,
 }: {
   /** The composer's handle, for the room to put the focus in the field. */
   ref?: Ref<ComposerHandle>;
@@ -169,6 +172,9 @@ export function WorkComposer({
   /** The open thread's stream and thread, for the queue: null before the conversation has one. */
   stream?: StreamId | null;
   thread?: ThreadId | null;
+  /** The open matter, which a file or folder from elsewhere on the computer is brought into (room/bring-in); null
+   * with none open. */
+  matter?: MatterId | null;
 }) {
   // the view store, read as Enter queues (the cap); none where the composer is mounted alone
   const store = use(StoreContext);
@@ -190,6 +196,13 @@ export function WorkComposer({
   const shield = use(ProtectionContext);
   const gated = hold?.gate !== undefined && !gateYields;
   const field = useRef<ComposerHandle>(null);
+  // a path in the field, or files dropped on the window, brought into the matter (room/bring-in)
+  const bringIn = useBringIn(
+    transport,
+    matter,
+    field,
+    draftKey === null ? "" : (drafts.get(draftKey)?.typed ?? ""),
+  );
   // the words an Ask sent while nothing ran, until the host answers; and the stopped question held for that answer,
   // its turn stopped before the answer cleared the field (the refill below)
   const asking = useRef<string | null>(null);
@@ -245,6 +258,7 @@ export function WorkComposer({
   // holds it, the typed words and each long paste's text apart (a Draft, never one string split again); `isEmpty`
   // comes from the composer, as a trim of a long paste's text would copy it on every keystroke
   const keep = (draft: Draft, isEmpty: boolean) => {
+    bringIn?.typed(draft.typed);
     if (emptyNow.current !== isEmpty) {
       emptyNow.current = isEmpty;
       setEmpty(isEmpty);
@@ -491,6 +505,7 @@ export function WorkComposer({
       }
       queue={
         <>
+          {bringIn !== null && <BringInLine model={bringIn} />}
           {/* the composer's working line says the wait, in its own status region */}
           {holdWait !== null && holdWait !== "unknown" && (
             <MatterHoldWait reason={holdWait} testId="matter-hold" />

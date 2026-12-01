@@ -147,6 +147,7 @@ pub(super) async fn open(
         scan_walk: parts.scan_walk,
         stats_running: std::sync::Arc::default(),
         files: super::papers::FileRefs::default(),
+        bring_ins: super::bring_in::BringIns::default(),
         paper_scans: super::papers::scan::PaperScans::default(),
         papers_follow: None,
         papers_live: super::papers::follow::live_watch(),

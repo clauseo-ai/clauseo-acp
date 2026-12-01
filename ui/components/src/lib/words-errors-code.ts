@@ -145,4 +145,7 @@ export type ErrorCode =
   | "connector.keychain_refused"
   | "thread.background_work"
   | "prompt.handoff_too_long"
+  | "matter.bring_in_stale"
+  | "matter.bring_in_failed"
+  | "matter.bring_in_declined"
   | "unknown";

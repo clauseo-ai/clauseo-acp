@@ -406,6 +406,12 @@ export const HI = {
     null,
   "The AI didn't start, because Clauseo couldn't reach it from this computer, though it's online. A slow connection, or your firm's network blocking it, can cause this. Your question is kept. Try again in a moment. If it keeps happening, show this to whoever looks after this computer.":
     null,
+  // matter.bring_in_stale, matter.bring_in_failed, matter.bring_in_declined: provisional
+  "Something changed since Clauseo looked, so nothing was brought in. Try again.":
+    "Clauseo के देखने के बाद कुछ बदल गया, इसलिए कुछ भी नहीं लाया गया। फिर से कोशिश करें।",
+  "Clauseo couldn't finish copying it into the matter. The computer may be out of space, or the original couldn't be read. Try again.":
+    "Clauseo इसे मामले में कॉपी करना पूरा नहीं कर सका। हो सकता है कंप्यूटर में जगह न हो, या मूल पढ़ा न जा सका हो। फिर से कोशिश करें।",
+  "Nothing was brought in.": "कुछ भी नहीं लाया गया।",
 } as const;
 
 /** The sentences' Hindi, for the copy review to tell hi: later from Hindi. */

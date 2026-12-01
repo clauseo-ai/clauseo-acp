@@ -343,6 +343,10 @@ fn run_command(actor: &mut Actor, ctx: &CommandCtx, command: HostCommand) {
             super::allowed::revoke(actor, ctx, &host, scope, matter);
         }
         HostCommand::DecideRevisions(decide) => super::revisions::decide(actor, *ctx, decide),
+        // No receipt: a repeat finds its token used (`matter.bring_in_stale`).
+        HostCommand::BringIn { matter, token } => {
+            super::bring_in::bring_in(actor, ctx, matter, &token);
+        }
         HostCommand::SetNetwork { online } => turn::set_network(actor, ctx, online),
         // Desktop's own, after the keychain's Allow: no receipt, answered at once.
         HostCommand::KeychainReadAgain {} => super::keychain::read_again(actor, ctx),
