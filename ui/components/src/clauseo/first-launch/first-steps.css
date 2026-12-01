@@ -99,7 +99,7 @@
   .fs-tag {
     margin-left: auto;
     white-space: nowrap;
-    border-radius: var(--r-round);
+    border-radius: var(--r-chip); /* not --r-round: its 50% turns a wide tag into an ellipse */
     /* a little height around the words, so the round ends read as a chip, not a squeezed oval (run 6) */
     display: inline-flex;
     align-items: center;
@@ -171,7 +171,7 @@
     @apply text-small text-muted;
   }
   .fs-pill {
-    border-radius: var(--r-round);
+    border-radius: var(--r-chip); /* not --r-round: its 50% turns a wide tag into an ellipse */
     /* a little height around the words, so the round ends read as a chip, not a squeezed oval (run 6) */
     display: inline-flex;
     align-items: center;
@@ -284,7 +284,7 @@
   .fs-card-tag {
     @apply text-small font-chip;
     font-stretch: normal;
-    border-radius: var(--r-round);
+    border-radius: var(--r-chip); /* not --r-round: its 50% turns a wide tag into an ellipse */
     /* a little height around the words, so the round ends read as a chip, not a squeezed oval (run 6) */
     display: inline-flex;
     align-items: center;
