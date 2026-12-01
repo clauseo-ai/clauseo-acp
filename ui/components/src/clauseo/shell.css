@@ -374,6 +374,20 @@
        stream does nearly every chunk; as a layer of its own, the growth repaints only the new area */
     will-change: opacity;
   }
+  /* what stands in the reading column above the thread (a new conversation's line, its first tasks, its offers, the
+     scratch and blocked lines): the thread's own gutters, so it lines up with the conversation under it and the
+     composer (run 4: centred in the work, it stood 230 px off the composer with the papers hidden). Under 1000 px
+     the column is the page's, centred, as the thread's is there */
+  .room-column {
+    box-sizing: content-box;
+    max-width: var(--measure);
+    padding-left: var(--gutter-start);
+    padding-right: var(--gutter-end);
+    @variant max-mid {
+      margin-inline: auto;
+      padding-inline: var(--thread-pad);
+    }
+  }
   .room-centre[data-turn="page"] .room-thread {
     visibility: hidden;
   }

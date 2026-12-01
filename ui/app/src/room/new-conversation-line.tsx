@@ -25,7 +25,7 @@ export function NewConversationLine({ papers }: { papers: Papers }) {
         : `${reads} ${more}`;
   return (
     <p
-      className="mx-auto box-content max-w-measure px-thread-pad pt-s7 pb-s4 text-center text-reply text-primary"
+      className="room-column pt-s7 pb-s4 text-center text-reply text-primary"
       data-testid="new-conversation-line"
     >
       <Say>{line}</Say>

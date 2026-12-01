@@ -13,7 +13,7 @@ export function ScratchLine() {
   const { lang } = useWords();
   return (
     <p
-      className="mx-auto box-content flex max-w-measure items-start gap-s1-5 px-thread-pad pt-s6 pb-s2 text-small text-quiet max-mid:mx-0 max-mid:max-w-none max-mid:px-s4 max-mid:pt-0 max-mid:pb-s4"
+      className="room-column flex items-start gap-s1-5 pt-s6 pb-s2 text-small text-quiet max-mid:mx-0 max-mid:max-w-none max-mid:px-s4 max-mid:pt-0 max-mid:pb-s4"
       data-testid="scratch-line"
     >
       <IconScratchMatter size={16} className="flex-none mt-s0-5" />

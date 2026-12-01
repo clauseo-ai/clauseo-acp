@@ -33,7 +33,7 @@ export function SampleTasks({
   );
   if (tasks === null) return null;
   return (
-    <div className="mx-auto box-content max-w-measure px-thread-pad pb-s4">
+    <div className="room-column pb-s4">
       <Suspense fallback={null}>
         <TaskCards transport={transport} tasks={tasks} />
       </Suspense>

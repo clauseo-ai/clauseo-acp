@@ -33,8 +33,8 @@ export function CaseLawCard({ pack, onAdd }: { pack: Pack | null; onAdd: () => v
             questions: pack.questions,
           });
   return (
-    <div className="w-full shrink-0 px-thread-pad pb-s4" data-testid="case-law-offer">
-      <div className="mx-auto max-w-measure">
+    <div className="room-column shrink-0 pb-s4" data-testid="case-law-offer">
+      <div>
         <NoticeCard
           icon={<IconSearch size={18} />}
           label={cr(lang, "Clauseo Case Law")}
