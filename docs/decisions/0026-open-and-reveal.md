@@ -124,8 +124,10 @@ added: the dialog and opener plugins are called from Rust, as before.
   binding names it, and a test checks so. `open_external` shares its check and the opener, and
   adds the confirm.
 - **`HostCommand::OpenKnownPage`** (amendment), through `dispatch`: a page of a closed list by
-  name, never a URL (each plan's training switch and prices). Desktop holds each URL
-  (`open/known_page.rs`) and opens it as `open_external` opens a link with no visible text (the
+  name, never a URL (each plan's training switch and prices, and a suggested tool's key page by
+  the tool's id, whose URL desktop reads from the host's built-in list,
+  `clauseo_host::suggested_key_page`; a tool with no key page is `command.invalid`). Desktop
+  holds each other URL (`open/known_page.rs`) and opens it as `open_external` opens a link with no visible text (the
   same check, gate and confirm rule), never forwarding it to the host. It lets the settings
   window, which has no `open_external` ([0028](0028-settings-window.md)), open those pages.
 - The host gains two Rust-only `HostHandle` methods for the bridge, `locate_file` and

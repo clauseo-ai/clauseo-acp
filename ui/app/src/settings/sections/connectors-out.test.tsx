@@ -2,8 +2,8 @@
 // Settings › Connectors out of credit by the one rule (store/case-law-credit.ts, r7363, r7458): the host's
 // out_of_credit, whatever balance was read before it, and a balance of 0 say what the library and the composer say,
 // with no figure (out_of_credit carries none), never "Ready to search." or "Running low"; Add credits leads as the
-// primary button. With no packs listed, the status's pay link when it has one, else the sentence without "Add credits
-// to…". Not out of credit with 7 left keeps today's running-low words.
+// primary button. With no packs listed, the status's pay link when it has one (open_pay_link, by the connector's id),
+// else the sentence without "Add credits to…". Not out of credit with 7 left keeps today's running-low words.
 import { afterEach, expect, test, vi } from "vitest";
 import { stubFonts } from "../../room/thread/testing.ts";
 import type { ConnectorView } from "../../transport/protocol.ts";
@@ -67,9 +67,12 @@ test("out of credit with no packs listed: its pay link, or the sentence without 
   rig = pay;
   expect(line(pay, "connectors-out")).toBe(NOT_ENOUGH);
   await pay.press("Open the payment page");
-  expect(pay.transport.only("open_external")).toEqual([
-    { call: "open_external", url: "https://data.clauseo.chat/pay/x", alwaysAsk: true },
+  // by the connector's id: the host opens the link only when it is the connector's own, behind the confirm; this
+  // window has no open_external (decision record 0028), so no URL goes from here
+  expect(pay.transport.connectorCommands().filter((c) => "open_pay_link" in c)).toEqual([
+    { open_pay_link: { id: "case-law" } },
   ]);
+  expect(pay.transport.only("open_external")).toEqual([]);
   await pay.unmount();
   const bare = await mountSettings({
     state: stateOf({ status: { out_of_credit: {} }, packs: [] }),

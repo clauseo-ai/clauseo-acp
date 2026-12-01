@@ -20,9 +20,10 @@
 //!   sign-in still in flight stores nothing, and a read that started before is not applied.
 //! - The case-law hint (`hint.rs`): offered once per matter at a turn's end, and
 //!   `DismissCaseLawHint` keeps it away from a matter (`hints.json`).
-//! - `OpenPayLink` opens only `AddCredits`' checked https pay link through the native confirm
-//!   (`ConnectorOpener::open_confirmed`); no link comes from the window, the relay, a tool
-//!   result or the agent (`CaseLaw::pay_link`).
+//! - `OpenPayLink` opens only the connector's own checked pay link, `AddCredits`' or else out
+//!   of credit's, through the native confirm (`ConnectorOpener::open_confirmed`); no link comes
+//!   from the window, and no other URL from the relay, a tool result or the agent
+//!   (`CaseLaw::pay_link`).
 
 pub(super) mod hint;
 mod jobs;

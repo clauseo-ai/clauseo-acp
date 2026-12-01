@@ -329,6 +329,14 @@ pub fn program_tool_ids() -> Vec<&'static str> {
         .map(|program| program.tool)
         .collect()
 }
+
+/// The page where the lawyer gets the key of the suggested tool `id`, from the built-in list
+/// (`actor/mcp/suggested.rs`, its one home), or `None` for a tool that takes no key. Desktop
+/// opens it for `KnownPage::ToolKeyPage`, so a window names the tool, never the URL.
+#[must_use]
+pub fn suggested_key_page(id: clauseo_protocol::McpSuggestionId) -> Option<&'static str> {
+    actor::mcp::suggested::key_page(id)
+}
 pub use config::{
     CAP_MIN_IDLE, DEFAULT_TREE_WAIT, Detect, EgressProxy, HostConfig, IDLE_LIMIT,
     LAUNCH_WAIT_LIMIT, LIVE_AGENTS, LaunchWait, NoProfile, PackRequest, ProfileHook, Sandbox,

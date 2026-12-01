@@ -288,7 +288,9 @@ function Block({ ctx, c, lang }: { ctx: SectionContext; c: ConnectorView; lang: 
     const signed =
       typeof c.status === "object" && "signed_in" in c.status ? c.status.signed_in : undefined;
     const low = out === null && signed?.low === true;
-    // out of credit with no packs to choose: the status's pay link when it has one, else no "Add credits to…"
+    // out of credit with no packs to choose: the status's pay link when it has one, else no "Add credits to…". Its
+    // button sends open_pay_link by the connector's id: the host opens the pay link only when it is the connector's
+    // own, behind the confirm; no URL goes from this window (which has no open_external, decision record 0028)
     const statusPay =
       typeof c.status === "object" && "out_of_credit" in c.status
         ? (c.status.out_of_credit.pay_url ?? null)
@@ -390,9 +392,7 @@ function Block({ ctx, c, lang }: { ctx: SectionContext; c: ConnectorView; lang: 
                 kind="primary"
                 size="small"
                 data-testid="connectors-out-pay"
-                onClick={() =>
-                  void ctx.transport.openExternal(statusPay, undefined, true).catch(() => {})
-                }
+                onClick={() => void send({ open_pay_link: { id } })}
               >
                 {cw(lang, "Open the payment page")}
               </Button>

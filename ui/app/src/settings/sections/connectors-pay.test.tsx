@@ -154,7 +154,11 @@ test("the same link as before the press opens nothing; Open the payment page aga
   expect(r.el.querySelector('[data-testid="connectors-balance"]')).not.toBeNull();
 });
 
-test("with out_of_credit's own pay_url and no view pay_url, no control sends open_pay_link", async () => {
+// out of credit's pay_url came in a tool result: no control ever sends it as a URL (this window has no open_external,
+// decision record 0028), and with packs listed the way to pay is Add credits, so nothing sends open_pay_link either.
+// With no packs, "Open the payment page" sends open_pay_link by id and the host opens the link only when it is the
+// connector's own, behind the confirm (connectors-out.test.tsx, the host's connector_pay_link tests).
+test("with out_of_credit's own pay_url, packs listed and no view pay_url, no control opens a link", async () => {
   const r = await mountSettings({
     state: stateOf({ status: { out_of_credit: { pay_url: URL_A } } }),
     hash: "#connectors",
@@ -166,6 +170,7 @@ test("with out_of_credit's own pay_url and no view pay_url, no control sends ope
   }
   for (const words of r.buttons()) if (words !== "Continue to payment") await r.press(words);
   expect(opens(r)).toEqual([]);
+  expect(r.transport.only("open_external")).toEqual([]);
 });
 
 /** Puts words in the key field as typing would leave them: in the field's own DOM value. */

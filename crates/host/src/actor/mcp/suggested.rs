@@ -192,6 +192,15 @@ pub(crate) fn pick(id: McpSuggestionId, origin: Option<&str>) -> Option<Pick> {
     })
 }
 
+/// The page where the lawyer gets the key of the entry `id`, web tool or program, as the view's
+/// `key_page` shows it; `None` for an entry that takes no key.
+pub(crate) fn key_page(id: McpSuggestionId) -> Option<&'static str> {
+    match LIST.iter().find(|entry| entry.id == id) {
+        Some(entry) => entry.key_page,
+        None => super::suggested_programs::program(id)?.key_page,
+    }
+}
+
 /// The lawyer's server at the entry `id`'s address (same host and path), or that starts the
 /// program entry `id`, by name, as the view's `added` names it; the first in name order when
 /// more than one is.

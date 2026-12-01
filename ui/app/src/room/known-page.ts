@@ -1,6 +1,7 @@
 // The app's fixed pages, each plan's training switch and prices, opened by name with `open_known_page` from either
 // window: the settings window has no open_external (decision record 0028), and the page's URL has its one home in
-// desktop (crates/desktop/src/open/known_page.rs), never here.
+// desktop (crates/desktop/src/open/known_page.rs), never here. A suggested tool's key page goes by the tool's id
+// ({tool_key_page: {tool}}), its URL read from the host's built-in list.
 import type { Plan } from "@clauseo/components/clauseo/first-launch/gate.tsx";
 import type { HostTransport } from "../transport/host-transport.ts";
 import type { KnownPage } from "../transport/protocol.ts";

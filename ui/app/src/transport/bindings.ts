@@ -4727,7 +4727,8 @@ export type KnownDomainEvent =
 
 /**
  *  A fixed page the app opens in the default browser. JSON: a plain string, such as
- *  `"claude_pricing"`; a name not on the list is refused when the command decodes.
+ *  `"claude_pricing"`, or `{"tool_key_page": {"tool": "govinfo_us"}}`; a name or a tool id not
+ *  on the list is refused when the command decodes.
  */
 export type KnownPage = 
 /**  `ChatGPT`'s Settings › Data controls, where its model training switch is. */
@@ -4737,7 +4738,15 @@ export type KnownPage =
 /**  `ChatGPT`'s plans and prices. */
 "chatgpt_pricing" | 
 /**  Claude's plans and prices. */
-"claude_pricing";
+"claude_pricing" | 
+/**
+ *  The page where the lawyer gets a suggested tool's key, from the host's built-in list;
+ *  desktop refuses a tool that takes no key (`command.invalid`).
+ */
+{ tool_key_page: {
+	/**  The suggested tool. */
+	tool: McpSuggestionId,
+} };
 
 /**  The app's language. */
 export type Language = 

@@ -456,6 +456,36 @@ fn the_pay_link_is_checked_against_the_origin_given() {
     assert_eq!(CaseLaw::default().pay_link(&Origin::Production), None);
 }
 
+/// Out of credit's link, a `PayUrl` the connectors crate kept from a tool result only when it
+/// parsed as the connector's own, is the pay link when `AddCredits` left none; `AddCredits`'
+/// comes first; with neither, nothing opens. A tool result's link that is not the connector's
+/// own never becomes a `PayUrl`, so there is nothing to hold.
+#[test]
+fn out_of_credit_s_own_link_is_the_pay_link_when_add_credits_left_none() {
+    let out = PayUrl::parse(&CASE_LAW, "https://data.clauseo.chat/pay/rch_out").unwrap();
+    let added = PayUrl::parse(&CASE_LAW, "https://data.clauseo.chat/pay/rch_add").unwrap();
+    let out_of_credit = |pay_url: Option<PayUrl>| CaseLaw {
+        out_of_credit: Some(super::OutOfCredit { pay_url }),
+        ..CaseLaw::default()
+    };
+    let state = out_of_credit(Some(out.clone()));
+    assert_eq!(state.pay_link(&Origin::Production), Some(&out));
+    let both = CaseLaw {
+        pay_url: Some(added.clone()),
+        ..out_of_credit(Some(out))
+    };
+    assert_eq!(both.pay_link(&Origin::Production), Some(&added));
+    assert_eq!(out_of_credit(None).pay_link(&Origin::Production), None);
+    for text in [
+        "https://example.com/pay/rch_1",
+        "https://data.clauseo.chat/pay/rch_1?next=https://example.com/",
+        "http://data.clauseo.chat/pay/rch_1",
+        "https://data.clauseo.chat/search/rch_1",
+    ] {
+        assert_eq!(PayUrl::parse(&CASE_LAW, text), None, "{text}");
+    }
+}
+
 /// Case law's status in the skills and tools list, state by state, in the order it is decided:
 /// signing in, then the credential before liveness, then a failed sign-in, then the check.
 #[test]

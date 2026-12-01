@@ -98,17 +98,22 @@ pub(crate) struct CaseLaw {
 }
 
 impl CaseLaw {
-    /// The pay link `OpenPayLink` may open: only the one `AddCredits` got from the recharge API,
-    /// a `PayUrl` the connectors crate built, and only while it still reads as `origin`'s form
-    /// (https, path `/pay/<id>`, host exactly `data.clauseo.chat` in a production build or
-    /// `data-staging.clauseo.chat` in a staging one). `origin` is the wired `Connectors`'
-    /// own, which desktop fixes at compile time. Out of credit's link came from a tool result
-    /// the relay passed on, so it is shown, never opened from here; nor is any URL from relay
-    /// output, a tool result or the agent.
+    /// The pay link `OpenPayLink` may open: the one `AddCredits` got from the recharge API, else
+    /// out of credit's, each a `PayUrl` the connectors crate built (out of credit's from the
+    /// `payment.url` of a tool result, kept only when it parsed as the connector's own), and
+    /// only while it still reads as `origin`'s form (https, path `/pay/<id>`, host exactly
+    /// `data.clauseo.chat` in a production build or `data-staging.clauseo.chat` in a staging
+    /// one). `origin` is the wired `Connectors`' own, which desktop fixes at compile time. No
+    /// other URL from relay output, a tool result or the agent is ever opened from here, and
+    /// the open always asks first (`ConnectorOpener::open_confirmed`).
     pub(crate) fn pay_link(&self, origin: &Origin) -> Option<&PayUrl> {
-        self.pay_url
-            .as_ref()
-            .filter(|url| url.is_for(&clauseo_connectors::CASE_LAW, origin))
+        let ours = |url: &&PayUrl| url.is_for(&clauseo_connectors::CASE_LAW, origin);
+        self.pay_url.as_ref().filter(ours).or_else(|| {
+            self.out_of_credit
+                .as_ref()
+                .and_then(|out| out.pay_url.as_ref())
+                .filter(ours)
+        })
     }
 
     /// Whether the credential is a usable one.

@@ -105,7 +105,8 @@ fn an_out_of_credit_while_add_credits_opens_keeps_its_pay_link() {
 
 /// `AddCredits` (its recharge watched, its pay link held), then a relay's out of credit opens
 /// another recharge at the fake: the watch moves to that one, and the `AddCredits` pay link,
-/// no longer watched, goes, so `OpenPayLink` cannot open it.
+/// no longer watched, goes, so `OpenPayLink` cannot open it: it opens the new recharge's, out
+/// of credit's own pay link, behind the confirm.
 #[test]
 fn a_new_recharge_watched_drops_the_old_pay_link() {
     let dir = Dir::new("connector_recharge_switched", &[]);
@@ -127,16 +128,15 @@ fn a_new_recharge_watched_drops_the_old_pay_link() {
     let opened = rig.fake.recharges();
     assert_eq!(opened.len(), added.len() + 1, "{opened:?}");
     assert_eq!(case_law(&state).unwrap().pay_url, None, "{state:?}");
-    let refused = rig
-        .dispatch(clauseo_protocol::ConnectorCommand::OpenPayLink {
-            id: "case-law".to_owned(),
-        })
-        .unwrap_err();
-    assert_eq!(refused.code(), ErrorCode::CommandInvalid, "{refused}");
+    rig.ok(clauseo_protocol::ConnectorCommand::OpenPayLink {
+        id: "case-law".to_owned(),
+    });
+    let new = opened.last().unwrap();
     assert_eq!(
-        rig.confirmed.try_recv(),
-        Err(std::sync::mpsc::TryRecvError::Empty)
+        rig.confirmed.recv_timeout(Duration::from_secs(30)),
+        Ok(pay_link(new))
     );
+    assert!(!added.contains(new), "{added:?} {new}");
     drop(reader);
     session.end();
     drop(session);

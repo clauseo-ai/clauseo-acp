@@ -177,9 +177,8 @@ test("Companies House opens its key field naming Companies House; an empty key s
   expect(form!.textContent).not.toContain("API key");
   expect(form!.textContent).toContain("Kept on this computer and sent only to Companies House.");
   await rig.click(inCard(rig, "companies_house", "suggested-key-page"));
-  expect(rig.transport.only("open_external").map((c) => c.url)).toEqual([
-    "https://developer.company-information.service.gov.uk/",
-  ]);
+  expect(rig.transport.knownPages()).toEqual([{ tool_key_page: { tool: "companies_house" } }]);
+  expect(rig.transport.only("open_external")).toEqual([]);
   const field = form!.querySelector<HTMLInputElement>('input[name="key"]')!;
   await rig.type(field, "  ");
   await act(async () => form!.requestSubmit());

@@ -234,8 +234,9 @@ Like `SetSkillPack`, by window (`desktop/src/bridge/admit.rs`):
 ### The pay link opens with a confirm
 
 `ConnectorCommand::OpenPayLink { id }` (this PR, settings window only) opens one link: the
-https `PayUrl` that `add_credits` got from the recharge API, which the connectors crate built
-and checked against our host, held in the connector state (`CaseLaw::pay_link`). Before it
+https `PayUrl` that `add_credits` got from the recharge API, else out of credit's (amended
+1 Dec 2026, below), which the connectors crate built and checked against our host, held in the
+connector state (`CaseLaw::pay_link`). Before it
 opens, the host parses it again as a pay link of the wired connectors' origin (https, no port or
 user info, path `/pay/<id>`, host exactly `data.clauseo.chat`, or `data-staging.clauseo.chat`
 in a build with desktop's compile-time `staging-connector` feature; `http://127.0.0.1:8793`, the
@@ -243,11 +244,15 @@ connector's local test server, plain http and that exact origin only, with `loca
 anything else is refused
 (`command.invalid`), and so is the command when there is no such link.
 
-- It is never a URL from relay output, a tool result or the agent. Out of credit's link reached
-  the host in a tool result the relay passed on, so it is shown in `OutOfCredit` but never
-  opened by this command; the lawyer adds credits in Settings, which makes a fresh recharge.
-  A host test makes a search (whose results hold links) and an out-of-credit call through the
-  relay and checks that `open_pay_link` then refuses and opens nothing.
+- It is never a URL from relay output, a tool result or the agent, but for out of credit's
+  `payment.url`, and that only when the connectors crate parsed it as the connector's own pay
+  link (`PayUrl`) and it still reads as the wired origin's. Amended 1 Dec 2026: before, out of
+  credit's link was shown but never opened, so with no packs listed Settings had no way to pay
+  but `open_external`, which the settings window never has (0028). It opens only behind the
+  native confirm, as `AddCredits`' does, and `AddCredits`' link comes first. Host tests make a
+  search (whose results hold links) and an out-of-credit call whose `payment.url` is not ours
+  through the relay and check that `open_pay_link` then refuses and opens nothing, and one whose
+  link is ours and check that it opens through the confirm.
 - It opens through `ConnectorOpener::open_confirmed`, which desktop runs as H11's
   `open_external` (0026): the native confirm naming where it goes, its one-at-a-time gate and
   its pause after a decline. It never goes through `open_url_unconfirmed`, which stays the

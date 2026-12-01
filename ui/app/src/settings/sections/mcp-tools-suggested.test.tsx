@@ -141,9 +141,9 @@ test("a key tool's Save sends the key in its header, as the key alone, and Get a
   rig = await mount(fake);
   await rig.click(inCard(rig, "govinfo_us", "suggested-add"));
   await rig.click(inCard(rig, "govinfo_us", "suggested-key-page"));
-  expect(rig.transport.only("open_external").map((c) => c.url)).toEqual([
-    "https://api.data.gov/signup/",
-  ]);
+  // by the tool's id: the host's list holds the URL, and this window has no open_external (decision record 0028)
+  expect(rig.transport.knownPages()).toEqual([{ tool_key_page: { tool: "govinfo_us" } }]);
+  expect(rig.transport.only("open_external")).toEqual([]);
   const form = inCard(rig, "govinfo_us", "suggested-key-form") as HTMLFormElement;
   await rig.type(form.querySelector<HTMLInputElement>('input[name="key"]')!, " fake-key ");
   await act(async () => form.requestSubmit());

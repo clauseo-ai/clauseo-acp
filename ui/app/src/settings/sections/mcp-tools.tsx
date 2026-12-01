@@ -30,6 +30,7 @@ import { settingLabel, settingNote } from "@clauseo/components/ui/recipes-contro
 import { Switch } from "@clauseo/components/ui/switch.tsx";
 import { guessRegion } from "@clauseo/components/clauseo/suggested-order.ts";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { openKnownPage } from "../../room/known-page.ts";
 import type { SectionContext } from "../sections.tsx";
 import { ClauseoCard } from "./clauseo-card.tsx";
 import { ClauseoPanel } from "./mcp-tools-clauseo.tsx";
@@ -247,7 +248,7 @@ function Tools({
       region={region}
       add={addSuggested}
       cancel={(tool) => commands.cancelProgram(tool.id)}
-      openPage={(url) => void ctx.transport.openExternal(url).catch(() => {})}
+      openKeyPage={(tool) => openKnownPage(ctx.transport, { tool_key_page: { tool } })}
     />
   );
   if (view.control === "firm_managed")

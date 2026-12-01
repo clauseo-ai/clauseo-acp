@@ -1,7 +1,7 @@
 //! `OpenPayLink` (R24, PR6, from the app review of #505): the pay link the state holds, the
-//! checked https `PayUrl` `AddCredits` got from the recharge API (`CaseLaw::pay_link`: never
-//! out of credit's, which came from a tool result, nor any URL of the relay's, a tool result's
-//! or the agent's), opened through the native
+//! checked https `PayUrl` `AddCredits` got from the recharge API, else out of credit's, kept
+//! only when it parsed as the connector's own (`CaseLaw::pay_link`: never any other URL of the
+//! relay's, a tool result's or the agent's), opened through the native
 //! confirm (`ConnectorOpener::open_confirmed`, H11's `open_external` in desktop), never the
 //! unconfirmed opener. The window names only the connector; no URL crosses from it.
 //!

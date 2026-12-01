@@ -54,7 +54,7 @@ export function Suggested({
   region,
   add,
   cancel,
-  openPage,
+  openKeyPage,
 }: {
   lang: Lang;
   /** The view's suggested tools; empty while the firm decides the list. */
@@ -65,8 +65,8 @@ export function Suggested({
   region: Region | null;
   add: AddTool;
   cancel: CancelInstall;
-  /** Opens a maker's page in the browser, as the app opens every outside link. */
-  openPage: (url: string) => void;
+  /** Opens the tool's key page by its id (open_known_page): the host's list holds the URL, never this window. */
+  openKeyPage: (tool: McpSuggestion["id"]) => void;
 }) {
   const programs = suggested.some(isProgram);
   const groups = cardGroups(suggested, clauseo !== null, region);
@@ -97,7 +97,7 @@ export function Suggested({
                   tool={card.tool}
                   add={add}
                   cancel={cancel}
-                  openPage={openPage}
+                  openKeyPage={openKeyPage}
                 />
               ),
             ),
@@ -113,13 +113,13 @@ function ToolCard({
   tool,
   add,
   cancel,
-  openPage,
+  openKeyPage,
 }: {
   lang: Lang;
   tool: McpSuggestion;
   add: AddTool;
   cancel: CancelInstall;
-  openPage: (url: string) => void;
+  openKeyPage: (tool: McpSuggestion["id"]) => void;
 }) {
   const facts = FACTS[tool.id];
   const { maker } = facts;
@@ -263,7 +263,7 @@ function ToolCard({
                 kind="link"
                 size="small"
                 data-testid="suggested-key-page"
-                onClick={() => openPage(keyPage)}
+                onClick={() => openKeyPage(tool.id)}
               >
                 {sg(lang, "Get a key from {maker}", { maker: keyFrom })}
               </Button>

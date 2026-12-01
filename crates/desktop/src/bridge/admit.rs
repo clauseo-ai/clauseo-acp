@@ -30,7 +30,8 @@
 //! (Settings › Tools) are the settings window's alone: each server is a program that runs with
 //! the lawyer's access. `OpenKnownPage` comes from both: a page of a closed list by name
 //! (`open/known_page.rs`), which desktop opens itself and never forwards to the host, so the
-//! settings window opens its training and prices pages with no `open_external`. `SuggestedTool`
+//! settings window opens its training and prices pages, and a suggested tool's key page by the
+//! tool's id, with no `open_external`. `SuggestedTool`
 //! (0063) comes from both: it names an entry of the host's built-in list by id and nothing else,
 //! so first start's step adds one from `main`.
 
@@ -47,8 +48,8 @@ use super::{Bridge, SETTINGS_WINDOW, invalid, lock};
 /// Plan and usage `RefreshLimits` (0028, U12; `dispatch_at` throttles it), for its
 /// updates row `SetUpdateMode` and `CheckForUpdate` (0037), and for its Connectors section
 /// the connector commands but the hint's (R24), for its protection section `RetryProtection`
-/// and `RemoveSandboxSetup` (0051), for Privacy and Plans `OpenKnownPage`, any other window
-/// nothing.
+/// and `RemoveSandboxSetup` (0051), for Privacy, Plans and Tools' key pages `OpenKnownPage`,
+/// any other window nothing.
 pub(super) fn admit(bridge: &Bridge, label: &str, command: &HostCommand) -> Result<(), HostError> {
     match label {
         crate::MAIN_WINDOW => admit_main(bridge, command),
@@ -87,9 +88,9 @@ pub(super) fn admit(bridge: &Bridge, label: &str, command: &HostCommand) -> Resu
             | HostCommand::SetAddonScope(_)
             | HostCommand::SetAddonOn(_)
             | HostCommand::RemoveAddon(_)
-            // Privacy's training rows and Plans' prices: a page of a closed list by name, never
-            // a URL, which desktop opens as `open_external` would; this window has no
-            // `open_external` (0028).
+            // Privacy's training rows, Plans' prices and a suggested tool's key page: a page of a
+            // closed list by name or tool id, never a URL, which desktop opens as
+            // `open_external` would; this window has no `open_external` (0028).
             | HostCommand::OpenKnownPage { .. } => Ok(()),
             HostCommand::Connector(connector) => connector_settings(connector),
             // "Add a skill": the host reads the path it names, so only a path this run's
