@@ -2,6 +2,7 @@
   "name": "@clauseo/e2e",
   "version": "0.0.0",
   "private": true,
+  "license": "GPL-3.0-or-later",
   "type": "module",
   "scripts": {
     "test": "playwright test --project=app",

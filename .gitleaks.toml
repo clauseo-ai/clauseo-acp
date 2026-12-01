@@ -3,3 +3,12 @@
 # saying why.
 [extend]
 useDefault = true
+
+# Fake tokens in a UI fake and a desktop test: made-up strings of the shape a real token has, so
+# the generic-api-key rule matches them. Neither file ever holds a real token.
+[[allowlists]]
+description = "fake tokens in test fakes"
+paths = [
+  '''^ui/app/src/library/suggested-skills-fake\.ts$''',
+  '''^crates/desktop/src/view_check/tests\.rs$''',
+]

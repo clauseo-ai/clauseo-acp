@@ -46,6 +46,10 @@ allow = [
 confidence-threshold = 0.93
 private = { ignore = true } # our publish = false crates
 
+# The fuzz harness (fuzz/, its own workspace, never shipped) links libFuzzer, whose NCSA licence is
+# permissive. Allowed for that one crate only.
+exceptions = [{ crate = "libfuzzer-sys", allow = ["NCSA"] }]
+
 [bans]
 multiple-versions = "warn" # Tauri pulls duplicates; review the list at each toolchain bump.
 wildcards = "deny"
