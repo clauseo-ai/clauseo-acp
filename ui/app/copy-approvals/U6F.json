@@ -2,9 +2,6 @@
   "U6F-01": {
     "en": "ChatGPT didn't start. Try again. Your question is kept.",
     "hi": "ChatGPT शुरू नहीं हुआ। फिर से प्रयास करें। आपका प्रश्न रखा गया है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "startmsg helper (provisional; before-launch item 3: start failures say what to do)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -13,9 +10,6 @@
   "U6F-02": {
     "en": "{name} didn't start. Try again. Your question is kept.",
     "hi": "{name} शुरू नहीं हुआ। फिर से प्रयास करें। आपका प्रश्न रखा गया है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "startmsg helper (provisional; before-launch item 3: start failures say what to do)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -51,10 +45,7 @@
     "status": "approved",
     "at": "2026-11-11",
     "by": "Rohan (via the orchestrator)",
-    "note": "Rohan, via the orchestrator (U6-followup page)",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "note": "Rohan, via the orchestrator (U6-followup page)"
   },
   "U6F-07": {
     "en": "This version of Codex doesn't work with Clauseo.",
@@ -75,9 +66,6 @@
   "U6F-09": {
     "en": "The AI didn't start. Try again. Your question is kept.",
     "hi": "AI शुरू नहीं हुआ। फिर से प्रयास करें। आपका प्रश्न रखा गया है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "startmsg helper (provisional; before-launch item 3: start failures say what to do)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -97,10 +85,7 @@
     "status": "approved",
     "at": "2026-11-11",
     "by": "Rohan (via the orchestrator)",
-    "note": "Rohan, via the orchestrator (U6-followup page)",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "note": "Rohan, via the orchestrator (U6-followup page)"
   },
   "U6F-12": {
     "en": "This version of the AI doesn't work with Clauseo.",
@@ -113,9 +98,6 @@
   "U6F-13": {
     "en": "Clauseo can't start ChatGPT safely here. Reinstall Clauseo.",
     "hi": "Clauseo यहाँ ChatGPT को सुरक्षित रूप से शुरू नहीं कर सकता। Clauseo फिर से इंस्टॉल करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-05",
     "by": "Rohan",
@@ -124,9 +106,6 @@
   "U6F-14": {
     "en": "Clauseo can't start {name} safely here. Reinstall Clauseo.",
     "hi": "Clauseo यहाँ {name} को सुरक्षित रूप से शुरू नहीं कर सकता। Clauseo फिर से इंस्टॉल करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-05",
     "by": "Rohan",
@@ -135,9 +114,6 @@
   "U6F-15": {
     "en": "Clauseo can't start the AI safely here. Reinstall Clauseo.",
     "hi": "Clauseo यहाँ AI को सुरक्षित रूप से शुरू नहीं कर सकता। Clauseo फिर से इंस्टॉल करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-05",
     "by": "Rohan",
@@ -146,9 +122,6 @@
   "U6F-16": {
     "en": "Codex was downloaded, but setting it up didn't finish. Try again.",
     "hi": "Codex डाउनलोड हो गया, लेकिन उसका सेटअप पूरा नहीं हुआ। फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "orchestrator (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -157,9 +130,6 @@
   "U6F-17": {
     "en": "{name} was downloaded, but setting it up didn't finish. Try again.",
     "hi": "{name} डाउनलोड हो गया, लेकिन उसका सेटअप पूरा नहीं हुआ। फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "orchestrator (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -168,9 +138,6 @@
   "U6F-18": {
     "en": "The AI was downloaded, but setting it up didn't finish. Try again.",
     "hi": "AI डाउनलोड हो गया, लेकिन उसका सेटअप पूरा नहीं हुआ। फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "orchestrator (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -187,9 +154,6 @@
   "U6F-20": {
     "en": "{name} had a problem on its side. Try again.",
     "hi": "{name} की ओर से कोई समस्या आई। फिर से कोशिश करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-12",
-    "hi_by": "app track (provisional; derived from the approved ChatGPT sentence; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-12",
     "by": "orchestrator",
@@ -198,9 +162,6 @@
   "U6F-21": {
     "en": "The AI had a problem on its side. Try again.",
     "hi": "AI की ओर से कोई समस्या आई। फिर से कोशिश करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-12",
-    "hi_by": "app track (provisional; derived from the approved ChatGPT sentence; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-12",
     "by": "orchestrator",
@@ -209,9 +170,6 @@
   "U6F-22": {
     "en": "ChatGPT stopped answering. Try again.",
     "hi": "ChatGPT ने उत्तर देना बंद कर दिया। फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-13",
-    "hi_by": "app track (provisional; derived from the approved ChatGPT sentence; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-13",
     "by": "orchestrator",
@@ -220,9 +178,6 @@
   "U6F-23": {
     "en": "{name} stopped answering. Try again.",
     "hi": "{name} ने उत्तर देना बंद कर दिया। फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-13",
-    "hi_by": "app track (provisional; derived from the approved ChatGPT sentence; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-13",
     "by": "orchestrator",
@@ -231,9 +186,6 @@
   "U6F-24": {
     "en": "The AI stopped answering. Try again.",
     "hi": "AI ने उत्तर देना बंद कर दिया। फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-13",
-    "hi_by": "app track (provisional; derived from the approved ChatGPT sentence; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-13",
     "by": "orchestrator",
@@ -242,9 +194,6 @@
   "U6F-25": {
     "en": "ChatGPT can't work in this matter's folder because its name has a backslash (\\). Rename the folder in Finder, then Try again.",
     "hi": "ChatGPT इस मामले के फ़ोल्डर में काम नहीं कर सकता, क्योंकि उसके नाम में बैकस्लैश (\\) है। Finder में फ़ोल्डर का नाम बदलें, उसके बाद फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -253,9 +202,6 @@
   "U6F-26": {
     "en": "{name} can't work in this matter's folder because its name has a backslash (\\). Rename the folder in Finder, then Try again.",
     "hi": "{name} इस मामले के फ़ोल्डर में काम नहीं कर सकता, क्योंकि उसके नाम में बैकस्लैश (\\) है। Finder में फ़ोल्डर का नाम बदलें, उसके बाद फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -264,9 +210,6 @@
   "U6F-27": {
     "en": "The AI can't work in this matter's folder because its name has a backslash (\\). Rename the folder in Finder, then Try again.",
     "hi": "AI इस मामले के फ़ोल्डर में काम नहीं कर सकता, क्योंकि उसके नाम में बैकस्लैश (\\) है। Finder में फ़ोल्डर का नाम बदलें, उसके बाद फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -275,9 +218,6 @@
   "U6F-28": {
     "en": "ChatGPT couldn't open the matter's folder. Check that it's still there and hasn't been renamed, then Try again.",
     "hi": "ChatGPT मामले का फ़ोल्डर नहीं खोल सका। जाँचें कि वह अब भी वहीं है और उसका नाम नहीं बदला गया है, उसके बाद फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -286,9 +226,6 @@
   "U6F-29": {
     "en": "{name} couldn't open the matter's folder. Check that it's still there and hasn't been renamed, then Try again.",
     "hi": "{name} मामले का फ़ोल्डर नहीं खोल सका। जाँचें कि वह अब भी वहीं है और उसका नाम नहीं बदला गया है, उसके बाद फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -297,9 +234,6 @@
   "U6F-30": {
     "en": "The AI couldn't open the matter's folder. Check that it's still there and hasn't been renamed, then Try again.",
     "hi": "AI मामले का फ़ोल्डर नहीं खोल सका। जाँचें कि वह अब भी वहीं है और उसका नाम नहीं बदला गया है, उसके बाद फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -308,9 +242,6 @@
   "U6F-31": {
     "en": "Claude can't work in this matter's folder because its name has a backslash (\\). Rename the folder in your file manager, then Try again.",
     "hi": "Claude इस मामले के फ़ोल्डर में काम नहीं कर सकता, क्योंकि उसके नाम में बैकस्लैश (\\) है। अपने फ़ाइल मैनेजर में फ़ोल्डर का नाम बदलें, उसके बाद फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -319,9 +250,6 @@
   "U6F-32": {
     "en": "ChatGPT can't work in this matter's folder because its name has a backslash (\\). Rename the folder in your file manager, then Try again.",
     "hi": "ChatGPT इस मामले के फ़ोल्डर में काम नहीं कर सकता, क्योंकि उसके नाम में बैकस्लैश (\\) है। अपने फ़ाइल मैनेजर में फ़ोल्डर का नाम बदलें, उसके बाद फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -330,9 +258,6 @@
   "U6F-33": {
     "en": "{name} can't work in this matter's folder because its name has a backslash (\\). Rename the folder in your file manager, then Try again.",
     "hi": "{name} इस मामले के फ़ोल्डर में काम नहीं कर सकता, क्योंकि उसके नाम में बैकस्लैश (\\) है। अपने फ़ाइल मैनेजर में फ़ोल्डर का नाम बदलें, उसके बाद फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -341,9 +266,6 @@
   "U6F-34": {
     "en": "The AI can't work in this matter's folder because its name has a backslash (\\). Rename the folder in your file manager, then Try again.",
     "hi": "AI इस मामले के फ़ोल्डर में काम नहीं कर सकता, क्योंकि उसके नाम में बैकस्लैश (\\) है। अपने फ़ाइल मैनेजर में फ़ोल्डर का नाम बदलें, उसके बाद फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -352,9 +274,6 @@
   "U6F-35": {
     "en": "Claude can't work in this matter's folder because the folder \"{folder}\" in its path has a backslash (\\). Rename that folder in Finder, then Try again.",
     "hi": "Claude इस मामले के फ़ोल्डर में काम नहीं कर सकता, क्योंकि उसके पाथ में मौजूद फ़ोल्डर \"{folder}\" के नाम में बैकस्लैश (\\) है। Finder में उस फ़ोल्डर का नाम बदलें, उसके बाद फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -363,9 +282,6 @@
   "U6F-36": {
     "en": "ChatGPT can't work in this matter's folder because the folder \"{folder}\" in its path has a backslash (\\). Rename that folder in Finder, then Try again.",
     "hi": "ChatGPT इस मामले के फ़ोल्डर में काम नहीं कर सकता, क्योंकि उसके पाथ में मौजूद फ़ोल्डर \"{folder}\" के नाम में बैकस्लैश (\\) है। Finder में उस फ़ोल्डर का नाम बदलें, उसके बाद फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -374,9 +290,6 @@
   "U6F-37": {
     "en": "{name} can't work in this matter's folder because the folder \"{folder}\" in its path has a backslash (\\). Rename that folder in Finder, then Try again.",
     "hi": "{name} इस मामले के फ़ोल्डर में काम नहीं कर सकता, क्योंकि उसके पाथ में मौजूद फ़ोल्डर \"{folder}\" के नाम में बैकस्लैश (\\) है। Finder में उस फ़ोल्डर का नाम बदलें, उसके बाद फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -385,9 +298,6 @@
   "U6F-38": {
     "en": "The AI can't work in this matter's folder because the folder \"{folder}\" in its path has a backslash (\\). Rename that folder in Finder, then Try again.",
     "hi": "AI इस मामले के फ़ोल्डर में काम नहीं कर सकता, क्योंकि उसके पाथ में मौजूद फ़ोल्डर \"{folder}\" के नाम में बैकस्लैश (\\) है। Finder में उस फ़ोल्डर का नाम बदलें, उसके बाद फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -396,9 +306,6 @@
   "U6F-39": {
     "en": "Claude can't work in this matter's folder because the folder \"{folder}\" in its path has a backslash (\\). Rename that folder in your file manager, then Try again.",
     "hi": "Claude इस मामले के फ़ोल्डर में काम नहीं कर सकता, क्योंकि उसके पाथ में मौजूद फ़ोल्डर \"{folder}\" के नाम में बैकस्लैश (\\) है। अपने फ़ाइल मैनेजर में उस फ़ोल्डर का नाम बदलें, उसके बाद फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -407,9 +314,6 @@
   "U6F-40": {
     "en": "ChatGPT can't work in this matter's folder because the folder \"{folder}\" in its path has a backslash (\\). Rename that folder in your file manager, then Try again.",
     "hi": "ChatGPT इस मामले के फ़ोल्डर में काम नहीं कर सकता, क्योंकि उसके पाथ में मौजूद फ़ोल्डर \"{folder}\" के नाम में बैकस्लैश (\\) है। अपने फ़ाइल मैनेजर में उस फ़ोल्डर का नाम बदलें, उसके बाद फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -418,9 +322,6 @@
   "U6F-41": {
     "en": "{name} can't work in this matter's folder because the folder \"{folder}\" in its path has a backslash (\\). Rename that folder in your file manager, then Try again.",
     "hi": "{name} इस मामले के फ़ोल्डर में काम नहीं कर सकता, क्योंकि उसके पाथ में मौजूद फ़ोल्डर \"{folder}\" के नाम में बैकस्लैश (\\) है। अपने फ़ाइल मैनेजर में उस फ़ोल्डर का नाम बदलें, उसके बाद फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -429,9 +330,6 @@
   "U6F-42": {
     "en": "The AI can't work in this matter's folder because the folder \"{folder}\" in its path has a backslash (\\). Rename that folder in your file manager, then Try again.",
     "hi": "AI इस मामले के फ़ोल्डर में काम नहीं कर सकता, क्योंकि उसके पाथ में मौजूद फ़ोल्डर \"{folder}\" के नाम में बैकस्लैश (\\) है। अपने फ़ाइल मैनेजर में उस फ़ोल्डर का नाम बदलें, उसके बाद फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",

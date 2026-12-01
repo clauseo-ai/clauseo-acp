@@ -2,9 +2,6 @@
   "UC-949": {
     "en": "Footnote {n}",
     "hi": "फ़ुटनोट {n}",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-16",
-    "hi_by": "blackline-notes-tables (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -13,9 +10,6 @@
   "UC-950": {
     "en": "Endnote {n}",
     "hi": "एंडनोट {n}",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-16",
-    "hi_by": "blackline-notes-tables (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -24,9 +18,6 @@
   "UC-951": {
     "en": "Header",
     "hi": "हेडर",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-16",
-    "hi_by": "blackline-notes-tables (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -35,9 +26,6 @@
   "UC-952": {
     "en": "Header (first page)",
     "hi": "हेडर (पहला पृष्ठ)",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-16",
-    "hi_by": "blackline-notes-tables (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -46,9 +34,6 @@
   "UC-953": {
     "en": "Header (even pages)",
     "hi": "हेडर (सम पृष्ठ)",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-16",
-    "hi_by": "blackline-notes-tables (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -57,9 +42,6 @@
   "UC-954": {
     "en": "Footer",
     "hi": "फ़ुटर",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-16",
-    "hi_by": "blackline-notes-tables (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -68,9 +50,6 @@
   "UC-955": {
     "en": "Footer (first page)",
     "hi": "फ़ुटर (पहला पृष्ठ)",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-16",
-    "hi_by": "blackline-notes-tables (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -79,9 +58,6 @@
   "UC-956": {
     "en": "Footer (even pages)",
     "hi": "फ़ुटर (सम पृष्ठ)",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-16",
-    "hi_by": "blackline-notes-tables (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -90,9 +66,6 @@
   "UC-968": {
     "en": "Another part of the document",
     "hi": "दस्तावेज़ का कोई अन्य हिस्सा",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-17",
-    "hi_by": "blackline-notes-tables (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -101,9 +74,6 @@
   "UC-450": {
     "en": "{part}, section {n}",
     "hi": "{part}, अनुभाग {n}",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-16",
-    "hi_by": "blackline-notes-tables (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -112,9 +82,6 @@
   "UC-451": {
     "en": "A header or footer couldn't be compared, so changes in it aren't shown. Open both versions in Word to see them.",
     "hi": "एक हेडर या फ़ुटर की तुलना नहीं की जा सकी, इसलिए उसके बदलाव यहाँ नहीं दिखाए गए हैं। इन्हें देखने के लिए दोनों संस्करण Word में खोलें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-16",
-    "hi_by": "blackline-notes-tables (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -123,9 +90,6 @@
   "UC-452": {
     "en": "Formatting changed in {tables}.",
     "hi": "फ़ॉर्मैटिंग बदल गई है: {tables}।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-16",
-    "hi_by": "blackline-notes-tables (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -134,9 +98,6 @@
   "UC-453": {
     "en": "Formatting changed in {tables}, and in {n} more.",
     "hi": "फ़ॉर्मैटिंग बदल गई है: {tables}। बाकी {n} में भी।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-16",
-    "hi_by": "blackline-notes-tables (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -145,9 +106,6 @@
   "UC-454": {
     "en": "table {n}",
     "hi": "तालिका {n}",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-16",
-    "hi_by": "blackline-notes-tables (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -156,9 +114,6 @@
   "UC-455": {
     "en": "table {n} in the {part}",
     "hi": "{part} में तालिका {n}",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-16",
-    "hi_by": "blackline-notes-tables (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -167,9 +122,6 @@
   "UC-456": {
     "en": "table {n} in the footnotes",
     "hi": "फ़ुटनोट में तालिका {n}",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-16",
-    "hi_by": "blackline-notes-tables (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -178,9 +130,6 @@
   "UC-457": {
     "en": "table {n} in the endnotes",
     "hi": "एंडनोट में तालिका {n}",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-16",
-    "hi_by": "blackline-notes-tables (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -189,9 +138,6 @@
   "UC-458": {
     "en": "borders",
     "hi": "बॉर्डर",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-16",
-    "hi_by": "blackline-notes-tables (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -200,9 +146,6 @@
   "UC-459": {
     "en": "shading",
     "hi": "शेडिंग",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-16",
-    "hi_by": "blackline-notes-tables (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -211,9 +154,6 @@
   "UC-460": {
     "en": "widths",
     "hi": "चौड़ाई",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-16",
-    "hi_by": "blackline-notes-tables (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -222,9 +162,6 @@
   "UC-461": {
     "en": "alignment",
     "hi": "संरेखण",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-16",
-    "hi_by": "blackline-notes-tables (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -233,9 +170,6 @@
   "UC-462": {
     "en": "merged cells",
     "hi": "मर्ज किए गए सेल",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-16",
-    "hi_by": "blackline-notes-tables (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -244,9 +178,6 @@
   "UC-463": {
     "en": "row height",
     "hi": "पंक्ति की ऊँचाई",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-16",
-    "hi_by": "blackline-notes-tables (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -255,9 +186,6 @@
   "UC-464": {
     "en": "other formatting",
     "hi": "अन्य फ़ॉर्मैटिंग",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-16",
-    "hi_by": "blackline-notes-tables (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",

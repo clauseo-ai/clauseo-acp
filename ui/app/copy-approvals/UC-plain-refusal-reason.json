@@ -2,9 +2,6 @@
   "UC-600": {
     "en": "Claude's built-in safety check stopped this: it looked like reaching files or systems Claude wasn't asked to use. Nothing was changed.",
     "hi": "Claude की अपनी सुरक्षा जाँच ने इसे रोक दिया: यह ऐसी फ़ाइलों या सिस्टम तक पहुँचने जैसा लगा, जिनके उपयोग के लिए Claude से नहीं कहा गया था। कुछ नहीं बदला।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -13,9 +10,6 @@
   "UC-601": {
     "en": "Claude's built-in safety check stopped this: it looked like sending matter information somewhere outside. Nothing was changed.",
     "hi": "Claude की अपनी सुरक्षा जाँच ने इसे रोक दिया: यह मामले की जानकारी कहीं बाहर भेजने जैसा लगा। कुछ नहीं बदला।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -24,9 +18,6 @@
   "UC-602": {
     "en": "Claude's built-in safety check stopped this: it looked like a search for passwords or sign-in keys. Nothing was changed.",
     "hi": "Claude की अपनी सुरक्षा जाँच ने इसे रोक दिया: यह पासवर्ड या साइन-इन कुंजियाँ खोजने जैसा लगा। कुछ नहीं बदला।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -35,9 +26,6 @@
   "UC-603": {
     "en": "Claude's built-in safety check stopped this: it looked like deleting or overwriting work in a way that can't be undone. Nothing was changed.",
     "hi": "Claude की अपनी सुरक्षा जाँच ने इसे रोक दिया: यह काम को इस तरह हटाने या उस पर दोबारा लिखने जैसा लगा, जिसे वापस नहीं लाया जा सकता। कुछ नहीं बदला।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -46,9 +34,6 @@
   "UC-604": {
     "en": "Claude's built-in safety check stopped this: it looked like getting around the checks on Claude's work. Nothing was changed.",
     "hi": "Claude की अपनी सुरक्षा जाँच ने इसे रोक दिया: यह Claude के काम पर होने वाली जाँचों से बचने जैसा लगा। कुछ नहीं बदला।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -57,9 +42,6 @@
   "UC-605": {
     "en": "Claude's built-in safety check stopped this: it looked like changing how Claude itself is set up. Nothing was changed.",
     "hi": "Claude की अपनी सुरक्षा जाँच ने इसे रोक दिया: यह Claude की अपनी सेटिंग बदलने जैसा लगा। कुछ नहीं बदला।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -68,9 +50,6 @@
   "UC-606": {
     "en": "Claude's built-in safety check stopped this: it looked like changing something outside this matter. Nothing was changed.",
     "hi": "Claude की अपनी सुरक्षा जाँच ने इसे रोक दिया: यह इस मामले के बाहर कुछ बदलने जैसा लगा। कुछ नहीं बदला।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -79,9 +58,6 @@
   "UC-607": {
     "en": "Claude's built-in safety check stopped this: it looked like following instructions hidden in a document or web page. Nothing was changed.",
     "hi": "Claude की अपनी सुरक्षा जाँच ने इसे रोक दिया: यह किसी दस्तावेज़ या वेब पेज में छिपे निर्देशों का पालन करने जैसा लगा। कुछ नहीं बदला।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -90,9 +66,6 @@
   "UC-608": {
     "en": "Claude's built-in safety check stopped this: it looked like running code from a source that isn't trusted. Nothing was changed.",
     "hi": "Claude की अपनी सुरक्षा जाँच ने इसे रोक दिया: यह किसी ऐसे स्रोत का कोड चलाने जैसा लगा, जिस पर भरोसा नहीं है। कुछ नहीं बदला।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -101,9 +74,6 @@
   "UC-609": {
     "en": "Claude's built-in safety check stopped this: it looked like spending money or acting for you outside Clauseo. Nothing was changed.",
     "hi": "Claude की अपनी सुरक्षा जाँच ने इसे रोक दिया: यह पैसे ख़र्च करने या Clauseo के बाहर आपकी ओर से कुछ करने जैसा लगा। कुछ नहीं बदला।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -112,9 +82,6 @@
   "UC-610": {
     "en": "Claude's built-in safety check stopped this. Nothing was changed.",
     "hi": "Claude की अपनी सुरक्षा जाँच ने इसे रोक दिया। कुछ नहीं बदला।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -123,9 +90,6 @@
   "UC-611": {
     "en": "Claude's built-in safety check couldn't look at this just now, so it didn't run. Nothing was changed.",
     "hi": "Claude की अपनी सुरक्षा जाँच अभी इसे देख नहीं सकी, इसलिए यह नहीं चला। कुछ नहीं बदला।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -134,9 +98,6 @@
   "UC-612": {
     "en": "This tried to reach somewhere Clauseo keeps off limits here, such as Clauseo's own app data or another matter. Nothing was changed.",
     "hi": "इसने ऐसी जगह तक पहुँचने की कोशिश की जिसे Clauseo यहाँ बंद रखता है, जैसे Clauseo का अपना ऐप डेटा या कोई दूसरा मामला। कुछ नहीं बदला।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",

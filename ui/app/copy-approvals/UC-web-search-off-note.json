@@ -2,9 +2,6 @@
   "UC-570": {
     "en": "Clauseo stopped a step: {name} tried to go online by running a command.",
     "hi": "Clauseo ने एक काम रोक दिया: {name} ने कमांड चलाकर इंटरनेट से जुड़ने की कोशिश की।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "stage E netnote (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -13,9 +10,6 @@
   "UC-571": {
     "en": "Clauseo stopped a step: the AI tried to go online by running a command.",
     "hi": "Clauseo ने एक काम रोक दिया: AI ने कमांड चलाकर इंटरनेट से जुड़ने की कोशिश की।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "stage E netnote (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",

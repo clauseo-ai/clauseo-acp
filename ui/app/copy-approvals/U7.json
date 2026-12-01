@@ -128,9 +128,6 @@
   "U7-20": {
     "en": "Enter adds your words to this answer. Send now stops the answer and sends them.",
     "hi": "Enter से आपके शब्द इसी उत्तर में जुड़ जाते हैं। अभी भेजें उत्तर रोककर उन्हें भेजता है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -139,9 +136,6 @@
   "U7-21": {
     "en": "Enter sends your words when {name} finishes. Send now stops the answer and sends them.",
     "hi": "Enter से आपके शब्द {name} के पूरा करने पर जाते हैं। अभी भेजें उत्तर रोककर उन्हें भेजता है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -179,9 +173,6 @@
   "U7-24": {
     "en": "Your words waited for the answer to end, so they went next.",
     "hi": "आपके शब्द उत्तर पूरा होने तक रुके रहे, इसलिए वे अगले भेजे गए।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -238,9 +229,6 @@
   "U7-32": {
     "en": "The queue is held. You didn't allow a request at {time}, so nothing more is sent until you send.",
     "hi": "कतार रुकी है। आपने {time} बजे एक अनुरोध की अनुमति नहीं दी, इसलिए आपके भेजने तक और कुछ नहीं भेजा जाएगा।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-05",
     "by": "Rohan",
@@ -249,9 +237,6 @@
   "U7-33": {
     "en": "Sends when {name} finishes",
     "hi": "{name} के पूरा करने पर जाएगा",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)"
@@ -259,9 +244,6 @@
   "U7-34": {
     "en": "Not sent, because you stopped the answer.",
     "hi": "नहीं भेजा गया, क्योंकि आपने उत्तर रोक दिया।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-11",
     "by": "Rohan",

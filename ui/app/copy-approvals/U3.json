@@ -218,9 +218,6 @@
   "U3-err-agent.launch_failed": {
     "en": "Claude didn't start. Try again. Your question is kept.",
     "hi": "Claude शुरू नहीं हुआ। फिर से प्रयास करें। आपका प्रश्न रखा गया है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "startmsg helper (provisional; before-launch item 3: start failures say what to do)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -240,10 +237,7 @@
     "status": "approved",
     "at": "2026-11-11",
     "by": "Rohan (via the orchestrator)",
-    "note": "Rohan, on the review page (built from U3 53b4ca5d, approved as U3-33)",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "note": "Rohan, on the review page (built from U3 53b4ca5d, approved as U3-33)"
   },
   "U3-err-agent.unsupported_version": {
     "en": "This version of Claude Code doesn't work with Clauseo.",
@@ -304,9 +298,6 @@
   "U3-err-matter.folder_missing": {
     "en": "This matter's folder can't be reached. It may have moved, or its drive or network isn't connected.",
     "hi": "इस मामले के फ़ोल्डर तक पहुँचा नहीं जा सकता। हो सकता है वह कहीं और ले जाया गया हो, या उसकी ड्राइव या नेटवर्क जुड़ा न हो।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-07",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -315,9 +306,6 @@
   "U3-err-matter.folder_not_a_matter": {
     "en": "This folder doesn't hold this matter's Clauseo file. Locate the matter's folder to carry on.",
     "hi": "इस फ़ोल्डर में इस मामले की Clauseo फ़ाइल नहीं है। आगे बढ़ने के लिए मामले का फ़ोल्डर ढूँढें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-07",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -342,9 +330,6 @@
   "U3-err-matter.folder_is_drive": {
     "en": "This is the top of a drive. Choose a folder on it.",
     "hi": "यह किसी ड्राइव का सबसे ऊपरी स्तर है। उस पर कोई फ़ोल्डर चुनें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-11",
     "by": "Rohan",
@@ -353,9 +338,6 @@
   "U3-err-matter.folder_is_home": {
     "en": "This is your home folder. Choose a folder inside it.",
     "hi": "यह आपका होम फ़ोल्डर है। उसके भीतर कोई फ़ोल्डर चुनें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-11",
     "by": "Rohan",
@@ -364,9 +346,6 @@
   "U3-err-matter.folder_is_system": {
     "en": "This is a system folder. Choose another folder.",
     "hi": "यह एक सिस्टम फ़ोल्डर है। दूसरा फ़ोल्डर चुनें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-11",
     "by": "Rohan",
@@ -383,9 +362,6 @@
   "U3-err-matter.folder_is_matter": {
     "en": "Clauseo can't make a matter of this folder. Choose another folder.",
     "hi": "Clauseo इस फ़ोल्डर से मामला नहीं बना सकता। दूसरा फ़ोल्डर चुनें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-11",
     "by": "Rohan",
@@ -394,9 +370,6 @@
   "U3-err-matter.folder_in_matters_root": {
     "en": "That folder is where Clauseo keeps matters. Choose the folder for one matter.",
     "hi": "उस फ़ोल्डर में Clauseo मामले रखता है। एक मामले का फ़ोल्डर चुनें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-11",
     "by": "Rohan",
@@ -405,9 +378,6 @@
   "U3-err-matter.folder_network": {
     "en": "ChatGPT can't work on a network drive. Move the matter to this computer.",
     "hi": "ChatGPT नेटवर्क ड्राइव पर काम नहीं कर सकता। मामले को इस कंप्यूटर पर ले जाएँ।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-09",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -416,9 +386,6 @@
   "U3-err-matter.folder_too_deep": {
     "en": "This matter's folder is too deep inside other folders for Clauseo to work in it on Windows. Move it nearer the top of its drive.",
     "hi": "इस मामले का फ़ोल्डर दूसरे फ़ोल्डरों के बहुत भीतर है, इसलिए Windows पर Clauseo उसमें काम नहीं कर सकता। उसे ड्राइव के ऊपरी स्तर के पास ले जाएँ।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)"
@@ -426,9 +393,6 @@
   "U3-err-matter.folder_no_permissions": {
     "en": "ChatGPT can't work on a drive without file permissions. Move the matter to this computer.",
     "hi": "ChatGPT बिना फ़ाइल अनुमतियों वाली ड्राइव पर काम नहीं कर सकता। मामले को इस कंप्यूटर पर ले जाएँ।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-09",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -440,17 +404,11 @@
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
-    "note": "Rohan, on the review page (built from R15-codex c921f277), 2026-11-02 15:35",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-09",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "note": "Rohan, on the review page (built from R15-codex c921f277), 2026-11-02 15:35"
   },
   "U3-err-agent.guard_missing": {
     "en": "Clauseo can't start Claude safely here. Reinstall Clauseo.",
     "hi": "Clauseo यहाँ Claude को सुरक्षित रूप से शुरू नहीं कर सकता। Clauseo फिर से इंस्टॉल करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-05",
     "by": "Rohan",
@@ -516,9 +474,6 @@
   "U3-err-agent.install_offline": {
     "en": "You're offline. Setting up waits for the connection.",
     "hi": "आप ऑफ़लाइन हैं। कनेक्शन मिलने तक सेटअप रुका रहेगा।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-05",
     "by": "Rohan",
@@ -527,9 +482,6 @@
   "U3-err-agent.install_blocked": {
     "en": "Your network is blocking the download.",
     "hi": "आपका नेटवर्क डाउनलोड रोक रहा है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-05",
     "by": "Rohan",
@@ -538,9 +490,6 @@
   "U3-err-agent.install_disk_full": {
     "en": "There isn't enough free space on this computer for the download.",
     "hi": "इस कंप्यूटर पर डाउनलोड के लिए पर्याप्त खाली जगह नहीं है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-05",
     "by": "Rohan",
@@ -549,9 +498,6 @@
   "U3-err-agent.install_failed": {
     "en": "Setting up didn't finish. Try again.",
     "hi": "सेटअप पूरा नहीं हुआ। फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-05",
     "by": "Rohan",
@@ -560,9 +506,6 @@
   "U3-err-signin.cancelled": {
     "en": "Sign-in was cancelled.",
     "hi": "साइन इन रद्द हो गया।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -571,9 +514,6 @@
   "U3-err-signin.link_expired": {
     "en": "The sign-in link expired. Try again.",
     "hi": "साइन इन का लिंक समाप्त हो गया। फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-05",
     "by": "Rohan",
@@ -582,9 +522,6 @@
   "U3-err-signin.no_plan": {
     "en": "This account has no plan that works with Clauseo.",
     "hi": "इस खाते में ऐसा कोई प्लान नहीं है जो Clauseo के साथ काम करे।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-05",
     "by": "Rohan",
@@ -593,9 +530,6 @@
   "U3-err-signin.device_code_off": {
     "en": "Sign-in with a code is turned off for this ChatGPT account.",
     "hi": "इस ChatGPT खाते के लिए कोड से साइन इन बंद है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-05",
     "by": "Rohan",
@@ -604,9 +538,6 @@
   "U3-err-signin.port_busy": {
     "en": "Another program on this computer is using ChatGPT's sign-in.",
     "hi": "इस कंप्यूटर पर कोई दूसरा प्रोग्राम ChatGPT का साइन इन इस्तेमाल कर रहा है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-05",
     "by": "Rohan",
@@ -615,9 +546,6 @@
   "U3-err-signin.failed": {
     "en": "Sign-in didn't finish. Try again.",
     "hi": "साइन इन पूरा नहीं हुआ। फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-05",
     "by": "Rohan",
@@ -626,9 +554,6 @@
   "U3-err-signin.policy_unreadable": {
     "en": "Clauseo can't read your firm's sign-in settings, so it won't sign in until they can be read.",
     "hi": "Clauseo आपकी फ़र्म की साइन इन सेटिंग्स नहीं पढ़ पा रहा, इसलिए उनके पढ़े जाने तक साइन इन नहीं करेगा।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-05",
     "by": "Rohan",
@@ -661,9 +586,6 @@
   "U3-err-settings.locked": {
     "en": "Your firm manages that setting, so it can't be changed.",
     "hi": "यह सेटिंग आपकी फ़र्म प्रबंधित करती है, इसलिए इसे बदला नहीं जा सकता।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-11",
     "by": "orchestrator (IT sweep, 2026-11-11)",
@@ -672,9 +594,6 @@
   "U3-err-update.failed": {
     "en": "The update didn't install. Try again.",
     "hi": "अपडेट इंस्टॉल नहीं हुआ। फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-05",
     "by": "Rohan",
@@ -683,9 +602,6 @@
   "U3-err-signin.login_shared": {
     "en": "Clauseo is using the ChatGPT login already on this computer. To change it, choose 'Stop using it here', then sign in.",
     "hi": "Clauseo इस कंप्यूटर पर पहले से मौजूद ChatGPT लॉगिन इस्तेमाल कर रहा है। इसे बदलने के लिए 'यहाँ इस्तेमाल बंद करें' चुनें, फिर साइन इन करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)"
@@ -693,9 +609,6 @@
   "U3-51": {
     "en": "You didn't allow a request, so the answer stopped. The answer so far is kept.",
     "hi": "आपने एक अनुरोध की अनुमति नहीं दी, इसलिए उत्तर रुक गया। अब तक का उत्तर सुरक्षित है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-05",
     "by": "Rohan",
@@ -720,9 +633,6 @@
   "U3-err-settings.refused": {
     "en": "Clauseo couldn't save that setting. Your settings are as they were.",
     "hi": "Clauseo वह सेटिंग सहेज नहीं सका। आपकी सेटिंग्स पहले जैसी हैं।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-05",
     "by": "Rohan",
@@ -731,9 +641,6 @@
   "U3-err-settings.key_stored": {
     "en": "A key is already kept on this computer. To change it, open Settings, then Plans.",
     "hi": "इस कंप्यूटर पर पहले से एक key रखी है। उसे बदलने के लिए सेटिंग्स खोलें, फिर प्लान।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)"
@@ -741,9 +648,6 @@
   "U3-err-signin.firm_managed": {
     "en": "Questions go through your firm's own account, so there's nothing to sign in to here.",
     "hi": "प्रश्न आपकी फ़र्म के अपने खाते से जाते हैं, इसलिए यहाँ साइन इन करने को कुछ नहीं है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)"
@@ -751,9 +655,6 @@
   "U3-err-signin.key_in_use": {
     "en": "Clauseo is using your API key. To sign in with your plan instead, open Settings, then Plans, and remove the key.",
     "hi": "Clauseo आपकी API key इस्तेमाल कर रहा है। इसके बजाय अपने प्लान से साइन इन करने के लिए सेटिंग्स खोलें, फिर प्लान, और key हटाएँ।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)"
@@ -761,9 +662,6 @@
   "U3-err-signin.agents_still_running": {
     "en": "Clauseo is still finishing. Try again in a moment.",
     "hi": "Clauseo अभी काम पूरा कर रहा है। थोड़ी देर में फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)"
@@ -771,9 +669,6 @@
   "U3-err-agent.keys_loading": {
     "en": "Clauseo is still starting. Try again in a moment.",
     "hi": "Clauseo अभी शुरू हो रहा है। थोड़ी देर में फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)"
@@ -781,9 +676,6 @@
   "U3-err-agent.key_unreadable": {
     "en": "Clauseo couldn't check for a saved API key in time. If this computer asks for permission, allow it, then try again.",
     "hi": "Clauseo समय पर सहेजी गई API key की जाँच नहीं कर सका। अगर यह कंप्यूटर अनुमति माँगे, तो अनुमति दें, फिर दोबारा प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)"
@@ -791,9 +683,6 @@
   "U3-err-matter.document_path_too_long": {
     "en": "This file's path is too long for Word. Move the matter's folder nearer the top of the drive, or shorten its folder names.",
     "hi": "इस फ़ाइल का पाथ Word के लिए बहुत लंबा है। मामले के फ़ोल्डर को ड्राइव के ऊपरी स्तर के पास ले जाएँ, या उसके फ़ोल्डरों के नाम छोटे करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)"
@@ -801,9 +690,6 @@
   "U3-err-matter.protected_link": {
     "en": "A file in this matter's folder is a shortcut. Clauseo can't protect a shortcut, so it won't answer in this matter until it's gone. Move or delete it, then ask again.",
     "hi": "इस मामले के फ़ोल्डर में एक फ़ाइल शॉर्टकट है। Clauseo शॉर्टकट को संरक्षित नहीं कर सकता, इसलिए उसके हटने तक इस मामले में उत्तर नहीं देगा। उसे कहीं और ले जाएँ या हटाएँ, फिर दोबारा पूछें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)"
@@ -811,9 +697,6 @@
   "U3-err-sandbox.setup_refused": {
     "en": "Windows didn't get permission for the change Clauseo asked it to approve, so nothing changed. Try again, and choose Yes when Windows asks.",
     "hi": "Clauseo ने Windows से जिस बदलाव की स्वीकृति माँगी थी, उसकी अनुमति नहीं मिली, इसलिए कुछ नहीं बदला। फिर से कोशिश करें, और Windows के पूछने पर Yes चुनें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-07",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)"
@@ -821,9 +704,6 @@
   "U3-err-sandbox.setup_failed": {
     "en": "The Safe workspace couldn't be set up on this computer. Try again.",
     "hi": "इस कंप्यूटर पर सुरक्षित कार्यक्षेत्र तैयार नहीं हो सका। फिर से कोशिश करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app track (no IT endings)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)"
@@ -831,9 +711,6 @@
   "U3-err-sandbox.setup_required": {
     "en": "Clauseo can't answer here until the Safe workspace is set up on this computer. Your question is kept.",
     "hi": "जब तक इस कंप्यूटर पर सुरक्षित कार्यक्षेत्र तैयार नहीं होता, Clauseo यहाँ उत्तर नहीं दे सकता। आपका प्रश्न रखा गया है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-07",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)"
@@ -841,9 +718,6 @@
   "U3-err-sandbox.required": {
     "en": "Your firm requires the Safe workspace, and this computer can't provide it, so Clauseo can't answer here.",
     "hi": "आपकी फ़र्म सुरक्षित कार्यक्षेत्र ज़रूरी मानती है, और यह कंप्यूटर इसे नहीं दे सकता, इसलिए Clauseo यहाँ उत्तर नहीं दे सकता।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app track (no IT endings)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)"
@@ -851,9 +725,6 @@
   "U3-err-sandbox.blocked": {
     "en": "Clauseo can't use the Safe workspace on this computer: a Windows setting or security software is blocking it, so nothing was started. Settings › Safe workspace says what to do.",
     "hi": "Clauseo इस कंप्यूटर पर सुरक्षित कार्यक्षेत्र का इस्तेमाल नहीं कर सकता: कोई Windows सेटिंग या सुरक्षा सॉफ़्टवेयर इसे रोक रहा है, इसलिए कुछ भी शुरू नहीं हुआ। क्या करना है, यह सेटिंग्स › सुरक्षित कार्यक्षेत्र में बताया गया है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)"
@@ -861,9 +732,6 @@
   "U3-err-blocklist.override_off": {
     "en": "Your firm has turned off allowing sites on Clauseo's unsafe-site list, so this site stays blocked.",
     "hi": "आपकी फ़र्म ने Clauseo की असुरक्षित वेबसाइटों की सूची में से किसी वेबसाइट को अनुमति देना बंद कर रखा है, इसलिए यह वेबसाइट अवरुद्ध रहेगी।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app track (no IT endings)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -872,9 +740,6 @@
   "U3-err-blocklist.notice_expired": {
     "en": "This notice has expired. Open the site again, then allow it from the new notice.",
     "hi": "यह सूचना अब पुरानी हो चुकी है। वेबसाइट फिर से खोलें, फिर नई सूचना से उसे अनुमति दें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-07",
-    "hi_by": "stage E (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -883,9 +748,6 @@
   "U3-err-blocklist.allow_not_saved": {
     "en": "This site is allowed until Clauseo closes. Clauseo couldn't save the change, so it will be blocked again next time Clauseo opens.",
     "hi": "Clauseo के बंद होने तक इस वेबसाइट को अनुमति है। Clauseo यह बदलाव सहेज नहीं सका, इसलिए अगली बार Clauseo खुलने पर यह फिर से अवरुद्ध होगी।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -894,9 +756,6 @@
   "U3-err-blocklist.revoke_not_saved": {
     "en": "This site is blocked again until Clauseo closes. Clauseo couldn't save the change, so it may be allowed again next time Clauseo opens.",
     "hi": "Clauseo के बंद होने तक यह वेबसाइट फिर से अवरुद्ध है। Clauseo यह बदलाव सहेज नहीं सका, इसलिए अगली बार Clauseo खुलने पर इसे फिर से अनुमति मिल सकती है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -905,9 +764,6 @@
   "U3-err-sandbox.cleaning_up": {
     "en": "Clauseo is still tidying up the Safe workspace after it last closed. Try again in a moment. Your question is kept.",
     "hi": "Clauseo पिछली बार बंद होने के बाद अभी भी सुरक्षित कार्यक्षेत्र को व्यवस्थित कर रहा है। थोड़ी देर में फिर से प्रयास करें। आपका प्रश्न रखा गया है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "sandbox track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -916,9 +772,6 @@
   "U3-err-agent.install_setup_failed": {
     "en": "Claude was downloaded, but setting it up didn't finish. Try again.",
     "hi": "Claude डाउनलोड हो गया, लेकिन उसका सेटअप पूरा नहीं हुआ। फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "orchestrator (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -927,9 +780,6 @@
   "U3-err-word.revisions_stale": {
     "en": "This file changed after the list was made, so nothing was accepted or rejected. The list now shows its current changes.",
     "hi": "सूची बनने के बाद यह फ़ाइल बदल गई, इसलिए कुछ भी स्वीकार या अस्वीकार नहीं किया गया। सूची अब इसके मौजूदा बदलाव दिखाती है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-09",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -938,9 +788,6 @@
   "U3-err-word.not_docx": {
     "en": "Clauseo can't read the tracked changes in this file. It may be damaged, or it may not be a Word document.",
     "hi": "Clauseo इस फ़ाइल के ट्रैक किए गए बदलाव नहीं पढ़ सकता। हो सकता है कि यह क्षतिग्रस्त हो, या यह Word दस्तावेज़ न हो।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-09",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -949,9 +796,6 @@
   "U3-err-word.stetdoc_missing": {
     "en": "Clauseo's Word tool is missing. Reinstall Clauseo to accept or reject changes.",
     "hi": "Clauseo का Word टूल मौजूद नहीं है। बदलाव स्वीकार या अस्वीकार करने के लिए Clauseo फिर से इंस्टॉल करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-09",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -960,9 +804,6 @@
   "U3-err-word.edit_failed": {
     "en": "Clauseo couldn't save your decision. The file is as it was.",
     "hi": "Clauseo आपका निर्णय सहेज नहीं सका। फ़ाइल पहले जैसी ही है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-09",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -971,9 +812,6 @@
   "U3-err-agent.offline": {
     "en": "You're offline, so the answer stopped. The answer so far is kept. Try again when you're back online.",
     "hi": "आप ऑफ़लाइन हैं, इसलिए उत्तर रुक गया। अब तक का उत्तर रखा गया है। ऑनलाइन होने पर फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-10",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -982,9 +820,6 @@
   "U3-err-matter.folder_in_clauseo_data": {
     "en": "This folder is part of Clauseo's own data. Choose another folder.",
     "hi": "यह फ़ोल्डर Clauseo के अपने डेटा का हिस्सा है। दूसरा फ़ोल्डर चुनें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-11",
     "by": "Rohan",
@@ -993,9 +828,6 @@
   "U3-err-matter.folder_inside_matter": {
     "en": "Clauseo can't make a matter of this folder. Choose another folder.",
     "hi": "Clauseo इस फ़ोल्डर से मामला नहीं बना सकता। दूसरा फ़ोल्डर चुनें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-11",
     "by": "Rohan",
@@ -1004,9 +836,6 @@
   "U3-err-matter.folder_holds_matter": {
     "en": "Clauseo can't make a matter of this folder. Choose another folder.",
     "hi": "Clauseo इस फ़ोल्डर से मामला नहीं बना सकता। दूसरा फ़ोल्डर चुनें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-11",
     "by": "Rohan",
@@ -1015,9 +844,6 @@
   "U3-54": {
     "en": "That was too long for {name} to read at once. Shorten your question, or ask it in a new conversation. Your question and the answer so far are kept.",
     "hi": "यह {name} के लिए एक बार में पढ़ने के लिए बहुत लंबा था। अपना प्रश्न छोटा करें, या उसे एक नई बातचीत में पूछें। आपका प्रश्न और अब तक का उत्तर रखे गए हैं।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-11",
     "by": "orchestrator (settled en)",
@@ -1026,9 +852,6 @@
   "U3-55": {
     "en": "That was too long for the AI to read at once. Shorten your question, or ask it in a new conversation. Your question and the answer so far are kept.",
     "hi": "यह AI के लिए एक बार में पढ़ने के लिए बहुत लंबा था। अपना प्रश्न छोटा करें, या उसे एक नई बातचीत में पूछें। आपका प्रश्न और अब तक का उत्तर रखे गए हैं।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -1037,9 +860,6 @@
   "U3-err-prompt.too_long": {
     "en": "This question is too long to send. Save the text as a file in the matter's folder, then ask about it. Your words are kept.",
     "hi": "यह प्रश्न भेजने के लिए बहुत लंबा है। पाठ को मामले के फ़ोल्डर में एक फ़ाइल के रूप में सहेजें, फिर उसके बारे में पूछें। आपके शब्द रखे गए हैं।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-11",
     "by": "orchestrator (settled en)",
@@ -1048,9 +868,6 @@
   "U3-err-agent.service_error": {
     "en": "Claude had a problem on its side. Try again.",
     "hi": "Claude की ओर से कोई समस्या आई। फिर से कोशिश करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-12",
-    "hi_by": "app track (provisional; derived from the approved ChatGPT sentence; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-12",
     "by": "orchestrator",
@@ -1059,9 +876,6 @@
   "U3-err-agent.quiet": {
     "en": "Claude stopped answering. Try again.",
     "hi": "Claude ने उत्तर देना बंद कर दिया। फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-13",
-    "hi_by": "app track (provisional; derived from the approved ChatGPT sentence; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-13",
     "by": "orchestrator",
@@ -1070,9 +884,6 @@
   "U3-err-matter.folder_backslash": {
     "en": "Claude can't work in this matter's folder because its name has a backslash (\\). Rename the folder in Finder, then Try again.",
     "hi": "Claude इस मामले के फ़ोल्डर में काम नहीं कर सकता, क्योंकि उसके नाम में बैकस्लैश (\\) है। Finder में फ़ोल्डर का नाम बदलें, उसके बाद फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -1081,9 +892,6 @@
   "U3-err-agent.folder_inaccessible": {
     "en": "Claude couldn't open the matter's folder. Check that it's still there and hasn't been renamed, then Try again.",
     "hi": "Claude मामले का फ़ोल्डर नहीं खोल सका। जाँचें कि वह अब भी वहीं है और उसका नाम नहीं बदला गया है, उसके बाद फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -1092,9 +900,6 @@
   "U3-err-agent.answer_failed": {
     "en": "Claude stopped with an error. Try again.",
     "hi": "Claude एक त्रुटि के साथ रुक गया। फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "startmsg helper (provisional; before-launch item 3: start failures say what to do)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -1103,9 +908,6 @@
   "U3-err-agent.mode_missing": {
     "en": "This version of Claude Code doesn't work with Clauseo.",
     "hi": "Claude Code का यह संस्करण Clauseo के साथ काम नहीं करता।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "startmsg helper (provisional; before-launch item 3: start failures say what to do)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -1114,9 +916,6 @@
   "U3-err-agent.setting_refused": {
     "en": "Claude didn't accept that change. Try again.",
     "hi": "Claude ने वह बदलाव स्वीकार नहीं किया। फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "startmsg helper (provisional; before-launch item 3: start failures say what to do)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -1125,9 +924,6 @@
   "U3-err-agent.start_offline": {
     "en": "You're offline, so Claude didn't start. Try again when you're back online. Your question is kept.",
     "hi": "आप ऑफ़लाइन हैं, इसलिए Claude शुरू नहीं हुआ। ऑनलाइन होने पर फिर से प्रयास करें। आपका प्रश्न रखा गया है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "startmsg helper (provisional; before-launch item 3: start failures say what to do)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",

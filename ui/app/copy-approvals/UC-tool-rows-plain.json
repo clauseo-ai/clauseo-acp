@@ -2,9 +2,6 @@
   "UC-240": {
     "en": "Running {description}.",
     "hi": "{description} चल रहा है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-12",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -13,9 +10,6 @@
   "UC-241": {
     "en": "Reading a guide.",
     "hi": "एक मार्गदर्शिका पढ़ी जा रही है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-12",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -24,9 +18,6 @@
   "UC-242": {
     "en": "Clauseo's drafting guide",
     "hi": "Clauseo की मसौदा मार्गदर्शिका",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-12",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -35,9 +26,6 @@
   "UC-243": {
     "en": "Clauseo's research guide",
     "hi": "Clauseo की शोध मार्गदर्शिका",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-12",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -46,9 +34,6 @@
   "UC-244": {
     "en": "Clauseo's matter brief guide",
     "hi": "Clauseo की मामला सारांश मार्गदर्शिका",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-12",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -57,9 +42,6 @@
   "UC-245": {
     "en": "Clauseo's browser guide",
     "hi": "Clauseo की ब्राउज़र मार्गदर्शिका",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-12",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -68,9 +50,6 @@
   "UC-246": {
     "en": "Ran {description}.",
     "hi": "{description} चलाया गया।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-12",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -79,9 +58,6 @@
   "UC-247": {
     "en": "Tried to run {description}.",
     "hi": "{description} चलाने की कोशिश की गई।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-12",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",

@@ -2,9 +2,6 @@
   "UC-231": {
     "en": "Let Clauseo run these programs?",
     "hi": "Clauseo को ये प्रोग्राम चलाने दें?",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -13,9 +10,6 @@
   "UC-232": {
     "en": "These will start when you work in a matter: {list}. Only allow programs you trust.",
     "hi": "जब आप किसी मामले में काम करेंगे, तब ये शुरू होंगे: {list}। केवल उन्हीं प्रोग्राम को अनुमति दें जिन पर आपको भरोसा है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -24,9 +18,6 @@
   "U3-err-mcp.import_too_large": {
     "en": "There are too many tools to import at once, so nothing was imported. Add them one at a time.",
     "hi": "एक साथ आयात करने के लिए टूल बहुत अधिक हैं, इसलिए कुछ भी आयात नहीं हुआ। इन्हें एक-एक करके जोड़ें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-12",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",

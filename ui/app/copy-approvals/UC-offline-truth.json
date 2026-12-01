@@ -2,9 +2,6 @@
   "UC-530": {
     "en": "Clauseo couldn't reach Claude. The answer so far is kept. Try again. If this keeps happening, ask your firm's IT.",
     "hi": "Clauseo, Claude तक नहीं पहुँच सका। अब तक का उत्तर रखा गया है। फिर से कोशिश करें। अगर ऐसा बार-बार हो, तो अपनी फ़र्म की IT टीम से पूछें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -13,9 +10,6 @@
   "UC-531": {
     "en": "Clauseo couldn't reach ChatGPT. The answer so far is kept. Try again. If this keeps happening, ask your firm's IT.",
     "hi": "Clauseo, ChatGPT तक नहीं पहुँच सका। अब तक का उत्तर रखा गया है। फिर से कोशिश करें। अगर ऐसा बार-बार हो, तो अपनी फ़र्म की IT टीम से पूछें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -24,9 +18,6 @@
   "UC-532": {
     "en": "Clauseo couldn't reach {name}. The answer so far is kept. Try again. If this keeps happening, ask your firm's IT.",
     "hi": "Clauseo, {name} तक नहीं पहुँच सका। अब तक का उत्तर रखा गया है। फिर से कोशिश करें। अगर ऐसा बार-बार हो, तो अपनी फ़र्म की IT टीम से पूछें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -35,9 +26,6 @@
   "UC-533": {
     "en": "Clauseo couldn't reach the AI. The answer so far is kept. Try again. If this keeps happening, ask your firm's IT.",
     "hi": "Clauseo, AI तक नहीं पहुँच सका। अब तक का उत्तर रखा गया है। फिर से कोशिश करें। अगर ऐसा बार-बार हो, तो अपनी फ़र्म की IT टीम से पूछें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -46,9 +34,6 @@
   "UC-534": {
     "en": "Clauseo can't reach the download right now. It tries again by itself.",
     "hi": "Clauseo अभी डाउनलोड तक नहीं पहुँच पा रहा। यह अपने-आप फिर से कोशिश करेगा।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)"
@@ -56,9 +41,6 @@
   "UC-535": {
     "en": "Your browser opens when setting up can continue.",
     "hi": "सेटअप आगे बढ़ने पर आपका ब्राउज़र खुलेगा।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)"

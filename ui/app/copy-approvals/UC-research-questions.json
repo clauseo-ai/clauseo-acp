@@ -2,9 +2,6 @@
   "UC-1466": {
     "en": "From {price}, for {questions}.",
     "hi": "{price} से, {questions} के लिए।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-25",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -13,9 +10,6 @@
   "UC-1467": {
     "en": "Enough for {questions}.",
     "hi": "{questions} के लिए काफ़ी।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-25",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -24,9 +18,6 @@
   "UC-1468": {
     "en": "{credits} credits, {rupees}, for {questions}",
     "hi": "{credits} क्रेडिट, {rupees}, {questions} के लिए",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-25",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",

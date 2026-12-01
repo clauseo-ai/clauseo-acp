@@ -2,9 +2,6 @@
   "PK-01": {
     "en": "Model",
     "hi": "मॉडल",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-10",
-    "hi_by": "app track (provisional; words pending orchestrator 2026-11-10)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -13,9 +10,6 @@
   "PK-02": {
     "en": "Effort",
     "hi": "प्रयास",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-10",
-    "hi_by": "app track (provisional; words pending orchestrator 2026-11-10)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -24,9 +18,6 @@
   "PK-03": {
     "en": "{name} isn't set up on this computer.",
     "hi": "{name} इस कंप्यूटर पर सेट अप नहीं है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-10",
-    "hi_by": "app track (provisional; words pending orchestrator 2026-11-10)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -35,9 +26,6 @@
   "PK-04": {
     "en": "Set up {name}",
     "hi": "{name} सेट अप करें",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-10",
-    "hi_by": "app track (provisional; words pending orchestrator 2026-11-10)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -46,9 +34,6 @@
   "PK-05": {
     "en": "Your {name} sign-in has expired.",
     "hi": "आपका {name} साइन इन समाप्त हो गया है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-10",
-    "hi_by": "app track (provisional; words pending orchestrator 2026-11-10)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",

@@ -2,9 +2,6 @@
   "UC-1098": {
     "en": "{agent} from your next message",
     "hi": "आपके अगले संदेश से {agent}",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-25",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -13,9 +10,6 @@
   "UC-1099": {
     "en": "Back to {agent}",
     "hi": "{agent} पर वापस जाएँ",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-25",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",

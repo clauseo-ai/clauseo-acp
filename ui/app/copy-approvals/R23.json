@@ -2,9 +2,6 @@
   "R23-01": {
     "en": "Clauseo {version} is ready to install.",
     "hi": "Clauseo {version} इंस्टॉल के लिए तैयार है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app copy (R23; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -13,9 +10,6 @@
   "R23-02": {
     "en": "It installs the next time Clauseo opens.",
     "hi": "यह अगली बार Clauseo खुलने पर इंस्टॉल होगा।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app copy (R23; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -24,9 +18,6 @@
   "R23-03": {
     "en": "Restart to update",
     "hi": "फिर से शुरू करके अपडेट करें",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app copy (R23; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -35,9 +26,6 @@
   "R23-04": {
     "en": "Restart to update",
     "hi": "फिर से शुरू करके अपडेट करें",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app copy (R23; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -46,9 +34,6 @@
   "R23-05": {
     "en": "After this answer",
     "hi": "इस उत्तर के बाद",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app copy (R23; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -57,9 +42,6 @@
   "R23-06": {
     "en": "Restarting now stops the answer in progress.",
     "hi": "अभी फिर से शुरू करने पर चल रहा उत्तर रुक जाएगा।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app copy (R23; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -68,9 +50,6 @@
   "R23-07": {
     "en": "Clauseo will restart to update after this answer.",
     "hi": "इस उत्तर के बाद Clauseo अपडेट के लिए फिर से शुरू होगा।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app copy (R23; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -79,9 +58,6 @@
   "R23-08": {
     "en": "Cancel",
     "hi": "रद्द करें",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app copy (R23; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -90,9 +66,6 @@
   "R23-09": {
     "en": "Installing the update…",
     "hi": "अपडेट इंस्टॉल हो रहा है…",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app copy (R23; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -101,9 +74,6 @@
   "R23-10": {
     "en": "Clauseo was updated from {from} to {current}.",
     "hi": "Clauseo को {from} से {current} में अपडेट किया गया।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app copy (R23; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -112,9 +82,6 @@
   "R23-11": {
     "en": "Got it",
     "hi": "ठीक है",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app copy (R23; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -123,9 +90,6 @@
   "R23-12": {
     "en": "Updates",
     "hi": "अपडेट",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app copy (R23; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -134,9 +98,6 @@
   "R23-13": {
     "en": "Clauseo {version}",
     "hi": "Clauseo {version}",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app copy (R23; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -145,9 +106,6 @@
   "R23-14": {
     "en": "Last checked {time}",
     "hi": "पिछली जाँच {time}",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app copy (R23; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -156,9 +114,6 @@
   "R23-15": {
     "en": "When an update is ready",
     "hi": "अपडेट तैयार होने पर",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app copy (R23; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -167,9 +122,6 @@
   "R23-16": {
     "en": "Install updates when Clauseo next opens",
     "hi": "Clauseo के अगली बार खुलने पर अपडेट इंस्टॉल करें",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app copy (R23; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -178,9 +130,6 @@
   "R23-17": {
     "en": "Tell me first",
     "hi": "पहले मुझे बताएँ",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app copy (R23; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -189,9 +138,6 @@
   "R23-18": {
     "en": "Check now",
     "hi": "अभी जाँचें",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app copy (R23; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -200,9 +146,6 @@
   "R23-19": {
     "en": "Checking for updates…",
     "hi": "अपडेट की जाँच हो रही है…",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app copy (R23; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -211,9 +154,6 @@
   "R23-20": {
     "en": "Downloading the update…",
     "hi": "अपडेट डाउनलोड हो रहा है…",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app copy (R23; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -222,9 +162,6 @@
   "R23-21": {
     "en": "An update is ready. Restart to update from the main window.",
     "hi": "एक अपडेट तैयार है। मुख्य विंडो से फिर से शुरू करके अपडेट करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app copy (R23; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -233,9 +170,6 @@
   "R23-22": {
     "en": "Clauseo is up to date.",
     "hi": "Clauseo पूरी तरह अपडेट है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app copy (R23; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -244,9 +178,6 @@
   "R23-23": {
     "en": "The update didn't install. Try again.",
     "hi": "अपडेट इंस्टॉल नहीं हुआ। फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app copy (R23; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -255,9 +186,6 @@
   "R23-24": {
     "en": "Clauseo couldn't check for updates. Try again.",
     "hi": "Clauseo अपडेट की जाँच नहीं कर सका। फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app copy (R23; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -266,9 +194,6 @@
   "R23-25": {
     "en": "Your firm manages updates for Clauseo.",
     "hi": "आपकी फ़र्म Clauseo के अपडेट संभालती है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app copy (R23; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -277,9 +202,6 @@
   "R23-26": {
     "en": "Clauseo is installed for everyone on this computer, so it doesn't update itself. To update, run the new installer from an administrator account.",
     "hi": "Clauseo इस कंप्यूटर पर सभी के लिए इंस्टॉल है, इसलिए वह ख़ुद को अपडेट नहीं करता। अपडेट करने के लिए, किसी व्यवस्थापक खाते से नया इंस्टॉलर चलाएँ।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-11",
     "by": "orchestrator (IT sweep, 2026-11-11)",
@@ -288,9 +210,6 @@
   "R23-27": {
     "en": "Clauseo can't update itself from where it's installed. To update, install the new version over this one.",
     "hi": "Clauseo जहाँ इंस्टॉल है, वहाँ से वह ख़ुद को अपडेट नहीं कर सकता। अपडेट करने के लिए, नया संस्करण इसी के ऊपर इंस्टॉल करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-11",
     "by": "orchestrator (IT sweep, 2026-11-11)",
@@ -299,9 +218,6 @@
   "R23-28": {
     "en": "Updates come through the package manager that installed Clauseo.",
     "hi": "अपडेट उसी पैकेज मैनेजर से आते हैं जिससे Clauseo इंस्टॉल हुआ था।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app copy (R23; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -310,9 +226,6 @@
   "R23-29": {
     "en": "Managed by firm",
     "hi": "फ़र्म द्वारा प्रबंधित",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app copy (R23; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -321,9 +234,6 @@
   "R23-30": {
     "en": "This version of Clauseo doesn't update itself. To update, install the new version over this one. Your matters and settings stay.",
     "hi": "Clauseo का यह संस्करण अपने आप अपडेट नहीं होता। अपडेट करने के लिए, नया संस्करण इसी के ऊपर इंस्टॉल करें। आपके मामले और सेटिंग्स बने रहते हैं।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-10",
-    "hi_by": "app copy (R23; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",

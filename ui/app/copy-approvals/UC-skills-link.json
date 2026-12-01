@@ -2,9 +2,6 @@
   "UC-1520": {
     "en": "Add a skill",
     "hi": "स्किल जोड़ें",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-27",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -13,9 +10,6 @@
   "UC-1521": {
     "en": "Nothing is added until you've seen what it holds.",
     "hi": "जब तक आप देख न लें कि इसमें क्या है, कुछ नहीं जोड़ा जाता।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-27",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -24,9 +18,6 @@
   "UC-1522": {
     "en": "Paste a GitHub link or a skills.sh name",
     "hi": "GitHub लिंक या skills.sh नाम चिपकाएँ",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-27",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -35,9 +26,6 @@
   "UC-1523": {
     "en": "Your search words go to skills.sh. Nothing from your matters does.",
     "hi": "आपके खोज के शब्द skills.sh को जाते हैं। आपके मामलों से कुछ नहीं जाता।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-27",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -46,9 +34,6 @@
   "UC-1524": {
     "en": "Look at it",
     "hi": "इसे देखें",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-27",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -57,9 +42,6 @@
   "UC-1525": {
     "en": "Previewing…",
     "hi": "देखा जा रहा है…",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-27",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -68,9 +50,6 @@
   "UC-1526": {
     "en": "Choose a zip",
     "hi": "zip चुनें",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-27",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -79,9 +58,6 @@
   "UC-1527": {
     "en": "Choose a folder",
     "hi": "फ़ोल्डर चुनें",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-27",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -90,9 +66,6 @@
   "UC-1528": {
     "en": "It holds {n} skills. Tick the ones to add.",
     "hi": "इसमें {n} स्किल हैं। जिन्हें जोड़ना है, उन पर निशान लगाएँ।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-27",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -101,9 +74,6 @@
   "UC-1529": {
     "en": "It holds one skill.",
     "hi": "इसमें एक स्किल है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-27",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -112,9 +82,6 @@
   "UC-1530": {
     "en": "You have this one. Adding it again replaces yours.",
     "hi": "यह आपके पास है। इसे फिर से जोड़ने पर आपका वाला बदल जाएगा।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-27",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -123,9 +90,6 @@
   "UC-1531": {
     "en": "Holds programs",
     "hi": "इसमें प्रोग्राम हैं",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-27",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -134,9 +98,6 @@
   "UC-1532": {
     "en": "Skills that hold programs can run them on this computer, with the same access you have. Add only skills you trust.",
     "hi": "जिन स्किल में प्रोग्राम हैं, वे उन्हें इस कंप्यूटर पर उसी पहुँच के साथ चला सकते हैं जो आपके पास है। सिर्फ़ उन्हीं स्किल को जोड़ें जिन पर आप भरोसा करते हैं।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-27",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -145,9 +106,6 @@
   "UC-1533": {
     "en": "Use them in",
     "hi": "इनका इस्तेमाल यहाँ करें",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-27",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -156,9 +114,6 @@
   "UC-1534": {
     "en": "Add",
     "hi": "जोड़ें",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-27",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -167,9 +122,6 @@
   "UC-1535": {
     "en": "Adding…",
     "hi": "जोड़ा जा रहा है…",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-27",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -178,9 +130,6 @@
   "UC-1536": {
     "en": "Look again",
     "hi": "फिर से देखें",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-27",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -189,9 +138,6 @@
   "UC-1537": {
     "en": "Clauseo couldn't add that skill, so nothing was added.",
     "hi": "Clauseo वह स्किल नहीं जोड़ सका, इसलिए कुछ नहीं जोड़ा गया।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-27",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -200,9 +146,6 @@
   "UC-1538": {
     "en": "Try again",
     "hi": "फिर से प्रयास करें",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-27",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -211,9 +154,6 @@
   "UC-1539": {
     "en": "There's no SKILL.md file in it. Choose a folder or a zip that holds one.",
     "hi": "इसमें कोई SKILL.md फ़ाइल नहीं है। ऐसा फ़ोल्डर या zip चुनें जिसमें वह हो।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-27",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -222,9 +162,6 @@
   "UC-1570": {
     "en": "Clauseo couldn't tell whether that skill was added. Look for it in the list before you add it again.",
     "hi": "Clauseo यह नहीं जान सका कि वह स्किल जोड़ा गया या नहीं। उसे फिर से जोड़ने से पहले सूची में देखें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-27",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",

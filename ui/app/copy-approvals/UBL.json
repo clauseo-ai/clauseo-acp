@@ -2,9 +2,6 @@
   "UBL-01": {
     "en": "Unsafe site blocked",
     "hi": "असुरक्षित वेबसाइट अवरुद्ध",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -13,9 +10,6 @@
   "UBL-02": {
     "en": "Clauseo blocked {host}.",
     "hi": "Clauseo ने {host} को अवरुद्ध किया।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -24,9 +18,6 @@
   "UBL-03": {
     "en": "This site is linked to harmful software.",
     "hi": "यह वेबसाइट हानिकारक सॉफ़्टवेयर से जुड़ी है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -35,9 +26,6 @@
   "UBL-04": {
     "en": "This site may try to steal passwords or details.",
     "hi": "यह वेबसाइट पासवर्ड या दूसरी जानकारी चुराने की कोशिश कर सकती है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -46,9 +34,6 @@
   "UBL-05": {
     "en": "Blocked {n} times in this answer.",
     "hi": "इस उत्तर में {n} बार अवरुद्ध किया गया।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -57,9 +42,6 @@
   "UBL-06": {
     "en": "It's on Clauseo's unsafe-site list.",
     "hi": "यह Clauseo की असुरक्षित वेबसाइटों की सूची में है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -68,9 +50,6 @@
   "UBL-07": {
     "en": "List of {date}",
     "hi": "{date} की सूची",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -79,9 +58,6 @@
   "UBL-08": {
     "en": "Allow for this matter",
     "hi": "इस मामले के लिए अनुमति दें",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -90,9 +66,6 @@
   "UBL-09": {
     "en": "Always allow",
     "hi": "हमेशा अनुमति दें",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -101,9 +74,6 @@
   "UBL-10": {
     "en": "Allowed for this matter",
     "hi": "इस मामले के लिए अनुमति",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -112,9 +82,6 @@
   "UBL-11": {
     "en": "Allowed always",
     "hi": "हमेशा के लिए अनुमति",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -123,9 +90,6 @@
   "UBL-13": {
     "en": "Allow {host} for this matter?",
     "hi": "इस मामले के लिए {host} को अनुमति दें?",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -134,9 +98,6 @@
   "UBL-14": {
     "en": "Always allow {host}?",
     "hi": "{host} को हमेशा अनुमति दें?",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -145,9 +106,6 @@
   "UBL-15": {
     "en": "From now on, Clauseo can open this site in this matter.",
     "hi": "अब से Clauseo इस मामले में यह वेबसाइट खोल सकेगा।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -156,9 +114,6 @@
   "UBL-16": {
     "en": "From now on, Clauseo can open this site in every matter.",
     "hi": "अब से Clauseo हर मामले में यह वेबसाइट खोल सकेगा।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -175,9 +130,6 @@
   "UBL-18": {
     "en": "Allow",
     "hi": "अनुमति दें",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -210,9 +162,6 @@
   "UBL-22": {
     "en": "This matter: {matter}",
     "hi": "यह मामला: {matter}",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -221,9 +170,6 @@
   "UBL-23": {
     "en": "One matter",
     "hi": "एक मामला",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -232,9 +178,6 @@
   "UBL-24": {
     "en": "Always",
     "hi": "हमेशा",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -243,9 +186,6 @@
   "UBL-25": {
     "en": "Allowed {date}",
     "hi": "{date} को अनुमति दी गई",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -254,9 +194,6 @@
   "UBL-26": {
     "en": "Remove",
     "hi": "हटाएँ",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -265,9 +202,6 @@
   "UBL-27": {
     "en": "Remove {host}",
     "hi": "{host} हटाएँ",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -276,9 +210,6 @@
   "UBL-28": {
     "en": "Your firm has turned off allowing sites on Clauseo's unsafe-site list, so this site stays blocked.",
     "hi": "आपकी फ़र्म ने Clauseo की असुरक्षित वेबसाइटों की सूची में से किसी वेबसाइट को अनुमति देना बंद कर रखा है, इसलिए यह वेबसाइट अवरुद्ध रहेगी।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app track (no IT endings)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -287,9 +218,6 @@
   "UBL-29": {
     "en": "Your firm has turned off allowing sites on Clauseo's unsafe-site list, so this site stays blocked.",
     "hi": "आपकी फ़र्म ने Clauseo की असुरक्षित वेबसाइटों की सूची में से किसी वेबसाइट को अनुमति देना बंद कर रखा है, इसलिए यह वेबसाइट अवरुद्ध रहेगी।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app track (no IT endings)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -298,9 +226,6 @@
   "UBL-30": {
     "en": "This notice has expired. Open the site again, then allow it from the new notice.",
     "hi": "यह सूचना अब पुरानी हो चुकी है। वेबसाइट फिर से खोलें, फिर नई सूचना से उसे अनुमति दें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -309,9 +234,6 @@
   "UBL-31": {
     "en": "This site is allowed until Clauseo closes. Clauseo couldn't save the change, so it will be blocked again next time Clauseo opens.",
     "hi": "Clauseo के बंद होने तक इस वेबसाइट को अनुमति है। Clauseo यह बदलाव सहेज नहीं सका, इसलिए अगली बार Clauseo खुलने पर यह फिर से अवरुद्ध होगी।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -320,9 +242,6 @@
   "UBL-32": {
     "en": "This site is blocked again until Clauseo closes. Clauseo couldn't save the change, so it may be allowed again next time Clauseo opens.",
     "hi": "Clauseo के बंद होने तक यह वेबसाइट फिर से अवरुद्ध है। Clauseo यह बदलाव सहेज नहीं सका, इसलिए अगली बार Clauseo खुलने पर इसे फिर से अनुमति मिल सकती है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -331,9 +250,6 @@
   "UBL-33": {
     "en": "Until Clauseo closes",
     "hi": "Clauseo के बंद होने तक",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",

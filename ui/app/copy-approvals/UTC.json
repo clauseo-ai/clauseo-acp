@@ -661,9 +661,6 @@
   "UTC-89": {
     "en": "Ran {program} on {name}.",
     "hi": "{name} पर {program} चलाया गया।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-10",
-    "hi_by": "app track (provisional; Rohan batch review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -672,9 +669,6 @@
   "UTC-90": {
     "en": "Ran {program}.",
     "hi": "{program} चलाया गया।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-10",
-    "hi_by": "app track (provisional; Rohan batch review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -683,9 +677,6 @@
   "UTC-91": {
     "en": "Tried to run {program} on {name}.",
     "hi": "{name} पर {program} चलाने की कोशिश की गई।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-10",
-    "hi_by": "app track (provisional; Rohan batch review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -694,9 +685,6 @@
   "UTC-92": {
     "en": "Tried to run {program}.",
     "hi": "{program} चलाने की कोशिश की गई।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-10",
-    "hi_by": "app track (provisional; Rohan batch review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -705,9 +693,6 @@
   "UTC-93": {
     "en": "Running {program} on {name}.",
     "hi": "{name} पर {program} चल रहा है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-10",
-    "hi_by": "app track (provisional; Rohan batch review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -716,9 +701,6 @@
   "UTC-94": {
     "en": "Running {program}.",
     "hi": "{program} चल रहा है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-10",
-    "hi_by": "app track (provisional; Rohan batch review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -727,9 +709,6 @@
   "UTC-95": {
     "en": "Show the command",
     "hi": "कमांड दिखाएँ",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-10",
-    "hi_by": "app track (provisional; Rohan batch review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -738,9 +717,6 @@
   "UTC-96": {
     "en": "Hide the command",
     "hi": "कमांड छिपाएँ",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-10",
-    "hi_by": "app track (provisional; Rohan batch review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -749,9 +725,6 @@
   "UTC-97": {
     "en": "Searched {site} for '{query}'.",
     "hi": "{site} पर '{query}' खोजा गया।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-10",
-    "hi_by": "app track (provisional; Rohan batch review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -760,9 +733,6 @@
   "UTC-98": {
     "en": "Tried to search {site} for '{query}'.",
     "hi": "{site} पर '{query}' खोजने की कोशिश की गई।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-10",
-    "hi_by": "app track (provisional; Rohan batch review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -771,9 +741,6 @@
   "UTC-99": {
     "en": "Searching {site} for '{query}'.",
     "hi": "{site} पर '{query}' खोजा जा रहा है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-10",
-    "hi_by": "app track (provisional; Rohan batch review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -782,9 +749,6 @@
   "UTC-100": {
     "en": "Run {program} on {name}.",
     "hi": "{name} पर {program} चलाना।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-10",
-    "hi_by": "app track (provisional; Rohan batch review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -793,9 +757,6 @@
   "UTC-101": {
     "en": "Run {program}.",
     "hi": "{program} चलाना।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-10",
-    "hi_by": "app track (provisional; Rohan batch review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -804,9 +765,6 @@
   "UTC-102": {
     "en": "Copy",
     "hi": "कॉपी करें",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-10",
-    "hi_by": "app track (provisional; Rohan batch review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -815,9 +773,6 @@
   "UTC-103": {
     "en": "Copied",
     "hi": "कॉपी हो गया",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-10",
-    "hi_by": "app track (provisional; Rohan batch review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",

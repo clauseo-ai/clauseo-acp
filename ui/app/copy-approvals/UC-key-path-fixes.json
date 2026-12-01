@@ -2,9 +2,6 @@
   "UC-147": {
     "en": "Uses your Anthropic API key",
     "hi": "आपकी Anthropic API key का उपयोग करता है",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-11",
     "by": "orchestrator (key path fixes, 2026-11-11)",
@@ -13,9 +10,6 @@
   "UC-148": {
     "en": "Uses your OpenAI API key",
     "hi": "आपकी OpenAI API key का उपयोग करता है",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-11",
     "by": "orchestrator (key path fixes, 2026-11-11)",
@@ -24,9 +18,6 @@
   "UC-149": {
     "en": "{name} didn't accept the API key. Your question is kept.",
     "hi": "{name} ने API key स्वीकार नहीं की। आपका प्रश्न रखा गया है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-11",
     "by": "orchestrator (key path fixes, 2026-11-11)",
@@ -35,9 +26,6 @@
   "UC-150": {
     "en": "{name} didn't accept the API key.",
     "hi": "{name} ने API key स्वीकार नहीं की।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-11",
     "by": "orchestrator (key path fixes, 2026-11-11)",

@@ -2,9 +2,6 @@
   "FR-01": {
     "en": "Clauseo asks before each edit / Clauseo asks before each edit in this folder",
     "hi": "Clauseo हर संपादन से पहले पूछता है / Clauseo इस फ़ोल्डर में हर संपादन से पहले पूछता है",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-04",
     "by": "Rohan",
@@ -13,9 +10,6 @@
   "FR-02": {
     "en": "Clauseo can't add its protection to this folder, so it asks before each edit. In a folder you made yourself on this computer, such as one in Documents, it doesn't need to ask.",
     "hi": "Clauseo इस फ़ोल्डर में अपनी सुरक्षा नहीं जोड़ सकता, इसलिए हर संपादन से पहले पूछता है। इस कंप्यूटर पर आपके खुद बनाए फ़ोल्डर में, जैसे Documents के किसी फ़ोल्डर में, उसे पूछने की ज़रूरत नहीं होती।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-11",
     "by": "orchestrator (IT sweep, 2026-11-11)",
@@ -32,9 +26,6 @@
   "FR-06": {
     "en": "Can't set folder permissions / Clauseo can't change this folder's permissions, so it asks before each edit.",
     "hi": "फ़ोल्डर की अनुमतियाँ सेट नहीं हो सकतीं / Clauseo इस फ़ोल्डर की अनुमतियाँ नहीं बदल सकता, इसलिए हर संपादन से पहले पूछता है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-04",
     "by": "Rohan",
@@ -43,9 +34,6 @@
   "FR-07": {
     "en": "On a network drive / This folder is on a network drive",
     "hi": "नेटवर्क ड्राइव पर / यह फ़ोल्डर नेटवर्क ड्राइव पर है",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-04",
     "by": "Rohan",
@@ -54,9 +42,6 @@
   "FR-08": {
     "en": "Claude asks before every change. ChatGPT can't work here. / Clauseo can't keep Claude and ChatGPT inside a folder on a network drive.",
     "hi": "Claude हर बदलाव से पहले पूछता है। ChatGPT यहाँ काम नहीं कर सकता। / Clauseo, Claude और ChatGPT को नेटवर्क ड्राइव के फ़ोल्डर के भीतर नहीं रख सकता।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-09",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -65,9 +50,6 @@
   "FR-09": {
     "en": "Choose another folder",
     "hi": "दूसरा फ़ोल्डर चुनें",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-04",
     "by": "Rohan",
@@ -76,9 +58,6 @@
   "FR-10": {
     "en": "Create anyway",
     "hi": "फिर भी बनाएँ",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-04",
     "by": "Rohan",
@@ -95,9 +74,6 @@
   "FR-12": {
     "en": "On a network drive. / Claude asks before every change. ChatGPT can't work here. / This matter's folder is on a network drive / Move the matter to a folder on this computer to use ChatGPT here and let Claude work without asking before every change. Clauseo can't keep them inside a folder on a network drive.",
     "hi": "नेटवर्क ड्राइव पर। / Claude हर बदलाव से पहले पूछता है। ChatGPT यहाँ काम नहीं कर सकता। / इस मामले का फ़ोल्डर नेटवर्क ड्राइव पर है / मामले को इस कंप्यूटर के किसी फ़ोल्डर में ले जाएँ, ताकि आप यहाँ ChatGPT का उपयोग कर सकें और Claude हर बदलाव से पहले पूछे बिना काम कर सके। Clauseo उन्हें नेटवर्क ड्राइव के फ़ोल्डर के भीतर नहीं रख सकता।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-09",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)"
@@ -105,9 +81,6 @@
   "FR-13": {
     "en": "No file permissions / This drive doesn't keep file permissions",
     "hi": "फ़ाइल अनुमतियाँ नहीं / यह ड्राइव फ़ाइल अनुमतियाँ नहीं रखती",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-04",
     "by": "Rohan",
@@ -116,9 +89,6 @@
   "FR-14": {
     "en": "Claude asks before every change. ChatGPT can't work here. / Clauseo can't keep Claude and ChatGPT inside a folder on this drive. USB drives often don't keep permissions.",
     "hi": "Claude हर बदलाव से पहले पूछता है। ChatGPT यहाँ काम नहीं कर सकता। / Clauseo, Claude और ChatGPT को इस ड्राइव के फ़ोल्डर के भीतर नहीं रख सकता। USB ड्राइव अक्सर अनुमतियाँ नहीं रखतीं।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-09",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -127,9 +97,6 @@
   "FR-15": {
     "en": "No file permissions. / Claude asks before every change. ChatGPT can't work here. / This matter's folder is on a drive that doesn't keep file permissions / Move the matter to a folder on this computer to use ChatGPT here and let Claude work without asking before every change. Clauseo can't keep them inside this folder, and USB drives often don't keep file permissions.",
     "hi": "फ़ाइल अनुमतियाँ नहीं। / Claude हर बदलाव से पहले पूछता है। ChatGPT यहाँ काम नहीं कर सकता। / इस मामले का फ़ोल्डर ऐसी ड्राइव पर है जो फ़ाइल अनुमतियाँ नहीं रखती / मामले को इस कंप्यूटर के किसी फ़ोल्डर में ले जाएँ, ताकि आप यहाँ ChatGPT का उपयोग कर सकें और Claude हर बदलाव से पहले पूछे बिना काम कर सके। Clauseo उन्हें इस फ़ोल्डर के भीतर नहीं रख सकता, और USB ड्राइव अक्सर फ़ाइल अनुमतियाँ नहीं रखतीं।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-09",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)"
@@ -137,9 +104,6 @@
   "FR-20": {
     "en": "Clauseo couldn't check this folder, so Claude asks before every change.",
     "hi": "Clauseo इस फ़ोल्डर की जाँच नहीं कर सका, इसलिए Claude हर बदलाव से पहले पूछता है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-05",
     "by": "Rohan",
@@ -148,9 +112,6 @@
   "FR-21": {
     "en": "Opening the folder picker…",
     "hi": "फ़ोल्डर चुनने की विंडो खुल रही है…",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-07",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)"
@@ -158,9 +119,6 @@
   "FR-22": {
     "en": "Open Privacy settings",
     "hi": "गोपनीयता सेटिंग्स खोलें",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-10",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -169,9 +127,6 @@
   "FR-23": {
     "en": "Turn on access for Clauseo, then ask again.",
     "hi": "Clauseo के लिए एक्सेस चालू करें, फिर दोबारा पूछें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-10",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -180,9 +135,6 @@
   "FR-24": {
     "en": "This folder's name has a backslash (\\). / Claude can't work in a folder like this; ChatGPT can. Rename it in Finder first, or choose another folder. / This folder's name has a backslash",
     "hi": "इस फ़ोल्डर के नाम में बैकस्लैश (\\) है। / Claude ऐसे फ़ोल्डर में काम नहीं कर सकता; ChatGPT कर सकता है। पहले Finder में इसका नाम बदलें, या दूसरा फ़ोल्डर चुनें। / इस फ़ोल्डर के नाम में बैकस्लैश है",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -191,9 +143,6 @@
   "FR-25": {
     "en": "This folder's name has a backslash (\\). / Claude can't work in a folder like this; ChatGPT can. Rename it in Finder first, or choose another folder.",
     "hi": "इस फ़ोल्डर के नाम में बैकस्लैश (\\) है। / Claude ऐसे फ़ोल्डर में काम नहीं कर सकता; ChatGPT कर सकता है। पहले Finder में इसका नाम बदलें, या दूसरा फ़ोल्डर चुनें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -202,9 +151,6 @@
   "FR-26": {
     "en": "Locate anyway",
     "hi": "फिर भी यही फ़ोल्डर चुनें",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -213,9 +159,6 @@
   "FR-27": {
     "en": "Claude can't work in a folder like this; ChatGPT can. Rename it in your file manager first, or choose another folder.",
     "hi": "Claude ऐसे फ़ोल्डर में काम नहीं कर सकता; ChatGPT कर सकता है। पहले अपने फ़ाइल मैनेजर में इसका नाम बदलें, या दूसरा फ़ोल्डर चुनें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -224,9 +167,6 @@
   "FR-28": {
     "en": "The folder \"{folder}\" in this folder's path has a backslash (\\). / Claude can't work in a folder like this; ChatGPT can. Rename that folder in Finder first, or choose another folder. / A folder in this folder's path has a backslash",
     "hi": "इस फ़ोल्डर के पाथ में मौजूद फ़ोल्डर \"{folder}\" के नाम में बैकस्लैश (\\) है। / Claude ऐसे फ़ोल्डर में काम नहीं कर सकता; ChatGPT कर सकता है। पहले Finder में उस फ़ोल्डर का नाम बदलें, या दूसरा फ़ोल्डर चुनें। / इस फ़ोल्डर के पाथ में किसी फ़ोल्डर के नाम में बैकस्लैश है",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -235,9 +175,6 @@
   "FR-29": {
     "en": "Claude can't work in a folder like this; ChatGPT can. Rename that folder in your file manager first, or choose another folder.",
     "hi": "Claude ऐसे फ़ोल्डर में काम नहीं कर सकता; ChatGPT कर सकता है। पहले अपने फ़ाइल मैनेजर में उस फ़ोल्डर का नाम बदलें, या दूसरा फ़ोल्डर चुनें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -246,9 +183,6 @@
   "FR-30": {
     "en": "Open anyway",
     "hi": "फिर भी खोलें",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",

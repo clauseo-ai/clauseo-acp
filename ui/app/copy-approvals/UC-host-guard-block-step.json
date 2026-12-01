@@ -2,9 +2,6 @@
   "UC-700": {
     "en": "Clauseo stopped a step: {name} tried to change {file}, which is open in Word. Close it in Word, then ask again.",
     "hi": "Clauseo ने एक काम रोक दिया: {name} ने {file} बदलने की कोशिश की, जो Word में खुला है। इसे Word में बंद करें, फिर दोबारा पूछें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "guard-block-step (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -13,9 +10,6 @@
   "UC-701": {
     "en": "Clauseo stopped a step: the AI tried to change {file}, which is open in Word. Close it in Word, then ask again.",
     "hi": "Clauseo ने एक काम रोक दिया: AI ने {file} बदलने की कोशिश की, जो Word में खुला है। इसे Word में बंद करें, फिर दोबारा पूछें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "guard-block-step (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -24,9 +18,6 @@
   "UC-702": {
     "en": "Clauseo stopped a step: {name} tried to change its own settings in this matter's folder.",
     "hi": "Clauseo ने एक काम रोक दिया: {name} ने इस मामले के फ़ोल्डर में अपनी सेटिंग्स बदलने की कोशिश की।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "guard-block-step (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -35,9 +26,6 @@
   "UC-703": {
     "en": "Clauseo stopped a step: the AI tried to change its own settings in this matter's folder.",
     "hi": "Clauseo ने एक काम रोक दिया: AI ने इस मामले के फ़ोल्डर में अपनी सेटिंग्स बदलने की कोशिश की।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "guard-block-step (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -46,9 +34,6 @@
   "UC-704": {
     "en": "Clauseo stopped a step.",
     "hi": "Clauseo ने एक काम रोक दिया।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-16",
-    "hi_by": "guard-block-step (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -57,9 +42,6 @@
   "UC-705": {
     "en": "Clauseo stopped one more step.",
     "hi": "Clauseo ने एक और काम रोका।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-16",
-    "hi_by": "guard-block-step (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -68,9 +50,6 @@
   "UC-706": {
     "en": "Clauseo stopped {n} more steps.",
     "hi": "Clauseo ने {n} और काम रोके।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-16",
-    "hi_by": "guard-block-step (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",

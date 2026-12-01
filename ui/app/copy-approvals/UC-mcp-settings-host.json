@@ -2,9 +2,6 @@
   "UC-214": {
     "en": "Let Clauseo run this program?",
     "hi": "Clauseo को यह प्रोग्राम चलाने दें?",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -13,9 +10,6 @@
   "UC-215": {
     "en": "“{program}” will start when you work in a matter. Only allow programs you trust.",
     "hi": "जब आप किसी मामले में काम करेंगे, तब “{program}” शुरू होगा। केवल उन्हीं प्रोग्राम को अनुमति दें जिन पर आपको भरोसा है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -24,9 +18,6 @@
   "UC-216": {
     "en": "Allow",
     "hi": "अनुमति दें",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -35,9 +26,6 @@
   "UC-217": {
     "en": "Cancel",
     "hi": "रद्द करें",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -46,9 +34,6 @@
   "UC-218": {
     "en": "Let Clauseo connect to this tool?",
     "hi": "Clauseo को इस टूल से जुड़ने दें?",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -57,9 +42,6 @@
   "UC-219": {
     "en": "Clauseo will connect to “{address}” when you work in a matter. Only allow tools you trust.",
     "hi": "जब आप किसी मामले में काम करेंगे, तब Clauseo “{address}” से जुड़ेगा। केवल उन्हीं टूल को अनुमति दें जिन पर आपको भरोसा है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -68,9 +50,6 @@
   "UC-220": {
     "en": "New or changed settings: {names}.",
     "hi": "नई या बदली हुई सेटिंग्स: {names}।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -79,9 +58,6 @@
   "UC-221": {
     "en": "New or changed headers: {names}.",
     "hi": "नए या बदले हुए हेडर: {names}।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -90,9 +66,6 @@
   "U3-err-mcp.save_declined": {
     "en": "You chose Cancel, so nothing was saved.",
     "hi": "आपने रद्द करें चुना, इसलिए कुछ भी सहेजा नहीं गया।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -101,9 +74,6 @@
   "U3-err-mcp.name_empty": {
     "en": "Clauseo couldn't save that setting. Your settings are as they were.",
     "hi": "Clauseo वह सेटिंग सहेज नहीं सका। आपकी सेटिंग्स पहले जैसी हैं।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -112,9 +82,6 @@
   "U3-err-mcp.name_taken": {
     "en": "Clauseo couldn't save that setting. Your settings are as they were.",
     "hi": "Clauseo वह सेटिंग सहेज नहीं सका। आपकी सेटिंग्स पहले जैसी हैं।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -123,9 +90,6 @@
   "U3-err-mcp.name_reserved": {
     "en": "Clauseo couldn't save that setting. Your settings are as they were.",
     "hi": "Clauseo वह सेटिंग सहेज नहीं सका। आपकी सेटिंग्स पहले जैसी हैं।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -134,9 +98,6 @@
   "U3-err-mcp.name_invalid": {
     "en": "Clauseo couldn't save that setting. Your settings are as they were.",
     "hi": "Clauseo वह सेटिंग सहेज नहीं सका। आपकी सेटिंग्स पहले जैसी हैं।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -145,9 +106,6 @@
   "U3-err-mcp.command_invalid": {
     "en": "Clauseo couldn't save that setting. Your settings are as they were.",
     "hi": "Clauseo वह सेटिंग सहेज नहीं सका। आपकी सेटिंग्स पहले जैसी हैं।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -156,9 +114,6 @@
   "U3-err-mcp.command_not_found": {
     "en": "Clauseo couldn't save that setting. Your settings are as they were.",
     "hi": "Clauseo वह सेटिंग सहेज नहीं सका। आपकी सेटिंग्स पहले जैसी हैं।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -167,9 +122,6 @@
   "U3-err-mcp.url_invalid": {
     "en": "Clauseo couldn't save that setting. Your settings are as they were.",
     "hi": "Clauseo वह सेटिंग सहेज नहीं सका। आपकी सेटिंग्स पहले जैसी हैं।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -178,9 +130,6 @@
   "U3-err-mcp.header_name_invalid": {
     "en": "Clauseo couldn't save that setting. Your settings are as they were.",
     "hi": "Clauseo वह सेटिंग सहेज नहीं सका। आपकी सेटिंग्स पहले जैसी हैं।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -189,9 +138,6 @@
   "U3-err-mcp.env_name_invalid": {
     "en": "Clauseo couldn't save that setting. Your settings are as they were.",
     "hi": "Clauseo वह सेटिंग सहेज नहीं सका। आपकी सेटिंग्स पहले जैसी हैं।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -200,9 +146,6 @@
   "U3-err-mcp.secret_store_failed": {
     "en": "Clauseo couldn't save that setting. Your settings are as they were.",
     "hi": "Clauseo वह सेटिंग सहेज नहीं सका। आपकी सेटिंग्स पहले जैसी हैं।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -211,9 +154,6 @@
   "U3-err-mcp.server_unknown": {
     "en": "Clauseo couldn't save that setting. Your settings are as they were.",
     "hi": "Clauseo वह सेटिंग सहेज नहीं सका। आपकी सेटिंग्स पहले जैसी हैं।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",

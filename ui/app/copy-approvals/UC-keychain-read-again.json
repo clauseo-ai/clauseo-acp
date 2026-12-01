@@ -2,9 +2,6 @@
   "U3-err-connector.keychain_refused": {
     "en": "Your Mac's keychain didn't let Clauseo use your saved case-law sign-in, so nothing changed. Press Allow on Your keychain, then choose Always Allow, and try again.",
     "hi": "आपके Mac के कीचेन ने Clauseo को निर्णय खोजने के लिए सहेजा गया साइन-इन उपयोग नहीं करने दिया, इसलिए कुछ नहीं बदला। Your keychain पर Allow दबाएँ, फिर Always Allow चुनें, और दोबारा प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-25",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",

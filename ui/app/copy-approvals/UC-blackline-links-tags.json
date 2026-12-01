@@ -2,9 +2,6 @@
   "UC-388": {
     "en": "The web address behind '{text}' changed.",
     "hi": "'{text}' के पीछे का वेब पता बदल गया है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -13,9 +10,6 @@
   "UC-389": {
     "en": "A comment's text changed. Open both versions in Word to see it.",
     "hi": "एक टिप्पणी का पाठ बदल गया है। इसे देखने के लिए दोनों संस्करण Word में खोलें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -24,9 +18,6 @@
   "UC-390": {
     "en": "Text in a text box changed. Open both versions in Word to see it.",
     "hi": "एक टेक्स्ट बॉक्स का पाठ बदल गया है। इसे देखने के लिए दोनों संस्करण Word में खोलें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -35,9 +26,6 @@
   "UC-391": {
     "en": "Formatting changed in some tables, rows or cells.",
     "hi": "कुछ तालिकाओं, पंक्तियों या सेल में फ़ॉर्मैटिंग बदल गई है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-16",
-    "hi_by": "blackline-notes-tables (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",

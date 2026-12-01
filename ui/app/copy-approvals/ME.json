@@ -2,9 +2,6 @@
   "ME-03": {
     "en": "{path} is the folder Clauseo keeps matters in.",
     "hi": "{path} वह फ़ोल्डर है जिसमें Clauseo मामले रखता है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-04",
     "by": "Rohan",
@@ -13,9 +10,6 @@
   "ME-04": {
     "en": "That folder is where Clauseo keeps matters.",
     "hi": "उस फ़ोल्डर में Clauseo मामले रखता है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-04",
     "by": "Rohan",
@@ -24,9 +18,6 @@
   "ME-05": {
     "en": "Choose the folder for one matter.",
     "hi": "एक मामले का फ़ोल्डर चुनें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-04",
     "by": "Rohan",
@@ -35,9 +26,6 @@
   "ME-06": {
     "en": "This is the top of a drive. Choose a folder on it.",
     "hi": "यह किसी ड्राइव का सबसे ऊपरी स्तर है। उस पर कोई फ़ोल्डर चुनें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-11",
     "by": "Rohan",
@@ -46,9 +34,6 @@
   "ME-07": {
     "en": "This is your home folder. Choose a folder inside it.",
     "hi": "यह आपका होम फ़ोल्डर है। उसके भीतर कोई फ़ोल्डर चुनें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-11",
     "by": "Rohan",
@@ -57,9 +42,6 @@
   "ME-08": {
     "en": "This is a system folder. Choose another folder.",
     "hi": "यह एक सिस्टम फ़ोल्डर है। दूसरा फ़ोल्डर चुनें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-11",
     "by": "Rohan",
@@ -68,9 +50,6 @@
   "ME-09": {
     "en": "This folder is part of Clauseo's own data. Choose another folder.",
     "hi": "यह फ़ोल्डर Clauseo के अपने डेटा का हिस्सा है। दूसरा फ़ोल्डर चुनें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-11",
     "by": "Rohan",
@@ -79,9 +58,6 @@
   "ME-10": {
     "en": "This folder is too deeply nested for Windows. Choose a shorter path.",
     "hi": "यह फ़ोल्डर Windows के लिए दूसरे फ़ोल्डरों के बहुत भीतर है। छोटा पथ चुनें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-11",
     "by": "Rohan",
@@ -90,9 +66,6 @@
   "ME-11": {
     "en": "This folder is inside the folder of {name}.",
     "hi": "यह फ़ोल्डर {name} के फ़ोल्डर के भीतर है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-11",
     "by": "Rohan",
@@ -101,9 +74,6 @@
   "ME-12": {
     "en": "This folder holds the folder of {name}.",
     "hi": "इस फ़ोल्डर में {name} का फ़ोल्डर है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-11",
     "by": "Rohan",
@@ -112,9 +82,6 @@
   "ME-13": {
     "en": "Open {name}",
     "hi": "{name} खोलें",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-11",
     "by": "Rohan",
@@ -123,9 +90,6 @@
   "ME-14": {
     "en": "Opening the folder…",
     "hi": "फ़ोल्डर खुल रहा है…",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-11",
     "by": "Rohan",

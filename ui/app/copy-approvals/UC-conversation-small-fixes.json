@@ -11,9 +11,6 @@
   "UC-301": {
     "en": "Running {n} tasks.",
     "hi": "{n} काम चल रहे हैं।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -22,9 +19,6 @@
   "UC-302": {
     "en": "Run {n} tasks.",
     "hi": "{n} काम चलाना।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",

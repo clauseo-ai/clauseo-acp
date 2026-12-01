@@ -2,9 +2,6 @@
   "UC-520": {
     "en": "The browser saved {file} in Clauseo's own folder for this matter, not in the matter's folder: the matter's drive can't mark downloads as coming from the internet.",
     "hi": "ब्राउज़र ने {file} को इस मामले के लिए Clauseo के अपने फ़ोल्डर में सहेजा है, मामले के फ़ोल्डर में नहीं: मामले की ड्राइव डाउनलोड को इंटरनेट से आया हुआ चिह्नित नहीं कर सकती।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "guarddl notice (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",

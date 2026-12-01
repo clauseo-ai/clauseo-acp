@@ -2,9 +2,6 @@
   "UC-250": {
     "en": "Importing…",
     "hi": "इम्पोर्ट हो रहा है…",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-12",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -13,9 +10,6 @@
   "UC-251": {
     "en": "{count} more couldn't be imported.",
     "hi": "{count} और इम्पोर्ट नहीं हो सके।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-12",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",

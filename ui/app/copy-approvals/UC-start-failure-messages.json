@@ -2,9 +2,6 @@
   "UC-356": {
     "en": "You're offline, so ChatGPT didn't start. Try again when you're back online. Your question is kept.",
     "hi": "आप ऑफ़लाइन हैं, इसलिए ChatGPT शुरू नहीं हुआ। ऑनलाइन होने पर फिर से प्रयास करें। आपका प्रश्न रखा गया है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "startmsg helper (provisional; before-launch item 3: start failures say what to do)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -13,9 +10,6 @@
   "UC-357": {
     "en": "You're offline, so {name} didn't start. Try again when you're back online. Your question is kept.",
     "hi": "आप ऑफ़लाइन हैं, इसलिए {name} शुरू नहीं हुआ। ऑनलाइन होने पर फिर से प्रयास करें। आपका प्रश्न रखा गया है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "startmsg helper (provisional; before-launch item 3: start failures say what to do)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -24,9 +18,6 @@
   "UC-358": {
     "en": "You're offline, so the AI didn't start. Try again when you're back online. Your question is kept.",
     "hi": "आप ऑफ़लाइन हैं, इसलिए AI शुरू नहीं हुआ। ऑनलाइन होने पर फिर से प्रयास करें। आपका प्रश्न रखा गया है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "startmsg helper (provisional; before-launch item 3: start failures say what to do)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -35,9 +26,6 @@
   "UC-359": {
     "en": "ChatGPT stopped with an error. Try again.",
     "hi": "ChatGPT एक त्रुटि के साथ रुक गया। फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "startmsg helper (provisional; before-launch item 3: start failures say what to do)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -46,9 +34,6 @@
   "UC-360": {
     "en": "{name} stopped with an error. Try again.",
     "hi": "{name} एक त्रुटि के साथ रुक गया। फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "startmsg helper (provisional; before-launch item 3: start failures say what to do)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -57,9 +42,6 @@
   "UC-361": {
     "en": "The AI stopped with an error. Try again.",
     "hi": "AI एक त्रुटि के साथ रुक गया। फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "startmsg helper (provisional; before-launch item 3: start failures say what to do)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -68,9 +50,6 @@
   "UC-362": {
     "en": "ChatGPT didn't accept that change. Try again.",
     "hi": "ChatGPT ने वह बदलाव स्वीकार नहीं किया। फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "startmsg helper (provisional; before-launch item 3: start failures say what to do)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -79,9 +58,6 @@
   "UC-363": {
     "en": "{name} didn't accept that change. Try again.",
     "hi": "{name} ने वह बदलाव स्वीकार नहीं किया। फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "startmsg helper (provisional; before-launch item 3: start failures say what to do)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -90,9 +66,6 @@
   "UC-364": {
     "en": "The AI didn't accept that change. Try again.",
     "hi": "AI ने वह बदलाव स्वीकार नहीं किया। फिर से प्रयास करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "startmsg helper (provisional; before-launch item 3: start failures say what to do)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",

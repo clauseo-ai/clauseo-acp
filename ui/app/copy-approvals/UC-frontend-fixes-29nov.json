@@ -38,9 +38,6 @@
   "UC-1555": {
     "en": "Helper",
     "hi": "सहायक",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-29",
-    "hi_by": "frontend fixes, 29 Nov (provisional); Hindi-speaking lawyer to review",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -49,9 +46,6 @@
   "UC-1556": {
     "en": "Helper:",
     "hi": "सहायक:",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-29",
-    "hi_by": "frontend fixes, 29 Nov (provisional); Hindi-speaking lawyer to review",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -60,9 +54,6 @@
   "UC-1557": {
     "en": "Helper: {task}",
     "hi": "सहायक: {task}",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-29",
-    "hi_by": "frontend fixes, 29 Nov (provisional); Hindi-speaking lawyer to review",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -71,9 +62,6 @@
   "UC-1558": {
     "en": "Close the helper",
     "hi": "सहायक बंद करें",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-29",
-    "hi_by": "frontend fixes, 29 Nov (provisional); Hindi-speaking lawyer to review",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -82,9 +70,6 @@
   "UC-1559": {
     "en": "Papers and the helper",
     "hi": "दस्तावेज़ और सहायक",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-29",
-    "hi_by": "frontend fixes, 29 Nov (provisional); Hindi-speaking lawyer to review",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -93,9 +78,6 @@
   "UC-1560": {
     "en": "The helper working on {task} asks:",
     "hi": "{task} पर काम कर रहा सहायक पूछ रहा है:",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-29",
-    "hi_by": "frontend fixes, 29 Nov (provisional); Hindi-speaking lawyer to review",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -104,9 +86,6 @@
   "UC-1561": {
     "en": "Plenty left.",
     "hi": "काफ़ी बाकी है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-29",
-    "hi_by": "frontend fixes, 29 Nov (provisional); Hindi-speaking lawyer to review",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -115,9 +94,6 @@
   "UC-1562": {
     "en": "Resets at {time}.",
     "hi": "{time} बजे रीसेट।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-29",
-    "hi_by": "frontend fixes, 29 Nov (provisional); Hindi-speaking lawyer to review",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -126,9 +102,6 @@
   "UC-1563": {
     "en": "Resets {day} at {time}.",
     "hi": "{day} {time} बजे रीसेट।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-29",
-    "hi_by": "frontend fixes, 29 Nov (provisional); Hindi-speaking lawyer to review",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",

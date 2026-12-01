@@ -2,9 +2,6 @@
   "UC-160": {
     "en": "Clauseo asks to let a command reach the internet.",
     "hi": "Clauseo एक कमांड को इंटरनेट तक पहुँचने देने की अनुमति माँगता है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -13,9 +10,6 @@
   "UC-161": {
     "en": "Clauseo asks to run a task.",
     "hi": "Clauseo एक काम चलाने की अनुमति माँगता है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -24,9 +18,6 @@
   "UC-162": {
     "en": "Clauseo asks to read a paper.",
     "hi": "Clauseo एक दस्तावेज़ पढ़ने की अनुमति माँगता है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -35,9 +26,6 @@
   "UC-163": {
     "en": "Clauseo asks to change a paper.",
     "hi": "Clauseo एक दस्तावेज़ बदलने की अनुमति माँगता है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -46,9 +34,6 @@
   "UC-164": {
     "en": "Clauseo asks to search the papers.",
     "hi": "Clauseo दस्तावेज़ों में खोजने की अनुमति माँगता है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -57,9 +42,6 @@
   "UC-165": {
     "en": "Clauseo asks to look online.",
     "hi": "Clauseo ऑनलाइन देखने की अनुमति माँगता है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -68,9 +50,6 @@
   "UC-166": {
     "en": "Let a task reach the internet.",
     "hi": "एक काम को इंटरनेट तक पहुँचने दिया गया।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -79,9 +58,6 @@
   "UC-167": {
     "en": "Tried to let a task reach the internet.",
     "hi": "एक काम को इंटरनेट तक पहुँचने देने की कोशिश की गई।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -90,9 +66,6 @@
   "UC-168": {
     "en": "Letting a task reach the internet.",
     "hi": "एक काम को इंटरनेट तक पहुँचने दिया जा रहा है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",

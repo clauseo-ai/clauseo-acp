@@ -2,9 +2,6 @@
   "UC-1581": {
     "en": "If the tool asks you to sign in, as it does in Claude, leave Headers empty. After Save, its row under Your tools offers Sign in, which opens your browser. Add a key only if the provider gives you one.",
     "hi": "अगर टूल Claude की तरह साइन इन करने को कहता है, तो हेडर खाली छोड़ें। सहेजें के बाद, आपके टूल में उसकी पंक्ति पर साइन इन करें आता है, जो आपका ब्राउज़र खोलता है। की तभी जोड़ें जब टूल देने वाला आपको की दे।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-30",
-    "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -13,9 +10,6 @@
   "UC-1582": {
     "en": "Instructions for Claude Code give the same in one line: the name, the address, then each header after --header.",
     "hi": "Claude Code के निर्देश यही एक पंक्ति में देते हैं: नाम, पता, फिर --header के बाद हर हेडर।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-29",
-    "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -24,9 +18,6 @@
   "UC-1583": {
     "en": "Instructions for Claude Code give one line instead. The name comes just before --, and each --env value goes in Environment values, its name before the = and its value after. After --, the first word goes in Command and each word after it on its own line in Arguments.",
     "hi": "Claude Code के निर्देश इसके बजाय एक पंक्ति देते हैं। नाम -- से ठीक पहले आता है, और हर --env वैल्यू एनवायरनमेंट वैल्यू में जाती है, = से पहले उसका नाम और बाद में उसकी वैल्यू। -- के बाद पहला शब्द कमांड में जाता है और उसके बाद का हर शब्द आर्ग्युमेंट में अपनी अलग पंक्ति में।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-29",
-    "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -35,9 +26,6 @@
   "UC-1585": {
     "en": "How do I add a tool?",
     "hi": "टूल कैसे जोड़ें?",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-29",
-    "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -46,9 +34,6 @@
   "UC-1586": {
     "en": "Use Address when the tool's provider gives you a web address (URL).",
     "hi": "जब टूल देने वाला आपको कोई वेब पता (URL) दे, तब पता चुनें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-29",
-    "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -57,9 +42,6 @@
   "UC-1587": {
     "en": "Use Command when the provider gives you a program to run on this computer.",
     "hi": "जब टूल देने वाला आपको इस कंप्यूटर पर चलाने के लिए कोई प्रोग्राम दे, तब कमांड चुनें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-29",
-    "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -68,9 +50,6 @@
   "UC-1588": {
     "en": "Add a tool here as you would add it to Claude. Most providers give set-up steps for Claude, Claude Desktop or Claude Code, with either a web address or a command.",
     "hi": "यहाँ टूल वैसे ही जोड़ें जैसे आप उसे Claude में जोड़ते। ज़्यादातर टूल देने वाले Claude, Claude Desktop या Claude Code के लिए सेट-अप के चरण देते हैं, जिनमें या तो एक वेब पता होता है या एक कमांड।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-29",
-    "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -79,9 +58,6 @@
   "UC-1589": {
     "en": "If they give a web address",
     "hi": "अगर वेब पता दिया है",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-29",
-    "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -90,9 +66,6 @@
   "UC-1590": {
     "en": "Choose Address. In Name, type a short name of your own. In Address, copy the whole address, starting https://: the URL Claude asks for when you add a custom connector. If they give two, use the one ending in /mcp, not /sse.",
     "hi": "पता चुनें। नाम में अपनी ओर से कोई छोटा नाम लिखें। पता में https:// से शुरू होने वाला पूरा पता कॉपी करें: वही URL जो Claude कस्टम कनेक्टर जोड़ते समय माँगता है। अगर दो पते दिए हैं, तो /mcp पर खत्म होने वाला लें, /sse वाला नहीं।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-29",
-    "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -101,9 +74,6 @@
   "UC-1591": {
     "en": "If they give a key in a header such as {example}, choose Add under Headers: the part before the colon is its name, and everything after the colon its value.",
     "hi": "अगर उन्होंने {example} जैसे किसी हेडर में की दी है, तो हेडर के नीचे जोड़ें चुनें: कोलन से पहले का हिस्सा उसका नाम है, और कोलन के बाद का सब कुछ उसकी वैल्यू।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-29",
-    "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -112,9 +82,6 @@
   "UC-1592": {
     "en": "If they give a command",
     "hi": "अगर कमांड दी है",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-29",
-    "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -123,9 +90,6 @@
   "UC-1593": {
     "en": "Choose Command. Instructions for Claude Desktop show a block like this one: the name in quotes at its top goes in Name, and \"command\" in Command.",
     "hi": "कमांड चुनें। Claude Desktop के निर्देशों में ऐसा ब्लॉक होता है: उसके ऊपर उद्धरण चिह्नों में लिखा नाम, नाम में जाता है, और \"command\" कमांड में।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-29",
-    "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -134,9 +98,6 @@
   "UC-1594": {
     "en": "Each item of \"args\" goes on its own line in Arguments, without its quotes and commas. For each item of \"env\", choose Add under Environment values and copy its name and its value.",
     "hi": "\"args\" की हर चीज़ आर्ग्युमेंट में अपनी अलग पंक्ति में जाती है, बिना उद्धरण चिह्नों और कॉमा के। \"env\" की हर चीज़ के लिए एनवायरनमेंट वैल्यू के नीचे जोड़ें चुनें, और उसका नाम और उसकी वैल्यू कॉपी करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-29",
-    "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -145,9 +106,6 @@
   "UC-1595": {
     "en": "If they give only a command, such as {example}, its first word goes in Command and each word after it on its own line in Arguments.",
     "hi": "अगर उन्होंने केवल एक कमांड दी है, जैसे {example}, तो उसका पहला शब्द कमांड में जाता है और उसके बाद का हर शब्द आर्ग्युमेंट में अपनी अलग पंक्ति में।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-29",
-    "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -156,9 +114,6 @@
   "UC-1596": {
     "en": "In the form:",
     "hi": "फ़ॉर्म में:",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-29",
-    "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -167,9 +122,6 @@
   "UC-1597": {
     "en": "Put keys and passwords only in Environment values or Headers. Clauseo saves them on this computer and never shows them again. Never paste a key into a question: it would go to the agent with your words.",
     "hi": "की और पासवर्ड केवल एनवायरनमेंट वैल्यू या हेडर में डालें। Clauseo उन्हें इसी कंप्यूटर पर सहेजता है और फिर कभी नहीं दिखाता। किसी सवाल में कभी की पेस्ट न करें: वह आपके शब्दों के साथ एजेंट तक चली जाएगी।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-29",
-    "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -178,9 +130,6 @@
   "UC-1598": {
     "en": "If you already use the tool in Claude Desktop, Claude Code or Codex, choose Cancel and look for its Import button instead.",
     "hi": "अगर आप यह टूल पहले से Claude Desktop, Claude Code या Codex में इस्तेमाल करते हैं, तो रद्द करें चुनें और इसके बजाय उसका इम्पोर्ट बटन देखें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-29",
-    "hi_by": "tools help thread (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",

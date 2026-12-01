@@ -2,9 +2,6 @@
   "RO-01": {
     "en": "Needs you",
     "hi": "आपकी ज़रूरत है",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-04",
     "by": "Rohan",
@@ -21,9 +18,6 @@
   "RO-19": {
     "en": "Today / Yesterday / {weekday} {d} {month}",
     "hi": "आज / बीता कल / {weekday} {d} {month}",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-04",
     "by": "Rohan",
@@ -32,9 +26,6 @@
   "RO-20": {
     "en": "Find",
     "hi": "खोजें",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-04",
     "by": "Rohan",
@@ -43,9 +34,6 @@
   "RO-21": {
     "en": "Conversations",
     "hi": "बातचीत",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-04",
     "by": "Rohan",
@@ -54,9 +42,6 @@
   "RO-22": {
     "en": "Searches titles, paper names and conversations.",
     "hi": "शीर्षकों, दस्तावेज़ों के नामों और बातचीत में खोजता है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-04",
     "by": "Rohan",
@@ -65,9 +50,6 @@
   "RO-23": {
     "en": "Failed at {time} / Failed on {day} at {time}",
     "hi": "{time} बजे विफल / {day} को {time} बजे विफल",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-04",
     "by": "Rohan",
@@ -76,9 +58,6 @@
   "RO-24": {
     "en": "You:",
     "hi": "आप:",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-04",
     "by": "Rohan",
@@ -87,9 +66,6 @@
   "RO-25": {
     "en": "Paper, {file}",
     "hi": "दस्तावेज़, {file}",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-04",
     "by": "Rohan",
@@ -98,9 +74,6 @@
   "RO-26": {
     "en": "Nothing found for \"{words}\".",
     "hi": "\"{words}\" के लिए कुछ नहीं मिला।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-04",
     "by": "Rohan",
@@ -109,9 +82,6 @@
   "RO-27": {
     "en": "Still adding older conversations.",
     "hi": "पुरानी बातचीत अभी जोड़ी जा रही हैं।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-04",
     "by": "Rohan",
@@ -120,9 +90,6 @@
   "RO-28": {
     "en": "Archived",
     "hi": "संग्रहीत",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-04",
     "by": "Rohan",
@@ -131,9 +98,6 @@
   "RO-29": {
     "en": "{matter}, {day}",
     "hi": "{matter}, {day}",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-04",
     "by": "Rohan",
@@ -142,9 +106,6 @@
   "RO-30": {
     "en": "today",
     "hi": "आज",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-04",
     "by": "Rohan",
@@ -153,9 +114,6 @@
   "RO-31": {
     "en": "Clauseo:",
     "hi": "Clauseo:",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-04",
     "by": "Rohan",
@@ -164,9 +122,6 @@
   "RO-32": {
     "en": "Some may not show yet.",
     "hi": "कुछ अभी शायद न दिखें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-04",
     "by": "Rohan",
@@ -175,9 +130,6 @@
   "RO-02": {
     "en": "Snoozed",
     "hi": "टाले गए",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-05",
     "by": "Rohan",
@@ -186,9 +138,6 @@
   "RO-03": {
     "en": "Next back {when}",
     "hi": "अगली वापसी {when}",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-05",
     "by": "Rohan",
@@ -197,9 +146,6 @@
   "RO-04": {
     "en": "Back sooner if Clauseo needs you or an answer finishes.",
     "hi": "Clauseo को आपकी ज़रूरत होने या कोई उत्तर पूरा होने पर पहले लौट आता है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-05",
     "by": "Rohan",
@@ -208,9 +154,6 @@
   "RO-05": {
     "en": "Until {when}",
     "hi": "{when} तक",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-05",
     "by": "Rohan",
@@ -219,9 +162,6 @@
   "RO-06": {
     "en": "Whole matter",
     "hi": "पूरा मामला",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-05",
     "by": "Rohan",
@@ -230,9 +170,6 @@
   "RO-07": {
     "en": "Snooze until",
     "hi": "कब तक टालें",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-05",
     "by": "Rohan",
@@ -241,9 +178,6 @@
   "RO-08": {
     "en": "Tomorrow {time} / Monday {time} / Choose a day and time",
     "hi": "कल {time} / सोमवार {time} / दिन और समय चुनें",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-05",
     "by": "Rohan",
@@ -252,9 +186,6 @@
   "RO-10": {
     "en": "Snoozed until {when} / Undo",
     "hi": "{when} तक टाला गया / पूर्ववत करें",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-05",
     "by": "Rohan",
@@ -263,9 +194,6 @@
   "RO-11": {
     "en": "Snoozed until {when}",
     "hi": "{when} तक टाला गया",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-05",
     "by": "Rohan",
@@ -274,9 +202,6 @@
   "RO-12": {
     "en": "Wake now",
     "hi": "अभी वापस लाएँ",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-05",
     "by": "Rohan",
@@ -285,9 +210,6 @@
   "RO-13": {
     "en": "Snooze / Mark as done / Mark as not done",
     "hi": "टालें / पूरा चिह्नित करें / अधूरा चिह्नित करें",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-05",
     "by": "Rohan",
@@ -296,9 +218,6 @@
   "RO-14": {
     "en": "Marked as done / Undo",
     "hi": "पूरा चिह्नित किया गया / पूर्ववत करें",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-05",
     "by": "Rohan",
@@ -307,9 +226,6 @@
   "RO-15": {
     "en": "Snooze until",
     "hi": "कब तक टालें",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-05",
     "by": "Rohan",
@@ -318,9 +234,6 @@
   "RO-16": {
     "en": "Done",
     "hi": "पूरे हुए",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-05",
     "by": "Rohan",
@@ -329,9 +242,6 @@
   "RO-17": {
     "en": "Conversations you've read, with nothing waiting, move here each morning.",
     "hi": "जो बातचीत आप पढ़ चुके हैं और जिनमें कुछ बाकी नहीं, वे हर सुबह यहाँ आ जाती हैं।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-05",
     "by": "Rohan",
@@ -340,9 +250,6 @@
   "RO-33": {
     "en": "tomorrow {time}",
     "hi": "कल {time}",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-05",
     "by": "Rohan",

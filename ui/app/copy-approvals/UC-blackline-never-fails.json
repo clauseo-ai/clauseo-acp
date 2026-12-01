@@ -2,9 +2,6 @@
   "UC-307": {
     "en": "Part of this document couldn't be marked up. The rest is below.",
     "hi": "इस दस्तावेज़ का एक हिस्सा चिह्नित नहीं किया जा सका। बाकी नीचे है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -13,9 +10,6 @@
   "UC-308": {
     "en": "This document has text that Word hides. It's shown here like the rest.",
     "hi": "इस दस्तावेज़ में ऐसा पाठ है जिसे Word छिपाता है। यहाँ वह बाकी पाठ की तरह दिखाया गया है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -24,9 +18,6 @@
   "UC-309": {
     "en": "Some numbers here may not match the ones Word shows.",
     "hi": "यहाँ कुछ संख्याएँ Word में दिखने वाली संख्याओं से अलग हो सकती हैं।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -35,9 +26,6 @@
   "UC-310": {
     "en": "Some of this may look different in Word.",
     "hi": "इसका कुछ हिस्सा Word में अलग दिख सकता है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -46,9 +34,6 @@
   "UC-311": {
     "en": "Clauseo couldn't compare these two versions because of a table inside a table. Open both in Word to compare them.",
     "hi": "तालिका के अंदर एक तालिका होने के कारण Clauseo इन दो संस्करणों की तुलना नहीं कर सका। तुलना के लिए दोनों को Word में खोलें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -57,9 +42,6 @@
   "UC-312": {
     "en": "Clauseo couldn't compare these two versions. Open both in Word to compare them.",
     "hi": "Clauseo इन दो संस्करणों की तुलना नहीं कर सका। तुलना के लिए दोनों को Word में खोलें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -68,9 +50,6 @@
   "UC-313": {
     "en": "Clauseo couldn't read one of these versions. It may be damaged, or it may not be a Word document.",
     "hi": "Clauseo इनमें से एक संस्करण नहीं पढ़ सका। हो सकता है वह खराब हो, या Word दस्तावेज़ न हो।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -79,9 +58,6 @@
   "UC-314": {
     "en": "This document is too large to mark up. Open both versions in Word to compare them.",
     "hi": "यह दस्तावेज़ चिह्नित करने के लिए बहुत बड़ा है। तुलना के लिए दोनों संस्करण Word में खोलें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -90,9 +66,6 @@
   "UC-315": {
     "en": "This version of Clauseo can't mark up these changes. Update Clauseo to see them.",
     "hi": "Clauseo का यह संस्करण इन बदलावों को चिह्नित नहीं कर सकता। इन्हें देखने के लिए Clauseo अपडेट करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -101,9 +74,6 @@
   "UC-368": {
     "en": "Some changes aren't shown here, such as in a footnote or header Clauseo couldn't mark up. Open both versions in Word to see them.",
     "hi": "कुछ बदलाव यहाँ नहीं दिखाए गए हैं, जैसे किसी ऐसे फ़ुटनोट या हेडर में जिसके बदलाव Clauseo चिह्नित नहीं कर सका। इन्हें देखने के लिए दोनों संस्करण Word में खोलें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-16",
-    "hi_by": "blackline-notes-tables (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -112,9 +82,6 @@
   "UC-369": {
     "en": "This part couldn't be shown.",
     "hi": "यह हिस्सा दिखाया नहीं जा सका।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -123,9 +90,6 @@
   "UC-370": {
     "en": "Hidden in Word",
     "hi": "Word में छिपा हुआ",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -134,9 +98,6 @@
   "UC-371": {
     "en": "[picture]",
     "hi": "[चित्र]",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-16",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -145,9 +106,6 @@
   "UC-377": {
     "en": "[chart]",
     "hi": "[चार्ट]",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-16",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -156,9 +114,6 @@
   "UC-378": {
     "en": "[shape]",
     "hi": "[आकृति]",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-16",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -167,9 +122,6 @@
   "UC-379": {
     "en": "[footnote]",
     "hi": "[फ़ुटनोट]",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-16",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -178,9 +130,6 @@
   "UC-380": {
     "en": "[field]",
     "hi": "[फ़ील्ड]",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-16",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -189,9 +138,6 @@
   "UC-381": {
     "en": "[object]",
     "hi": "[वस्तु]",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-16",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",

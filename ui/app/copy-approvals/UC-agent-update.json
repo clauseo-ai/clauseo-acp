@@ -2,9 +2,6 @@
   "UC-1501": {
     "en": "Updating {name}… {done} MB of {total} MB",
     "hi": "{name} अपडेट हो रहा है… {total} MB में से {done} MB",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-25",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -13,9 +10,6 @@
   "UC-1502": {
     "en": "Updating {name}…",
     "hi": "{name} अपडेट हो रहा है…",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-25",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -24,9 +18,6 @@
   "UC-1503": {
     "en": "{name}'s update is paused.",
     "hi": "{name} का अपडेट रुका हुआ है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-25",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -35,9 +26,6 @@
   "UC-1504": {
     "en": "{name}'s update stopped.",
     "hi": "{name} का अपडेट बीच में रुक गया।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-25",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -46,9 +34,6 @@
   "UC-1505": {
     "en": "{name}'s update couldn't be downloaded.",
     "hi": "{name} का अपडेट डाउनलोड नहीं हो सका।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-25",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -57,9 +42,6 @@
   "UC-1506": {
     "en": "{name} needs its new version, about {mb} MB.",
     "hi": "{name} को अपना नया संस्करण चाहिए, लगभग {mb} MB।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-25",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -68,9 +50,6 @@
   "UC-1507": {
     "en": "{name} needs its new version.",
     "hi": "{name} को अपना नया संस्करण चाहिए।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-25",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -79,9 +58,6 @@
   "UC-1508": {
     "en": "Download",
     "hi": "डाउनलोड करें",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-25",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",

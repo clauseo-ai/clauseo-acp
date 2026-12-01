@@ -287,9 +287,6 @@
   "U12-45": {
     "en": "Checking what's left…",
     "hi": "कितना बाकी है, इसकी जाँच हो रही है…",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-10",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -298,9 +295,6 @@
   "U12-46": {
     "en": "Set up Claude or ChatGPT to see what each plan has left.",
     "hi": "हर प्लान में कितना बाकी है, यह देखने के लिए Claude या ChatGPT सेट अप करें।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-10",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -309,9 +303,6 @@
   "U12-47": {
     "en": "{model} 5-hour limit",
     "hi": "{model} की 5 घंटे की सीमा",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-08",
-    "hi_by": "Shamil's track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-22",
     "by": "Rohan (standing approval of all copy, 2026-11-22)",

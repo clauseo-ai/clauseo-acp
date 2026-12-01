@@ -2,9 +2,6 @@
   "WEB-05": {
     "en": "'{query}'",
     "hi": "'{query}'",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-04",
     "by": "Rohan",
@@ -13,9 +10,6 @@
   "WEB-06": {
     "en": "No results",
     "hi": "कोई परिणाम नहीं",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-04",
     "by": "Rohan",
@@ -24,9 +18,6 @@
   "WEB-07": {
     "en": "{name} didn't say which pages it found",
     "hi": "{name} ने नहीं बताया कि उसे कौन-से पेज मिले",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-10",
-    "hi_by": "app track (provisional; Rohan batch review)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -35,9 +26,6 @@
   "WEB-09": {
     "en": "Opened on OpenAI's side",
     "hi": "OpenAI की ओर खोला गया",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-04",
     "by": "Rohan",
@@ -46,9 +34,6 @@
   "WEB-10": {
     "en": "Opened in the browser",
     "hi": "ब्राउज़र में खोला गया",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-04",
     "by": "Rohan",
@@ -57,9 +42,6 @@
   "WEB-11": {
     "en": "'{query}'",
     "hi": "'{query}'",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-04",
     "by": "Rohan",
@@ -68,9 +50,6 @@
   "WEB-12": {
     "en": "{n} sources",
     "hi": "{n} स्रोत",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-04",
     "by": "Rohan",
@@ -79,9 +58,6 @@
   "WEB-13": {
     "en": "1 source",
     "hi": "1 स्रोत",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-06",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-04",
     "by": "Rohan",

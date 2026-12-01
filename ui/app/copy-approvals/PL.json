@@ -2,9 +2,6 @@
   "PL-01": {
     "en": "A new conversation. It reads this matter's one paper.",
     "hi": "एक नई बातचीत। यह इस मामले का एक दस्तावेज़ पढ़ती है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-10",
-    "hi_by": "papers_live (sweep 2)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -13,9 +10,6 @@
   "PL-02": {
     "en": "A new conversation. It reads this matter's {n} papers.",
     "hi": "एक नई बातचीत। यह इस मामले के {n} दस्तावेज़ पढ़ती है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-10",
-    "hi_by": "papers_live (sweep 2)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",
@@ -24,9 +18,6 @@
   "PL-03": {
     "en": "This matter's folder has moved.",
     "hi": "इस मामले का फ़ोल्डर कहीं और ले जाया गया है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-10",
-    "hi_by": "papers_live (sweep 2)",
     "status": "approved",
     "at": "2026-11-16",
     "by": "Rohan (review page, 2026-11-16)",

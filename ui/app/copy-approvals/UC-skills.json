@@ -73,9 +73,6 @@
   "U3-err-skill.no_skill_md": {
     "en": "Clauseo couldn't save that setting. Your settings are as they were.",
     "hi": "Clauseo वह सेटिंग सहेज नहीं सका। आपकी सेटिंग्स पहले जैसी हैं।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -84,9 +81,6 @@
   "U3-err-skill.invalid": {
     "en": "Clauseo couldn't save that setting. Your settings are as they were.",
     "hi": "Clauseo वह सेटिंग सहेज नहीं सका। आपकी सेटिंग्स पहले जैसी हैं।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-11",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -95,9 +89,6 @@
   "U3-err-addon.unknown": {
     "en": "Clauseo couldn't save that setting. Your settings are as they were.",
     "hi": "Clauseo वह सेटिंग सहेज नहीं सका। आपकी सेटिंग्स पहले जैसी हैं।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-24",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -106,9 +97,6 @@
   "U3-err-addon.built_in": {
     "en": "Clauseo couldn't save that setting. Your settings are as they were.",
     "hi": "Clauseo वह सेटिंग सहेज नहीं सका। आपकी सेटिंग्स पहले जैसी हैं।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-24",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -117,45 +105,33 @@
   "U3-err-skill.download_failed": {
     "en": "Clauseo couldn't download that skill. Check the link or your connection, then try again.",
     "hi": "Clauseo वह स्किल डाउनलोड नहीं कर सका। लिंक या अपना इंटरनेट कनेक्शन जाँचें, फिर से प्रयास करें।",
-    "hi_status": "provisional",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
-    "note": "skill.download_failed: retryable: the add-a-skill dialog's line for a failed download (offline, a proxy, the site); it offers Try again",
-    "hi_at": "2026-11-27",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "note": "skill.download_failed: retryable: the add-a-skill dialog's line for a failed download (offline, a proxy, the site); it offers Try again"
   },
   "U3-err-skill.not_found": {
     "en": "There's nothing at that link or name. Check it against the page you copied it from.",
     "hi": "उस लिंक या नाम पर कुछ नहीं है। जिस पेज से आपने इसे कॉपी किया था, उससे मिलाकर देखें।",
-    "hi_status": "provisional",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
-    "note": "skill.not_found: the add-a-skill dialog's line when a skills.sh name or link holds no skill",
-    "hi_at": "2026-11-27",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "note": "skill.not_found: the add-a-skill dialog's line when a skills.sh name or link holds no skill"
   },
   "U3-err-skill.too_big": {
     "en": "That skill is too big to add. Ask whoever shared it for a smaller one.",
     "hi": "यह स्किल जोड़ने के लिए बहुत बड़ा है। जिसने इसे साझा किया, उनसे छोटा वाला माँगें।",
-    "hi_status": "provisional",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
-    "note": "skill.too_big: the add-a-skill dialog's line when a download, an archive or a skill in it is over its cap",
-    "hi_at": "2026-11-27",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "note": "skill.too_big: the add-a-skill dialog's line when a download, an archive or a skill in it is over its cap"
   },
   "U3-err-skill.preview_expired": {
     "en": "This preview is out of date. Look again to see what it holds now.",
     "hi": "यह पूर्वावलोकन पुराना हो गया है। अभी इसमें क्या है, यह देखने के लिए फिर से देखें।",
-    "hi_status": "provisional",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
-    "note": "skill.preview_expired: the add-a-skill dialog's line when its preview is over 30 minutes old or Clauseo restarted",
-    "hi_at": "2026-11-27",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+    "note": "skill.preview_expired: the add-a-skill dialog's line when its preview is over 30 minutes old or Clauseo restarted"
   }
 }

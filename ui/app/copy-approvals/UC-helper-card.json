@@ -101,9 +101,6 @@
   "UC-1340": {
     "en": "It stopped at its turn limit before reporting back to {agent}.",
     "hi": "{agent} को बताने से पहले यह अपनी बारी की सीमा पर रुक गया।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-25",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -112,9 +109,6 @@
   "UC-1341": {
     "en": "Working in the background",
     "hi": "पृष्ठभूमि में काम जारी है",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-25",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -123,9 +117,6 @@
   "UC-1343": {
     "en": "A helper asks:",
     "hi": "एक सहायक पूछ रहा है:",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-25",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -134,9 +125,6 @@
   "UC-1344": {
     "en": "What it had written when it stopped:",
     "hi": "रुकने तक इसने यह लिखा था:",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-25",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",
@@ -145,9 +133,6 @@
   "UC-1345": {
     "en": "What it had written when it failed:",
     "hi": "विफल होने तक इसने यह लिखा था:",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-25",
-    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all remaining English at once, without a line-by-line read, 2026-12-01)",

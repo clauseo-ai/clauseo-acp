@@ -2,9 +2,6 @@
   "UC-326": {
     "en": "Last session",
     "hi": "पिछला सत्र",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "crashnote (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -13,9 +10,6 @@
   "UC-327": {
     "en": "Clauseo closed unexpectedly.",
     "hi": "Clauseo अचानक बंद हो गया।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "crashnote (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -24,9 +18,6 @@
   "UC-328": {
     "en": "Your conversations are kept.",
     "hi": "आपकी बातचीत सुरक्षित है।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "crashnote (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -35,9 +26,6 @@
   "UC-329": {
     "en": "{action} in {matter} may not have finished.",
     "hi": "{matter} में {action} शायद पूरा नहीं हुआ।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "crashnote (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -46,9 +34,6 @@
   "UC-330": {
     "en": "{action} may not have finished.",
     "hi": "{action} शायद पूरा नहीं हुआ।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "crashnote (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -57,9 +42,6 @@
   "UC-331": {
     "en": "Undo of 1 file",
     "hi": "1 फ़ाइल का अनडू",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "crashnote (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -68,9 +50,6 @@
   "UC-332": {
     "en": "Undo of {count} files",
     "hi": "{count} फ़ाइलों का अनडू",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "crashnote (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -79,9 +58,6 @@
   "UC-333": {
     "en": "Restore of 1 file",
     "hi": "1 फ़ाइल की बहाली",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "crashnote (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -90,9 +66,6 @@
   "UC-334": {
     "en": "Restore of {count} files",
     "hi": "{count} फ़ाइलों की बहाली",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "crashnote (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -101,9 +74,6 @@
   "UC-335": {
     "en": "A restore",
     "hi": "एक बहाली",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "crashnote (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -112,9 +82,6 @@
   "UC-365": {
     "en": "Accepting tracked changes",
     "hi": "ट्रैक किए गए बदलाव स्वीकार करना",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "crashnote (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -123,9 +90,6 @@
   "UC-366": {
     "en": "Rejecting tracked changes",
     "hi": "ट्रैक किए गए बदलाव अस्वीकार करना",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "crashnote (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -134,9 +98,6 @@
   "UC-367": {
     "en": "Versions has the earlier copies.",
     "hi": "पिछली प्रतियाँ Versions में हैं।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "crashnote (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -145,9 +106,6 @@
   "UC-372": {
     "en": "{restore} in {matter} may not have finished.",
     "hi": "{matter} में {restore} शायद पूरी नहीं हुई।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "crashnote (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
@@ -156,9 +114,6 @@
   "UC-373": {
     "en": "{restore} may not have finished.",
     "hi": "{restore} शायद पूरी नहीं हुई।",
-    "hi_status": "provisional",
-    "hi_at": "2026-11-15",
-    "hi_by": "crashnote (provisional; Hindi-speaking lawyer to review)",
     "status": "approved",
     "at": "2026-11-18",
     "by": "Rohan (standing approval of all copy, 2026-11-18)",
