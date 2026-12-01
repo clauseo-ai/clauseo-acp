@@ -10,7 +10,8 @@
 //!   xtask's test `real_notices_pass` runs it, so `cargo xtask check` (nextest) runs it too: it is
 //!   not a check of `cargo xtask check`, as `python-runtime`'s is not.
 //! - `write`: rewrites the file. Needs `cargo metadata` (which downloads any crate source it
-//!   lacks) and `pnpm -C ui install` done, since the texts are read from the packages themselves.
+//!   lacks), `pnpm -C ui install` done, since the texts are read from the packages themselves, and
+//!   the network, curl, tar and git for the bundled programs' sources (`sidecars.rs`).
 //!
 //! What counts as shipped (`cargo::shipped`, `npm::shipped`): every registry crate reachable
 //! through `Cargo.lock` from the crates whose programs the app bundles (`ROOTS`), following only a
@@ -18,13 +19,15 @@
 //! `ui/components`' dependencies, and the dev dependencies the build carries all the same
 //! (`NPM_BUNDLED`). The lock files do not say which system a crate is for or whether a registry
 //! crate needs it only to build, so the list holds more than any one build carries; a notice too
-//! many costs nothing. Not covered: the crates inside the agent-browser and stetdoc programs,
-//! which the file's introduction says.
+//! many costs nothing. The crates inside the bundled programs are `sidecars.rs`'. Not covered: the
+//! npm packages of agent-browser's dashboard, which the file's introduction says.
 
 mod bundled;
 mod cargo;
+mod metadata;
 mod npm;
 mod render;
+mod sidecars;
 mod standard;
 #[cfg(test)]
 mod tests;
@@ -77,7 +80,8 @@ const NPM_BUNDLED: [(&str, Tree); 4] = [
 
 /// The fix for a stale file.
 const WRITE_FIX: &str = "run `pnpm -C ui install --frozen-lockfile`, then `cargo xtask notices \
-                         write`, and commit the file it rewrites";
+                         write` (it needs the network, curl, tar and git), and commit the file it \
+                         rewrites";
 
 /// What `cargo xtask notices` does.
 #[derive(clap::Subcommand, Clone, Copy)]
@@ -115,14 +119,16 @@ pub(crate) struct Counts {
     pub bundled: usize,
     pub crates: usize,
     pub packages: usize,
+    /// The bundled programs' entries: the programs and the crates inside them.
+    pub programs: usize,
 }
 
 impl std::fmt::Display for Counts {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(
             f,
-            "{} bundled, {} crates, {} npm packages",
-            self.bundled, self.crates, self.packages
+            "{} bundled, {} crates, {} npm packages, {} in the bundled programs",
+            self.bundled, self.crates, self.packages, self.programs
         )
     }
 }
@@ -147,16 +153,19 @@ pub(crate) fn check(root: &Path) -> Result<Counts, Failure> {
     let bundled = bundled::entries(root)?;
     let crates = cargo::shipped(root)?;
     let packages = npm::shipped(root)?;
-    compare(&text, &bundled, &crates, &packages)
+    let pinned = sidecars::pins(root)?;
+    compare(&text, &bundled, &crates, &packages, &pinned)
 }
 
-/// The check on given inputs: each group's names, each text's hash and every entry's text
-/// numbers, then each bundled text.
+/// The check on given inputs: each group's names, the programs' pins (their crates cannot be
+/// resolved offline, so a pin that moved stands for them), each text's hash and every entry's
+/// text numbers, then each bundled text.
 pub(crate) fn compare(
     text: &str,
     bundled: &[Entry],
     crates: &[String],
     packages: &[String],
+    pinned: &[String],
 ) -> Result<Counts, Failure> {
     let listed =
         render::index(text).map_err(|why| Failure::new(format!("{NOTICES}: {why}"), WRITE_FIX))?;
@@ -168,6 +177,16 @@ pub(crate) fn compare(
         (Group::Packages, packages),
     ] {
         problems.extend(render::differences(group, want, listed.of(group)));
+    }
+    if listed.pinned() != pinned {
+        problems.push(format!(
+            "the bundled programs were resolved from pins that are no longer the pin files' \
+             (now: {})",
+            pinned.join("; ")
+        ));
+    }
+    if listed.of(Group::Programs).is_empty() {
+        problems.push("the bundled programs' list is empty".to_owned());
     }
     problems.extend(render::text_problems(text));
     for entry in bundled {
@@ -186,6 +205,7 @@ pub(crate) fn compare(
             bundled: bundled.len(),
             crates: crates.len(),
             packages: packages.len(),
+            programs: listed.of(Group::Programs).len(),
         });
     }
     let shown: Vec<&str> = problems.iter().take(12).map(String::as_str).collect();
@@ -206,7 +226,15 @@ fn write(root: &Path) -> Result<Counts, Failure> {
     let bundled = bundled::entries(root)?;
     let crates = cargo::entries(root, &cargo::shipped(root)?)?;
     let packages = npm::entries(root, &npm::shipped(root)?)?;
-    let text = render::render(&bundled, &crates, &packages);
+    let pinned = sidecars::pins(root)?;
+    let programs = sidecars::entries(root)?;
+    let text = render::render(&render::Contents {
+        bundled: &bundled,
+        crates: &crates,
+        packages: &packages,
+        programs: &programs,
+        pinned: &pinned,
+    });
     let path = root.join(NOTICES);
     let (dir, name) = match (path.parent(), path.file_name().and_then(|n| n.to_str())) {
         (Some(dir), Some(name)) => (dir.to_path_buf(), name.to_owned()),
@@ -224,6 +252,7 @@ fn write(root: &Path) -> Result<Counts, Failure> {
         bundled: bundled.len(),
         crates: crates.len(),
         packages: packages.len(),
+        programs: programs.len(),
     })
 }
 

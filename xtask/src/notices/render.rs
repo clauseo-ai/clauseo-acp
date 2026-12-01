@@ -36,26 +36,46 @@ pub(crate) struct Text {
     pub body: String,
 }
 
-/// The contents' three lists, in file order.
+/// The contents' four lists, in file order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Group {
     Bundled,
     Crates,
     Packages,
+    Programs,
 }
 
 impl Group {
-    const ALL: [Group; 3] = [Group::Bundled, Group::Crates, Group::Packages];
+    const ALL: [Group; 4] = [
+        Group::Bundled,
+        Group::Crates,
+        Group::Packages,
+        Group::Programs,
+    ];
 
     /// The group's heading in the file.
     fn heading(self) -> &'static str {
         match self {
-            Group::Bundled => "Programs, fonts, icons and code Clauseo bundles",
+            Group::Bundled => "Clauseo, and the fonts, icons and code it carries",
             Group::Crates => "Rust crates",
             Group::Packages => "npm packages",
+            Group::Programs => "The programs Clauseo bundles, and the Rust crates inside them",
         }
     }
 }
+
+/// What the file lists: the four groups' entries, and the pins the programs' group was resolved
+/// from (`sidecars::pins`).
+pub(crate) struct Contents<'a> {
+    pub bundled: &'a [Entry],
+    pub crates: &'a [Entry],
+    pub packages: &'a [Entry],
+    pub programs: &'a [Entry],
+    pub pinned: &'a [String],
+}
+
+/// The start of a pin's line under the programs' heading.
+const PINNED: &str = "Pinned: ";
 
 /// The heading of the texts, after the contents.
 const TEXTS: &str = "Licence texts";
@@ -83,10 +103,11 @@ the first below. Its source is at {repo}.
 It is built with the work of the people and projects below, each under its own licence, whose text
 follows the lists. The Rust crates and npm packages are everything Clauseo's lock files hold for
 the programs it ships, so some are used only on another kind of computer than yours, or only
-while Clauseo is built.
+while Clauseo is built. The Rust crates inside the two programs Clauseo bundles, agent-browser
+and stetdoc, are those their own lock files hold for the computers Clauseo ships on.
 
-Not listed yet: the Rust crates that the bundled agent-browser and stetdoc programs are built
-with. Only those two programs' own licences are below.
+Not listed yet: the npm packages of agent-browser's web dashboard, which upstream's Linux build
+of agent-browser carries.
 ";
 
 /// The sha256 of `body`, in lowercase hex.
@@ -106,13 +127,14 @@ pub(crate) fn normalize(body: &str) -> String {
     lines.join("\n").trim_matches('\n').to_owned()
 }
 
-/// The whole file: the introduction, the three lists, then each distinct text once, numbered in
-/// the order the lists first name it.
-pub(crate) fn render(bundled: &[Entry], crates: &[Entry], packages: &[Entry]) -> String {
+/// The whole file: the introduction, the four lists (the programs' after their pins), then each
+/// distinct text once, numbered in the order the lists first name it.
+pub(crate) fn render(contents: &Contents<'_>) -> String {
     let groups = [
-        (Group::Bundled, bundled),
-        (Group::Crates, crates),
-        (Group::Packages, packages),
+        (Group::Bundled, contents.bundled),
+        (Group::Crates, contents.crates),
+        (Group::Packages, contents.packages),
+        (Group::Programs, contents.programs),
     ];
     let mut numbers: BTreeMap<String, usize> = BTreeMap::new();
     let mut order: Vec<String> = Vec::new();
@@ -122,6 +144,11 @@ pub(crate) fn render(bundled: &[Entry], crates: &[Entry], packages: &[Entry]) ->
         let heading = group.heading();
         let underline = "-".repeat(heading.chars().count());
         push(&mut out, &["\n", heading, "\n", &underline, "\n"]);
+        if group == Group::Programs {
+            for pin in contents.pinned {
+                push(&mut out, &[PINNED, pin, "\n"]);
+            }
+        }
         for entry in entries {
             let mut used = BTreeSet::new();
             for text in &entry.texts {
@@ -188,14 +215,23 @@ pub(crate) struct Listed {
     bundled: Vec<String>,
     crates: Vec<String>,
     packages: Vec<String>,
+    programs: Vec<String>,
+    /// The programs' `Pinned:` lines, without that start.
+    pinned: Vec<String>,
 }
 
 impl Listed {
+    /// The programs' `Pinned:` lines, without that start.
+    pub(crate) fn pinned(&self) -> &[String] {
+        &self.pinned
+    }
+
     pub(crate) fn of(&self, group: Group) -> &[String] {
         match group {
             Group::Bundled => &self.bundled,
             Group::Crates => &self.crates,
             Group::Packages => &self.packages,
+            Group::Programs => &self.programs,
         }
     }
 
@@ -204,6 +240,7 @@ impl Listed {
             Group::Bundled => &mut self.bundled,
             Group::Crates => &mut self.crates,
             Group::Packages => &mut self.packages,
+            Group::Programs => &mut self.programs,
         }
     }
 }
@@ -226,6 +263,10 @@ pub(crate) fn index(text: &str) -> Result<Listed, String> {
         {
             current = Some(group);
             next = next.saturating_add(1);
+            continue;
+        }
+        if let (Some(Group::Programs), Some(pin)) = (current, line.strip_prefix(PINNED)) {
+            listed.pinned.push(pin.to_owned());
             continue;
         }
         let (Some(group), Some(item)) = (current, line.strip_prefix("- ")) else {

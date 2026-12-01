@@ -1,15 +1,10 @@
 //! The Rust crates: which registry crates ship (offline, from `Cargo.lock` and the workspace
 //! manifests), and each one's licence and texts (from `cargo metadata` and the crate's folder).
 
-use super::render::{Entry, Text};
-use super::{Failure, ROOTS, licence_files, read, read_path, standard_texts};
-use crate::process::{Cmd, Program, run_quiet};
+use super::render::Entry;
+use super::{Failure, ROOTS, metadata, read, read_path};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
-use std::time::Duration;
-
-/// `cargo metadata` resolves from the lock and may download every crate's source once.
-const METADATA_TIMEOUT: Duration = Duration::from_secs(600);
 
 /// One `[[package]]` of `Cargo.lock`.
 struct Locked {
@@ -194,114 +189,19 @@ pub(crate) fn normal_dependencies(manifest: &toml::Table) -> BTreeSet<String> {
         .collect()
 }
 
-/// What `cargo metadata` says of one registry crate.
-struct Meta {
-    licence: Option<String>,
-    licence_file: Option<String>,
-    /// Its `authors`, without their email addresses, joined; None when it names none.
-    authors: Option<String>,
-    dir: std::path::PathBuf,
-}
-
 /// Each shipped crate with its licence and texts.
 pub(crate) fn entries(root: &Path, shipped: &[String]) -> Result<Vec<Entry>, Failure> {
-    let metas = metadata(root)?;
-    let mut out = Vec::new();
-    for key in shipped {
-        let meta = metas.get(key).ok_or_else(|| {
-            Failure::new(
-                format!("cargo metadata does not list {key}"),
-                "run `cargo metadata --format-version 1 --locked` and check the lock",
-            )
-        })?;
-        let mut texts = licence_files(&meta.dir)?;
-        if let Some(file) = &meta.licence_file
-            && !texts.iter().any(|text| &text.source == file)
-        {
-            let body = read_path(&meta.dir.join(file), &format!("{key} {file}"))?;
-            texts.push(Text {
-                source: file.clone(),
-                body,
-            });
-        }
-        let licence = meta
-            .licence
-            .clone()
-            .unwrap_or_else(|| "see its licence file".to_owned());
-        if texts.is_empty() {
-            texts = standard_texts(key, &licence, meta.authors.as_deref())?;
-        }
-        let (name, version) = key.split_once(' ').unwrap_or((key, ""));
-        out.push(Entry {
-            name: name.to_owned(),
-            version: Some(version.to_owned()),
-            licence,
-            note: None,
-            texts,
-        });
-    }
-    Ok(out)
-}
-
-/// `cargo metadata`'s registry crates by `name version`.
-fn metadata(root: &Path) -> Result<BTreeMap<String, Meta>, Failure> {
-    let cmd = Cmd::new(
-        Program::Cargo,
-        ["metadata", "--format-version", "1", "--locked"],
-        METADATA_TIMEOUT,
-    );
-    let ran =
-        run_quiet(&cmd, root).map_err(|error| Failure::io("running cargo metadata", &error))?;
-    if !ran.success() {
-        return Err(Failure::new(
-            format!("`{cmd}` failed: {}", ran.stderr.trim()),
-            "fix what cargo says, then run it again",
-        ));
-    }
-    let json: serde_json::Value = serde_json::from_str(&ran.stdout)
-        .map_err(|error| Failure::new(format!("cargo metadata: {error}"), "run it again"))?;
-    let mut out = BTreeMap::new();
-    for package in json
-        .get("packages")
-        .and_then(serde_json::Value::as_array)
-        .into_iter()
-        .flatten()
-    {
-        let field = |key: &str| package.get(key).and_then(serde_json::Value::as_str);
-        let registry = field("source").is_some_and(|source| source.starts_with("registry+"));
-        let (Some(name), Some(version), Some(manifest)) =
-            (field("name"), field("version"), field("manifest_path"))
-        else {
-            continue;
-        };
-        let Some(dir) = Path::new(manifest).parent() else {
-            continue;
-        };
-        if registry {
-            out.insert(
-                format!("{name} {version}"),
-                Meta {
-                    licence: field("license").map(str::to_owned),
-                    licence_file: field("license_file").map(str::to_owned),
-                    authors: authors(package),
-                    dir: dir.to_path_buf(),
-                },
-            );
-        }
-    }
-    Ok(out)
-}
-
-/// A package's `authors` from `cargo metadata`, each without its `<email>`, joined by commas.
-fn authors(package: &serde_json::Value) -> Option<String> {
-    let names: Vec<&str> = package
-        .get("authors")
-        .and_then(serde_json::Value::as_array)
-        .into_iter()
-        .flatten()
-        .filter_map(serde_json::Value::as_str)
-        .map(|author| author.split('<').next().unwrap_or_default().trim())
-        .filter(|name| !name.is_empty())
-        .collect();
-    (!names.is_empty()).then(|| names.join(", "))
+    let metas = metadata::metas(&metadata::run(root, &[])?);
+    shipped
+        .iter()
+        .map(|key| {
+            let meta = metas.get(key).ok_or_else(|| {
+                Failure::new(
+                    format!("cargo metadata does not list {key}"),
+                    "run `cargo metadata --format-version 1 --locked` and check the lock",
+                )
+            })?;
+            metadata::entry(key, meta)
+        })
+        .collect()
 }

@@ -9,11 +9,39 @@ use clauseo_protocol::{ErrorCode, HostError, KnownPage, Language};
 
 use super::{Ask, LinkConfirm, Now, Opener, check_link, gate::Gate, open_external};
 
+/// Clauseo's repository, the one home of its address in the app. xtask's notices name it too
+/// (`xtask/src/notices/render.rs`, `REPO_URL`), and a test there checks the two agree.
+macro_rules! repo {
+    () => {
+        "https://github.com/clauseo-ai/clauseo-acp"
+    };
+}
+
+/// The repository's main page: the source page of a dev, CI, test (`test-v*`) or dry build,
+/// which no release tag names.
+const REPO_PAGE: &str = repo!();
+
+/// The source of this release (GPLv3's corresponding source): its `v<version>` tag. release.yml
+/// builds a `release` only from a `v<X.Y.Z>` tag whose version is the desktop crate's.
+const RELEASE_SOURCE: &str = concat!(repo!(), "/tree/v", env!("CARGO_PKG_VERSION"));
+
+/// The source page of a build whose `CLAUSEO_RELEASE_MODE` was `mode`: this release's tag for
+/// `release`, else the repository's main page. Unset is a dev or CI build here, never a release
+/// (unlike `commands::release_mode`, which takes it for one when it picks the installer page).
+pub(crate) fn source_page(mode: Option<&str>) -> &'static str {
+    if mode == Some("release") {
+        RELEASE_SOURCE
+    } else {
+        REPO_PAGE
+    }
+}
+
 /// The page's URL. The two training pages are where each provider keeps its model training
 /// switch (checked 1 Dec 2026; the first start's and Privacy's training rows name the path in
 /// case the address ever stops opening it), the two pricing pages each provider's plans, the
-/// source page Clauseo's own repository (Settings › About), and a tool's key page the one the
-/// host's suggested list holds for it: `command.invalid` for a tool that takes no key.
+/// source page Clauseo's source (Settings › About: this release's tag, or the repository;
+/// `source_page`), and a tool's key page the one the host's suggested list holds for it:
+/// `command.invalid` for a tool that takes no key.
 pub(crate) fn known_page_url(page: KnownPage) -> Result<&'static str, HostError> {
     Ok(match page {
         // Not in OpenAI's help, but it opens Data controls (Rohan, 1 Dec 2026).
@@ -21,7 +49,7 @@ pub(crate) fn known_page_url(page: KnownPage) -> Result<&'static str, HostError>
         KnownPage::ClaudePrivacy => "https://claude.ai/settings/data-privacy-controls",
         KnownPage::ChatgptPricing => "https://chatgpt.com/pricing",
         KnownPage::ClaudePricing => "https://claude.com/pricing",
-        KnownPage::SourceCode => "https://github.com/clauseo-ai/clauseo-acp",
+        KnownPage::SourceCode => source_page(crate::commands::RELEASE_MODE_ENV),
         KnownPage::ToolKeyPage { tool } => clauseo_host::suggested_key_page(tool)
             .ok_or_else(|| HostError::new(ErrorCode::CommandInvalid, "this tool takes no key"))?,
     })

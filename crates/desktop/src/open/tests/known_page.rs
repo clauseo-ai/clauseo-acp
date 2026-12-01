@@ -5,7 +5,25 @@
 use clauseo_protocol::{KnownPage, McpSuggestionId};
 
 use super::*;
-use crate::open::known_page::known_page_url;
+use crate::open::known_page::{known_page_url, source_page};
+
+/// The source page is this release's tag only in a `release` build; a test, dry, unknown or
+/// unset mode (a dev or CI build) opens the repository, which no tag pins.
+#[test]
+fn the_source_page_is_the_release_tag_only_in_a_release_build() {
+    let tag = format!(
+        "https://github.com/clauseo-ai/clauseo-acp/tree/v{}",
+        env!("CARGO_PKG_VERSION")
+    );
+    assert_eq!(source_page(Some("release")), tag);
+    for mode in [None, Some("test"), Some("dry"), Some("Release"), Some("")] {
+        assert_eq!(
+            source_page(mode),
+            "https://github.com/clauseo-ai/clauseo-acp",
+            "{mode:?}"
+        );
+    }
+}
 
 /// Each page opens its URL, as written, with no confirm.
 #[test]
@@ -21,9 +39,10 @@ fn each_known_page_opens_its_own_url_with_no_confirm() {
         ),
         (KnownPage::ChatgptPricing, "https://chatgpt.com/pricing"),
         (KnownPage::ClaudePricing, "https://claude.com/pricing"),
+        // the repository in a test build; a release build's tag (the test above)
         (
             KnownPage::SourceCode,
-            "https://github.com/clauseo-ai/clauseo-acp",
+            source_page(crate::commands::RELEASE_MODE_ENV),
         ),
         // A suggested tool's key page, by its id: a web tool's, then a program's.
         (
