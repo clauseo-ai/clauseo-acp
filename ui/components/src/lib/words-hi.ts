@@ -4,6 +4,7 @@
 import { registerHindi } from "./words-core.ts";
 import { HI as blocklist } from "./words-blocklist.hi.ts";
 import { HI as breaks } from "./words-breaks.hi.ts";
+import { HI as bringIn } from "./words-bring-in.hi.ts";
 import { HI as connectors } from "./words-connectors.hi.ts";
 import { HI as connectorsRoom } from "./words-connectors-room.hi.ts";
 import { HI as errors } from "./words-errors.hi.ts";
@@ -20,6 +21,7 @@ import { HI as list } from "./words-list.hi.ts";
 import { HI as matterForm } from "./words-matter-form.hi.ts";
 import { HI as matters } from "./words-matters.hi.ts";
 import { HI as mcpTools } from "./words-mcp-tools.hi.ts";
+import { HI as phone } from "./words-phone.hi.ts";
 import { HI as planCard } from "./words-plan-card.hi.ts";
 import { HI as protection } from "./words-protection.hi.ts";
 import { HI as reader } from "./words-reader.hi.ts";
@@ -51,6 +53,7 @@ import { HI as words } from "./words.hi.ts";
 export const HINDI = {
   blocklist,
   breaks,
+  "bring-in": bringIn,
   connectors,
   "connectors-room": connectorsRoom,
   errors,
@@ -67,6 +70,7 @@ export const HINDI = {
   "matter-form": matterForm,
   matters,
   "mcp-tools": mcpTools,
+  phone,
   "plan-card": planCard,
   protection,
   reader,

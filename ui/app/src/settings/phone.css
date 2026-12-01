@@ -1,0 +1,60 @@
+/* Settings › Phone (sections/phone.tsx), apart from settings.css so the copy review page (review.css) can take it
+   without the window's frame sheets: settings.css imports this file. A plate on the well tone holding the Coming soon
+   tag and the drawing, a phone and this computer joined by a dotted line, then the page's words. Nothing here is a
+   control, so nothing takes a hover, a press or a pointer. */
+@layer components {
+  .set-phone {
+    display: grid;
+    gap: var(--s4);
+    max-width: var(--measure);
+  }
+  .set-phone-plate {
+    justify-items: center;
+    gap: var(--s4);
+    padding: var(--s4) var(--s4) var(--s6);
+  }
+  /* the tag: the Test build label's quiet look (shell.css, .test-build), at the plate's start */
+  .set-phone-soon {
+    @apply text-small text-muted font-chip;
+    justify-self: start;
+    padding: 0 var(--s2);
+    border-radius: var(--r-chip);
+    box-shadow: inset 0 0 0 var(--hairline) var(--divide-mid);
+  }
+  .set-phone-pair {
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+  }
+  .set-phone-end {
+    display: grid;
+    justify-items: center;
+    gap: var(--s2);
+  }
+  .set-phone-device {
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .set-phone-screen {
+    fill: var(--surface);
+    stroke: var(--divide-mid);
+  }
+  .set-phone-lines {
+    stroke: var(--divide-strong);
+  }
+  /* the line between them: dots, as a link not yet made; it stands level with the drawings, above their captions */
+  .set-phone-link {
+    width: var(--s12);
+    margin-block-end: var(--s6);
+    border-block-start: calc(var(--hairline) * 2) dotted var(--muted);
+  }
+  .set-phone-caption {
+    @apply text-small text-muted;
+  }
+  .set-phone-words {
+    @apply text-ui text-primary;
+  }
+}

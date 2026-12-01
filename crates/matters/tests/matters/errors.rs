@@ -36,6 +36,8 @@ fn variant(err: &Error) -> &'static str {
         Error::FolderExists { .. } => "FolderExists",
         Error::HistoryExists { .. } => "HistoryExists",
         Error::MarkerNotBuilt => "MarkerNotBuilt",
+        Error::BringInStale { .. } => "BringInStale",
+        Error::BringInFailed { .. } => "BringInFailed",
         Error::Io { .. } => "Io",
         Error::History { .. } => "History",
     }
@@ -165,6 +167,24 @@ fn hand_built() -> [(Error, ErrorCode); 21] {
     ]
 }
 
+/// The bring-in's two, apart from [`hand_built`] for its length.
+fn bring_in_built() -> [(Error, ErrorCode); 2] {
+    [
+        (
+            Error::BringInStale { why: "taken" },
+            ErrorCode::MatterBringInStale,
+        ),
+        (
+            Error::BringInFailed {
+                op: "copy",
+                path: PathBuf::from("/m"),
+                source: io::Error::other("disk"),
+            },
+            ErrorCode::MatterBringInFailed,
+        ),
+    ]
+}
+
 /// `FolderMissing` gives `matter.folder_missing` only for a folder that is not there; a folder
 /// that is there without this matter's marker gives `matter.folder_not_a_matter`.
 #[test]
@@ -192,7 +212,7 @@ fn each_missing_reason_maps_to_its_code() {
 
 #[test]
 fn every_error_maps_to_a_code() {
-    let all = hand_built();
+    let all: Vec<(Error, ErrorCode)> = hand_built().into_iter().chain(bring_in_built()).collect();
     let names: std::collections::BTreeSet<&str> = all.iter().map(|(err, _)| variant(err)).collect();
     assert_eq!(names.len(), all.len(), "each variant once");
     for (err, code) in &all {

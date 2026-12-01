@@ -161,6 +161,25 @@ pub enum Error {
     /// (`command.invalid`).
     #[error("the empty-repository marker is not built yet")]
     MarkerNotBuilt,
+    /// A bring-in's preview no longer holds: a source is refused now, or the path its copy
+    /// was to take is taken (`matter.bring_in_stale`). Nothing was copied.
+    #[error("bring in: {why}")]
+    BringInStale {
+        /// What changed, for the log.
+        why: &'static str,
+    },
+    /// A bring-in's copy failed part way (`matter.bring_in_failed`): the staged copies are
+    /// removed; one moved into place before stays.
+    #[error("bring in: {op} {}: {source}", path.display())]
+    BringInFailed {
+        /// What was being done.
+        op: &'static str,
+        /// The path it was done to.
+        path: PathBuf,
+        /// The OS error.
+        #[source]
+        source: io::Error,
+    },
     /// A file operation failed (`matter.checkpoint_failed`).
     #[error("{op} {}: {source}", path.display())]
     Io {
@@ -309,6 +328,8 @@ impl Error {
             Self::ChangedSince { .. } => ErrorCode::WordRevisionsStale,
             Self::NotVersioned { .. } => ErrorCode::WordEditFailed,
             Self::FileFolderClash { .. } => ErrorCode::MatterFileFolderClash,
+            Self::BringInStale { .. } => ErrorCode::MatterBringInStale,
+            Self::BringInFailed { .. } => ErrorCode::MatterBringInFailed,
             Self::UnknownCheckpoint { .. }
             | Self::DuplicateCheckpoint { .. }
             | Self::MissingDecision { .. }

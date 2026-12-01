@@ -36,6 +36,9 @@
 //!   [`Matter::preview_restore`] says what it would do ([`RestorePlan`]);
 //!   [`Matter::replace_file`] writes one file's new content made outside the folder, between an
 //!   `outside-edits` and a `revisions` checkpoint ([`ReplaceFile`], [`Replaced`]);
+//!   [`plan_bring_in`] plans copying files and folders from elsewhere on the computer into the
+//!   folder ([`BringInPlace`], [`PlannedSource`], [`Planned`]) and [`Matter::bring_in`] copies a
+//!   plan's ready items ([`BringInRequest`]), taking no checkpoint;
 //!   [`Matter::compare`] ([`CompareSide`]), [`Matter::files_at`] ([`VersionFile`]) and
 //!   [`Matter::read_file`] read versions and take `&self`; [`Matter::papers`] lists the folder
 //!   as it is now ([`PaperList`], [`Paper`]) by the checkpoint walk's rules;
@@ -84,7 +87,9 @@
 //!   again. A file the probe finds cloud-only by the metadata of the open file is not read
 //!   either. `no_download.rs` lists what runs outside the guard.
 //! - Files in the folder change only by a temp file in the same folder and a rename; the one
-//!   other change is the hidden attribute of `.clauseo` on Windows. Undo and
+//!   other change is the hidden attribute of `.clauseo` on Windows, and a bring-in's copies,
+//!   staged in `.clauseo/incoming` and moved to a free name at the folder's top by a hard link
+//!   or a rename that replaces nothing (`bring_in/copy.rs`). Undo and
 //!   restore check every target and lock before writing any, and never write or delete a file
 //!   whose name the folder holds only spelled otherwise (another case or normalisation). A
 //!   restore never deletes, but for the files an earlier restore it undoes added
@@ -128,6 +133,7 @@
     clippy::wildcard_enum_match_arm
 )]
 
+mod bring_in;
 mod checkpoint;
 mod clash;
 mod compare;
@@ -164,6 +170,10 @@ mod walk;
 mod write;
 mod writeback;
 
+pub use bring_in::{
+    BRING_IN_BYTES_MAX, BRING_IN_DEPTH_MAX, BRING_IN_FILES_MAX, BringInPlace, BringInRequest,
+    Planned, PlannedSource, plan_bring_in,
+};
 pub use checkpoint::{Overlap, beside_of, left_out};
 pub use diff::names_a_write;
 pub use error::{Error, MissingReason, Refusal, RefusedBecause};

@@ -265,4 +265,5 @@ export const ICON_NAMES = [
   { component: "IconSettings", source: "settings", meaning: "Settings, at the rail's foot" },
   { component: "IconSidebarLeft", source: "panelLeft", meaning: "Show or hide the sidebar" },
   { component: "IconSidebarRight", source: "panelRight", meaning: "Show or hide the papers" },
+  { component: "IconPhone", source: "smartphone", meaning: "Clauseo on your phone, in Settings" },
 ] as const;

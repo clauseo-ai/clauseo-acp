@@ -1,0 +1,10 @@
+---
+source: crates/protocol/tests/snapshots/host_command.rs
+expression: "HostCommand::BringIn { matter: matter_id(1), token: \"t1\".to_owned(), }"
+---
+{
+  "bring_in": {
+    "matter": "01900000-0000-7000-8000-000000000001",
+    "token": "t1"
+  }
+}

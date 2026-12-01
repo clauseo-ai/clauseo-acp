@@ -105,6 +105,9 @@ impl CommandEnvelope {
         if let HostCommand::AddSkills { token, pick, .. } = &self.command {
             crate::skill_add::check_add(token, pick)?;
         }
+        if let HostCommand::BringIn { token, .. } = &self.command {
+            crate::bring_in::check_bring_in(token)?;
+        }
         Ok(ValidatedCommand {
             command_id: self.command_id,
             command: self.command,
@@ -244,6 +247,8 @@ impl HostCommand {
             | Self::RetryProtection {} | Self::RemoveSandboxSetup {}
             // Checked in `CommandEnvelope::validate` (`skill_add::check_add`).
             | Self::AddSkills { .. }
+            // Checked in `CommandEnvelope::validate` (`bring_in::check_bring_in`).
+            | Self::BringIn { .. }
             // A flag the host keeps the last of; and desktop's own, with no fields.
             | Self::SetNetwork { online: _ } | Self::KeychainReadAgain {}
             // An id by its type; whether the entry may be added or signed in to is the host's.

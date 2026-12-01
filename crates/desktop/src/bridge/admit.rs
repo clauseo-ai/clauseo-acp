@@ -164,6 +164,9 @@ fn admit_main(bridge: &Bridge, command: &HostCommand) -> Result<(), HostError> {
         // The room's tracked changes in a Word file: a matter, a path inside it that the host
         // resolves and refuses unless it is a `.docx`, and change ids. Writes as a restore does.
         | HostCommand::DecideRevisions(_)
+        // Bringing a file or folder in: a matter and a preview's token. The host copies only
+        // after its native confirm, drawn here in Rust (`bring_in.rs`), names each item.
+        | HostCommand::BringIn { .. }
         // The pickers: a choice of a config option, which the host takes only for a model or
         // effort option of the thread's (`turn/picks.rs`), refusing every other.
         | HostCommand::SetConfigOption {

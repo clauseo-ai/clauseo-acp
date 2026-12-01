@@ -477,6 +477,17 @@ error_codes! {
         agent's context even for a note on the earlier conversation, so its turn failed before \
         anything was sent. A move this message asked for did not happen; a move made earlier, \
         whose handover this message was to carry, stays. The message itself was not shortened.";
+    MatterBringInStale = "matter.bring_in_stale", retryable: false, meaning: "The preview \
+        `BringIn` names is unknown, used, over 10 minutes old or another matter's (or Clauseo \
+        restarted since), or a path it would copy to is taken or its source changed since; \
+        nothing was copied. Preview again.";
+    MatterBringInFailed = "matter.bring_in_failed", retryable: true, meaning: "Copying what \
+        `BringIn` brought into the matter failed part way: a source or the matter's folder \
+        could not be read or written (no space, no permission). What was staged is removed; a \
+        copy already moved into place stays.";
+    MatterBringInDeclined = "matter.bring_in_declined", retryable: false, meaning: "The lawyer \
+        chose Cancel in the desktop's confirm before a bring-in (or no confirm is wired), so \
+        nothing was copied.";
     Unknown = "unknown", retryable: false, meaning: "A code from a newer Clauseo that this \
         version does not know. Never produced here.";
 }

@@ -30,8 +30,8 @@ pub(crate) fn remove_file(path: &Path) -> io::Result<()> {
     removing(path, delete_file)
 }
 
-/// Tests: `fs::hard_link`, a second name for `original` at `link`.
-#[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
+/// `fs::hard_link`, a second name for `original` at `link`; fails if `link` exists, which makes
+/// it the bring-in's no-clobber move of a staged file (`bring_in/copy.rs`). Tests use it too.
 pub(crate) fn hard_link(original: &Path, link: &Path) -> io::Result<()> {
     std::fs::hard_link(original, link)
 }
@@ -257,6 +257,12 @@ pub(crate) use temps::{sweep_temps, temps_in};
 pub(crate) fn set_mtime(path: &Path, mtime: std::time::SystemTime) -> io::Result<()> {
     let file = OpenOptions::new().write(true).open(path)?;
     file.set_times(std::fs::FileTimes::new().set_modified(mtime))
+}
+
+/// Sets the modification time of `file`, open for writing: a brought-in copy keeps its
+/// original's, as a Finder or Explorer copy does.
+pub(crate) fn set_file_modified(file: &File, mtime: std::time::SystemTime) -> io::Result<()> {
+    file.set_modified(mtime)
 }
 
 /// `fs::set_permissions`.

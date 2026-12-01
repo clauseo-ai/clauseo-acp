@@ -10,6 +10,7 @@ import {
   IconCommand,
   IconConversation,
   IconLanguage,
+  IconPhone,
   IconPlanLimit,
   IconSafeWorkspace,
   IconSend,
@@ -20,6 +21,7 @@ import {
 import type { Display, Lang } from "@clauseo/components/lib/display.ts";
 import { frame } from "@clauseo/components/lib/words-frame.ts";
 import { mw } from "@clauseo/components/lib/words-mcp-tools.ts";
+import { ph } from "@clauseo/components/lib/words-phone.ts";
 import { sk } from "@clauseo/components/lib/words-skills.ts";
 import { LANGUAGE_NAMES, st, type SettingsKey } from "@clauseo/components/lib/words-settings.ts";
 import { uw } from "@clauseo/components/lib/words-update.ts";
@@ -40,6 +42,7 @@ import { hashId } from "./use-hash-section.ts";
 import { About } from "./sections/about.tsx";
 import { Appearance } from "./sections/appearance.tsx";
 import { Language } from "./sections/language.tsx";
+import { Phone } from "./sections/phone.tsx";
 import { Privacy } from "./sections/privacy.tsx";
 import { WebAndViews } from "./sections/web.tsx";
 import { Usage } from "./sections/usage.tsx";
@@ -64,6 +67,7 @@ export const SECTION_ORDER = [
   "web",
   "matters",
   "workspace",
+  "phone",
   "language",
   "appearance",
   "updates",
@@ -201,6 +205,17 @@ export const SECTIONS: readonly SectionEntry[] = [
     icon: IconSafeWorkspace,
     shown: (ctx) => carriesProtectionWire(ctx.transport),
     Body: WorkspaceSection,
+  },
+  {
+    // reaching Clauseo from a phone: coming, not built, so the page only says what it will be and holds no control
+    // (sections/phone.tsx). An exception to "a section with no entry is hidden, never greyed": Rohan asked for the page
+    // to show now; it names no date, and its side note says Coming soon
+    id: "phone",
+    name: (lang) => ph(lang, "Phone"),
+    icon: IconPhone,
+    lead: (lang) => ph(lang, "Clauseo on your phone, when you're away from your desk."),
+    note: (_ctx, lang) => ph(lang, "Coming soon"),
+    Body: Phone,
   },
   {
     id: "language",

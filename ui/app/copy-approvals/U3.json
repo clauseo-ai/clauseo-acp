@@ -1045,5 +1045,35 @@
     "at": "2026-11-22",
     "by": "Rohan (standing approval of all copy, 2026-11-22)",
     "note": "matter.file_write_failed (damaged): writing a file in place stopped partway and the file could not be put back, or the error doesn't say; shown after a restore, undo or decision; {name} the file's name"
+  },
+  "U3-err-matter.bring_in_stale": {
+    "en": "Something changed since Clauseo looked, so nothing was brought in. Try again.",
+    "hi": "Clauseo के देखने के बाद कुछ बदल गया, इसलिए कुछ भी नहीं लाया गया। फिर से कोशिश करें।",
+    "hi_status": "provisional",
+    "status": "provisional",
+    "at": "2026-12-01",
+    "by": "app track (provisional, 1 Dec)",
+    "hi_at": "2026-12-01",
+    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+  },
+  "U3-err-matter.bring_in_failed": {
+    "en": "Clauseo couldn't finish copying it into the matter. The computer may be out of space, or the original couldn't be read. Try again.",
+    "hi": "Clauseo इसे मामले में कॉपी करना पूरा नहीं कर सका। हो सकता है कंप्यूटर में जगह न हो, या मूल पढ़ा न जा सका हो। फिर से कोशिश करें।",
+    "hi_status": "provisional",
+    "status": "provisional",
+    "at": "2026-12-01",
+    "by": "app track (provisional, 1 Dec)",
+    "hi_at": "2026-12-01",
+    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
+  },
+  "U3-err-matter.bring_in_declined": {
+    "en": "Nothing was brought in.",
+    "hi": "कुछ भी नहीं लाया गया।",
+    "hi_status": "provisional",
+    "status": "provisional",
+    "at": "2026-12-01",
+    "by": "app track (provisional, 1 Dec)",
+    "hi_at": "2026-12-01",
+    "hi_by": "app track (provisional; Hindi-speaking lawyer to review)"
   }
 }

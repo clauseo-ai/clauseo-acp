@@ -678,3 +678,16 @@ pub(super) fn switches() -> Vec<DomainEvent> {
         .into(),
     ]
 }
+
+/// Bringing a file in (`bring_in.rs`): its one error code, which no stored event carries yet; a
+/// failed turn holds it here only so the corpus pins the code's spelling.
+pub(super) fn bring_in() -> Vec<DomainEvent> {
+    vec![
+        failed(ErrorCode::MatterBringInStale, "the preview's token is used"),
+        failed(
+            ErrorCode::MatterBringInFailed,
+            "no space left on the matter's drive",
+        ),
+        failed(ErrorCode::MatterBringInDeclined, "the lawyer chose Cancel"),
+    ]
+}

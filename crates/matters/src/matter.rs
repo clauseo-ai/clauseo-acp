@@ -501,6 +501,23 @@ impl Matter {
         replace::replace(&mut self.core, &self.folder, &self.settings, request)
     }
 
+    /// Copies the ready items of a bring-in's plan ([`crate::plan_bring_in`]) into the folder's
+    /// top, each at the path the plan gave it, after checking the marker and every item again
+    /// (`bring_in/copy.rs`). Takes no checkpoint: the next one records the copies as the
+    /// lawyer's change. [`Error::BringInStale`] when an item no longer holds (nothing is
+    /// written), [`Error::BringInFailed`] when the copy fails part way.
+    pub fn bring_in(&mut self, request: &crate::BringInRequest<'_>) -> Result<(), Error> {
+        json::check(&self.folder, self.id)?;
+        let place = crate::BringInPlace {
+            settings: &self.settings,
+            folder: &self.folder,
+            refused: request.refused,
+            others: request.others,
+            home: request.home,
+        };
+        crate::bring_in::copy::bring_in(&place, request.items)
+    }
+
     /// The bytes of the file `path` in the folder, read with downloads off: a file a checkpoint
     /// would not read (cloud-only by the settings' probe, or over the size cap) is
     /// [`Error::NotVersioned`] and is never opened. A missing file is an [`Error::Io`] of kind

@@ -374,6 +374,7 @@ export function Work({
           commands={commands}
           mentions={mentions}
           disabled={matter === null}
+          matter={matterId}
           busy={busy}
           doing={doing}
           asks={asks}

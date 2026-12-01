@@ -1582,7 +1582,10 @@ expression: counts_schema()
         "addon.unknown",
         "addon.built_in",
         "thread.background_work",
-        "prompt.handoff_too_long"
+        "prompt.handoff_too_long",
+        "matter.bring_in_stale",
+        "matter.bring_in_failed",
+        "matter.bring_in_declined"
       ],
       "type": "string"
     },

@@ -144,6 +144,8 @@ pub(super) fn refused(
         | Error::FolderExists { .. }
         | Error::HistoryExists { .. }
         | Error::MarkerNotBuilt
+        | Error::BringInStale { .. }
+        | Error::BringInFailed { .. }
         | Error::History { .. } => None,
     })
 }

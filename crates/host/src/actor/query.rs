@@ -175,6 +175,9 @@ pub(super) fn query(
         }
         HostQuery::AllowedSites => super::allowed::list(actor, reply),
         HostQuery::WordBlackline { .. } => blackline::word_blackline(actor, query, reply),
+        HostQuery::PreviewBringIn { matter, ref from } => {
+            super::bring_in::preview(actor, matter, from.clone(), reply);
+        }
         HostQuery::ListRevisions { matter, ref path } => {
             super::revisions::list(actor, matter, path.clone(), reply);
         }
@@ -323,6 +326,7 @@ pub(super) fn matter_answer(reply: MatterReply) -> Result<QueryResult, Error> {
         | MatterReply::StillGone(_)
         | MatterReply::Papers(_)
         | MatterReply::SidesWritten(_)
+        | MatterReply::BroughtIn(_)
         | MatterReply::Discarded(_)) => Err(Error::Internal(format!(
             "a query answered with another job's reply: {other:?}"
         ))),
