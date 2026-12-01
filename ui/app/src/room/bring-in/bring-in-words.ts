@@ -1,8 +1,9 @@
-// The bring-in line's words for a view (bring-in.ts): one line per refusal, by the host's reason, and the done line's.
+// The bring-in line's words for a view (bring-in.ts): one line per refusal, by the host's reason, the done line's, one
+// per kind of entry left out, and the line of a copy that failed part way.
 import type { Lang } from "@clauseo/components/lib/display.ts";
 import { bi, type BringInKey } from "@clauseo/components/lib/words-bring-in.ts";
 import type { BringInRefusal } from "../../transport/protocol.ts";
-import type { Refused } from "./bring-in.ts";
+import { quoted, type LeftOut, type Refused } from "./bring-in.ts";
 
 /** Each reason's line; `{name}` is the item's own name. */
 export const REFUSAL_KEYS: Readonly<Record<BringInRefusal, BringInKey>> = {
@@ -21,6 +22,27 @@ export const REFUSAL_KEYS: Readonly<Record<BringInRefusal, BringInKey>> = {
 /** The line for one item that can't come in. */
 export const refusedLine = (lang: Lang, r: Refused): string =>
   bi(lang, REFUSAL_KEYS[r.why], { name: r.name });
+
+/** A line for each kind of entry the folders brought in left out, when any were. */
+export const leftOutLines = (lang: Lang, left: LeftOut): string[] => [
+  ...(left.hidden > 0
+    ? [bi(lang, "Left out {n} hidden or program files.", { n: left.hidden })]
+    : []),
+  ...(left.big > 0
+    ? [bi(lang, "Left out {n} files over Clauseo's size limit.", { n: left.big })]
+    : []),
+  ...(left.names > 0
+    ? [bi(lang, "Left out {n} items with names Clauseo can't use.", { n: left.names })]
+    : []),
+];
+
+/** The line of a copy that failed part way: what came in before, by name, of how many. */
+export const partialLine = (lang: Lang, placed: readonly string[], of: number): string =>
+  bi(lang, "Brought in {n} of {of}: {names}. Clauseo couldn't copy the rest.", {
+    n: placed.length,
+    of,
+    names: placed.map(quoted).join(", "),
+  });
 
 /** The done line: the one item by name, or how many came in. */
 export const doneLine = (lang: Lang, names: readonly string[]): string =>

@@ -1,7 +1,8 @@
 // The bring-in model (bring-in.ts) over a scripted host: a path in the field offers a copy, whose press previews every
 // candidate, takes the longest that exists, previews it alone, brings it in and puts its name in the path's place; a
 // Cancel in the native confirm leaves the field and the offer as they were; a refusal says why; a drop brings in what is
-// ready, names it at the field's end and says what couldn't come in; with no matter, or too many, a drop does nothing.
+// ready, names it at the field's end and says what couldn't come in; a copy that fails part way names what came in; with
+// no matter, or too many, a drop does nothing.
 import { describe, expect, test } from "vitest";
 import type {
   BringInItem,
@@ -11,19 +12,32 @@ import type {
   MatterId,
   QueryResult,
 } from "../../transport/protocol.ts";
-import { BringIn, DROP_MAX } from "./bring-in.ts";
+import { BringIn, DROP_MAX, NONE_LEFT_OUT } from "./bring-in.ts";
 
 const MATTER = "01900000-0000-7000-8000-000000000001" as MatterId;
 
 const ready = (
   from: string,
   to: string,
-  extra: Partial<{ folder: boolean; left_out: number }> = {},
+  extra: Partial<{
+    folder: boolean;
+    left_out: number;
+    left_out_big: number;
+    left_out_names: number;
+  }> = {},
 ): BringInItem => ({
   from,
   name: to,
   plan: {
-    ready: { to, folder: extra.folder ?? false, files: 1, bytes: 5, left_out: extra.left_out ?? 0 },
+    ready: {
+      to,
+      folder: extra.folder ?? false,
+      files: 1,
+      bytes: 5,
+      left_out: extra.left_out ?? 0,
+      left_out_big: extra.left_out_big ?? 0,
+      left_out_names: extra.left_out_names ?? 0,
+    },
   },
 });
 const refused = (
@@ -105,7 +119,12 @@ describe("a path in the field", () => {
       { bring_in: { matter: MATTER, token: "t2" } },
     ]);
     expect(r.typed()).toBe("Summarise “Lease.pdf” please");
-    expect(r.model.view()).toEqual({ kind: "done", names: ["Lease.pdf"], leftOut: 0, refused: [] });
+    expect(r.model.view()).toEqual({
+      kind: "done",
+      names: ["Lease.pdf"],
+      leftOut: NONE_LEFT_OUT,
+      refused: [],
+    });
   });
 
   test("a Cancel in the confirm leaves the field and the offer as they were", async () => {
@@ -155,7 +174,12 @@ describe("a path in the field", () => {
 describe("a drop on the window", () => {
   test("brings in what is ready, names it at the field's end, and says what couldn't come in", async () => {
     const r = rig((from) => [
-      ready(from[0] ?? "", "Exhibits", { folder: true, left_out: 2 }),
+      ready(from[0] ?? "", "Exhibits", {
+        folder: true,
+        left_out: 2,
+        left_out_big: 1,
+        left_out_names: 3,
+      }),
       refused(from[1] ?? "", "AGENTS.md", "instructions"),
     ]);
     r.model.dragging(true);
@@ -165,9 +189,43 @@ describe("a drop on the window", () => {
     expect(r.model.view()).toEqual({
       kind: "done",
       names: ["Exhibits"],
-      leftOut: 2,
+      leftOut: { hidden: 2, big: 1, names: 3 },
       refused: [{ name: "AGENTS.md", why: "instructions" }],
     });
+  });
+
+  test("a copy that failed part way names what came in, at the field's end too", async () => {
+    const r = rig(
+      (from) => from.map((p) => ready(p, p.split("/").pop() ?? p)),
+      () => {
+        throw {
+          code: "matter.bring_in_failed",
+          message: "disk",
+          retryable: true,
+          files: ["Lease.pdf"],
+        };
+      },
+    );
+    await r.model.dropped(["/Users/m/Lease.pdf", "/Users/m/Will.pdf"]);
+    expect(r.model.view()).toEqual({
+      kind: "partial",
+      placed: ["Lease.pdf"],
+      of: 2,
+      refused: [],
+    });
+    expect(r.appended).toEqual(["“Lease.pdf”"]);
+  });
+
+  test("a copy that failed before anything came in shows the host's code", async () => {
+    const r = rig(
+      (from) => from.map((p) => ready(p, p.split("/").pop() ?? p)),
+      () => {
+        throw { code: "matter.bring_in_failed", message: "disk", retryable: true };
+      },
+    );
+    await r.model.dropped(["/Users/m/Lease.pdf", "/Users/m/Will.pdf"]);
+    expect(r.model.view()).toEqual({ kind: "failed", code: "matter.bring_in_failed" });
+    expect(r.appended).toEqual([]);
   });
 
   test("with no matter open, or more than the limit, nothing is asked", async () => {

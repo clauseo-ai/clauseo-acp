@@ -169,8 +169,8 @@ pub enum Error {
         why: &'static str,
     },
     /// A bring-in's copy failed part way (`matter.bring_in_failed`): the staged copies are
-    /// removed; one moved into place before stays.
-    #[error("bring in: {op} {}: {source}", path.display())]
+    /// removed; those moved into place before stay, and `placed` names them.
+    #[error("bring in: {op} {}: {source} ({} placed before)", path.display(), placed.len())]
     BringInFailed {
         /// What was being done.
         op: &'static str,
@@ -179,6 +179,9 @@ pub enum Error {
         /// The OS error.
         #[source]
         source: io::Error,
+        /// The copies moved into place before the failure, by their paths in the matter, in
+        /// the plan's order; empty when none were.
+        placed: Vec<MatterPath>,
     },
     /// A file operation failed (`matter.checkpoint_failed`).
     #[error("{op} {}: {source}", path.display())]

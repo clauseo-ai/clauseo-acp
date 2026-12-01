@@ -21,7 +21,7 @@ use crate::Error;
 
 /// A file's identity: device and inode on Unix, volume serial and file index on Windows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) struct FileId {
+pub(crate) struct FileId {
     pub(super) volume: u64,
     pub(super) index: u64,
 }

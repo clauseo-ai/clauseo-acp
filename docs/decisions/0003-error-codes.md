@@ -37,7 +37,8 @@ must therefore stay stable across versions.
   matter paths: for `matter.file_locked`, the files held open, so the UI can name the document to
   close without reading `message` (an undo has no preview that lists them). For
   `matter.file_locked` the files are in `files`, not in `message`. A peer that predates it reads such an error as before, without the files.
-  For `matter.file_refused`, the refused files, sorted; for `matter.file_write_failed`, the file.
+  For `matter.file_refused`, the refused files, sorted; for `matter.file_write_failed`, the file;
+  for `matter.bring_in_failed`, the copies already moved into place, in the preview's order.
   At most 50 (`MAX_ERROR_FILES`); the counts below give the real number.
 - `HostError.refusal` (optional, left out when empty), for `matter.file_refused`: `because`, the
   cause every refused file shares (`RefusedBecause`: `permissions`, `second_name`,
@@ -201,7 +202,7 @@ as `yes` or `no`. The meaning is also each variant's doc comment in `error_code.
 | `thread.background_work` | The message names another agent while the thread may still be working in the background (a command its agent left running, a helper still working past its turn, a call in flight, an open permission or question, agent output waiting for a turn, or an agent starting), so the message was not taken; the draft is kept. Sending again once that work ends can work. | yes | host (`SendPrompt` naming another agent while the thread's agent may still be working in the background) |
 | `prompt.handoff_too_long` | The message goes to an agent the conversation moves to, and it leaves too little room in that agent's context even for a note on the earlier conversation, so its turn failed before anything was sent. A move this message asked for did not happen; a move made earlier, whose handover this message was to carry, stays. The message itself was not shortened. | no | host (the turn of a message that switches agents, when the new agent's context has no room for the handover) |
 | `matter.bring_in_stale` | The preview `BringIn` names is unknown, used, over 10 minutes old or another matter's (or Clauseo restarted since), or a path it would copy to is taken or its source changed since; nothing was copied. Preview again. | no | host (`BringIn`) |
-| `matter.bring_in_failed` | Copying what `BringIn` brought into the matter failed part way: a source or the matter's folder could not be read or written (no space, no permission). What was staged is removed; a copy already moved into place stays. | yes | host (`BringIn`) |
+| `matter.bring_in_failed` | Copying what `BringIn` brought into the matter failed part way: a source or the matter's folder could not be read or written (no space, no permission). What was staged is removed; a copy already moved into place stays, and `HostError.files` names those copies (a name taken after some were in place fails this way too). | yes | host (`BringIn`) |
 | `matter.bring_in_declined` | The lawyer chose Cancel in the desktop's confirm before a bring-in (or no confirm is wired), so nothing was copied. | no | host (`BringIn`) |
 | `unknown` | A code from a newer Clauseo that this version does not know. Never produced here. | no | decoding only |
 

@@ -8,7 +8,7 @@
 //!
 //! The sources are checked here against the host's refused folders (the configured ones and the
 //! data folder), every other matter's folder it knows, and the home folder; the desktop admits
-//! `BringIn` only after its own native confirm (`crates/desktop/src/bridge/bring_in.rs`), so
+//! `BringIn` only after its own native confirm (`crates/desktop/src/bring_in.rs`), so
 //! nothing the page or the agent writes copies a file without the lawyer's yes.
 
 use std::collections::HashMap;
@@ -173,6 +173,8 @@ fn answer(
                         files: item.files,
                         bytes: clauseo_protocol::Count::clamped(item.bytes),
                         left_out: item.left_out,
+                        left_out_big: item.left_out_big,
+                        left_out_names: item.left_out_names,
                     };
                     ready.push(item);
                     plan

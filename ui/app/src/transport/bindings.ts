@@ -1069,11 +1069,18 @@ export type BringInPlan =
 	/**  How many bytes they hold. */
 	bytes: Count,
 	/**
-	 *  How many entries in a folder are left out: hidden ones, links, instruction files,
-	 *  names a matter never keeps (`~$` lock files, `.DS_Store`) and files over the size
-	 *  a matter versions.
+	 *  How many entries in a folder are left out as hidden or a program's: hidden ones,
+	 *  links, devices, instruction files and names a matter never keeps (`~$` lock files,
+	 *  `.DS_Store`).
 	 */
 	left_out: number,
+	/**  How many files in a folder are left out as over the size a matter versions. */
+	left_out_big: number,
+	/**
+	 *  How many entries in a folder are left out as named as no matter path can be (a
+	 *  backslash or a control character in it, or a name over 255 bytes).
+	 */
+	left_out_names: number,
 } }) & { refused?: never } | 
 /**  It cannot. */
 ({ refused: {
@@ -2658,7 +2665,7 @@ export type ErrorCode =
 "prompt.handoff_too_long" | 
 /** The preview `BringIn` names is unknown, used, over 10 minutes old or another matter's (or Clauseo restarted since), or a path it would copy to is taken or its source changed since; nothing was copied. Preview again. */
 "matter.bring_in_stale" | 
-/** Copying what `BringIn` brought into the matter failed part way: a source or the matter's folder could not be read or written (no space, no permission). What was staged is removed; a copy already moved into place stays. */
+/** Copying what `BringIn` brought into the matter failed part way: a source or the matter's folder could not be read or written (no space, no permission). What was staged is removed; a copy already moved into place stays, and `HostError.files` names those copies (a name taken after some were in place fails this way too). */
 "matter.bring_in_failed" | 
 /** The lawyer chose Cancel in the desktop's confirm before a bring-in (or no confirm is wired), so nothing was copied. */
 "matter.bring_in_declined" | 
@@ -3980,8 +3987,9 @@ export type HostError = {
 	 *  sorted; for `matter.file_folder_clash`, the entry in the way (the file's own path when a
 	 *  folder now has it, else its folder that is now a file), then the file being restored; for
 	 *  `matter.file_refused`, the refused files, sorted; for `matter.file_write_failed`, the
-	 *  file. At most [`MAX_ERROR_FILES`]. Missing when it names none. For each the files are
-	 *  here, not in `message`.
+	 *  file; for `matter.bring_in_failed`, the copies placed before the failure, in the
+	 *  preview's order. At most [`MAX_ERROR_FILES`]. Missing when it names none. For each the
+	 *  files are here, not in `message`.
 	 */
 	files?: MatterPath[],
 	/**

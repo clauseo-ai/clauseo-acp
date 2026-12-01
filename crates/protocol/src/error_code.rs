@@ -484,7 +484,8 @@ error_codes! {
     MatterBringInFailed = "matter.bring_in_failed", retryable: true, meaning: "Copying what \
         `BringIn` brought into the matter failed part way: a source or the matter's folder \
         could not be read or written (no space, no permission). What was staged is removed; a \
-        copy already moved into place stays.";
+        copy already moved into place stays, and `HostError.files` names those copies (a name \
+        taken after some were in place fails this way too).";
     MatterBringInDeclined = "matter.bring_in_declined", retryable: false, meaning: "The lawyer \
         chose Cancel in the desktop's confirm before a bring-in (or no confirm is wired), so \
         nothing was copied.";

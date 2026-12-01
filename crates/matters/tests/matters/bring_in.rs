@@ -8,7 +8,7 @@ use clauseo_matters::CheckpointOutcome;
 use clauseo_matters::{
     BringInPlace, BringInRequest, Error, Matter, Planned, PlannedSource, plan_bring_in,
 };
-use clauseo_protocol::{BringInRefusal, ChangeKind, ErrorCode};
+use clauseo_protocol::{BringInRefusal, ChangeKind, ErrorCode, MatterPath};
 
 use crate::fixture::{Fixture, meta};
 use crate::support;
@@ -227,10 +227,23 @@ fn a_file_over_the_size_cap_is_refused_and_one_in_a_folder_left_out() {
     support::write(home.join("Big.pdf"), "12345");
     support::write(home.join("Mixed/Small.pdf"), "123");
     support::write(home.join("Mixed/Big.pdf"), "12345");
+    support::write(home.join("Mixed/.hidden"), "1");
+    // a backslash: a name a matter path can't hold (Windows has no such name)
+    #[cfg(unix)]
+    support::write(home.join("Mixed/A\\B.pdf"), "1");
     let planned = plan(&fx, &home, &[], &["~/Big.pdf", "~/Mixed"]);
     assert_eq!(refusal(&planned[0]), BringInRefusal::TooBig);
     let mixed = ready(&planned[1..]);
-    assert_eq!((mixed[0].files, mixed[0].left_out), (1, 1));
+    // each kind left out is counted apart: hidden, too big, a name a matter can't hold
+    assert_eq!(
+        (
+            mixed[0].files,
+            mixed[0].left_out,
+            mixed[0].left_out_big,
+            mixed[0].left_out_names
+        ),
+        (1, 1, 1, u32::from(cfg!(unix)))
+    );
 }
 
 #[cfg(unix)]
@@ -290,4 +303,136 @@ fn a_crash_left_staging_folder_is_cleared_by_the_next_copy() {
     bring(&mut matter, &home, &items).unwrap();
     assert!(!fx.exists(".clauseo/incoming"));
     assert_eq!(fx.read("Lease.pdf"), b"lease");
+}
+
+#[test]
+fn a_cloud_drive_in_library_can_come_in_and_the_rest_of_library_cannot() {
+    let (fx, mut matter, home) = matter_and_desktop("bring-in-cloud");
+    let library = home.join("Library");
+    support::write(library.join("CloudStorage/OneDrive-Firm/Lease.pdf"), "od");
+    support::write(library.join("CloudStorage/Dropbox/.secret/key.txt"), "key");
+    support::write(
+        library.join("Mobile Documents/com~apple~CloudDocs/Will.pdf"),
+        "icloud",
+    );
+    support::write(library.join("Mobile Documents/iCloud~app/Data.pdf"), "app");
+    support::write(library.join("Application Support/App/Data.pdf"), "app");
+    let planned = plan(
+        &fx,
+        &home,
+        &[],
+        &[
+            "~/Library/CloudStorage/OneDrive-Firm/Lease.pdf",
+            "~/Library/Mobile Documents/com~apple~CloudDocs/Will.pdf",
+            "~/Library/CloudStorage/Dropbox/.secret/key.txt",
+            "~/Library/CloudStorage",
+            "~/Library/Mobile Documents/iCloud~app/Data.pdf",
+            "~/Library/Application Support/App/Data.pdf",
+        ],
+    );
+    for still in &planned[2..] {
+        assert_eq!(refusal(still), BringInRefusal::Hidden, "{}", still.named);
+    }
+    let items = ready(&planned[..2]);
+    assert_eq!(items[0].to.as_str(), "Lease.pdf");
+    assert_eq!(items[1].to.as_str(), "Will.pdf");
+    bring(&mut matter, &home, &items).unwrap();
+    assert_eq!(fx.read("Lease.pdf"), b"od");
+    assert_eq!(fx.read("Will.pdf"), b"icloud");
+}
+
+#[test]
+fn clauseo_data_a_drive_root_and_a_system_folder_are_refused() {
+    let (fx, _matter, home) = matter_and_desktop("bring-in-places");
+    let data = fx.dir.path().join("data");
+    support::write(data.join("store.db"), "db");
+    let system = fx.dir.path().join("System");
+    support::write(system.join("Library/x.pdf"), "x");
+    let mut settings = fx.settings();
+    settings.refused_trees = vec![data.clone()];
+    let refused = [home.clone(), system.clone()];
+    let place = BringInPlace {
+        settings: &settings,
+        folder: &fx.folder,
+        refused: &refused,
+        others: &[],
+        home: Some(&home),
+    };
+    let drive_root = fx.dir.path().ancestors().last().unwrap().to_path_buf();
+    let cases = [
+        (data.join("store.db"), BringInRefusal::Matter),
+        (data, BringInRefusal::Matter),
+        (drive_root, BringInRefusal::Protected),
+        (system, BringInRefusal::Protected),
+    ];
+    let named: Vec<String> = cases
+        .iter()
+        .map(|(path, _)| path.to_str().unwrap().to_owned())
+        .collect();
+    for ((path, why), got) in cases.iter().zip(plan_bring_in(&place, &named)) {
+        assert_eq!(refusal(&got), *why, "{}", path.display());
+    }
+}
+
+#[test]
+fn a_copy_that_fails_after_some_came_in_names_them() {
+    let (fx, mut matter, home) = matter_and_desktop("bring-in-partly");
+    let items = ready(&plan(
+        &fx,
+        &home,
+        &[],
+        &["~/Desktop/Exhibits", "~/Desktop/Lease.pdf"],
+    ));
+    // the lawyer saves a Lease.pdf of their own after the check, before the copies move in
+    let lawyers = fx.file("Lease.pdf");
+    clauseo_matters::test_support::before_bring_in_copy(move || {
+        support::write(lawyers, "the lawyer's own");
+    });
+    let error = bring(&mut matter, &home, &items).unwrap_err();
+    assert_eq!(error.code(), ErrorCode::MatterBringInFailed, "{error}");
+    let Error::BringInFailed { placed, .. } = &error else {
+        panic!("{error:?}");
+    };
+    let placed: Vec<&str> = placed.iter().map(MatterPath::as_str).collect();
+    assert_eq!(placed, ["Exhibits"]);
+    assert_eq!(fx.read("Exhibits/A.pdf"), b"exhibit a");
+    assert_eq!(fx.read("Lease.pdf"), b"the lawyer's own");
+    assert!(!fx.exists(".clauseo/incoming"));
+}
+
+/// A folder on the way to a file, swapped for a link after the copy's check: the copy opens
+/// the file through the link, finds another file than the walk's, and copies nothing.
+#[cfg(unix)]
+#[test]
+fn a_folder_swapped_for_a_link_after_the_check_is_stale_and_copies_nothing() {
+    let (fx, mut matter, home) = matter_and_desktop("bring-in-swap");
+    support::write(home.join("Secret/B.pdf"), "secret");
+    let items = ready(&plan(&fx, &home, &[], &["~/Desktop/Exhibits"]));
+    let bank = home.join("Desktop/Exhibits/Bank");
+    let (moved, secret) = (home.join("Bank-moved"), home.join("Secret"));
+    clauseo_matters::test_support::before_bring_in_copy(move || {
+        support::rename(&bank, moved);
+        support::symlink(secret, &bank);
+    });
+    let error = bring(&mut matter, &home, &items).unwrap_err();
+    assert_eq!(error.code(), ErrorCode::MatterBringInStale, "{error}");
+    assert!(!fx.exists("Exhibits"));
+    assert!(!fx.exists(".clauseo/incoming"));
+}
+
+/// A file swapped for a FIFO after the copy's check: opened without waiting for a writer, it
+/// is no regular file, and nothing is copied (without `O_NONBLOCK` the open never returns).
+#[cfg(target_os = "macos")]
+#[test]
+fn a_file_swapped_for_a_fifo_after_the_check_is_stale_and_never_hangs() {
+    let (fx, mut matter, home) = matter_and_desktop("bring-in-fifo");
+    let items = ready(&plan(&fx, &home, &[], &["~/Desktop/Lease.pdf"]));
+    let lease = home.join("Desktop/Lease.pdf");
+    clauseo_matters::test_support::before_bring_in_copy(move || {
+        support::remove_file(&lease);
+        nix::unistd::mkfifo(&lease, nix::sys::stat::Mode::S_IRWXU).unwrap();
+    });
+    let error = bring(&mut matter, &home, &items).unwrap_err();
+    assert_eq!(error.code(), ErrorCode::MatterBringInStale, "{error}");
+    assert!(!fx.exists("Lease.pdf"));
 }

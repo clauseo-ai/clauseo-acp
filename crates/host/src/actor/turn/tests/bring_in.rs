@@ -3,7 +3,8 @@
 //! folder on the matter's thread, and its token works once; a Cancel (or no confirm wired)
 //! copies nothing; it is refused while a turn runs, also one that started while the confirm was
 //! open, and for a token the host never gave; a preview naming no path is refused as it
-//! arrives.
+//! arrives; a copy that fails after some items came in names them on the wire; the instruction
+//! files refused are the sandbox's.
 
 use clauseo_protocol::{
     BringInPlan, BringInPreview, CommandOutcome, ErrorCode, HostCommand, HostQuery, Principal,
@@ -215,4 +216,54 @@ fn a_turn_that_starts_while_the_confirm_is_open_refuses_the_copy() {
     assert_eq!(refused.code(), ErrorCode::MatterTurnRunning);
     assert!(!rig.scratch_file("Lease.pdf").exists());
     rig.finish();
+}
+
+#[test]
+fn a_copy_failed_after_some_came_in_names_them_on_the_wire() {
+    let mut rig = rig("bring-in-partly", Some(answers(true)));
+    let desk = desktop();
+    crate::write::write_file(&desk.path().join("Will.pdf"), b"the will").unwrap();
+    let from = ["Lease.pdf", "Will.pdf"].map(|name| desk.path().join(name).display().to_string());
+    let answer = preview(&mut rig, from.to_vec()).unwrap();
+    let QueryResult::BringInPreview(preview) = answer else {
+        panic!("{answer:?}");
+    };
+    // the second copy's name is taken after the check, before the copies move into place
+    let in_way = rig.scratch_file("Will.pdf");
+    clauseo_matters::test_support::before_bring_in_copy(move || {
+        crate::write::write_file(&in_way, b"the lawyer's own").unwrap();
+    });
+    let failed = bring_in(&mut rig, 900, preview.token.as_deref().unwrap()).unwrap_err();
+    let wire = failed.to_wire();
+    assert_eq!(wire.code(), ErrorCode::MatterBringInFailed, "{failed}");
+    let placed: Vec<&str> = wire
+        .files()
+        .iter()
+        .map(clauseo_protocol::MatterPath::as_str)
+        .collect();
+    assert_eq!(placed, ["Lease.pdf"]);
+    assert_eq!(
+        std::fs::read(rig.scratch_file("Lease.pdf")).unwrap(),
+        b"the lease"
+    );
+    assert_eq!(
+        std::fs::read(rig.scratch_file("Will.pdf")).unwrap(),
+        b"the lawyer's own"
+    );
+    rig.finish();
+}
+
+/// The instruction files a bring-in refuses are the sandbox's protected names that are no
+/// hidden name, and Codex's `AGENTS.override.md`, which the sandbox does not protect yet.
+#[test]
+fn a_bring_in_refuses_every_instruction_file_the_sandbox_protects() {
+    let mut protected: Vec<&str> = clauseo_sandbox::PROTECTED_NAMES
+        .into_iter()
+        .filter(|name| !name.starts_with('.'))
+        .chain(["AGENTS.override.md"])
+        .collect();
+    let mut refused = clauseo_matters::BRING_IN_INSTRUCTION_FILES.to_vec();
+    protected.sort_unstable();
+    refused.sort_unstable();
+    assert_eq!(refused, protected);
 }

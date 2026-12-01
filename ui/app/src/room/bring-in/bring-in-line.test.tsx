@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // The bring-in line (bring-in-line.tsx): empty and silent while idle; the offer's button asks the model; a done line
-// says what came in and what a folder left out, with a close; the hint and the drop zone hold no button.
+// says what came in and each kind a folder left out, with a close; a part-failed copy names what came in; the hint and
+// the drop zone hold no button.
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, test } from "vitest";
@@ -54,18 +55,44 @@ test("a done line says what came in and what was left out, and closes", async ()
     {
       kind: "done",
       names: ["Exhibits"],
-      leftOut: 3,
+      leftOut: { hidden: 3, big: 0, names: 0 },
       refused: [{ name: "AGENTS.md", why: "instructions" }],
     },
     presses,
   );
   expect(el.textContent).toContain("Brought in “Exhibits”. The original stays where it was.");
   expect(el.textContent).toContain("Left out 3 hidden or program files.");
+  expect(el.textContent).not.toContain("size limit");
   expect(el.textContent).toContain("“AGENTS.md” holds instructions for AI agents");
   await act(async () =>
     el.querySelector<HTMLButtonElement>('[data-testid="bring-in-dismiss"]')?.click(),
   );
   expect(presses).toEqual(["dismiss"]);
+});
+
+test("files over the size limit and names Clauseo can't use are each said apart from hidden ones", async () => {
+  const el = await mount({
+    kind: "done",
+    names: ["Exhibits"],
+    leftOut: { hidden: 0, big: 2, names: 2 },
+    refused: [],
+  });
+  expect(el.textContent).not.toContain("hidden or program");
+  expect(el.textContent).toContain("Left out 2 files over Clauseo's size limit.");
+  expect(el.textContent).toContain("Left out 2 items with names Clauseo can't use.");
+});
+
+test("a copy that failed part way names what came in and of how many", async () => {
+  const el = await mount({
+    kind: "partial",
+    placed: ["Lease.pdf", "Exhibits"],
+    of: 3,
+    refused: [],
+  });
+  expect(el.textContent).toContain(
+    "Brought in 2 of 3: “Lease.pdf”, “Exhibits”. Clauseo couldn't copy the rest.",
+  );
+  expect(el.querySelector('[data-testid="bring-in-dismiss"]')).not.toBeNull();
 });
 
 test("the hint and the drop zone hold no button", async () => {

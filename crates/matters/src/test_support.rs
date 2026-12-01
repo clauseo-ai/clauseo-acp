@@ -196,3 +196,31 @@ pub(crate) fn refused_at_write(path: &std::path::Path) -> Option<crate::RefusedB
     let at = armed.iter().position(|(one, _)| one == path)?;
     Some(armed.remove(at).1)
 }
+
+/// A step [`before_bring_in_copy`] armed.
+type Step = Box<dyn FnOnce() + Send>;
+
+/// The step [`before_bring_in_copy`] armed.
+static BEFORE_BRING_IN_COPY: std::sync::Mutex<Option<Step>> = std::sync::Mutex::new(None);
+
+/// From now on, for the whole process, the next `Matter::bring_in` runs `step` once it has
+/// checked its items again and before it copies any: another program changing a source in that
+/// instant. Once per call. Process-wide, as the host copies on a matter thread; it suits
+/// nextest's one process per test.
+pub fn before_bring_in_copy(step: impl FnOnce() + Send + 'static) {
+    let mut armed = BEFORE_BRING_IN_COPY
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    *armed = Some(Box::new(step));
+}
+
+/// A bring-in checked its items again: the armed step, once.
+pub(crate) fn bring_in_checked() {
+    let step = BEFORE_BRING_IN_COPY
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .take();
+    if let Some(step) = step {
+        step();
+    }
+}

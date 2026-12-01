@@ -1,7 +1,7 @@
 // The line over the composer's field for bringing a file or folder from elsewhere on the computer into the open matter
 // (bring-in.ts): the offer for a path in the field, with its button; the hint for a place named with no path; the drop
 // zone while files are dragged over the window; Checking… and Bringing it in…; then what came in, what a folder left
-// out and what couldn't come in, or the host's refusal, each with a close. A polite live region, so each change is
+// out and what couldn't come in, what came in before a copy failed part way, or the host's refusal, each with a close. A polite live region, so each change is
 // read once. Nothing here copies: the button asks the host, and the desktop's own confirm asks the lawyer.
 import { useSyncExternalStore } from "react";
 import { Button } from "@clauseo/components/ui/button.tsx";
@@ -11,7 +11,7 @@ import { useDisplay } from "@clauseo/components/lib/display.ts";
 import { errorWords } from "@clauseo/components/lib/words-errors.ts";
 import { bi } from "@clauseo/components/lib/words-bring-in.ts";
 import type { BringInLineModel } from "./bring-in.ts";
-import { doneLine, refusedLine } from "./bring-in-words.ts";
+import { doneLine, leftOutLines, partialLine, refusedLine } from "./bring-in-words.ts";
 
 export function BringInLine({ model }: { model: BringInLineModel }) {
   const view = useSyncExternalStore(model.subscribe, model.view, model.view);
@@ -104,9 +104,13 @@ export function BringInLine({ model }: { model: BringInLineModel }) {
     case "done":
       body = lines([
         doneLine(lang, view.names),
-        ...(view.leftOut > 0
-          ? [bi(lang, "Left out {n} hidden or program files.", { n: view.leftOut })]
-          : []),
+        ...leftOutLines(lang, view.leftOut),
+        ...view.refused.map((r) => refusedLine(lang, r)),
+      ]);
+      break;
+    case "partial":
+      body = lines([
+        partialLine(lang, view.placed, view.of),
         ...view.refused.map((r) => refusedLine(lang, r)),
       ]);
       break;

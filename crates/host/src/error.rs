@@ -65,7 +65,8 @@ impl Error {
     /// their paths, in the message; a matter's `FileFolderClash` with the entry in the way, then
     /// the file restored, in `HostError::files`; `FilesRefused` like `FileLocked`, with their
     /// causes and counts in `HostError::refusal`; `PartlyWritten` likewise, with whether the file
-    /// was put back in `HostError::write_failure`; anything else with its `Display` text as the
+    /// was put back in `HostError::write_failure`; a bring-in's `BringInFailed` with the copies
+    /// already placed in `HostError::files`; anything else with its `Display` text as the
     /// message.
     pub(crate) fn to_wire(&self) -> HostError {
         match self {
@@ -81,6 +82,9 @@ impl Error {
             Self::Matters(clauseo_matters::Error::FileFolderClash { path, in_way }) => {
                 HostError::new(self.code(), self.to_string())
                     .with_files(vec![in_way.clone(), path.clone()])
+            }
+            Self::Matters(clauseo_matters::Error::BringInFailed { placed, .. }) => {
+                HostError::new(self.code(), self.to_string()).with_files(placed.clone())
             }
             Self::Matters(clauseo_matters::Error::FilesRefused { files, of }) => {
                 files_refused(files, *of)
