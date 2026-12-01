@@ -67,6 +67,12 @@ test("a built-in takes the app's own name and line; an added item without a line
   const drafting = item({ id: "legal-drafting", name: "legal-drafting", source: "built_in" });
   expect(nameOf("en", drafting)).toBe("Legal drafting");
   expect(rowLine("en", drafting)).toMatch(/^Drafts and revises notices/);
+  // the skill that drafts a skill for the lawyer to save
+  const writer = item({ id: "skill-writer", name: "skill-writer", source: "built_in" });
+  expect(nameOf("en", writer)).toBe("Skill writer");
+  expect(rowLine("en", writer)).toBe(
+    "Turns a task you describe, or one just done, into a skill you can save with one press.",
+  );
   // an added skill that happens to share a built-in's id keeps its own name
   expect(nameOf("en", item({ id: "legal-drafting", name: "My drafting" }))).toBe("My drafting");
   const tool = item({ kind: "tool", description: "", from: { kind: "program", text: "npx" } });
@@ -88,6 +94,7 @@ const HOST_ITEMS: AddonView[] = [
   builtIn("skill", "legal-drafting"),
   builtIn("skill", "legal-research"),
   builtIn("skill", "matter-brief"),
+  builtIn("skill", "skill-writer"),
   builtIn("skill", "stetdoc"),
   builtIn("tool", "case-law", "needs_setup"),
   builtIn("tool", "browser"),
@@ -110,6 +117,7 @@ test("the list: Case Law not yet listed by the host reads needs_setup, and a too
     "legal-drafting",
     "legal-research",
     "matter-brief",
+    "skill-writer",
     "stetdoc",
     "case-law",
     "browser",
@@ -198,10 +206,10 @@ test("Case Law's facts and the rail's count: what the lawyer has", () => {
   });
   const withCaseLaw = (status: AddonStatus) =>
     HOST_ITEMS.map((a) => (a.id === "case-law" ? { ...a, status } : a));
-  expect(haveCount(withCaseLaw("ready"), facts)).toEqual({ skills: 4, connectors: 1 });
-  expect(haveCount(withCaseLaw("needs_setup"), HEARD)).toEqual({ skills: 4, connectors: 0 });
+  expect(haveCount(withCaseLaw("ready"), facts)).toEqual({ skills: 5, connectors: 1 });
+  expect(haveCount(withCaseLaw("needs_setup"), HEARD)).toEqual({ skills: 5, connectors: 0 });
   // not offered is left out of the count
-  expect(haveCount(withCaseLaw("not_offered"), HEARD)).toEqual({ skills: 4, connectors: 0 });
+  expect(haveCount(withCaseLaw("not_offered"), HEARD)).toEqual({ skills: 5, connectors: 0 });
 });
 
 /** A transport whose list_addons answers `answer()` and counts the reads, with an app feed. */
@@ -260,5 +268,5 @@ test("with no app feed, the list is complete once list_addons answers: the rail'
   expect(list.state().complete).toBe(false);
   await tick();
   expect(list.state()).toMatchObject({ complete: true });
-  expect(list.state().items?.length).toBe(6);
+  expect(list.state().items?.length).toBe(7);
 });

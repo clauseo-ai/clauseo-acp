@@ -5,7 +5,7 @@ use super::{hash_ok, is_pack_id};
 /// The ids `profile`'s `tests/packs.rs` refuses in `a_bad_or_reserved_id_is_refused` and
 /// `a_rendered_name_never_equals_a_builtin` (with its `BUILTIN` and `STETDOC` written out), then
 /// the rule's edges. A change to either crate's rule fails one of the two.
-const REFUSED: [&str; 22] = [
+const REFUSED: [&str; 23] = [
     "clauseo",
     "clauseo-extra",
     "builtin",
@@ -17,6 +17,7 @@ const REFUSED: [&str; 22] = [
     "legal-drafting",
     "legal-research",
     "matter-brief",
+    "skill-writer",
     "",
     "-ab",
     "ab-",

@@ -1,8 +1,9 @@
-//! R22's built-in skills: `legal-drafting`, `legal-research` and `matter-brief`, embedded from
-//! `assets/skills/` and rendered by [`SkillSource::builtin`] beside R21's `stetdoc`, plus the
-//! skills index Codex gets in `developer_instructions` (decision record 0031).
+//! The built-in skills: R22's `legal-drafting`, `legal-research` and `matter-brief`, and
+//! `skill-writer` (run 4: drafting a skill the lawyer saves), embedded from `assets/skills/` and
+//! rendered by [`SkillSource::builtin`] beside R21's `stetdoc`, plus the skills index Codex gets
+//! in `developer_instructions` (decision record 0031).
 //!
-//! The renderer and its cleanup act on [`BUILTIN`] alone: [`sources`] yields those three and no
+//! The renderer and its cleanup act on [`BUILTIN`] alone: [`sources`] yields those four and no
 //! other, and a write touches only the skills it is given, so the `stetdoc` folder, its manifest
 //! entry and every other folder stay byte for byte.
 
@@ -12,8 +13,13 @@ use super::{Rendered, SKILL_MD, SkillFile, SkillSource, stetdoc::STETDOC};
 use crate::error::ProfileError;
 use crate::placeholders::IN_INSTRUCTIONS;
 
-/// R22's three skills, by name: the fixed list the renderer and cleanup act on.
-pub const BUILTIN: [&str; 3] = ["legal-drafting", "legal-research", "matter-brief"];
+/// The built-in skills, by name: the fixed list the renderer and cleanup act on.
+pub const BUILTIN: [&str; 4] = [
+    "legal-drafting",
+    "legal-research",
+    "matter-brief",
+    "skill-writer",
+];
 
 /// Built-in skills a past Clauseo shipped and this one does not: `write_skills` removes their
 /// files and manifest entries ([`super::retire`]). A name goes here when it leaves [`BUILTIN`],
@@ -22,9 +28,9 @@ pub const BUILTIN: [&str; 3] = ["legal-drafting", "legal-research", "matter-brie
 /// (`instructions::VIEWS_GUIDE`): an installed copy is removed.
 pub const RETIRED_BUILTINS: [&str; 1] = ["interactive-views"];
 
-/// Every source file of the three, as `(skill, path, text)`. A test checks that this list is
+/// Every source file of the four, as `(skill, path, text)`. A test checks that this list is
 /// exactly the files under `assets/skills/<name>/`.
-pub const ASSETS: [(&str, &str, &str); 4] = [
+pub const ASSETS: [(&str, &str, &str); 5] = [
     (
         "legal-drafting",
         SKILL_MD,
@@ -45,6 +51,11 @@ pub const ASSETS: [(&str, &str, &str); 4] = [
         SKILL_MD,
         include_str!("../../assets/skills/matter-brief/SKILL.md"),
     ),
+    (
+        "skill-writer",
+        SKILL_MD,
+        include_str!("../../assets/skills/skill-writer/SKILL.md"),
+    ),
 ];
 
 /// The browser's skill: agent-browser v0.41.1's `skill-data/core/SKILL.md`, trimmed for legal
@@ -57,9 +68,9 @@ pub const AGENT_BROWSER: &str = "agent-browser";
 /// The browser skill's source text, `assets/skills/agent-browser/SKILL.md`.
 pub const AGENT_BROWSER_SKILL: &str = include_str!("../../assets/skills/agent-browser/SKILL.md");
 
-/// The one-line use the Codex index gives each skill Clauseo renders: the three, stetdoc's and
+/// The one-line use the Codex index gives each skill Clauseo renders: the four, stetdoc's and
 /// the browser's.
-const USES: [(&str, &str); 5] = [
+const USES: [(&str, &str); 6] = [
     (
         "legal-drafting",
         "drafting or revising a legal document, or marking up a draft",
@@ -71,6 +82,10 @@ const USES: [(&str, &str); 5] = [
     (
         "matter-brief",
         "reading and updating the matter brief when work starts and before a turn ends",
+    ),
+    (
+        "skill-writer",
+        "when the lawyer asks to write or save a skill, or to turn work into one",
     ),
     (STETDOC, "reading and editing Word files"),
     (
@@ -96,7 +111,7 @@ pub fn source_files(name: &str) -> Vec<SkillFile> {
         .collect()
 }
 
-/// The three as skill sources, in [`BUILTIN`]'s order: each `SKILL.md`'s frontmatter parsed with
+/// The four as skill sources, in [`BUILTIN`]'s order: each `SKILL.md`'s frontmatter parsed with
 /// the crate's parser (`metadata.clauseo` included) and rendered as `name` and `description`
 /// alone. Pure. An error is a bug in the shipped text, which the tests catch.
 pub fn sources() -> Result<Vec<SkillSource>, ProfileError> {
@@ -106,7 +121,7 @@ pub fn sources() -> Result<Vec<SkillSource>, ProfileError> {
         .collect()
 }
 
-/// The browser's skill as a source, rendered as the three are. Pure; an error is a bug in the
+/// The browser's skill as a source, rendered as the four are. Pure; an error is a bug in the
 /// shipped text, which the tests catch.
 pub fn agent_browser_source() -> Result<SkillSource, ProfileError> {
     SkillSource::builtin(
@@ -118,8 +133,8 @@ pub fn agent_browser_source() -> Result<SkillSource, ProfileError> {
     )
 }
 
-/// stetdoc's skill (when it loaded), then the three: the list `ClauseoProfile::with_skills`
-/// renders. The three's error, if any, comes back beside the list, which then holds stetdoc's
+/// stetdoc's skill (when it loaded), then the four: the list `ClauseoProfile::with_skills`
+/// renders. The four's error, if any, comes back beside the list, which then holds stetdoc's
 /// alone.
 pub fn with_stetdoc(stetdoc: Option<SkillSource>) -> (Vec<SkillSource>, Vec<ProfileError>) {
     with_tools(stetdoc, false)

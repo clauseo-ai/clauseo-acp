@@ -10,3 +10,4 @@ Your skills are files on this computer. When a task fits one, read the file befo
 - legal-drafting (drafting or revising a legal document, or marking up a draft): `/data/profile/claude-plugin/skills/legal-drafting/SKILL.md`
 - legal-research (a legal research question, before the first search: when to split it across helpers): `/data/profile/claude-plugin/skills/legal-research/SKILL.md`
 - matter-brief (reading and updating the matter brief when work starts and before a turn ends): `/data/profile/claude-plugin/skills/matter-brief/SKILL.md`
+- skill-writer (when the lawyer asks to write or save a skill, or to turn work into one): `/data/profile/claude-plugin/skills/skill-writer/SKILL.md`

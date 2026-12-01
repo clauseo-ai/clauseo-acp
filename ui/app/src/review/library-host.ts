@@ -212,6 +212,7 @@ export function libraryItems(caseLaw: AddonStatus, added = true, locked = false)
     skill({ id: "legal-drafting", name: "legal-drafting" }, "built_in"),
     skill({ id: "legal-research", name: "legal-research" }, "built_in"),
     skill({ id: "matter-brief", name: "matter-brief" }, "built_in"),
+    skill({ id: "skill-writer", name: "skill-writer" }, "built_in"),
     skill({ id: "stetdoc", name: "stetdoc" }, "built_in"),
     ...(added ? own : []),
     tool({ id: "case-law", name: "case-law", status: caseLaw }, "built_in"),

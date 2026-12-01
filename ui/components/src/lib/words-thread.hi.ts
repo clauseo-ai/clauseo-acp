@@ -314,11 +314,9 @@ export const HI = {
   // which name the tool, where to look (UC-1580). Provisional Hindi
   "If it keeps happening, check it in Settings › Tools or Settings › Connectors.":
     "अगर ऐसा बार-बार हो, तो इसे सेटिंग्स › टूल्स या सेटिंग्स › कनेक्टर्स में देखें।",
-  // UC-1900 on: a skill the agent drafted, as its card in the answer, and the line under a finished answer that asks
-  // for one (Save as a skill, and the message it sends). Hindi later.
-  "Skill draft, not saved yet": null,
-  "Review and save…": null,
+  // UC-1900 on: a skill the agent drafted, as its card in the answer (its Save skill is the skills' words). Its head
+  // and Edit… (UC-1974, UC-1975): provisional Hindi; Saved as a skill: Hindi later.
+  "A new skill, ready to save": "एक नया स्किल, सहेजने के लिए तैयार",
+  "Edit…": "बदलें…",
   "Saved as a skill": null,
-  "Save as a skill": null,
-  "Turn what we just did into a skill.": null,
 } as const;

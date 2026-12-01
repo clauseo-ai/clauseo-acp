@@ -354,7 +354,7 @@ fn skill_frontmatter_valid() {
             "{folder}: tools is not an inline list"
         );
     }
-    assert_eq!(names.len(), 4);
+    assert_eq!(names.len(), 5);
     assert_eq!(skill_mds().len(), BUILTIN.len());
 }
 
@@ -561,7 +561,7 @@ fn versions_lock() {
     let skills = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/skills");
     let lock = std::fs::read_to_string(skills.join("versions.lock")).unwrap();
     let mut current = Vec::new();
-    // The browser's skill is pinned beside the three, at agent-browser's version.
+    // The browser's skill is pinned beside the four, at agent-browser's version.
     let browser = clauseo_profile::skills::builtin::AGENT_BROWSER;
     let browser_text = clauseo_profile::skills::builtin::AGENT_BROWSER_SKILL;
     for (name, text) in skill_mds().into_iter().chain([(browser, browser_text)]) {

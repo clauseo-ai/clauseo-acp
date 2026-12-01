@@ -62,6 +62,7 @@ fn the_built_ins_are_listed_with_descriptions() {
             (AddonKind::Skill, "legal-drafting"),
             (AddonKind::Skill, "legal-research"),
             (AddonKind::Skill, "matter-brief"),
+            (AddonKind::Skill, "skill-writer"),
             (AddonKind::Tool, "case-law"),
             (AddonKind::Tool, "browser"),
         ]
@@ -70,6 +71,15 @@ fn the_built_ins_are_listed_with_descriptions() {
     assert_eq!(
         drafting.description,
         "Drafting or revising a legal document, or marking up a draft"
+    );
+    // The skill that drafts a skill for the lawyer to save, listed with the built-ins.
+    let writer = item(&items, AddonKind::Skill, "skill-writer");
+    assert_eq!(
+        (writer.name.as_str(), writer.description.as_str()),
+        (
+            "Skill writer",
+            "When the lawyer asks to write or save a skill, or to turn work into one"
+        )
     );
     for item in &items {
         assert_eq!(item.source, AddonSource::BuiltIn, "{item:?}");
@@ -153,7 +163,7 @@ fn packs_show_their_scripts_descriptions_and_states() {
         .filter(|item| item.kind == AddonKind::Skill)
         .map(|item| item.id.as_str())
         .collect();
-    assert_eq!(skills[3..], ["plain-kit", "script-kit"]);
+    assert_eq!(skills[4..], ["plain-kit", "script-kit"]);
 
     write::write(
         &dir.data()

@@ -194,19 +194,14 @@ test.each([
   },
 );
 
-test("Save as a skill, under the latest answer that ended well, asks Clauseo for a draft and saves nothing itself", async () => {
+test("no answer offers to become a skill: under the latest answer that ended well, Copy alone", async () => {
   h = await mount();
   h.deliver([reset([ASKED, ANSWER, step(30)])]);
   await h.settle();
-  await h.click(h.one("answer-save-skill"));
-  expect(h.sent("send_prompt").map((s) => s.content)).toEqual([
-    [{ text: { text: "Turn what we just did into a skill." } }],
-  ]);
-  expect(h.sent("save_skill")).toEqual([]);
-  // not under a stopped answer: there, Try again
-  await h.unmount();
-  h = await mount();
-  h.deliver([reset([ASKED, agentText(20, 1, "It asks"), step(30, { stop: "cancelled" })])]);
-  await h.settle();
+  const line = h.one("answer-actions");
+  expect(line?.querySelector('[data-testid="answer-copy"]')).not.toBeNull();
+  expect(line?.querySelectorAll("button")).toHaveLength(1);
+  expect(line?.textContent).not.toMatch(/skill/i);
   expect(h.one("answer-save-skill")).toBeNull();
+  expect(h.sent("send_prompt")).toEqual([]);
 });

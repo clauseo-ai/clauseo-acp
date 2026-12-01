@@ -88,6 +88,13 @@ export const UC_TOOL_ROWS: Entry[] = [
     render: opened(skill("clauseo:matter-brief", "completed")),
   },
   {
+    // run 4's skill-writer built-in (UC-skill-writer.json)
+    id: "UC-1979",
+    words: stepLiveWords("Clauseo's skill-writing guide"),
+    screen: "room/thread",
+    render: opened(skill("clauseo:skill-writer", "completed")),
+  },
+  {
     id: "UC-245",
     words: stepLiveWords("Clauseo's browser guide"),
     screen: "room/thread",

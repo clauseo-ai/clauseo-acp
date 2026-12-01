@@ -34,6 +34,8 @@ export const HI = {
   "Clauseo's research guide": "Clauseo की शोध मार्गदर्शिका",
   "Clauseo's matter brief guide": "Clauseo की मामला सारांश मार्गदर्शिका",
   "Clauseo's browser guide": "Clauseo की ब्राउज़र मार्गदर्शिका",
+  // UC-1979 (run 4; provisional Hindi)
+  "Clauseo's skill-writing guide": "Clauseo की स्किल लेखन मार्गदर्शिका",
   // a step of Clauseo's case-law connector (tool-names.ts, caseLawOf): a search, a judgment read or a citation checked
   // (UC-475); the lawyer's credits read (UC-478); a payment link got, never a payment (UC-479). Provisional; hi: later
   "Searching case law.": null,
