@@ -1,5 +1,5 @@
 // The panel beside the list. With nothing picked, what this part is, for a lawyer who has never met
-// the word, and what the switches do; with an item picked, everything about it: where it came from,
+// the word, the suggested skills and a press that brings them into view in the list, and what the switches do; with an item picked, everything about it: where it came from,
 // its line, what stands in its way, its notes, how Clauseo reaches one of the lawyer's own
 // connectors, where the assistant uses it (L2: the choice and the tick boxes), and Remove.
 import { useDisplay } from "@clauseo/components/lib/display.ts";
@@ -49,11 +49,14 @@ export function Explainer({
   who,
   lens,
   names,
+  onSuggested = null,
 }: {
   part: Part;
   who: string;
   lens: Lens;
   names: ReadonlyMap<MatterId, string>;
+  /** Skills: brings the list's suggested skills into view; null while the list has none. */
+  onSuggested?: (() => void) | null;
 }) {
   const { lang } = useDisplay();
   if (part === "skills")
@@ -81,6 +84,27 @@ export function Explainer({
             "skills.sh lists skills people have shared. Add one by its skills.sh name or a GitHub link, or from a zip file or folder a colleague sends you.",
           )}
         </p>
+        {onSuggested !== null && (
+          <div className="lib-explain-suggested" data-testid="library-explainer-suggested">
+            <h3 className="lib-explain-head">{sk(lang, "Suggested skills")}</h3>
+            <p>
+              {sk(
+                lang,
+                "Skills Clauseo suggests for your practice, each written by a lawyer or a legal team and shared for anyone to use.",
+              )}
+            </p>
+            <span>
+              <Button
+                kind="tone"
+                size="small"
+                data-testid="library-see-suggested"
+                onClick={onSuggested}
+              >
+                {sk(lang, "See suggested skills")}
+              </Button>
+            </span>
+          </div>
+        )}
         <SwitchesNote lens={lens} names={names} />
       </div>
     );

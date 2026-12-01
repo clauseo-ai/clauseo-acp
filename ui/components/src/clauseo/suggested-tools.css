@@ -96,3 +96,10 @@
     @apply text-small text-muted;
   }
 }
+@layer components {
+  /* under Skills and connectors' few suggested skills: Show all, or Show fewer, at the plate's start */
+  .sg-skill-more {
+    display: flex;
+    margin-top: var(--s2);
+  }
+}

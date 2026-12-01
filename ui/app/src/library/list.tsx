@@ -1,4 +1,5 @@
-// A part's list: Skills as two groups (built in, then added); Connectors as Clauseo Case Law's
+// A part's list: Skills as two groups (built in, then added), then what the place gives under them (the suggested
+// skills, suggested-section.tsx); Connectors as Clauseo Case Law's
 // card, then the built-in connectors, then the lawyer's own (MCP servers). Each row is an item's
 // tile, name, line and where it is on, or the word for what stands in its way; pressing it shows
 // its detail beside the list, and its switch for the head's lens (L2, switches.tsx), with the
@@ -24,6 +25,8 @@ export type ListProps = {
   onSelect: (id: string) => void;
   caseLaw: CaseLawActs;
   acts: SwitchActs;
+  /** Skills only, once the list is in: what stands under the lawyer's own (the suggested skills). */
+  after?: ReactNode;
 };
 
 function Row({ a, p }: { a: AddonView; p: ListProps }) {
@@ -139,6 +142,7 @@ export function PartList(p: ListProps) {
         <Group title={lb(lang, "Added by you")}>
           <Rows items={added} p={p} empty={lb(lang, "You haven't added a skill yet.")} />
         </Group>
+        {p.after}
       </>
     );
   const caseLaw = shown.find((a) => a.id === CASE_LAW && a.source === "built_in");

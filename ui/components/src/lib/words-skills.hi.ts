@@ -275,4 +275,9 @@ export const HI = {
   "A tool lets Clauseo look things up for you, such as case law.": null,
   "You can add more, write your own, or remove these at any time in Skills and connectors, at the foot of the list on the left.":
     null,
+  // UC-2250 to UC-2252: Skills and connectors' suggested skills, in the list and from the panel beside it (provisional
+  // Hindi)
+  "Show all {count} suggested skills": "सभी {count} सुझाए गए स्किल दिखाएँ",
+  "Show fewer": "कम दिखाएँ",
+  "See suggested skills": "सुझाए गए स्किल देखें",
 } as const;

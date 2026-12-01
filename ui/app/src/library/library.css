@@ -68,6 +68,19 @@
 .lib-group-note {
   @apply text-small text-faint;
 }
+/* the suggested skills under the lawyer's own (suggested-section.tsx): the head, a line, then the cards */
+.lib-suggested {
+  gap: var(--s2);
+}
+.lib-suggested .lib-group-head {
+  scroll-margin-top: var(--s4);
+  border-radius: var(--r-tile);
+}
+.lib-suggested-line {
+  @apply text-small text-muted;
+  padding: 0 var(--s3) var(--s1);
+  max-width: 64ch;
+}
 .lib-rows {
   display: grid;
   gap: var(--s0-5);
@@ -285,6 +298,13 @@
 }
 .lib-explain-head:first-child {
   margin-top: 0;
+}
+/* the skills' explainer: the suggested skills, and the press that brings them into view in the list */
+.lib-explain-suggested {
+  display: grid;
+  gap: var(--s3);
+  justify-items: start;
+  margin-top: var(--s2);
 }
 .lib-detail {
   display: grid;

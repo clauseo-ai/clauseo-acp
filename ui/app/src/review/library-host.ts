@@ -4,6 +4,8 @@
 // (library/addons-source.ts's provideAddons), in stage D's shapes. The list is the approved
 // design's (library-design/data.ts); nothing in it is real but anthropics/skills.
 import { suggestedAnswer } from "../library/suggested-skills-fake.ts";
+import { FACTS } from "../library/suggested-skills.ts";
+import type { SuggestedSkillId } from "../transport/bindings.ts";
 import { detailed, fakeNext } from "../room/fake-next.ts";
 import type { PaperSummary } from "../room/host-next.ts";
 import { uuid } from "../testing/stream-script.ts";
@@ -277,6 +279,8 @@ export type LibraryState = {
   toolOff?: boolean;
   /** L2: these items are turned off themselves (`enabled` false): the browser, Case Law. */
   disabled?: readonly string[];
+  /** These suggested skills are in the lawyer's list, added from their cards. */
+  suggested?: readonly SuggestedSkillId[];
   /** L2: the read of what the matter open last gets fails. */
   matterReadFails?: boolean;
   /** RC A1, Add a skill: Choose a zip previews one skill (else lexdesk/skills' three), a step the host refuses
@@ -363,7 +367,17 @@ export function libraryHost(state: LibraryState = {}): FakeTransport {
         : caseLaw === "off"
           ? "needs_setup"
           : caseLaw;
-  const items = withOff(libraryItems(status, state.added ?? true, state.locked === true), state);
+  const items = [
+    ...withOff(libraryItems(status, state.added ?? true, state.locked === true), state),
+    ...(state.suggested ?? []).map((id) =>
+      skill({
+        id: id.replaceAll("_", "-"),
+        name: id.replaceAll("_", "-"),
+        description: FACTS[id].does,
+        from: { kind: "suggested", text: id },
+      }),
+    ),
+  ];
   provideAddons(
     transport,
     fixedAddons(items, {
