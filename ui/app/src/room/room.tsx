@@ -89,6 +89,7 @@ import { PaperWall } from "./paper-wall.tsx";
 import { RoomPane } from "./room-pane.tsx";
 import { HelperPaneContext, useHelperPaneState } from "./thread/helper-pane.ts";
 import { NewConversationLine } from "./new-conversation-line.tsx";
+import { SampleTasks } from "./sample-tasks.tsx";
 import { cloudOnlyCount, hasLine, wallEmpty } from "./wall-away.ts";
 import { clockOf } from "./when.ts";
 import { useJumpFollows } from "./thread/jump-entry.ts";
@@ -596,7 +597,7 @@ function RoomFrame({
                         </Suspense>
                       )}
                       {/* a new conversation, before its first question: what it reads, once the papers are counted (a matter
-                with no conversation yet too, or one with nothing to read: wall-away.ts), then the first read's offer
+                with no conversation yet too, or one with nothing to read: wall-away.ts), the sample's tasks, the first read's offer
                 (D-015), with a paper to read. Not yet the design's FirstQuestion */}
                       {home === null &&
                         talks.drafting &&
@@ -605,6 +606,7 @@ function RoomFrame({
                         hasLine(papers) && (
                           <>
                             <NewConversationLine papers={papers} />
+                            <SampleTasks transport={transport} matter={open} />
                             {papers.papers.length > 0 && <OfferSlot transport={transport} />}
                           </>
                         )}

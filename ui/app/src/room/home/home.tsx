@@ -16,7 +16,7 @@ import type { MatterId } from "../../transport/protocol.ts";
 import type { ConversationsView } from "../conversations.ts";
 import type { MattersView } from "../matters.ts";
 import { taskFillOf } from "../thread/task-fill.ts";
-import { firstTasks } from "./tasks.ts";
+import { firstTasks, type FirstTask } from "./tasks.ts";
 import { ToolsLine } from "./tools-line.tsx";
 import { openConversation } from "../open-conversation.ts";
 import type { HomeProps } from "./home-place.ts";
@@ -150,7 +150,6 @@ function FirstTasks({
   view: MattersView;
   talks: ConversationsView;
 }) {
-  const { lang } = useDisplay();
   const matter = fresh(view, talks);
   // read once per matter shown (the sample's mark is in page storage), not on each of Home's renders
   const id = matter?.matter ?? null;
@@ -160,6 +159,19 @@ function FirstTasks({
     [id, kind],
   );
   if (tasks === null) return null;
+  return <TaskCards transport={transport} tasks={tasks} />;
+}
+
+/** The first tasks' cards, on Home and on the sample matter's new conversation (sample-tasks.tsx): a press puts a
+ * task's words in the composer (task-fill.ts), never sends them. */
+export function TaskCards({
+  transport,
+  tasks,
+}: {
+  transport: PartProps["transport"];
+  tasks: readonly FirstTask[];
+}) {
+  const { lang } = useDisplay();
   return (
     <ul className="home-tasks" data-testid="home-tasks">
       {tasks.map(({ kind, task }) => (
