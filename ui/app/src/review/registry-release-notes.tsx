@@ -1,9 +1,10 @@
 // The release notes' "Opening Clauseo the first time" block (UC-751 to UC-755), which GitHub shows on the release
-// page, not the app: release.yml's assemble job writes it as Markdown, whole only while the beta is unsigned,
-// and the heading with the Windows line alone in a signed-Mac release while SignPath is off. Its words live in
+// page, not the app: release.yml's assemble job writes it as Markdown, the Mac's lines only in an unsigned beta
+// and the Windows line whenever Windows is unsigned (SignPath off). Its words live in
 // .github/workflows/release.yml, and a test there (.github/scripts/latest-json.test.mjs) fails unless the
 // block's lines, read as GitHub shows them (bold, links and code as plain text), are the strings below in this
-// order, so what the reviewers approve is what the release page says. English only: the release page has no Hindi. The state is a mock of the block on the page.
+// order, so what the reviewers approve is what the release page says.
+// English only: the release page has no Hindi. The state is a mock of the block on the page.
 import type { Lang } from "@clauseo/components/lib/display.ts";
 import type { ReactNode } from "react";
 import type { Entry } from "./entry.ts";
