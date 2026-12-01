@@ -1,12 +1,4 @@
 {
-  "UC-2400": {
-    "en": "Your files stay on this computer. To answer you, only the text it needs is sent, and only to the places below.",
-    "hi": "आपकी फ़ाइलें इसी कंप्यूटर पर रहती हैं। आपको उत्तर देने के लिए केवल ज़रूरी पाठ ही भेजा जाता है, और केवल नीचे दी गई जगहों पर।",
-    "status": "approved",
-    "at": "2026-12-01",
-    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)",
-    "note": "Settings › Privacy, What leaves this computer's note: the calm truth first (replaces UEP-23)"
-  },
   "UC-2401": {
     "en": "{name}, on your own plan",
     "hi": "{name}, आपके अपने प्लान पर",
@@ -17,7 +9,7 @@
   },
   "UC-2402": {
     "en": "Your question, and the parts of your documents {name} reads to answer it, which can be a whole document. Your {name} plan's terms cover them, as when you use {name} yourself.",
-    "hi": "आपका प्रश्न, और आपके दस्तावेज़ों के वे अंश जो {name} उत्तर देने के लिए पढ़ता है, जो पूरा दस्तावेज़ भी हो सकता है। इन पर आपके {name} प्लान की शर्तें लागू होती हैं, जैसे तब जब आप ख़ुद {name} इस्तेमाल करते हैं।",
+    "hi": "आपका प्रश्न, और आपके दस्तावेज़ों के वे अंश जो {name} उत्तर देने के लिए पढ़ता है, जो पूरा दस्तावेज़ भी हो सकता है। इन पर आपके {name} प्लान की शर्तें लागू होती हैं, वैसे ही जैसे आप ख़ुद {name} इस्तेमाल करते समय लागू होती हैं।",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)",
@@ -33,26 +25,42 @@
   },
   "UC-2404": {
     "en": "Search words, and a visit to each page read for you. Clauseo tells {names} never to put client names or confidential details in a search.",
-    "hi": "खोज के शब्द, और आपके लिए पढ़े गए हर पेज पर एक विज़िट। Clauseo {names} से कहता है कि किसी खोज में मुवक्किलों के नाम या गोपनीय बातें कभी न डालें।",
+    "hi": "खोज के शब्द जाते हैं, और आपके लिए पढ़ा गया हर पेज खोला जाता है। Clauseo {names} से कहता है कि किसी खोज में मुवक्किलों के नाम या गोपनीय बातें कभी न डालें।",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)",
     "note": "Settings › Privacy, the web's row; {names} is the plans' names; the rule is tools.txt's (replaces UEP-15, UEP-22)"
   },
-  "UC-2405": {
-    "en": "The words of each case-law search go to Clauseo's server, which looks them up in Indian Kanoon. Your documents aren't sent.",
-    "hi": "हर केस-लॉ खोज के शब्द Clauseo के सर्वर पर जाते हैं, जो उन्हें Indian Kanoon में खोजता है। आपके दस्तावेज़ नहीं भेजे जाते।",
+  "UC-2407": {
+    "en": "Your files stay on this computer. To answer you, only what it needs is sent, and only to the places below and to any tools you add in Skills and connectors.",
+    "hi": "आपकी फ़ाइलें इसी कंप्यूटर पर रहती हैं। आपको उत्तर देने के लिए केवल उतना ही भेजा जाता है जितना ज़रूरी है, और केवल नीचे दी गई जगहों पर और उन टूल्स पर जो आप Skills and connectors में जोड़ते हैं।",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)",
-    "note": "Settings › Privacy, Clauseo's case-law row, while that connector is on and signed in"
+    "note": "Settings › Privacy, What leaves this computer's note: the calm truth first, tools added in Skills and connectors included (replaces UC-2400)"
   },
-  "UC-2406": {
-    "en": "At start, Clauseo asks your plan how much of it is left. No documents or questions go with it.",
-    "hi": "शुरू होने पर Clauseo आपके प्लान से पूछता है कि उसमें कितना बाकी है। इसके साथ कोई दस्तावेज़ या प्रश्न नहीं जाते।",
+  "UC-2408": {
+    "en": "The words of each case-law search go to Clauseo's server, which looks them up in Indian Kanoon. Clauseo doesn't attach your documents, and tells {names} to keep client names and confidential facts out of these searches.",
+    "hi": "हर केस-लॉ खोज के शब्द Clauseo के सर्वर पर जाते हैं, जो उन्हें Indian Kanoon में खोजता है। Clauseo आपके दस्तावेज़ साथ नहीं जोड़ता, और {names} से कहता है कि इन खोजों में मुवक्किलों के नाम और गोपनीय तथ्य न डालें।",
     "status": "approved",
     "at": "2026-12-01",
     "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)",
-    "note": "Settings › Privacy, under What leaves this computer's rows (D-064; replaces UEP-27)"
+    "note": "Settings › Privacy, Clauseo's case-law row, while that connector is added and not signed out; {names} is the plans' names (replaces UC-2405)"
+  },
+  "UC-2409": {
+    "en": "With the browser on, also what is typed into a website for you.",
+    "hi": "ब्राउज़र चालू होने पर, वह भी जो आपके लिए किसी वेबसाइट में टाइप किया जाता है।",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)",
+    "note": "Settings › Privacy, the web's row: the sentence after its line, only while the browser is on"
+  },
+  "UC-2410": {
+    "en": "At start and from time to time, Clauseo asks your plan how much of it is left. No documents or questions go with it.",
+    "hi": "शुरू होने पर और समय-समय पर Clauseo आपके प्लान से पूछता है कि उसमें कितना बाकी है। इसके साथ कोई दस्तावेज़ या प्रश्न नहीं जाते।",
+    "status": "approved",
+    "at": "2026-12-01",
+    "by": "Rohan (all provisional copy at once, without a line-by-line read, 2026-12-01)",
+    "note": "Settings › Privacy, under What leaves this computer's rows (D-064; replaces UC-2406)"
   }
 }

@@ -154,17 +154,18 @@ test("Privacy shows on the side, its pane headed, with no lead that repeats its 
 });
 
 const LEAD =
-  "Your files stay on this computer. To answer you, only the text it needs is sent, and only to the places below.";
+  "Your files stay on this computer. To answer you, only what it needs is sent, and only to the places below and to any tools you add in Skills and connectors.";
 const PLAN_LINE = (name: string) =>
   `Your question, and the parts of your documents ${name} reads to answer it, which can be a whole document. Your ${name} plan's terms cover them, as when you use ${name} yourself.`;
 const WEB_LINE = (names: string) =>
   `Search words, and a visit to each page read for you. Clauseo tells ${names} never to put client names or confidential details in a search.`;
-const CASE_LAW_LINE =
-  "The words of each case-law search go to Clauseo's server, which looks them up in Indian Kanoon. Your documents aren't sent.";
+const BROWSER_LINE = " With the browser on, also what is typed into a website for you.";
+const CASE_LAW_LINE = (names: string) =>
+  `The words of each case-law search go to Clauseo's server, which looks them up in Indian Kanoon. Clauseo doesn't attach your documents, and tells ${names} to keep client names and confidential facts out of these searches.`;
 const BRAVE =
   "Claude's web searches go through Brave Search, a service Anthropic uses to run web searches.";
 const STARTS =
-  "At start, Clauseo asks your plan how much of it is left. No documents or questions go with it.";
+  "At start and from time to time, Clauseo asks your plan how much of it is left. No documents or questions go with it.";
 const tipButton = (el: HTMLElement, label: string) =>
   el.querySelector<HTMLElement>(`button[aria-label="${label}"]`);
 const rowText = (el: HTMLElement, id: string) =>
@@ -343,7 +344,7 @@ test("unlocked, a switch keeps its note and gives no lock's reason", async () =>
   expect(searchRow?.textContent).not.toContain(LOCKED);
 });
 
-test("the websites' row follows the plans' rows, and shows without the tools or with either on", async () => {
+test("the websites' row follows the plans' rows, shows without the tools or with either on, and names typing only with the browser on", async () => {
   for (const tools of [
     undefined,
     ON,
@@ -352,7 +353,10 @@ test("the websites' row follows the plans' rows, and shows without the tools or 
   ]) {
     const { el } = await mount(tools === undefined ? {} : { tools });
     const row = el.querySelector('[data-testid="dest-websites"]');
-    expect(row?.textContent).toBe(`Web search and websites${WEB_LINE("Claude and ChatGPT")}`);
+    const typed = tools?.browser === true ? BROWSER_LINE : "";
+    expect(row?.textContent).toBe(
+      `Web search and websites${WEB_LINE("Claude and ChatGPT")}${typed}`,
+    );
     expect(row?.querySelector("button")).toBeNull();
     expect(
       row
@@ -426,17 +430,20 @@ const caseLaw = (
   connectors: [{ id: "case-law", name: "Clauseo Case Law", packs: [], status }],
 });
 
-test("Clauseo's case-law row shows only while that connector is on and signed in, after the web's", async () => {
+test("Clauseo's case-law row shows while that connector is on and added, out of credit too, never signed out", async () => {
   const states: [ConnectorsState | undefined, boolean][] = [
     [undefined, false],
     [caseLaw("not_added"), false],
+    [caseLaw("signed_out"), false],
     [caseLaw({ signed_in: { low: false } }, false), false],
     [caseLaw({ signed_in: { low: false } }), true],
+    [caseLaw({ out_of_credit: {} }), true],
+    [caseLaw({ error: { message: "refused" } }), true],
   ];
   for (const [connectors, shown] of states) {
     const { el } = await mount(connectors === undefined ? {} : { connectors });
     expect(rowText(el, "case-law")).toBe(
-      shown ? `Indian case law, by Clauseo${CASE_LAW_LINE}` : null,
+      shown ? `Indian case law, by Clauseo${CASE_LAW_LINE("Claude and ChatGPT")}` : null,
     );
     if (shown)
       expect(
@@ -593,7 +600,7 @@ test("the other window's change to the counts reaches the switch live", async ()
   expect(switchNamed(el, COUNTS)?.getAttribute("aria-checked")).toBe("false");
 });
 
-test("under What leaves this computer's rows, one line says what Clauseo fetches by itself when it starts", async () => {
+test("under What leaves this computer's rows, one line says what Clauseo fetches by itself, at start and from time to time", async () => {
   for (const state of [{}, { tools: { web_search: false, browser: false, views: true } }]) {
     const { el } = await mount(state);
     const foot = el.querySelector('[data-testid="group-foot"]');

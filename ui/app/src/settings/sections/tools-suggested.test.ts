@@ -7,6 +7,7 @@ import {
   cardGroups,
   firstStartGroups,
   headerValue,
+  placeGroups,
   programState,
   suggestionEdit,
 } from "./tools-suggested.ts";
@@ -101,4 +102,13 @@ test("a program's state on its card: installing (the host's word or this card's 
 
 test("a web tool's save keeps its address", () => {
   expect(suggestionEdit(SUGGESTED[2]!).url).toBe("https://lex.lab.i.ai.gov.uk/mcp");
+});
+
+test("folded, Skills and connectors keeps a program installing or failed, not one idle from elsewhere", () => {
+  const far = PROGRAMS.find((p) => !p.first_start && p.region !== "india")!;
+  const shown = (install: NonNullable<(typeof far)["install"]>) =>
+    placeGroups([{ ...far, install }], "india", true).flatMap((g) => g.items).length;
+  expect(shown("installing")).toBe(1);
+  expect(shown({ failed: { code: "mcp.install_failed" } })).toBe(1);
+  expect(shown("idle")).toBe(0);
 });

@@ -3,7 +3,8 @@
 // suggested_programs.rs); the save each web tool's access sends (a program is added by id: addProgram); and the list
 // as the section orders it, the lawyer's country first, with Clauseo's own case-law card leading India's tools, a
 // program's card staying once added; first start's cards (`firstStartGroups`), in the same order, never a program's;
-// and Skills and connectors' (`placeGroups`), every one, added ones too. Pure.
+// and Skills and connectors' (`placeGroups`), every one, added ones too, and folded never an installing or failed one.
+// Pure.
 import type { Lang } from "@clauseo/components/lib/display.ts";
 import { sg, type SuggestedToolsKey } from "@clauseo/components/lib/words-suggested-tools.ts";
 import {
@@ -224,9 +225,14 @@ export function placeGroups(
   return grouped(few ? suggested.filter((s) => inFew(s, first)) : suggested, false, first);
 }
 
-/** Whether a suggestion is among Skills and connectors' first few: first start's, the lawyer's country's, or added. */
+/** Whether a suggestion is among Skills and connectors' first few: first start's, the lawyer's country's, added, or
+ * installing or failed, so Show fewer never hides an install under way or its failure. */
 export const inFew = (s: McpSuggestion, first: Region | null): boolean =>
-  s.first_start || s.added !== undefined || (first !== null && s.region === first);
+  s.first_start ||
+  s.added !== undefined ||
+  s.install === "installing" ||
+  typeof s.install === "object" ||
+  (first !== null && s.region === first);
 
 function grouped(
   suggested: readonly McpSuggestion[],

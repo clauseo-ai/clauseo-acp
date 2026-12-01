@@ -3,9 +3,10 @@
 // the documents stay here, and only what an answer needs goes out, only to the rows below. Each row is one place: its
 // mark, who, and one line naming exactly what goes there. One per plan the window knows (the question and the parts of
 // the documents it reads, under the plan's own terms); the web (search words and page visits, and the rule in
-// tools.txt that keeps client names out of searches) unless the host's switches have both web tools off; and
-// Clauseo's case-law server while that connector is on and signed in (docs/firm-it.md, data.clauseo.chat). Under the
-// rows, one line on what Clauseo fetches by itself when it starts (D-064): each plan's limits. Then Model training:
+// tools.txt that keeps client names out of searches, and while the browser is on what is typed into a site) unless
+// the host's switches have both web tools off; and Clauseo's case-law server while that connector is on and added in
+// any state but signed out (docs/firm-it.md, data.clauseo.chat). Under the rows, one line on what Clauseo fetches by
+// itself, at start and from time to time (D-064): each plan's limits. Then Model training:
 // each plan's training switch as first start draws it (training.tsx), its Open button and the lawyer's tick. Then the
 // anonymous counts' switch (D-052), in the first run's words (UD1's "Send anonymous counts" and what they hold), the
 // same `privacy.counts` the first run writes: SettingsView.privacy, a flip one SetPrivacySettings patch,
@@ -33,7 +34,7 @@ import { PLAN_NAME } from "../../room/limits/plan-model.ts";
 import type { AgentKind } from "../../transport/protocol.ts";
 import type { SectionContext } from "../sections.tsx";
 import { CASE_LAW } from "../../store/connectors.ts";
-import { agentNames } from "./connectors-model.ts";
+import { agentNames, kindOf } from "./connectors-model.ts";
 import { PermissionsGroup } from "./permissions.tsx";
 import { Group, PlateRow } from "./parts.tsx";
 import { KINDS } from "./usage-note.ts";
@@ -82,16 +83,14 @@ function PlanDest({ kind }: { kind: AgentKind }) {
   );
 }
 
-/** Whether Clauseo's case-law connector is on and signed in, so its searches go to Clauseo's server. */
+/** Whether Clauseo's case-law connector is on and added in any state but signed out, so its searches go to Clauseo's
+ * server: out of credit or after an error, a search still reaches data.clauseo.chat. */
 function caseLawOn(ctx: SectionContext): boolean {
   if (!ctx.connectors.available) return false;
   const c = ctx.connectors.connectors.find((one) => one.id === CASE_LAW);
-  return (
-    c !== undefined &&
-    typeof c.status === "object" &&
-    "signed_in" in c.status &&
-    c.status.signed_in !== undefined
-  );
+  if (c === undefined) return false;
+  const kind = kindOf(c.status);
+  return kind !== "not_added" && kind !== "signed_out";
 }
 
 /** The anonymous counts' switch, as the first run's: on unless the lawyer or the firm turned it off. */
@@ -153,19 +152,20 @@ export function Privacy({ ctx }: { ctx: SectionContext }) {
   const { tools } = ctx.settings;
   const browserOn = tools?.browser === true;
   const webOff = tools !== undefined && !tools.web_search && !browserOn;
+  const names = agentNames(w.lang, ctx.limits);
   return (
     <>
       {/* what macOS or Windows needs answered (issue 5, #1303): first, since it asks for an act; only with a row */}
       <PermissionsGroup ctx={ctx} />
       {/* the calm truth first, then one row per place: the plans the window knows, the web while either tool is on,
-          Clauseo's case-law server while that connector is signed in */}
+          Clauseo's case-law server while that connector is added and not signed out */}
       <Group
         title={w.s("What leaves this computer")}
         note={w.s(
-          "Your files stay on this computer. To answer you, only the text it needs is sent, and only to the places below.",
+          "Your files stay on this computer. To answer you, only what it needs is sent, and only to the places below and to any tools you add in Skills and connectors.",
         )}
         foot={w.s(
-          "At start, Clauseo asks your plan how much of it is left. No documents or questions go with it.",
+          "At start and from time to time, Clauseo asks your plan how much of it is left. No documents or questions go with it.",
         )}
       >
         {plansOf(ctx).map((kind) => (
@@ -176,10 +176,16 @@ export function Privacy({ ctx }: { ctx: SectionContext }) {
             id="websites"
             icon={<IconWebsite size={16} />}
             to={w.s("Web search and websites")}
-            what={w.s(
-              "Search words, and a visit to each page read for you. Clauseo tells {names} never to put client names or confidential details in a search.",
-              { names: agentNames(w.lang, ctx.limits) },
-            )}
+            what={[
+              w.s(
+                "Search words, and a visit to each page read for you. Clauseo tells {names} never to put client names or confidential details in a search.",
+                { names },
+              ),
+              // only while the browser is on: it can type into a site for the lawyer
+              ...(browserOn
+                ? [w.s("With the browser on, also what is typed into a website for you.")]
+                : []),
+            ].join(" ")}
           />
         )}
         {caseLawOn(ctx) && (
@@ -188,7 +194,8 @@ export function Privacy({ ctx }: { ctx: SectionContext }) {
             icon={<IconSearch size={16} />}
             to={sg(w.lang, "Indian case law, by Clauseo")}
             what={w.s(
-              "The words of each case-law search go to Clauseo's server, which looks them up in Indian Kanoon. Your documents aren't sent.",
+              "The words of each case-law search go to Clauseo's server, which looks them up in Indian Kanoon. Clauseo doesn't attach your documents, and tells {names} to keep client names and confidential facts out of these searches.",
+              { names },
             )}
           />
         )}

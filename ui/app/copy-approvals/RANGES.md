@@ -156,7 +156,8 @@ the suggested skills, handed out 2026-12-01.
 ### Settings › Privacy, what leaves this computer: UC-2400 to UC-2419
 
 The privacy explainer thread (UC-privacy-explainer.json) takes UC-2400 to UC-2419, handed out 2026-12-01; it uses
-UC-2400 to UC-2406 and retires UEP-04, UEP-14, UEP-15, UEP-22, UEP-23 and UEP-27.
+UC-2400 to UC-2410 and retires UEP-04, UEP-14, UEP-15, UEP-22, UEP-23 and UEP-27; UC-2400, UC-2405 and UC-2406 are retired
+in turn, for UC-2407, UC-2408 and UC-2410.
 
 | Part                                                      | UC ids             | Handed out |
 | --------------------------------------------------------- | ------------------ | ---------- |

@@ -50,26 +50,29 @@ export const HI = {
   // privacy: what leaves this computer, and the tools' switches
   "What leaves this computer": "इस कंप्यूटर से क्या बाहर जाता है",
   // the calm truth first, as the group's note
-  "Your files stay on this computer. To answer you, only the text it needs is sent, and only to the places below.":
-    "आपकी फ़ाइलें इसी कंप्यूटर पर रहती हैं। आपको उत्तर देने के लिए केवल ज़रूरी पाठ ही भेजा जाता है, और केवल नीचे दी गई जगहों पर।",
+  "Your files stay on this computer. To answer you, only what it needs is sent, and only to the places below and to any tools you add in Skills and connectors.":
+    "आपकी फ़ाइलें इसी कंप्यूटर पर रहती हैं। आपको उत्तर देने के लिए केवल उतना ही भेजा जाता है जितना ज़रूरी है, और केवल नीचे दी गई जगहों पर और उन टूल्स पर जो आप Skills and connectors में जोड़ते हैं।",
   // a plan's row: who, then exactly what goes there
   "{name}, on your own plan": "{name}, आपके अपने प्लान पर",
   "Your question, and the parts of your documents {name} reads to answer it, which can be a whole document. Your {name} plan's terms cover them, as when you use {name} yourself.":
-    "आपका प्रश्न, और आपके दस्तावेज़ों के वे अंश जो {name} उत्तर देने के लिए पढ़ता है, जो पूरा दस्तावेज़ भी हो सकता है। इन पर आपके {name} प्लान की शर्तें लागू होती हैं, जैसे तब जब आप ख़ुद {name} इस्तेमाल करते हैं।",
+    "आपका प्रश्न, और आपके दस्तावेज़ों के वे अंश जो {name} उत्तर देने के लिए पढ़ता है, जो पूरा दस्तावेज़ भी हो सकता है। इन पर आपके {name} प्लान की शर्तें लागू होती हैं, वैसे ही जैसे आप ख़ुद {name} इस्तेमाल करते समय लागू होती हैं।",
   // the web's row, while web search or the browser is on; {names} is the plans' names (Claude, ChatGPT)
   "Web search and websites": "वेब खोज और वेबसाइटें",
   "Search words, and a visit to each page read for you. Clauseo tells {names} never to put client names or confidential details in a search.":
-    "खोज के शब्द, और आपके लिए पढ़े गए हर पेज पर एक विज़िट। Clauseo {names} से कहता है कि किसी खोज में मुवक्किलों के नाम या गोपनीय बातें कभी न डालें।",
-  // the case-law row, while Clauseo's connector is signed in
-  "The words of each case-law search go to Clauseo's server, which looks them up in Indian Kanoon. Your documents aren't sent.":
-    "हर केस-लॉ खोज के शब्द Clauseo के सर्वर पर जाते हैं, जो उन्हें Indian Kanoon में खोजता है। आपके दस्तावेज़ नहीं भेजे जाते।",
+    "खोज के शब्द जाते हैं, और आपके लिए पढ़ा गया हर पेज खोला जाता है। Clauseo {names} से कहता है कि किसी खोज में मुवक्किलों के नाम या गोपनीय बातें कभी न डालें।",
+  // after the web's line, only while the browser is on
+  "With the browser on, also what is typed into a website for you.":
+    "ब्राउज़र चालू होने पर, वह भी जो आपके लिए किसी वेबसाइट में टाइप किया जाता है।",
+  // the case-law row, while Clauseo's connector is added and not signed out; {names} as the web's row
+  "The words of each case-law search go to Clauseo's server, which looks them up in Indian Kanoon. Clauseo doesn't attach your documents, and tells {names} to keep client names and confidential facts out of these searches.":
+    "हर केस-लॉ खोज के शब्द Clauseo के सर्वर पर जाते हैं, जो उन्हें Indian Kanoon में खोजता है। Clauseo आपके दस्तावेज़ साथ नहीं जोड़ता, और {names} से कहता है कि इन खोजों में मुवक्किलों के नाम और गोपनीय तथ्य न डालें।",
   // behind an info icon: the button's name, then what it holds
   "More about Brave Search": "Brave Search के बारे में और",
   "Claude's web searches go through Brave Search, a service Anthropic uses to run web searches.":
     "Claude की वेब खोजें Brave Search से होकर जाती हैं, एक सेवा जिसे Anthropic वेब खोज चलाने के लिए इस्तेमाल करता है।",
-  // under the rows: what Clauseo fetches by itself when it starts (D-064)
-  "At start, Clauseo asks your plan how much of it is left. No documents or questions go with it.":
-    "शुरू होने पर Clauseo आपके प्लान से पूछता है कि उसमें कितना बाकी है। इसके साथ कोई दस्तावेज़ या प्रश्न नहीं जाते।",
+  // under the rows: what Clauseo fetches by itself, at start and from time to time (D-064)
+  "At start and from time to time, Clauseo asks your plan how much of it is left. No documents or questions go with it.":
+    "शुरू होने पर और समय-समय पर Clauseo आपके प्लान से पूछता है कि उसमें कितना बाकी है। इसके साथ कोई दस्तावेज़ या प्रश्न नहीं जाते।",
   // the tools' switches; the group's note, the browser's reason and the lock's are the room's (words-tools.ts,
   // words-tools-line.ts)
   "On the web": "वेब पर",
