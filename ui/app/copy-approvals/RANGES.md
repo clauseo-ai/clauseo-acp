@@ -127,6 +127,15 @@ each new suggested skill's name and line, the new kinds of work, and the Kind of
 | ------------------------------------------------------------------- | ------------------ | ---------- |
 | more suggested skills, their kinds of work, the Kind of work select | UC-2000 to UC-2199 | 2026-12-01 |
 
+### Skills and connectors' suggested skills: UC-2250 to UC-2269
+
+The skills place thread (UC-library-suggested.json) takes UC-2250 to UC-2269, handed out 2026-12-01, leaving
+UC-2200 to UC-2249 for the threads working beside it.
+
+| Part                                                                    | UC ids             | Handed out |
+| ----------------------------------------------------------------------- | ------------------ | ---------- |
+| Skills and connectors' suggested skills: Show all, See suggested skills | UC-2250 to UC-2269 | 2026-12-01 |
+
 ## Other prefixes: closed to new ids
 
 **Every new lawyer-facing string takes a UC id from its thread's block, whatever screen it's on.**

@@ -5,7 +5,8 @@
 // skill added earlier is removed from the list, behind its own question. Settings › Skills, Skills and connectors'
 // Add a skill and first start each show them, and each reads its list again after a change (`onChanged`). Where the
 // list covers more than one kind of work (not in first start, whose list is short), a Kind of work select above the
-// groups shows one kind's cards alone; within a country the cards stand by kind of work.
+// groups shows one kind's cards alone; within a country the cards stand by kind of work. Skills and connectors' list
+// (`few`) opens on first start's few, with Show all under them; a kind of work picked shows all of that kind.
 import {
   SuggestedSkillCard,
   SuggestedTools,
@@ -39,6 +40,7 @@ export function SuggestedSkillCards({
   firstStart = false,
   matter = null,
   level = 4,
+  few = false,
   onChanged,
 }: {
   transport: HostTransport;
@@ -54,6 +56,8 @@ export function SuggestedSkillCards({
   matter?: { id: MatterId; name: string } | null;
   /** The level of each country's heading. */
   level?: 3 | 4;
+  /** Skills and connectors' list: first start's few until Show all is pressed or a kind of work is picked. */
+  few?: boolean;
   /** After an add or an undo: the list read again. */
   onChanged: () => void;
 }) {
@@ -66,7 +70,11 @@ export function SuggestedSkillCards({
   const areas = firstStart ? [] : areasOf(list);
   // a kind of work the list no longer has (it changed under the select) shows every card
   const picked = area !== "all" && areas.includes(area) ? area : null;
-  const groups = skillGroups(list, region, firstStart, picked);
+  const [whole, setWhole] = useState(false);
+  // the few are first start's, and every card stands when there are none of them or no fewer
+  const fewer = list.filter((s) => s.first_start).length;
+  const folds = few && picked === null && fewer > 0 && fewer < list.length;
+  const groups = skillGroups(list, region, firstStart || (folds && !whole), picked);
   if (groups.length === 0) return null;
   const undo = (id: SuggestedSkillId, pack: string) => {
     if (undoing !== null) return;
@@ -155,6 +163,21 @@ export function SuggestedSkillCards({
           }))}
         />
       </HeadingLevel>
+      {folds && (
+        <span className="sg-skill-more">
+          <Button
+            kind="tone"
+            size="small"
+            aria-expanded={whole}
+            data-testid="suggested-skill-all"
+            onClick={() => setWhole(!whole)}
+          >
+            {whole
+              ? sk(lang, "Show fewer")
+              : sk(lang, "Show all {count} suggested skills", { count: list.length })}
+          </Button>
+        </span>
+      )}
       {asking !== null && (
         <AddSuggestedSkill
           transport={transport}

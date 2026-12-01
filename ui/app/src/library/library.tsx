@@ -4,7 +4,9 @@
 // picked and then shows that item. The list comes through addons-source.ts alone, read again each
 // time the place opens; the changes go through addon-acts.ts, and a refusal says one line above the
 // list. Add a skill (RC A1, add-skill.tsx) opens in the panel from the head's button on Skills, and
-// the list is read again after Add; it offers three ways: the skills Clauseo suggests (suggested-skill-cards.tsx), the
+// the list is read again after Add. Under the lawyer's own skills the list shows the suggested skills
+// (suggested-section.tsx), and the panel's explainer has See suggested skills, which brings them into view. Add a skill
+// offers three ways: the skills Clauseo suggests (suggested-skill-cards.tsx), the
 // lawyer's own (write-skill.tsx, which a written skill's Edit opens too), and a link or a file. Adding a connector comes
 // later (L4); Clauseo Case Law's Add
 // opens today's flow, Settings at Connectors.
@@ -18,6 +20,7 @@ import { quietly } from "../room/open.ts";
 import type { HostTransport } from "../transport/host-transport.ts";
 import { useKeychain } from "../room/first-run/keychain-state.ts";
 import type { AgentKind, MatterId } from "../transport/protocol.ts";
+import type { SuggestedSkill } from "../transport/bindings.ts";
 import { switchActs, useAddonActs } from "./addon-acts.ts";
 import { useAddons, type AddonsSource } from "./addons-source.ts";
 import { AddSkillPanel } from "./add-skill.tsx";
@@ -27,6 +30,7 @@ import { sk } from "@clauseo/components/lib/words-skills.ts";
 import type { AddonView } from "./addons.ts";
 import { SuggestedSkillCards } from "./suggested-skill-cards.tsx";
 import { addedFromAddons, useSuggestedSkills } from "./suggested-skills.ts";
+import { SuggestedSection } from "./suggested-section.tsx";
 import { WriteSkill } from "./write-skill.tsx";
 import { useAssistant } from "./assistant.ts";
 import { useHereOn } from "./here-read.ts";
@@ -107,6 +111,19 @@ export function Library({
     place.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
   }, [removed]);
   const picked = items?.find((a) => a.id === selected && inPart(part, a)) ?? null;
+  const suggested = useSuggestedSkills(transport);
+  const knownName = known === null ? undefined : names.get(known);
+  const matter = known === null || knownName === undefined ? null : { id: known, name: knownName };
+  // the suggested skills' heading: the panel's See suggested skills scrolls the list to it and focuses it
+  const suggestedHead = useRef<HTMLHeadingElement>(null);
+  const showSuggested = () => {
+    const at = suggestedHead.current;
+    if (at === null) return;
+    const still = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? true;
+    at.scrollIntoView?.({ block: "start", behavior: still ? "auto" : "smooth" });
+    at.focus({ preventScroll: true });
+  };
+  const hasSuggested = suggested !== null && suggested.length > 0 && items !== null;
   return (
     <div className="lib-place" data-testid="library" ref={place}>
       <Tabs
@@ -169,6 +186,18 @@ export function Library({
                     }}
                     caseLaw={caseLaw}
                     acts={acts}
+                    after={
+                      hasSuggested && (
+                        <SuggestedSection
+                          transport={transport}
+                          list={suggested}
+                          items={items}
+                          matter={matter}
+                          headRef={suggestedHead}
+                          onChanged={() => source.read()}
+                        />
+                      )
+                    }
                   />
                 </div>
                 <aside className="lib-side" data-testid="library-side">
@@ -179,6 +208,7 @@ export function Library({
                       names={names}
                       lens={lens}
                       items={items}
+                      suggested={suggested}
                       onChanged={() => source.read()}
                       onAdded={() => {
                         setAdding(false);
@@ -192,7 +222,13 @@ export function Library({
                       }}
                     />
                   ) : picked === null ? (
-                    <Explainer part={part} who={assistant.who} lens={lens} names={names} />
+                    <Explainer
+                      part={part}
+                      who={assistant.who}
+                      lens={lens}
+                      names={names}
+                      onSuggested={hasSuggested ? showSuggested : null}
+                    />
                   ) : (
                     <ItemDetail
                       a={picked}
@@ -246,6 +282,7 @@ function AddSkill({
   names,
   lens,
   items,
+  suggested,
   onChanged,
   onAdded,
   onClose,
@@ -255,6 +292,8 @@ function AddSkill({
   names: ReadonlyMap<MatterId, string>;
   lens: Lens;
   items: readonly AddonView[] | null;
+  /** The host's suggested skills, read once by the place; null until in. */
+  suggested: readonly SuggestedSkill[] | null;
   /** A suggested skill added or undone: the list read again, the panel kept. */
   onChanged: () => void;
   onAdded: () => void;
@@ -263,7 +302,6 @@ function AddSkill({
   const { lang } = useDisplay();
   const name = known === null ? undefined : names.get(known);
   const matter = known === null || name === undefined ? null : { id: known, name };
-  const suggested = useSuggestedSkills(transport);
   const [region] = useState(guessRegion);
   const [writing, setWriting] = useState(false);
   const [saved, setSaved] = useState<string | null>(null);
