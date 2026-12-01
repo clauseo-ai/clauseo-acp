@@ -122,7 +122,7 @@ pub(crate) struct DisplayInfo {
 }
 
 /// The release mode of this build, as release.yml sets `CLAUSEO_RELEASE_MODE` for its cargo build.
-const RELEASE_MODE_ENV: Option<&str> = option_env!("CLAUSEO_RELEASE_MODE");
+pub(crate) const RELEASE_MODE_ENV: Option<&str> = option_env!("CLAUSEO_RELEASE_MODE");
 
 /// What kind of build this is: a tagged release, a test build (`test-v*`), or a dry run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]

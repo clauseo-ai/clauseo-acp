@@ -1,6 +1,7 @@
-use super::render::{Entry, Group, Text, differences, index, normalize, render};
+use super::render::{Contents, Entry, Group, Text, differences, index, normalize, render};
 use super::render::{REPO_URL, text_problems};
-use super::{ROOTS, Tree, cargo, check, compare, is_licence_name, npm, standard};
+use super::{ROOTS, Tree, cargo, check, compare, is_licence_name, npm, sidecars, standard};
+use crate::scratch::Scratch;
 use crate::workspace::workspace_root;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -273,6 +274,22 @@ fn entry(name: &str, version: Option<&str>, body: &str) -> Entry {
     }
 }
 
+/// The pins a sample file records.
+fn pinned() -> Vec<String> {
+    vec!["stetdoc 0.9.6, tag v0.9.6, archives sha256 abc, targets x".to_owned()]
+}
+
+/// The sample's file: its three lists, and one bundled program with its pin.
+fn written(bundled: &[Entry], crates: &[Entry], packages: &[Entry]) -> String {
+    render(&Contents {
+        bundled,
+        crates,
+        packages,
+        programs: &[entry("stetdoc", Some("0.9.6"), "stetdoc's licence")],
+        pinned: &pinned(),
+    })
+}
+
 fn sample() -> (Vec<Entry>, Vec<Entry>, Vec<Entry>) {
     (
         vec![entry("Anek fonts", None, "OFL text\r\n")],
@@ -292,11 +309,12 @@ fn keys(entries: &[Entry]) -> Vec<String> {
 #[test]
 fn a_written_file_passes_and_holds_a_shared_text_once() {
     let (bundled, crates, packages) = sample();
-    let text = render(&bundled, &crates, &packages);
+    let text = written(&bundled, &crates, &packages);
     assert_eq!(text.matches("MIT text\n").count(), 1, "{text}");
     assert!(text.contains("- serde 1.0.0 (MIT): text 2\n"), "{text}");
     assert!(text.contains("- syn 2.0.1 (MIT): text 2\n"), "{text}");
-    let counts = compare(&text, &bundled, &keys(&crates), &keys(&packages)).expect("passes");
+    let counts =
+        compare(&text, &bundled, &keys(&crates), &keys(&packages), &pinned()).expect("passes");
     assert_eq!((counts.bundled, counts.crates, counts.packages), (1, 2, 1));
 }
 
@@ -305,9 +323,9 @@ fn a_written_file_passes_and_holds_a_shared_text_once() {
 #[test]
 fn a_new_crate_or_a_stale_version_fails() {
     let (bundled, crates, packages) = sample();
-    let text = render(&bundled, &crates, &packages);
+    let text = written(&bundled, &crates, &packages);
     let now = ["serde 1.0.0".to_owned(), "syn 2.0.2".to_owned()];
-    let failure = compare(&text, &bundled, &now, &keys(&packages)).expect_err("stale");
+    let failure = compare(&text, &bundled, &now, &keys(&packages), &pinned()).expect_err("stale");
     assert!(
         failure
             .message
@@ -333,8 +351,8 @@ fn a_new_crate_or_a_stale_version_fails() {
 #[test]
 fn a_dropped_package_or_a_changed_bundled_text_fails() {
     let (bundled, crates, packages) = sample();
-    let text = render(&bundled, &crates, &packages);
-    let failure = compare(&text, &bundled, &keys(&crates), &[]).expect_err("dropped");
+    let text = written(&bundled, &crates, &packages);
+    let failure = compare(&text, &bundled, &keys(&crates), &[], &pinned()).expect_err("dropped");
     assert!(
         failure
             .message
@@ -346,7 +364,8 @@ fn a_dropped_package_or_a_changed_bundled_text_fails() {
     if let Some(text_of) = changed.first_mut().and_then(|e| e.texts.first_mut()) {
         text_of.body = "a newer OFL text".to_owned();
     }
-    let failure = compare(&text, &changed, &keys(&crates), &keys(&packages)).expect_err("text");
+    let failure =
+        compare(&text, &changed, &keys(&crates), &keys(&packages), &pinned()).expect_err("text");
     assert!(
         failure
             .message
@@ -360,11 +379,13 @@ fn a_dropped_package_or_a_changed_bundled_text_fails() {
 #[test]
 fn the_index_reads_the_contents_back_and_needs_every_heading() {
     let (bundled, crates, packages) = sample();
-    let text = render(&bundled, &crates, &packages);
+    let text = written(&bundled, &crates, &packages);
     let listed = index(&text).expect("reads");
     assert_eq!(listed.of(Group::Bundled), ["Anek fonts"]);
     assert_eq!(listed.of(Group::Crates), ["serde 1.0.0", "syn 2.0.1"]);
     assert_eq!(listed.of(Group::Packages), ["react 19.2.8"]);
+    assert_eq!(listed.of(Group::Programs), ["stetdoc 0.9.6"]);
+    assert_eq!(listed.pinned(), pinned());
     let why = index(&text.replace("npm packages\n", "")).expect_err("no heading");
     assert!(why.contains("npm packages"), "{why}");
 }
@@ -432,7 +453,7 @@ fn licence_files_are_known_by_their_name_and_never_code() {
 #[test]
 fn a_changed_text_or_a_dangling_text_number_fails() {
     let (bundled, crates, packages) = sample();
-    let text = render(&bundled, &crates, &packages);
+    let text = written(&bundled, &crates, &packages);
     assert_eq!(text_problems(&text), Vec::<String>::new());
     let changed = text.replace("\nMIT text\n", "\nMIT text, changed\n");
     assert_eq!(
@@ -448,7 +469,14 @@ fn a_changed_text_or_a_dangling_text_number_fails() {
         problems,
         ["react 19.2.8 (MIT) names text 9, which the file lacks"]
     );
-    let failure = compare(&changed, &bundled, &keys(&crates), &keys(&packages)).expect_err("hash");
+    let failure = compare(
+        &changed,
+        &bundled,
+        &keys(&crates),
+        &keys(&packages),
+        &pinned(),
+    )
+    .expect_err("hash");
     assert!(
         failure.message.contains("text 2 is not"),
         "{}",
@@ -475,8 +503,107 @@ fn the_repository_url_is_the_source_pages() {
     let page =
         std::fs::read_to_string(workspace_root().join("crates/desktop/src/open/known_page.rs"))
             .expect("known_page.rs");
+    let home = page
+        .split_once("macro_rules! repo {")
+        .and_then(|(_, rest)| rest.split_once("};"))
+        .map(|(body, _)| body)
+        .expect("known_page.rs's repo! macro");
     assert!(
-        page.contains(&format!("KnownPage::SourceCode => \"{REPO_URL}\"")),
-        "crates/desktop/src/open/known_page.rs opens another page than {REPO_URL}"
+        home.contains(&format!("\"{REPO_URL}\"")),
+        "crates/desktop/src/open/known_page.rs's repo! names another repository than {REPO_URL}"
     );
+}
+
+/// A pin that moved since the file was written fails, as the programs' crates may have; so does a
+/// file whose programs' list is empty.
+#[test]
+fn a_moved_pin_or_an_empty_programs_list_fails() {
+    let (bundled, crates, packages) = sample();
+    let text = written(&bundled, &crates, &packages);
+    let moved = ["stetdoc 0.9.7, tag v0.9.7, archives sha256 def, targets x".to_owned()];
+    let failure =
+        compare(&text, &bundled, &keys(&crates), &keys(&packages), &moved).expect_err("moved");
+    assert!(
+        failure.message.contains("no longer the pin files'"),
+        "{}",
+        failure.message
+    );
+    assert!(
+        failure.fix.contains("cargo xtask notices write"),
+        "{}",
+        failure.fix
+    );
+    let empty = render(&Contents {
+        bundled: &bundled,
+        crates: &crates,
+        packages: &packages,
+        programs: &[],
+        pinned: &pinned(),
+    });
+    let failure = compare(
+        &empty,
+        &bundled,
+        &keys(&crates),
+        &keys(&packages),
+        &pinned(),
+    )
+    .expect_err("empty");
+    assert!(
+        failure.message.contains("programs' list is empty"),
+        "{}",
+        failure.message
+    );
+}
+
+/// The pins name each program's version, source and targets, and change when its pin file or
+/// a patch changes.
+#[test]
+fn the_pins_follow_the_pin_files_and_the_patches() {
+    let real = sidecars::pins(&workspace_root()).expect("pins");
+    assert_eq!(real.len(), 2);
+    assert!(
+        real.first()
+            .is_some_and(|pin| pin.starts_with("agent-browser ")),
+        "{real:?}"
+    );
+    assert!(
+        real.get(1).is_some_and(|pin| pin.starts_with("stetdoc ")),
+        "{real:?}"
+    );
+
+    let root = Scratch::new("notices-pins");
+    let write = |path: &str, text: &str| {
+        let file = root.join(path);
+        Scratch::create_dir_all(file.parent().expect("a folder")).expect("folder");
+        Scratch::write(file, text).expect("write");
+    };
+    let browser = "version = \"1.0.0\"\nupstream_commit = \"c1\"\n\
+                   upstream_tarball_sha256 = \"s1\"\n[x86_64-unknown-linux-gnu]\nsha256 = \"b\"\n";
+    write("crates/desktop/agent-browser.toml", browser);
+    write("crates/desktop/agent-browser/patches/0001-a.patch", "one");
+    write(
+        "crates/desktop/stetdoc.toml",
+        "version = \"2.0.0\"\n[aarch64-apple-darwin]\nsha256 = \"a\"\n",
+    );
+    let first = sidecars::pins(&root).expect("pins");
+    assert!(
+        first.first().is_some_and(|pin| pin
+            .starts_with("agent-browser 1.0.0, commit c1, source sha256 s1, patches sha256 ")
+            && pin.ends_with(", targets x86_64-unknown-linux-gnu")),
+        "{first:?}"
+    );
+    assert!(
+        first.get(1).is_some_and(|pin| pin
+            .starts_with("stetdoc 2.0.0, tag v2.0.0, archives sha256 ")
+            && pin.ends_with(", targets aarch64-apple-darwin")),
+        "{first:?}"
+    );
+    write("crates/desktop/agent-browser/patches/0001-a.patch", "two");
+    write(
+        "crates/desktop/stetdoc.toml",
+        "version = \"2.0.0\"\n[aarch64-apple-darwin]\nsha256 = \"z\"\n",
+    );
+    let second = sidecars::pins(&root).expect("pins");
+    assert_ne!(first.first(), second.first(), "a patch changed");
+    assert_ne!(first.get(1), second.get(1), "an archive changed");
 }

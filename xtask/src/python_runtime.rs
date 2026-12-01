@@ -16,7 +16,7 @@ mod assemble;
 mod build;
 mod bump;
 mod lock;
-mod net;
+pub(crate) mod net;
 mod notices;
 mod online;
 mod pandoc;
