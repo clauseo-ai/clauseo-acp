@@ -419,9 +419,6 @@
     232px * var(--k)
   ); /* the window's sections, wide enough for a note on two lines */
   --set-measure: 600px; /* a section's column: two usage tiles side by side */
-  --set-dest-w: calc(
-    168px * var(--k)
-  ); /* privacy: where each thing goes, "To Claude, on your plan" */
   --set-dmg-w: 660px; /* the disk image's window, on its art's own grid */
   --set-dmg-h: 400px;
   --set-dmg-icon: 128px; /* Finder's icons at the size the disk image sets */

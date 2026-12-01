@@ -49,21 +49,27 @@ export const HI = {
     "मामला मज़बूत है, क्योंकि शिकायत में श्री शर्मा को केवल निदेशक के रूप में नामित किया गया है।",
   // privacy: what leaves this computer, and the tools' switches
   "What leaves this computer": "इस कंप्यूटर से क्या बाहर जाता है",
-  "To {name}, on your plan": "{name} को, आपके प्लान से",
-  // the plans' group note: what goes to each plan, said once
-  "Questions, the documents' parts they need, web searches.":
-    "प्रश्न, उनके लिए ज़रूरी दस्तावेज़ों के अंश, वेब खोजें।",
+  // the calm truth first, as the group's note
+  "Your documents stay on this computer. To answer you, only what's needed goes out, and only to the places below.":
+    "आपके दस्तावेज़ इसी कंप्यूटर पर रहते हैं। आपको उत्तर देने के लिए केवल उतना ही बाहर जाता है जितना ज़रूरी है, और केवल नीचे दी गई जगहों पर।",
+  // a plan's row: who, then exactly what goes there
+  "{name}, on your own plan": "{name}, आपके अपने प्लान पर",
+  "Your question, and the parts of your documents {name} reads to answer it, which can be a whole document. Your {name} plan's terms cover them, as when you use {name} yourself.":
+    "आपका प्रश्न, और आपके दस्तावेज़ों के वे अंश जो {name} उत्तर देने के लिए पढ़ता है, जो पूरा दस्तावेज़ भी हो सकता है। इन पर आपके {name} प्लान की शर्तें लागू होती हैं, जैसे तब जब आप ख़ुद {name} इस्तेमाल करते हैं।",
+  // the web's row, while web search or the browser is on; {names} is the plans' names (Claude, ChatGPT)
+  "Web search and websites": "वेब खोज और वेबसाइटें",
+  "Search words, and a visit to each page read for you. Clauseo tells {names} never to put client names or confidential details in a search.":
+    "खोज के शब्द, और आपके लिए पढ़े गए हर पेज पर एक विज़िट। Clauseo {names} से कहता है कि किसी खोज में मुवक्किलों के नाम या गोपनीय बातें कभी न डालें।",
+  // the case-law row, while Clauseo's connector is signed in
+  "The words of each case-law search go to Clauseo's server, which looks them up in Indian Kanoon. Your documents aren't sent.":
+    "हर केस-लॉ खोज के शब्द Clauseo के सर्वर पर जाते हैं, जो उन्हें Indian Kanoon में खोजता है। आपके दस्तावेज़ नहीं भेजे जाते।",
   // behind an info icon: the button's name, then what it holds
   "More about Brave Search": "Brave Search के बारे में और",
   "Claude's web searches go through Brave Search, a service Anthropic uses to run web searches.":
     "Claude की वेब खोजें Brave Search से होकर जाती हैं, एक सेवा जिसे Anthropic वेब खोज चलाने के लिए इस्तेमाल करता है।",
   // under the rows: what Clauseo fetches by itself when it starts (D-064)
-  "When it starts, Clauseo asks Claude or ChatGPT how much of your plan is left. No documents or questions go with it.":
-    "शुरू होने पर Clauseo, Claude या ChatGPT से पूछता है कि आपके प्लान में कितना बाकी है। इसके साथ कोई दस्तावेज़ या प्रश्न नहीं जाते।",
-  "To the websites Clauseo visits": "Clauseo जिन वेबसाइटों पर जाता है, उन्हें",
-  "About websites": "वेबसाइटों के बारे में",
-  "Websites see Clauseo's visits, as they see any browser's.":
-    "वेबसाइटें Clauseo का आना वैसे ही देखती हैं, जैसे किसी भी ब्राउज़र का।",
+  "At start, Clauseo asks your plan how much of it is left. No documents or questions go with it.":
+    "शुरू होने पर Clauseo आपके प्लान से पूछता है कि उसमें कितना बाकी है। इसके साथ कोई दस्तावेज़ या प्रश्न नहीं जाते।",
   // the tools' switches; the group's note, the browser's reason and the lock's are the room's (words-tools.ts,
   // words-tools-line.ts)
   "On the web": "वेब पर",
