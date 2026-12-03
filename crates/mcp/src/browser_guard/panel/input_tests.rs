@@ -122,9 +122,15 @@ fn a_key_that_may_move_the_caret_or_select_ends_the_typing_run() {
             "{key} {mods}"
         );
     }
-    let shift = json!({"t": "key", "type": "down", "key": "Shift", "code": "ShiftLeft",
-        "keyCode": 16, "mods": 8});
-    assert_eq!(command(&shift).unwrap().typing, Typing::Nothing);
+    for modifier in ["Shift", "Alt", "AltGraph", "Control", "Meta", "Dead"] {
+        let alone = json!({"t": "key", "type": "down", "key": modifier, "code": "ShiftLeft",
+            "keyCode": 16, "mods": 8});
+        assert_eq!(
+            command(&alone).unwrap().typing,
+            Typing::Nothing,
+            "{modifier}"
+        );
+    }
     let word_back = json!({"t": "key", "type": "down", "key": "Backspace",
         "code": "Backspace", "keyCode": 8, "mods": 1});
     assert_eq!(command(&word_back).unwrap().typing, Typing::Break);

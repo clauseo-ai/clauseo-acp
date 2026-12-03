@@ -79,8 +79,10 @@ impl Typed {
 
     /// The typing in this field ended: a long enough run goes to the redactor.
     pub(crate) fn end(&mut self) {
-        let run = std::mem::take(&mut *self.run.lock());
+        // Given before the live run empties, so no reply in between goes out with neither.
+        let run = self.run.lock().clone();
         self.give(&run);
+        self.run.lock().clear();
     }
 
     /// Gives `text` to the redactor now, if long enough (a dialog's prompt answer).
@@ -99,7 +101,10 @@ impl Typed {
         self.given.push_back(secrets);
         while self.given.len() > MAX_RUNS {
             for old in self.given.pop_front().into_iter().flatten() {
-                redact::forget(&old);
+                // The same text typed again later stays taken out.
+                if !self.given.iter().flatten().any(|kept| *kept == old) {
+                    redact::forget(&old);
+                }
             }
         }
     }
@@ -179,6 +184,21 @@ mod tests {
         }
         assert!(redact::line(b"run-0000-x").is_none(), "the oldest went");
         assert!(redact::line(b"run-0200-x").is_some(), "the newest stays");
+    }
+
+    #[test]
+    fn a_password_typed_again_stays_hidden_when_its_first_run_is_forgotten() {
+        let mut typed = Typed::default();
+        typed.give("same-Pw-9");
+        for n in 0..super::MAX_RUNS - 1 {
+            typed.give(&format!("other-{n:04}"));
+        }
+        typed.give("same-Pw-9");
+        typed.give("one-more-run");
+        assert!(
+            redact::line(b"same-Pw-9").is_some(),
+            "the newer run still hides it"
+        );
     }
 
     #[test]

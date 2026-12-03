@@ -69,7 +69,8 @@ What forced the shape:
   files before it starts; `--screen-info={1920x1080}`. Nothing else is changed.
 - **What the lawyer types is kept from the agent** (`panel/typed.rs`). The guard holds the text
   of the field being typed in, in memory. Any key that may move the caret or select (arrows,
-  Home, End, Delete, a Command or Control shortcut), a click, Enter or Tab ends that run; a run
+  Home, End, Delete, a Command or Control shortcut), a click, Enter or Tab ends that run (a
+  modifier or dead key pressed alone does not); a run
   of four or more characters then joins the redactor that already takes the relay's secret and
   the proxy's password out of everything agent-browser sends the agent (`relay/redact.rs`),
   whole and in any case, with its JSON form and, for digits, grouped by four. The run still
@@ -87,8 +88,8 @@ What forced the shape:
 - The wire (`wire.rs`, with the guard's copy kept equal by a test): a kind byte, a 4-byte length,
   then JSON or a frame (its metadata and the JPEG). The first message is the hello, JSON of at
   most 1 KiB, whole within 2 s on the host's clock, with the token, compared by SHA-256. The
-  answer carries a fresh resume secret; once a guard has connected, a hello must carry the last
-  one, so the guard can reconnect and nothing else that read the token can take its place. The
+  answer carries a fresh resume secret; once a guard has connected, a hello must carry one of the
+  last two (so a lost answer locks no guard out), so the guard can reconnect and nothing else that read the token can take its place. The
   token file is removed at the session's end if the guard never took it.
 - `PanelHub` keeps, in memory only, each thread's latest state (its known fields, cut short)
   and frame, and passes the window's asks (`watch`, `take`, `give`, `tab`, `dialog`, `nav`,
@@ -115,8 +116,8 @@ question only a person answers. The pane draws each frame on a canvas; while the
 browser, a textarea that never shows takes the keys (a character key with its text, other keys
 alone, an input method's composition and commit, a paste as text) and the canvas the mouse and
 wheel, mapped to the page's CSS pixels; the pointer is captured, so a drag released past the
-picture's edge still releases. Command or Control with Escape leaves the page for the panel's
-own buttons. Asks and input to one thread go in one queue, in order, so Hand back never
+picture's edge still releases. Command or Control with Escape, or F6, leaves the page for the
+panel's own buttons. Asks and input to one thread go in one queue, in order, so Hand back never
 overtakes the last keys typed. Hand back gives the room back.
 
 ## Consequences

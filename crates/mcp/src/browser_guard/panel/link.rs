@@ -5,8 +5,8 @@
 //! The first message is `{"hello":1,"token":"<64 hex>"}`, with the last connection's
 //! `"resume"` once there was one, answered `{"ok":1,"resume":"<64 hex>"}` within
 //! [`HELLO_WAIT`]; anything else ends the connection. The resume secret is what lets this guard,
-//! and nothing else that read the token, take its place at the relay again. Then each side sends `wire.rs` messages:
-//! the guard its state and frames, the host the panel's asks. A reader thread hands each of the
+//! and nothing else that read the token, take its place at the relay again. Then each side
+//! sends `wire.rs` messages: the guard its state and frames, the host the panel's asks. A reader thread hands each of the
 //! host's to the panel's worker and tells it when the connection ends. A write that waits past
 //! [`WRITE_WAIT`] ends the connection too, so a host that stops reading never stalls the guard.
 

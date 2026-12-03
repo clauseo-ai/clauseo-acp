@@ -248,6 +248,11 @@ export function BrowserPane({
             const event = { ...pointerFields(e.nativeEvent), detail: presses.current.count };
             send([input.mouse("up", event, box(), meta.current)]);
           }}
+          onPointerCancel={(e) => {
+            if (meta.current === null) return;
+            const event = { ...pointerFields(e.nativeEvent), detail: presses.current.count };
+            send([input.mouse("up", event, box(), meta.current)]);
+          }}
           onContextMenu={(e) => e.preventDefault()}
         />
         {!drawn && <p className="bp-wait">{bw(lang, "Waiting for the page")}</p>}
@@ -259,6 +264,7 @@ export function BrowserPane({
             autoComplete="off"
             autoCorrect="off"
             spellCheck={false}
+            aria-keyshortcuts="Meta+Escape Control+Escape F6"
             data-testid="browser-keys"
             onKeyDown={(e) => {
               const k = e.nativeEvent;

@@ -5,10 +5,11 @@
 //! [`HELLO_WAIT`] (a deadline on the host's clock), must be `{"hello":1,"token":"<64 hex>"}`
 //! with the launch's token. The first such connection becomes the session's guard and is
 //! answered `{"ok":1,"resume":"<64 hex>"}`: a fresh secret each answer, of which the relay keeps
-//! only the SHA-256. From then on a hello must carry the last `resume` too, so a guard that
-//! reconnects takes its own place back and nothing else that read the token can take it.
-//! Anything else is closed unanswered. Then each of the guard's messages (`wire.rs`) goes to the hub: its state
-//! (`{"state": {...}}`) and its frames. The window's asks reach the guard through the hub, by a
+//! only the SHA-256. From then on a hello must carry one of the last two `resume` secrets too
+//! (the one before stays good, so a guard whose answer was lost is never locked out), so a guard
+//! that reconnects takes its own place back and nothing else that read the token can take it.
+//! Anything else is closed unanswered. Then each of the guard's messages (`wire.rs`) goes to the
+//! hub: its state (`{"state": {...}}`) and its frames. The window's asks reach the guard through the hub, by a
 //! writer thread per connection that ends when the hub lets go of it.
 //!
 //! [`PanelRelay::end`] (the launch ending) revokes the token, closes the connection and takes the
@@ -51,8 +52,8 @@ struct Inner {
     launch: u64,
     /// The token's SHA-256, until the relay ends.
     token: Mutex<Option<[u8; 32]>>,
-    /// The last resume secret's SHA-256, once a guard has connected.
-    resume: Mutex<Option<[u8; 32]>>,
+    /// The last two resume secrets' SHA-256 (the newest first), once a guard has connected.
+    resume: Mutex<Option<[[u8; 32]; 2]>>,
     clock: Arc<dyn Clock>,
     /// The connected guard's stream and its number.
     current: Mutex<Option<(usize, TcpStream)>>,
@@ -249,12 +250,20 @@ fn hello(inner: &Inner, stream: &mut TcpStream) -> bool {
     let known = *inner.token.lock().unwrap_or_else(PoisonError::into_inner);
     let mut resume = inner.resume.lock().unwrap_or_else(PoisonError::into_inner);
     let token_ok = hello.get("hello") == Some(&json!(1)) && known == Some(digest("token"));
-    let resume_ok = resume.is_none_or(|last| last == digest("resume"));
+    let given_resume = digest("resume");
+    let resume_ok = resume.is_none_or(|last| last.contains(&given_resume));
     if !token_ok || !resume_ok {
         return false;
     }
     let fresh = new_relay_token();
-    *resume = Some(Sha256::digest(fresh.expose().as_bytes()).into());
+    let newest: [u8; 32] = Sha256::digest(fresh.expose().as_bytes()).into();
+    // The one this hello used stays good beside the new one, in case this answer is lost.
+    let kept = if resume.is_some() {
+        given_resume
+    } else {
+        newest
+    };
+    *resume = Some([newest, kept]);
     drop(resume);
     let answer = wire::json(&json!({"ok": 1, "resume": fresh.expose()}));
     let answered = stream.write_all(&answer).is_ok();

@@ -153,7 +153,10 @@ fn key(event: &Value) -> Option<Command> {
         _ if !down => Typing::Nothing,
         ("Backspace", _) if mods & (CONTROL | META | ALT) == 0 => Typing::Backspace,
         (_, Some(text)) if !text.chars().any(char::is_control) => Typing::Text(text.clone()),
-        ("Shift" | "CapsLock", _) => Typing::Nothing,
+        // A modifier or a dead key pressed alone changes nothing in the field yet.
+        ("Shift" | "CapsLock" | "Alt" | "AltGraph" | "Control" | "Meta" | "Fn" | "Dead", _) => {
+            Typing::Nothing
+        }
         _ => Typing::Break,
     };
     Some(Command {

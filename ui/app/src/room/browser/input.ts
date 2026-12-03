@@ -119,8 +119,10 @@ export const types = (e: KeyLike): boolean =>
 export const textOnly = (e: KeyLike): boolean =>
   Array.from(e.key).length > 1 && !/^[A-Za-z0-9]+$/.test(e.key);
 
-/** Whether the room keeps the key: Command or Control with Escape leaves the page for the panel's own buttons. */
-export const leaves = (e: KeyLike): boolean => e.key === "Escape" && (e.metaKey || e.ctrlKey);
+/** Whether the room keeps the key: Command or Control with Escape, or F6 (Windows keeps Control with Escape for its
+ * Start menu), leaves the page for the panel's own buttons. */
+export const leaves = (e: KeyLike): boolean =>
+  (e.key === "Escape" && (e.metaKey || e.ctrlKey)) || e.key === "F6";
 
 /** Whether the room keeps a key press for itself: the paste shortcut, whose text comes with the paste event. */
 export const pastes = (e: KeyLike): boolean =>
