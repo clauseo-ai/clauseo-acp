@@ -154,7 +154,15 @@ fn leftovers_of_a_killed_write_never_fail_the_next() {
         .map(|entry| entry.file_name())
         .collect();
     names.sort();
-    assert_eq!(names, [".Preferences.clauseo-new-999-1", "Preferences"]);
+    assert_eq!(
+        names,
+        [
+            ".Preferences.clauseo-new-999-1",
+            "Preferences",
+            "Sessions",
+            "Sessions_Encrypted"
+        ]
+    );
     write::remove_dir_all(&dir).unwrap();
 }
 
@@ -258,7 +266,7 @@ fn a_kept_profile_is_rewritten_without_temporary_files() {
         .map(|entry| entry.file_name())
         .collect();
     names.sort();
-    assert_eq!(names, ["Preferences"]);
+    assert_eq!(names, ["Preferences", "Sessions", "Sessions_Encrypted"]);
     assert!(is_plain_file(&profile.join("Local State")));
     write::remove_dir_all(&dir).unwrap();
 }
@@ -335,5 +343,26 @@ fn every_start_forbids_proceeding_past_a_certificate_warning() {
     write::write(&file, r#"{"ssl": "on"}"#).unwrap();
     ready_again(&dir, &profile);
     assert_eq!(json(&file)["ssl"]["error_override_allowed"], false);
+    write::remove_dir_all(&dir).unwrap();
+}
+
+/// Chrome keeps no session-restore files (decision record 0065): an earlier start's `Sessions`
+/// folder, with a page's form fields in it, goes, and a plain empty file takes its name.
+#[test]
+fn the_profile_leaves_chrome_no_folder_for_session_files() {
+    let dir = std::env::temp_dir().join(format!("clauseo-mcp-sessions-{}", std::process::id()));
+    let (profile, staging, downloads) = (dir.join("p"), dir.join("p/s"), dir.join("d"));
+    ready_profile(&profile, &staging, &downloads).unwrap();
+    let sessions = profile.join("Default").join("Sessions");
+    assert!(is_plain_file(&sessions));
+    write::remove_file(&sessions).unwrap();
+    write::create_dir_all(&sessions).unwrap();
+    write::write(&sessions.join("Session_1"), "typed: 482913").unwrap();
+    ready_profile(&profile, &staging, &downloads).unwrap();
+    assert!(is_plain_file(&sessions));
+    assert_eq!(std::fs::metadata(&sessions).unwrap().len(), 0);
+    assert!(is_plain_file(
+        &profile.join("Default").join("Sessions_Encrypted")
+    ));
     write::remove_dir_all(&dir).unwrap();
 }

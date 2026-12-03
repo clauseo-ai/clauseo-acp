@@ -288,7 +288,7 @@ function RoomFrame({
   const pane = useRoomViewsOf(transport, answers, open?.matter ?? null, layout.papers, helperPane);
   const { views, beside } = pane;
   // the open conversation's browser (decision record 0065): a tab of the same pane, forward on its own when needed
-  const browser = useRoomBrowser(transport, talks.open, layout.papers, helperPane, pane.tab);
+  const browser = useRoomBrowser(transport, talks.thread, layout.papers, helperPane, pane.tab);
   // the folded rail closes, and focus goes back to the sidebar's toggle, which opened it
   const fold = layout.fold;
   // a matter made or opened from New matter folds the rail, and the dialog's focus goes back to the sidebar's toggle if

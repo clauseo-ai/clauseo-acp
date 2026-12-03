@@ -13,11 +13,12 @@
     gap: var(--s2);
     min-height: 0;
   }
+  /* over the whole window, its top kept clear of the window's own controls (the Mac's lights, Windows' buttons) */
   .bp[data-expanded] {
     position: fixed;
     inset: 0;
     z-index: 50;
-    padding: var(--s3) var(--s6) var(--s4);
+    padding: var(--lead-h) var(--s6) var(--s4);
     background: var(--ground);
     overflow: auto;
   }
