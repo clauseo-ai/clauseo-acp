@@ -1,0 +1,13 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Payment window</title>
+<style>body { margin: 0; font: 16px sans-serif; } #done { position: absolute; left: 20px; top: 20px; width: 220px; height: 32px; }</style>
+</head>
+<body>
+<button id="done" type="button">Confirm payment</button>
+<script>
+  document.getElementById("done").addEventListener("click", () => {
+    if (window.opener) window.opener.postMessage("paid", "*");
+    window.close();
+  });
+</script>
+</body></html>

@@ -58,6 +58,7 @@ mod harden;
 #[cfg(windows)]
 mod job;
 mod logon;
+mod panel;
 mod parent;
 mod port_file;
 mod proxy_auth;
@@ -168,6 +169,8 @@ pub fn run(args: &[OsString]) -> Result<i32, Failure> {
     if let Some(password) = &secret {
         proxy_auth::hide(password);
     }
+    // The browser panel's relay (decision record 0065): the guard's alone too.
+    let panel = env::panel(&source, env::Os::CURRENT);
     drop(source);
     // Nothing that reaches agent-browser's command line or `AGENT_BROWSER_ARGS` may name a switch
     // that weakens Chrome's sandbox, though agent-browser never starts Chrome here (`chrome.rs`).
@@ -243,7 +246,7 @@ pub fn run(args: &[OsString]) -> Result<i32, Failure> {
             ))
         })?;
     }
-    serve(&command, env, secret, &session, &parent, &run)
+    serve(&command, env, (secret, panel), &session, &parent, &run)
 }
 
 /// Relays, starting Chrome and agent-browser at the first tool call (`session.rs`); ends both,
@@ -251,7 +254,7 @@ pub fn run(args: &[OsString]) -> Result<i32, Failure> {
 fn serve(
     command: &Command,
     env: BTreeMap<String, OsString>,
-    proxy_secret: Option<proxy_auth::Password>,
+    (proxy_secret, panel): (Option<proxy_auth::Password>, Option<panel::Config>),
     session: &str,
     parent: &parent::Parent,
     run: &runs::Run,
@@ -299,6 +302,7 @@ fn serve(
         #[cfg(windows)]
         job: job::Job::new().map_err(|error| failed(&error.to_string()))?,
         started_with: std::sync::Mutex::new(None),
+        panel: Arc::new(panel::Panel::new(panel)),
     };
     let shared = Arc::new(session::Shared::new(launcher));
     // Stops whatever runs (Chrome's tree, agent-browser's, the daemon) before it returns.

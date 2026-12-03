@@ -119,6 +119,15 @@ impl Secrets {
         }
     }
 
+    /// Text taken out only whole, in any case: what the lawyer typed in the browser panel
+    /// (`panel/typed.rs`), where a start of it is no secret.
+    pub(crate) fn whole(bytes: &[u8]) -> Secrets {
+        Secrets {
+            url: bytes.to_vec(),
+            entries: Vec::new(),
+        }
+    }
+
     /// The same, but a start of the secret (the first entry) is taken out only when it runs
     /// [`MIN_PREFIX`] characters past its first `fixed`, which are no secret. Other entries,
     /// the session key, keep [`MIN_PREFIX`].

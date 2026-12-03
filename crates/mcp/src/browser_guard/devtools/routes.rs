@@ -31,11 +31,21 @@
 //! - **Events:** a root-session event of a method the clients take goes to them, and to
 //!   agent-browser only while it has that domain enabled on the root session (which the
 //!   refusal above leaves it no way to do). Every other event goes to agent-browser.
+//! - **The guard's own sessions** (the browser panel's, decision record 0065): the browser-target
+//!   session the guard opens before agent-browser connects ([`Routes::own_session`]) and every
+//!   session attached through one of them (a `Target.attachedToTarget` event on it). Every
+//!   message on them goes to the guard only, and agent-browser's commands on them, or naming one
+//!   in `params.sessionId`, are refused.
+//! - **`Runtime.enable`** (0065): some pages watch for a `DevTools` client's `Runtime.enable` and
+//!   navigate away. Until the guard turns Runtime on ([`Routes::turn_runtime_on`], when the agent
+//!   asks for the page's console or errors), agent-browser's `Runtime.enable` and
+//!   `Runtime.disable` are answered here with an empty result and never reach the browser; the
+//!   sessions that asked are noted, for the guard to enable then.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::mpsc::Sender;
 
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 use super::seam::{FIRST_ID, is_guard_id, session_of};
 
@@ -54,6 +64,13 @@ pub(crate) struct Routes {
     domains: BTreeSet<String>,
     /// The (session id, domain) pairs agent-browser has enabled; `""` is the root session.
     enabled: BTreeSet<(String, String)>,
+    /// The guard's own sessions (the module header).
+    guard_sessions: BTreeSet<String>,
+    /// Whether the guard has turned Runtime on for agent-browser.
+    runtime_on: bool,
+    /// The sessions whose `Runtime.enable` was answered here and not disabled since (`""` is the
+    /// root session).
+    runtime_asked: BTreeSet<String>,
 }
 
 /// What to do with a message agent-browser sent.
@@ -61,7 +78,8 @@ pub(crate) struct Routes {
 pub(crate) enum FromClient {
     /// Write this to the browser.
     Forward(String),
-    /// Answer agent-browser with this, and send nothing to the browser.
+    /// Answer agent-browser with this, and send nothing to the browser: a refusal, or the
+    /// guard's own answer (`Runtime.enable`).
     Refuse(String),
     /// Send nothing anywhere.
     Drop,
@@ -84,6 +102,8 @@ pub(crate) enum ToGuard {
     Reply(i64, Value),
     /// A root-session event of a method they take: `on_event`.
     Event(Value),
+    /// A message on one of the guard's own sessions, for the session sink.
+    Session(Value),
 }
 
 impl FromBrowser {
@@ -128,6 +148,27 @@ impl Routes {
     /// A new agent-browser client is connected: nothing it enabled before counts for it.
     pub(crate) fn client_connected(&mut self) {
         self.enabled.clear();
+        self.runtime_asked.clear();
+    }
+
+    /// `session` is the guard's own from now on.
+    pub(crate) fn own_session(&mut self, session: &str) {
+        if !session.is_empty() {
+            self.guard_sessions.insert(session.to_owned());
+        }
+    }
+
+    /// Runtime is on for agent-browser from now on: its `Runtime.enable` goes to the browser. The
+    /// sessions whose earlier `Runtime.enable` was answered here, for the guard to enable now;
+    /// none once it is on already.
+    pub(crate) fn turn_runtime_on(&mut self) -> Vec<String> {
+        if self.runtime_on {
+            return Vec::new();
+        }
+        self.runtime_on = true;
+        std::mem::take(&mut self.runtime_asked)
+            .into_iter()
+            .collect()
     }
 
     /// Judges a message from agent-browser, noting a domain it enables or disables.
@@ -150,6 +191,22 @@ impl Routes {
                 return FromClient::Refuse(refusal(id, why));
             }
             let session = session_of(message.get("sessionId")).to_owned();
+            let named = message
+                .get("params")
+                .and_then(|params| params.get("sessionId"))
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            if self.guard_sessions.contains(&session) || self.guard_sessions.contains(named) {
+                return FromClient::Refuse(refusal(id, "the guard owns this session"));
+            }
+            if !self.runtime_on && matches!(method, "Runtime.enable" | "Runtime.disable") {
+                if method == "Runtime.enable" {
+                    self.runtime_asked.insert(session);
+                } else {
+                    self.runtime_asked.remove(&session);
+                }
+                return FromClient::Refuse(json!({"id": id, "result": {}}).to_string());
+            }
             if session.is_empty() && self.domains.contains(domain_of(method)) {
                 return FromClient::Refuse(refusal(
                     id,
@@ -170,8 +227,19 @@ impl Routes {
         let Ok(Value::Object(mut message)) = serde_json::from_slice::<Value>(text) else {
             return FromBrowser::forward();
         };
+        let on_guard_session = {
+            let session = session_of(message.get("sessionId"));
+            !session.is_empty() && self.guard_sessions.contains(session)
+        };
         if let Some(id) = message.get("id").and_then(Value::as_i64) {
             if !is_guard_id(id) {
+                // Only the guard sends on its sessions: anything else there is no one's.
+                if on_guard_session {
+                    return FromBrowser {
+                        forward: false,
+                        guard: ToGuard::Nothing,
+                    };
+                }
                 return FromBrowser::forward();
             }
             let guard = match self.pending.remove(&id) {
@@ -191,6 +259,13 @@ impl Routes {
                 guard,
             };
         }
+        if on_guard_session {
+            self.follow_guard_attachments(&message);
+            return FromBrowser {
+                forward: false,
+                guard: ToGuard::Session(Value::Object(message)),
+            };
+        }
         let Some(method) = message.get("method").and_then(Value::as_str) else {
             return FromBrowser::forward();
         };
@@ -203,6 +278,24 @@ impl Routes {
         FromBrowser {
             forward,
             guard: ToGuard::Event(Value::Object(message)),
+        }
+    }
+}
+
+impl Routes {
+    /// A session attached, or detached, through one of the guard's sessions is, or stops being,
+    /// the guard's too.
+    fn follow_guard_attachments(&mut self, message: &Map<String, Value>) {
+        let child = message
+            .get("params")
+            .and_then(|params| params.get("sessionId"))
+            .and_then(Value::as_str);
+        match (message.get("method").and_then(Value::as_str), child) {
+            (Some("Target.attachedToTarget"), Some(child)) => self.own_session(child),
+            (Some("Target.detachedFromTarget"), Some(child)) => {
+                self.guard_sessions.remove(child);
+            }
+            _ => {}
         }
     }
 }
@@ -244,3 +337,7 @@ fn refusal(id: &Value, message: &str) -> String {
 fn domain_of(method: &str) -> &str {
     method.split_once('.').map_or(method, |(domain, _)| domain)
 }
+
+#[cfg(test)]
+#[path = "routes_tests.rs"]
+mod tests;

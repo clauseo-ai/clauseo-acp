@@ -20,7 +20,8 @@
 // snoozed whole: it leaves the groups for the Snoozed shelf (`shelf`), unless pinned or held. Matters are never done.
 import type { MatterId, ThreadStatus, ThreadSummary, Timestamp } from "../transport/protocol.ts";
 import type { MatterInfo } from "./host-next.ts";
-import type { RowState, RowStatus } from "./matters.ts";
+import type { AllThreads } from "./all-threads.ts";
+import type { MattersView, RowState, RowStatus } from "./matters.ts";
 
 /** Why a matter needs the lawyer, in Needs you's order. */
 export type Need = "hand" | "ready" | "failed";
@@ -236,3 +237,14 @@ export function activityOrder(
   if (la !== lb) return lb - la;
   return a.matter < b.matter ? 1 : a.matter > b.matter ? -1 : 0;
 }
+
+/** Whether a matter the lawyer isn't looking at waits on them, with a question or for permission: the sidebar toggle's
+ * dot. The limit stays muted (QU.6 (ii)): nothing to choose, only a time to wait for. A snoozed or done conversation's wait
+ * doesn't count (U16b, handWaits). */
+export const railWaits = (view: MattersView, threads: AllThreads): boolean =>
+  handWaits(
+    view.status,
+    view.open?.matter ?? null,
+    threads.view().lists,
+    Math.max(view.now, threads.view().now),
+  );

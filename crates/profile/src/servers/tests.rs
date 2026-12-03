@@ -92,8 +92,13 @@ fn each_os_gets_its_own_port_and_socket_tokens() {
                 .all(|arg| !arg.contains("{proxy_port}") && !arg.contains("{proxy_secret_file}"))
         );
     }
-    assert_eq!(unix.env.len(), 6);
-    assert_eq!(windows.env.len(), 5);
+    // The browser panel's relay (decision record 0065): its address and its token's file.
+    for entry in [&unix, &windows] {
+        assert_eq!(entry.env["CLAUSEO_PANEL"], "127.0.0.1:{panel_port}");
+        assert_eq!(entry.env["CLAUSEO_PANEL_TOKEN_FILE"], "{panel_token_file}");
+    }
+    assert_eq!(unix.env.len(), 8);
+    assert_eq!(windows.env.len(), 7);
 }
 
 /// The `case-law` entry: `clauseo-mcp connector case-law` with the relay's address and the

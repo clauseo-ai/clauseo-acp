@@ -113,6 +113,17 @@ fn serve(stream: TcpStream, log: &Mutex<Vec<String>>, tunnels: &Tunnels) -> std:
             String::new(),
         ),
         ("GET", Some(INTERNAL)) if tunnelling => ("200 OK", page_headers(), internal()),
+        ("GET", Some(RECEIPT_FILE)) => (
+            "200 OK",
+            "Content-Type: text/plain\r\nContent-Disposition: attachment; filename=\"receipt.txt\"\r\n"
+                .to_owned(),
+            RECEIPT_TEXT.to_owned(),
+        ),
+        ("GET", Some(path)) if panel_page(path).is_some() => (
+            "200 OK",
+            page_headers(),
+            panel_page(path).unwrap_or_default().to_owned(),
+        ),
         ("GET", Some(path)) => match download(path) {
             Some(name) => (
                 "200 OK",
@@ -154,6 +165,22 @@ fn tunnel(stream: TcpStream, reader: &BufReader<TcpStream>, port: u16) -> std::i
     drop(to_client.shutdown(std::net::Shutdown::Both));
     drop(forward.join());
     Ok(())
+}
+
+/// The browser panel's download (`real_chrome/panel.rs`) and what it holds.
+pub(crate) const RECEIPT_FILE: &str = "/panel/receipt.txt";
+pub(crate) const RECEIPT_TEXT: &str = "Receipt 0042: 100 paid\n";
+
+/// The browser panel's fixture pages (`real_chrome/pages/`), at `/panel/<name>`.
+fn panel_page(path: &str) -> Option<&'static str> {
+    Some(match path.strip_prefix("/panel/")? {
+        "login" => include_str!("real_chrome/pages/login.html"),
+        "checkout" => include_str!("real_chrome/pages/checkout.html"),
+        "popped" => include_str!("real_chrome/pages/popped.html"),
+        "receipt" => include_str!("real_chrome/pages/receipt.html"),
+        "agent" => include_str!("real_chrome/pages/agent.html"),
+        _ => return None,
+    })
 }
 
 /// [`INTERNAL`]'s page.

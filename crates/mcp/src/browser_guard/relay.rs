@@ -350,6 +350,11 @@ fn idle_wait(shared: &Shared) -> Duration {
 /// Stops the browser if it has idled out.
 fn stop_if_idle(shared: &Shared) {
     let mut state = lock(&shared.state);
+    // While the lawyer holds the browser in the panel, it is in use (`panel.rs`).
+    if shared.launcher.panel.lawyer_holds() {
+        state.keep_awake();
+        return;
+    }
     if state.idle_left(shared.launcher.idle) == Some(Duration::ZERO) {
         drop(session::stop(&shared.launcher, &mut state));
         note(&format!(

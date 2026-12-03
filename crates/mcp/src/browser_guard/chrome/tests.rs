@@ -19,6 +19,7 @@ fn the_browser_gets_the_pipe_and_never_a_port() {
         profile: Path::new("/state/browser/chrome-profile-1-0000abcd"),
         proxy: Some(OsStr::new("http://127.0.0.1:8080")),
         env: &env,
+        major: None,
     };
     let strings = |args: Vec<OsString>| -> Vec<String> {
         args.iter()
@@ -82,6 +83,7 @@ fn chrome_without_a_proxy_gets_no_proxy_switch() {
         profile: Path::new("/state/browser/chrome-profile-1-0000abcd"),
         proxy: None,
         env: &env,
+        major: None,
     };
     let args: Vec<String> = chrome_args(&spec, spec.profile, sandbox::Host::now(), None)
         .iter()
@@ -111,6 +113,7 @@ fn chrome_gets_one_feature_list_of_each_kind_and_no_weakened_security() {
         profile: Path::new("/state/browser/chrome-profile-1-0000abcd"),
         proxy: Some(OsStr::new("http://127.0.0.1:8080")),
         env: &env,
+        major: None,
     };
     let args: Vec<String> = chrome_args(&spec, spec.profile, sandbox::Host::now(), None)
         .iter()
@@ -211,6 +214,7 @@ fn chrome_never_gets_a_switch_that_weakens_its_sandbox_on_any_host() {
         profile: Path::new("/state/browser/chrome-profile-1-0000abcd"),
         proxy: Some(OsStr::new("http://127.0.0.1:8080")),
         env: &env,
+        major: None,
     };
     for linux in [false, true] {
         for root in [false, true] {
@@ -322,6 +326,7 @@ fn chrome_on_linux_always_gets_gpu_sandbox_failures_fatal() {
         profile: Path::new("/state/browser/chrome-profile-1-0000abcd"),
         proxy: Some(OsStr::new("http://127.0.0.1:8080")),
         env: &env,
+        major: None,
     };
     for linux in [false, true] {
         for root in [false, true] {
@@ -364,6 +369,7 @@ fn launch_as_root_on_linux_is_refused_before_anything_starts() {
         profile: &profile,
         proxy: Some(OsStr::new("http://127.0.0.1:8080")),
         env: &env,
+        major: None,
     };
     for container in [false, true] {
         let host = sandbox::Host {

@@ -527,6 +527,14 @@ impl HostConfig {
         self
     }
 
+    /// The browser panels (decision record 0065): each session whose agent gets the `browser`
+    /// entry opens a panel relay into `hub`, which the caller (the desktop) serves to the
+    /// window. Default: none, and no session gets a panel.
+    pub fn with_browser_panels(mut self, hub: Arc<crate::browser_panel::PanelHub>) -> Self {
+        self.wiring.browser_panels = Some(hub);
+        self
+    }
+
     /// The interactive views' check (default: [`NoViewChecker`](crate::views::NoViewChecker),
     /// which checks nothing, so each page is shown as written). The host calls it off its
     /// thread, one check at a time per launch, and a launch that ends drops its check.

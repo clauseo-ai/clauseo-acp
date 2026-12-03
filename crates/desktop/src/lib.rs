@@ -13,6 +13,9 @@
 //! - The private address `clauseo-page` (`page_scheme.rs`) is registered on the builder: the
 //!   sealed frame interactive views are shown in, and the check window's pages. The host gets
 //!   the checker over it (`view_check::with_view_checker`).
+//! - The private address `clauseo-browser` (`browser_scheme.rs`) is registered on the builder:
+//!   the browser panel's frames, state and the lawyer's asks, from the panel hub the host's
+//!   config gets (decision record 0065).
 //! - Setup opens the window first, then starts the host on a thread of its own
 //!   (`host_start.rs`), so the webview never waits for the store; a command sent before the host
 //!   is ready waits for it, and after a failed start gets that start's error. That thread starts
@@ -108,6 +111,7 @@ mod agent_browser_pin;
 mod blocklist;
 mod bridge;
 mod bring_in;
+mod browser_scheme;
 mod chooser;
 mod commands;
 mod connectors;
@@ -243,6 +247,8 @@ pub fn run() -> tauri::Result<()> {
     #[cfg(feature = "e2e")]
     e2e::mark_start();
     let builder = page_scheme::register(tauri::Builder::default().manage(host_log));
+    // The browser panel's private address and its hub (decision record 0065).
+    let builder = browser_scheme::register(builder);
     // Where the quit stands (quit.rs), read by the run loop and the second start's callback.
     let exit = Arc::new(Exit::default());
     let launch_exit = Arc::clone(&exit);
@@ -477,6 +483,10 @@ fn start_host<R: Runtime>(
         let config =
             program_tools::with_program_tools(config, data_dir, registry, Arc::clone(&network));
         let config = view_check::with_view_checker(&app, config);
+        let config = match browser_scheme::panels(&app) {
+            Some(hub) => config.with_browser_panels(hub),
+            None => config,
+        };
         let config = match counts {
             Some(opened) => {
                 counts::start(&app, opened.clone());

@@ -42,7 +42,8 @@ use clauseo_acp::McpServer;
 use clauseo_profile::instructions::BrowserPart;
 use clauseo_profile::placeholders::{
     self, BROWSER_DIR, BROWSER_EXECUTABLE, CDP_PORT, DAEMON_PORT, IN_SERVERS, MATTER_DOWNLOADS,
-    MATTER_FALLBACK_DOWNLOADS, PROXY_PORT, PROXY_SECRET_FILE, SESSION_ID, SOCKET_DIR,
+    MATTER_FALLBACK_DOWNLOADS, PANEL_PORT, PANEL_TOKEN_FILE, PROXY_PORT, PROXY_SECRET_FILE,
+    SESSION_ID, SOCKET_DIR,
 };
 use clauseo_profile::servers::BROWSER;
 use clauseo_protocol::{ClauseoTool, ToolAvailability, ToolState, ToolsUnavailableReason};
@@ -121,6 +122,10 @@ pub(crate) struct BrowserInputs<'a> {
     pub(crate) fallback_downloads: &'a Path,
     /// The session's claimed ports, socket folder and agent-browser name, if they were claimed.
     pub(crate) claims: Option<Claims<'a>>,
+    /// The session's browser panel relay's port and token file (`{panel_port}`,
+    /// `{panel_token_file}`, decision record 0065), when it opened; none drops the entry's two
+    /// panel variables and keeps the entry.
+    pub(crate) panel: Option<(u16, &'a Path)>,
 }
 
 /// What a session's `browser::session::BrowserSession` fills: plain values, so the fill is
@@ -264,6 +269,16 @@ fn browser_entry(
     values.extend(secret_file.map(|file| (PROXY_SECRET_FILE, file)));
     values.extend(daemon_port.as_deref().map(|port| (DAEMON_PORT, port)));
     values.extend(socket_dir.map(|dir| (SOCKET_DIR, dir)));
+    let panel_port = inputs.panel.map(|(port, _)| port.to_string());
+    let panel_file = inputs
+        .panel
+        .and_then(|(_, file)| dunce::simplified(file).to_str());
+    let panel = panel_port.as_deref().zip(panel_file);
+    if let Some((port, file)) = panel {
+        values.extend([(PANEL_PORT, port), (PANEL_TOKEN_FILE, file)]);
+    }
+    // No panel: its two variables go, and the browser stays.
+    let panel_var = |value: &str| value.contains(PANEL_PORT) || value.contains(PANEL_TOKEN_FILE);
     let fill = |text: &str| placeholders::fill(text, &IN_SERVERS, &values);
     let McpServer::Stdio {
         name,
@@ -282,6 +297,7 @@ fn browser_entry(
             args: args.iter().map(|arg| fill(arg)).collect::<Result<_, _>>()?,
             env: env
                 .iter()
+                .filter(|(_, value)| panel.is_some() || !panel_var(value))
                 .map(|(key, value)| Ok((key.clone(), fill(value)?)))
                 .collect::<Result<_, _>>()?,
         })

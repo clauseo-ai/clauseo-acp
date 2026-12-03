@@ -174,8 +174,8 @@ fn no_tool_can_name_a_file_outside_the_browser_folder() {
 }
 
 /// A `tools/list` reply loses every tool off the allowlist (eval, a live view), keeping the
-/// rest in order and every other key; a reply with nothing to drop, or no tool list, is left as
-/// read.
+/// rest in order and every other key, and gains the guard's own ask tool last (`panel.rs`); a
+/// reply with no tool list is left as read.
 #[test]
 fn the_tool_list_keeps_only_allowed_tools() {
     let reply = json!({"jsonrpc": "2.0", "id": 3, "result": {"tools": [
@@ -193,11 +193,17 @@ fn the_tool_list_keeps_only_allowed_tools() {
             {"name": "agent_browser_open", "inputSchema": {}},
             {"name": "agent_browser_snapshot"},
             {"title": "no name"},
+            crate::browser_guard::panel::ask_tool(),
         ], "nextCursor": null}})
     );
     let kept =
         json!({"jsonrpc": "2.0", "id": 4, "result": {"tools": [{"name": "agent_browser_open"}]}});
-    assert_eq!(advertised_tools(kept.to_string().as_bytes()), None);
+    let added: Value =
+        serde_json::from_slice(&advertised_tools(kept.to_string().as_bytes()).unwrap()).unwrap();
+    assert_eq!(
+        added["result"]["tools"][1]["name"],
+        "agent_browser_ask_lawyer"
+    );
     for other in [
         json!({"jsonrpc": "2.0", "id": 5, "result": {"content": []}}),
         json!({"jsonrpc": "2.0", "id": 6, "error": {"code": -1, "message": "x"}}),

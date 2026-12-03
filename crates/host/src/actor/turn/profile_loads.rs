@@ -465,6 +465,10 @@ fn browser_inputs<'a>(
         matter_downloads,
         fallback_downloads,
         claims: run.browser_session.as_deref().map(Claims::of),
+        panel: run
+            .panel
+            .as_ref()
+            .map(|panel| (panel.port(), run.panel_token.as_path())),
     }
 }
 

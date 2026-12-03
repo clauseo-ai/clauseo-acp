@@ -190,6 +190,9 @@ fn the_tool_list_offers_only_what_passes() {
     }
     let reply: Value = serde_json::from_slice(&line).unwrap();
     let tools = reply["result"]["tools"].as_array().unwrap();
+    // The guard's own ask tool comes last, after agent-browser's (`panel.rs`).
+    let (last, tools) = tools.split_last().unwrap();
+    assert_eq!(last, &crate::browser_guard::panel::ask_tool());
     assert_eq!(tools.len(), ALLOWED_TOOLS.len());
     for tool in tools {
         let name = tool["name"].as_str().unwrap();

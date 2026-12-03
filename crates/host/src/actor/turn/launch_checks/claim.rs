@@ -12,6 +12,7 @@ pub(super) fn claim(run: &mut RunFolders, data: &Path, claims: Claims, slot: boo
         browser,
         case_law,
         views,
+        panel,
         egress,
         held,
         path,
@@ -36,6 +37,7 @@ pub(super) fn claim(run: &mut RunFolders, data: &Path, claims: Claims, slot: boo
     super::egress::write_secret(run);
     run.case_law = case_law.open(run);
     run.views = views.open(run);
+    run.panel = panel.open(run);
     let parts = straggler::Parts {
         browser: run.browser_session.clone(),
         case_law: run.case_law.clone(),

@@ -1,0 +1,32 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Checkout</title>
+<style>
+  body { margin: 0; font: 16px sans-serif; }
+  button, a { position: absolute; left: 20px; width: 220px; height: 32px; display: block; }
+  #pay { top: 20px; } #pop { top: 70px; } #tab { top: 120px; } #file { top: 170px; } #alert { top: 220px; }
+  #msg { position: absolute; left: 300px; top: 20px; }
+</style></head>
+<body>
+<button id="pay" type="button">Pay 100</button>
+<button id="pop" type="button">Open payment window</button>
+<a id="tab" href="/panel/receipt" target="_blank">Receipt in a new tab</a>
+<a id="file" href="/panel/receipt.txt">Download the receipt</a>
+<button id="alert" type="button">Save</button>
+<p id="msg">Not paid</p>
+<script>
+  document.getElementById("pay").addEventListener("click", () => {
+    const yes = confirm("Pay 100 for the certified copy?");
+    document.getElementById("msg").textContent = yes ? "Paid" : "Not paid";
+  });
+  document.getElementById("pop").addEventListener("click", () => {
+    window.open("/panel/popped", "pay", "width=480,height=360");
+  });
+  document.getElementById("alert").addEventListener("click", () => {
+    alert("Saved");
+    document.getElementById("msg").textContent = "After the alert";
+  });
+  window.addEventListener("message", (e) => {
+    if (e.data === "paid") document.getElementById("msg").textContent = "Paid in the window";
+  });
+</script>
+</body></html>

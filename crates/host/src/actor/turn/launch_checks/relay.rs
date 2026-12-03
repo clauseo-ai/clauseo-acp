@@ -215,6 +215,7 @@ pub(in crate::actor::turn) fn redacted(run: &RunFolders) -> Vec<String> {
     case_law
         .into_iter()
         .chain(super::views::redacted(run))
+        .chain(super::panel::redacted(run))
         .collect()
 }
 
@@ -225,6 +226,7 @@ pub(super) fn end(run: &RunFolders) {
         relay.end();
     }
     super::views::end(run);
+    super::panel::end(run);
 }
 
 /// `thread`'s agent is being stopped: its relay refuses from now on.

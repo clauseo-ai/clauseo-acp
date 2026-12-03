@@ -58,9 +58,9 @@ import { RoomNotices } from "./notices.tsx";
 import { CaseLawOffer } from "./connectors/case-law-offer.tsx";
 import { useNoticePlace } from "@clauseo/components/clauseo/rail-shown.ts";
 import { useHostFullScreen } from "./host-full-screen.ts";
-import { handWaits } from "./triage.ts";
+import { railWaits } from "./triage.ts";
 import { LivePlan } from "./limits/live-plan.tsx";
-import { Matters, type MattersView } from "./matters.ts";
+import { Matters } from "./matters.ts";
 import { settingsOpener } from "./open.ts";
 import { useAnswerHost, useTransportStandIns } from "./room-hosts.ts";
 import { useRoomLayout } from "./room-layout.ts";
@@ -87,6 +87,8 @@ import { useWordOpeners, WordOpenContext } from "./word/open-in-word.ts";
 import { FolderPlaceContext } from "./folder-place.ts";
 import { PaperWall } from "./paper-wall.tsx";
 import { RoomPane } from "./room-pane.tsx";
+import { RoomBrowserTab } from "./browser/browser-pane.tsx";
+import { useRoomBrowser } from "./browser/use-browser.ts";
 import { HelperPaneContext, useHelperPaneState } from "./thread/helper-pane.ts";
 import { NewConversationLine } from "./new-conversation-line.tsx";
 import { SampleTasks } from "./sample-tasks.tsx";
@@ -125,17 +127,6 @@ const SacNote = lazy(() =>
 const loadNewMatter = () => late(import("./new-matter.tsx"));
 const NewMatter = lazy(() => loadNewMatter().then((m) => ({ default: m.NewMatter })));
 const preloadNewMatter = () => void loadNewMatter();
-
-/** Whether a matter the lawyer isn't looking at waits on them, with a question or for permission: the sidebar toggle's
- * dot. The limit stays muted (QU.6 (ii)): nothing to choose, only a time to wait for. A snoozed or done conversation's wait
- * doesn't count (U16b, triage.ts's handWaits). */
-const railWaits = (view: MattersView, threads: AllThreads): boolean =>
-  handWaits(
-    view.status,
-    view.open?.matter ?? null,
-    threads.view().lists,
-    Math.max(view.now, threads.view().now),
-  );
 
 /** The room: its own scope, and Base UI's CSP mode for everything inside it, so no part writes a style element. */
 export function Room({
@@ -293,9 +284,11 @@ function RoomFrame({
     if (!layout.papers.shown) layout.papers.onToggle();
   });
   // an interactive view's reach in the room (the answers' host, the composer), and the view put beside, a tab of the
-  // same pane; the tab in front, the view's only while one is beside
+  // same pane; the tab in front, the view's only while one is beside, the browser's while it runs (browser/, 0065)
   const pane = useRoomViewsOf(transport, answers, open?.matter ?? null, layout.papers, helperPane);
   const { views, beside } = pane;
+  // the open conversation's browser (decision record 0065): a tab of the same pane, forward on its own when needed
+  const browser = useRoomBrowser(transport, talks.open, layout.papers, helperPane, pane.tab);
   // the folded rail closes, and focus goes back to the sidebar's toggle, which opened it
   const fold = layout.fold;
   // a matter made or opened from New matter folds the rail, and the dialog's focus goes back to the sidebar's toggle if
@@ -659,7 +652,7 @@ function RoomFrame({
               className="room-pane"
               id={room.id("pane")}
               ref={nodes.slot("pane")}
-              data-pane-tab={pane.tab}
+              data-pane-tab={browser.tab}
             >
               {place === "wall" && notice}
               {!library.shown && (
@@ -670,13 +663,14 @@ function RoomFrame({
                       : papers.papers.length + cloudOnlyCount(papers)
                   }
                   shown={helperPane.shown}
-                  tab={pane.tab}
+                  tab={browser.tab}
                   onTab={helperPane.setTab}
                   onClose={helperPane.close}
                   slot={helperPane.setSlot}
                   view={beside === null ? null : { title: beside.entry.title, name: beside.name }}
                   viewPanel={beside === null ? null : <ViewTab beside={beside} />}
                   onCloseView={() => views.closeAndReturn()}
+                  browser={browser.panel === null ? null : <RoomBrowserTab browser={browser} />}
                   papers={
                     papers === null || listed === null ? null : wallEmpty(papers) ? (
                       <EmptyPapers body={false} />

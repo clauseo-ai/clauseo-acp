@@ -1,0 +1,10 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Browser details</title></head>
+<body>
+<p id="ua"></p>
+<p id="screen"></p>
+<script>
+  document.getElementById("ua").textContent = "Agent: " + navigator.userAgent;
+  document.getElementById("screen").textContent = "Screen: " + screen.width + " by " + screen.height;
+</script>
+</body></html>

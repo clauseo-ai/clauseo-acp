@@ -44,6 +44,8 @@ mod certificate;
 mod close;
 #[path = "real_chrome/idle.rs"]
 mod idle;
+#[path = "real_chrome/panel.rs"]
+mod panel;
 #[path = "real_chrome/session.rs"]
 mod session;
 // Lazy start with the real binaries, under `real_chrome::` so it joins nextest's `real-chrome`

@@ -158,6 +158,8 @@ pub(crate) struct Launcher {
     pub(crate) job: super::job::Job,
     /// The browser that started last, tried first next time (`session/browser.rs`).
     pub(crate) started_with: Mutex<Option<PathBuf>>,
+    /// The browser panel (`panel.rs`): attached at each start, told of each stop.
+    pub(crate) panel: Arc<super::panel::Panel>,
 }
 
 /// Why a start failed: the guard's line (its own kind for Chrome's sandbox), and words for the
@@ -208,6 +210,7 @@ impl Launcher {
             session: "s".to_owned(),
             idle: IDLE_STOP,
             reaper: super::reaper::Teller::none(),
+            panel: Arc::new(super::panel::Panel::off()),
         }
     }
 }
@@ -323,6 +326,13 @@ pub(crate) struct Live {
     pub(crate) to_child: ToChild,
 }
 
+impl Live {
+    /// Turns Runtime on for agent-browser (`devtools/routes.rs`).
+    pub(crate) fn turn_runtime_on(&self) {
+        self.chrome.turn_runtime_on();
+    }
+}
+
 /// What [`stop`] found and did.
 pub(crate) struct Stopped {
     /// agent-browser's exit status, once reaped.
@@ -370,6 +380,11 @@ impl State {
     /// The ids still unanswered, which the guard now answers itself.
     pub(crate) fn take_in_flight(&mut self) -> Vec<Value> {
         self.in_flight.drain(..).map(|(id, _)| id).collect()
+    }
+
+    /// The browser is in use now (the lawyer holds it in the panel): its idle time starts again.
+    pub(crate) fn keep_awake(&mut self) {
+        self.idle_since = now();
     }
 
     /// How long until the browser has idled for `idle`: `None` unless it runs with nothing in
@@ -481,6 +496,7 @@ pub(crate) fn stop(launcher: &Launcher, state: &mut State) -> Option<Stopped> {
     super::reaper::kill_daemon(&launcher.socket_dir, &launcher.session);
     // Kills Chrome's tree (telling the reaper) and moves the last downloads; the profile stays.
     drop(chrome);
+    launcher.panel.stopped();
     record::write_state(&launcher.cwd, &launcher.run, &ChromeState::None);
     Some(Stopped {
         status,

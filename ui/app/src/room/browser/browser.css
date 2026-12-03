@@ -1,0 +1,154 @@
+/* The agent's browser in the room (browser-pane.tsx): the Browser tab of the right-hand pane, which widens while the
+   tab is in front, as a view's does, or the whole window. Over the picture of the page: who holds the browser, the
+   page's address, and its tabs when there is more than one. */
+@reference "../../styles/system.css";
+
+@layer components {
+  .room-window:not([data-wall="hidden"]):has(.room-pane[data-pane-tab="browser"]) {
+    --pane-w: var(--pane-w-view);
+  }
+  .bp {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+    min-height: 0;
+  }
+  .bp[data-expanded] {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    padding: var(--s3) var(--s6) var(--s4);
+    background: var(--ground);
+    overflow: auto;
+  }
+  .bp-head {
+    display: grid;
+    gap: var(--s1-5);
+  }
+  .bp-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s1);
+  }
+  .bp-tab {
+    max-width: 14rem;
+    padding: var(--s0-5) var(--s2);
+    border-radius: var(--r-tile);
+    background: transparent;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    @apply text-small text-muted is-hover:bg-ground-hover is-active:bg-ground-press;
+  }
+  .bp-tab[aria-current="page"] {
+    @apply text-primary font-chip;
+    background: var(--tile-hover);
+  }
+  .bp-bar {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    min-width: 0;
+  }
+  .bp-nav {
+    display: flex;
+    gap: var(--s0-5);
+  }
+  .bp-url {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    @apply text-small text-quiet;
+  }
+  .bp-line {
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+    padding: var(--s2) var(--s3);
+    border-radius: var(--r-tile);
+    background: var(--surface);
+  }
+  .bp-line[data-holder="lawyer"] {
+    box-shadow: inset 0 0 0 var(--hairline) var(--divide);
+  }
+  .bp-say {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    @apply text-ui text-muted;
+  }
+  .bp-page {
+    position: relative;
+    border-radius: var(--r-tile);
+    overflow: hidden;
+    box-shadow: 0 0 0 var(--hairline) var(--divide);
+    background: var(--surface);
+  }
+  .bp[data-expanded] .bp-page {
+    max-width: 1600px;
+    margin: 0 auto;
+    width: 100%;
+  }
+  .bp-canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    min-height: 6rem;
+    cursor: default;
+  }
+  .bp-page[data-lawyer] .bp-canvas {
+    cursor: pointer;
+  }
+  .bp-page[data-lawyer]:focus-within {
+    box-shadow: 0 0 0 var(--ring-w) var(--primary);
+  }
+  .bp-wait {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    @apply text-small text-quiet;
+  }
+  /* the keys' way in: over the picture, never seen, never in the way of the mouse */
+  .bp-keys {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+    resize: none;
+  }
+  .bp-question {
+    position: absolute;
+    left: 50%;
+    top: var(--s6);
+    transform: translateX(-50%);
+    width: min(28rem, calc(100% - 2 * var(--s4)));
+    display: grid;
+    gap: var(--s2);
+    padding: var(--s4);
+    border-radius: var(--r-tile);
+    background: var(--ground);
+    box-shadow: var(--e2);
+  }
+  .bp-question-text {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    @apply text-ui text-primary;
+  }
+  .bp-question-input {
+    padding: var(--s1) var(--s2);
+    border-radius: var(--r-ref);
+    box-shadow: inset 0 0 0 var(--hairline) var(--divide);
+    background: var(--surface);
+    @apply text-ui text-primary;
+  }
+  .bp-question-acts {
+    display: flex;
+    gap: var(--s2);
+  }
+}
