@@ -64,8 +64,7 @@ pub(crate) fn read(from: &mut impl Read) -> io::Result<Message> {
     let mut head = [0_u8; 5];
     from.read_exact(&mut head)?;
     let [kind, a, b, c, d] = head;
-    let len = usize::try_from(u32::from_be_bytes([a, b, c, d]))
-        .map_err(|_| io::Error::other("length"))?;
+    let len = usize::try_from(u32::from_be_bytes([a, b, c, d])).map_err(io::Error::other)?;
     let cap = match kind {
         JSON => MAX_JSON,
         FRAME => MAX_FRAME,

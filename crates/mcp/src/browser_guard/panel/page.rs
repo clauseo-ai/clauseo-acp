@@ -149,10 +149,10 @@ impl Pages {
                     default: field("defaultPrompt", MAX_MESSAGE),
                 });
             }
-            "Page.javascriptDialogClosed" => {
-                if self.dialog.as_ref().is_some_and(|d| d.session == session) {
-                    self.dialog = None;
-                }
+            "Page.javascriptDialogClosed"
+                if self.dialog.as_ref().is_some_and(|d| d.session == session) =>
+            {
+                self.dialog = None;
             }
             _ => {}
         }

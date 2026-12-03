@@ -79,6 +79,19 @@ fn frames_are_numbered_and_waited_for_and_an_older_launch_never_overrides_a_newe
     hub.ended(thread(2), 2);
     assert!(hub.frame(thread(2)).is_none());
     assert_eq!(hub.snapshot()["panels"], json!([]));
+    // The thread's next launch numbers its frames on from the last, and hears the watch again.
+    let (next, from_hub) = mpsc::channel();
+    assert!(
+        !hub.send(thread(2), br#"{"watch":true}"#),
+        "no guard to tell yet"
+    );
+    hub.connected(thread(2), 3, next);
+    hub.set_frame(thread(2), 3, &json!({}), vec![0xff]);
+    assert_eq!(hub.frame(thread(2)).unwrap().seq, 2);
+    assert!(
+        from_hub.try_recv().is_ok(),
+        "the watch is told to the new guard"
+    );
 }
 
 #[test]

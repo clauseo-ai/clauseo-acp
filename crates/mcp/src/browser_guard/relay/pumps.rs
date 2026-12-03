@@ -354,8 +354,12 @@ pub(crate) fn pump_child(
                 line = changed;
             }
         }
-        // Last, so nothing put in above can bring the relay's URL back (`redact.rs`).
+        // Last, so nothing put in above can bring the relay's URL back (`redact.rs`), nor what
+        // the lawyer is typing in the panel (`panel/typed.rs`).
         if let Some(changed) = redact::line(&line) {
+            line = changed;
+        }
+        if let Some(changed) = shared.launcher.panel.hide_typing(&line) {
             line = changed;
         }
         line.push(b'\n');

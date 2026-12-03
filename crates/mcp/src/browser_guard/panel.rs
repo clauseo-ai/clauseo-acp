@@ -119,10 +119,10 @@ pub(crate) enum Job {
     Stopped,
     /// A message on the guard's sessions.
     Cdp(Value),
-    /// A message from the host.
-    Host(Value),
-    /// The host's connection ended.
-    HostGone,
+    /// A message from the host, on the connection of that number.
+    Host(u64, Value),
+    /// The host's connection of that number ended.
+    HostGone(u64),
     /// Who holds the browser changed outside the worker (the agent asked).
     Changed,
 }
@@ -132,8 +132,8 @@ pub(crate) struct Panel {
     config: Option<Config>,
     control: Arc<Control>,
     jobs: Option<Mutex<Sender<Job>>>,
-    /// Whether the host's relay is connected now.
-    connected: Arc<AtomicBool>,
+    /// The field the lawyer is typing in, which a reply relayed meanwhile is cleaned of.
+    typing: typed::Live,
     /// Whether a browser runs now (attached).
     running: AtomicBool,
 }
@@ -152,20 +152,22 @@ impl Panel {
     /// The panel, its worker started when the host gave a relay.
     pub(crate) fn new(config: Option<Config>) -> Panel {
         let control = Arc::new(Control::default());
-        let connected = Arc::new(AtomicBool::new(false));
+        let typed = Typed::default();
+        let typing = typed.live();
         let jobs = config.clone().map(|config| {
             let (sender, inbox) = mpsc::channel();
             let worker = Worker {
                 config,
                 control: Arc::clone(&control),
-                connected: Arc::clone(&connected),
                 jobs: sender.clone(),
                 pages: None,
                 link: None,
                 tried: None,
                 watching: false,
-                typed: Typed::default(),
+                typed,
                 sent: None,
+                links: 0,
+                resume: None,
             };
             // Never joined: it waits on its inbox for the guard's whole life.
             drop(thread::spawn(move || worker.run(&inbox)));
@@ -175,7 +177,7 @@ impl Panel {
             config,
             control,
             jobs,
-            connected,
+            typing,
             running: AtomicBool::new(false),
         }
     }
@@ -216,6 +218,12 @@ impl Panel {
         }
     }
 
+    /// `line` without what the lawyer is typing right now (once it ends, the redactor takes it
+    /// out of every line itself); none when nothing in it matched.
+    pub(crate) fn hide_typing(&self, line: &[u8]) -> Option<Vec<u8>> {
+        self.typing.hide(line)
+    }
+
     /// Whether the lawyer holds the browser.
     pub(crate) fn lawyer_holds(&self) -> bool {
         self.control.lawyer_holds()
@@ -224,7 +232,8 @@ impl Panel {
     /// [`ASK_TOOL`]: hands the browser to the lawyer for `reason` and waits up to [`ASK_WAIT`];
     /// the text the agent gets. Blocks: called on a thread of its own.
     pub(crate) fn ask(&self, reason: &str) -> String {
-        if self.config.is_none() || !self.connected.load(Ordering::SeqCst) {
+        // A connection down for a moment comes back by itself (`reach_host`), with the state.
+        if self.config.is_none() {
             return NO_PANEL.to_owned();
         }
         if !self.running.load(Ordering::SeqCst) {
@@ -238,19 +247,12 @@ impl Panel {
             Waited::Still => STILL.to_owned(),
         }
     }
-
-    /// Whether the host's relay is connected (tests).
-    #[cfg(test)]
-    pub(crate) fn connected(&self) -> bool {
-        self.connected.load(Ordering::SeqCst)
-    }
 }
 
 /// The worker's state: everything but the holder is its own.
 struct Worker {
     config: Config,
     control: Arc<Control>,
-    connected: Arc<AtomicBool>,
     jobs: Sender<Job>,
     pages: Option<Pages>,
     link: Option<Link>,
@@ -261,6 +263,10 @@ struct Worker {
     typed: Typed,
     /// The state last sent.
     sent: Option<Value>,
+    /// How many connections were tried: the current one's number.
+    links: u64,
+    /// The host's resume secret from the last connection, for the next.
+    resume: Option<String>,
 }
 
 impl Worker {
@@ -297,15 +303,15 @@ impl Worker {
                     }
                 }
             }
-            Job::Host(message) => self.from_host(&message),
-            Job::HostGone => self.host_gone(),
-            Job::Changed => {}
+            // A message or an end of an earlier connection is no longer the host's.
+            Job::Host(number, message) if number == self.links => self.host_asks(&message),
+            Job::HostGone(number) if number == self.links => self.host_gone(),
+            Job::Host(..) | Job::HostGone(_) | Job::Changed => {}
         }
     }
 
     fn host_gone(&mut self) {
         self.link = None;
-        self.connected.store(false, Ordering::SeqCst);
         self.watching = false;
         if let Some(pages) = &mut self.pages {
             pages.set_watching(false);
@@ -313,7 +319,7 @@ impl Worker {
     }
 
     /// One of the host's asks (the module header of `wire.rs` in the host lists them).
-    fn from_host(&mut self, message: &Value) {
+    fn host_asks(&mut self, message: &Value) {
         let lawyer = self.control.lawyer_holds();
         if let Some(watch) = message.get("watch").and_then(Value::as_bool) {
             self.watching = watch;
@@ -385,10 +391,17 @@ impl Worker {
             return;
         }
         self.tried = Some(now());
-        match Link::connect(&self.config, self.jobs.clone()) {
-            Ok(link) => {
+        self.links += 1;
+        let connected = Link::connect(
+            &self.config,
+            self.resume.as_deref(),
+            self.jobs.clone(),
+            self.links,
+        );
+        match connected {
+            Ok((link, resume)) => {
                 self.link = Some(link);
-                self.connected.store(true, Ordering::SeqCst);
+                self.resume = Some(resume);
                 self.sent = None;
             }
             Err(_) => note("the browser panel could not reach Clauseo"),

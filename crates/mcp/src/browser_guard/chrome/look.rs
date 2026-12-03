@@ -92,26 +92,34 @@ pub(crate) fn major_version(executable: &Path) -> Option<u32> {
     }
 }
 
-/// `<executable> --version`'s major version (`Google Chrome 157.0.8103.50`), within 5 s.
+/// `<executable> --version`'s major version (`Google Chrome 157.0.8103.50`), within 5 s; a
+/// browser that has not answered by then is killed.
 #[cfg(not(any(target_os = "macos", windows)))]
 fn linux_version(executable: &Path) -> Option<u32> {
+    use std::io::Read as _;
     use std::process::{Command, Stdio};
-    let child = Command::new(executable)
+    let mut child = Command::new(executable)
         .arg("--version")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .spawn()
         .ok()?;
+    let mut stdout = child.stdout.take()?;
     let (tell, told) = std::sync::mpsc::channel();
+    // Ends at the output's end, which the kill below brings if the browser hangs.
     drop(std::thread::spawn(move || {
-        drop(tell.send(child.wait_with_output()));
+        let mut text = String::new();
+        drop(tell.send(stdout.read_to_string(&mut text).map(|_| text)));
     }));
-    let output = told
-        .recv_timeout(std::time::Duration::from_secs(5))
-        .ok()?
-        .ok()?;
-    let text = String::from_utf8_lossy(&output.stdout);
+    let answer = told.recv_timeout(std::time::Duration::from_secs(5));
+    if answer.is_err() {
+        // A browser that would not answer: it may be gone already.
+        if child.kill().is_err() {}
+    }
+    // Reaped either way, so no zombie is left.
+    if child.wait().is_err() {}
+    let text = answer.ok()?.ok()?;
     text.split_whitespace()
         .find(|word| is_version(word))
         .and_then(major_of)

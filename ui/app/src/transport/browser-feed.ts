@@ -81,7 +81,7 @@ export interface BrowserFeed {
   panels(on: (panels: readonly BrowserPanel[]) => void): () => void;
   /** Calls `on` with each new frame of `thread`'s watched page, until the returned stop. */
   frames(thread: string, on: (frame: BrowserFrame) => void): () => void;
-  /** Sends one ask; false when the host refused it or no browser is there. */
+  /** Sends one ask, after the input queued before it; false when the host refused it or no browser is there. */
   send(thread: string, ask: BrowserAsk): Promise<boolean>;
   /** Queues input events for `thread`'s page; they go in order, batched while one batch is on its way. */
   input(thread: string, events: readonly PanelInput[]): void;
@@ -94,8 +94,16 @@ export const browserOrigin = (platform: Platform): string =>
 
 /** How long a failed poll waits before the next. */
 const RETRY_MS = 1000;
-/** The most events in one batch. */
+/** The most events in one batch, and the most bytes of its JSON (the hub refuses an ask over 64 KiB). */
 const MAX_BATCH = 200;
+const MAX_BATCH_BYTES = 48 * 1024;
+/** A frame poll answered with no frame sooner than this waits before the next, so it never spins. */
+const QUICK_MS = 1000;
+
+/** One thing waiting to go to a thread's guard, in order: an input event, or an ask and who waits on it. */
+type Queued =
+  | { readonly event: PanelInput }
+  | { readonly ask: BrowserAsk; readonly done: (sent: boolean) => void };
 
 /** The feed over the desktop's address at `origin`. `fetcher` is the page's `fetch` but in tests. */
 export function schemeFeed(
@@ -103,7 +111,9 @@ export function schemeFeed(
   fetcher: typeof fetch = (...a) => fetch(...a),
 ): BrowserFeed {
   const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
-  const queues = new Map<string, { events: PanelInput[]; sending: boolean }>();
+  // one queue per thread for asks and input alike, so Hand back never overtakes the last keys typed
+  const queues = new Map<string, { items: Queued[]; sending: boolean }>();
+  const bytes = new TextEncoder();
   const post = (thread: string, ask: unknown) =>
     fetcher(`${origin}/send?thread=${encodeURIComponent(thread)}`, {
       method: "POST",
@@ -116,13 +126,41 @@ export function schemeFeed(
     );
   const flush = (thread: string) => {
     const queue = queues.get(thread);
-    if (queue === undefined || queue.sending || queue.events.length === 0) return;
-    const batch = queue.events.splice(0, MAX_BATCH);
+    const head = queue?.items[0];
+    if (queue === undefined || queue.sending || head === undefined) return;
     queue.sending = true;
-    void post(thread, { input: batch }).then(() => {
+    const next = () => {
       queue.sending = false;
       flush(thread);
-    });
+    };
+    if ("ask" in head) {
+      queue.items.shift();
+      void post(thread, head.ask).then((sent) => {
+        head.done(sent);
+        next();
+      });
+      return;
+    }
+    const batch: PanelInput[] = [];
+    let size = 0;
+    for (const item of queue.items) {
+      if (!("event" in item) || batch.length >= MAX_BATCH) break;
+      const weight = bytes.encode(JSON.stringify(item.event)).length + 1;
+      if (batch.length > 0 && size + weight > MAX_BATCH_BYTES) break;
+      batch.push(item.event);
+      size += weight;
+    }
+    queue.items.splice(0, batch.length);
+    void post(thread, { input: batch }).then(next);
+  };
+  const enqueue = (thread: string, items: Queued[]) => {
+    let queue = queues.get(thread);
+    if (queue === undefined) {
+      queue = { items: [], sending: false };
+      queues.set(thread, queue);
+    }
+    queue.items.push(...items);
+    flush(thread);
   };
   return {
     panels(on) {
@@ -160,9 +198,11 @@ export function schemeFeed(
         while (!stopped) {
           try {
             const url = `${origin}/frame?thread=${encodeURIComponent(thread)}&after=${after}`;
+            const asked = performance.now();
             const answer = await fetcher(url, { signal: abort.signal });
             if (answer.status !== 200) {
-              if (answer.status !== 204) await pause(RETRY_MS);
+              const quick = performance.now() - asked < QUICK_MS;
+              if (answer.status !== 204 || quick) await pause(RETRY_MS);
               continue;
             }
             const meta = JSON.parse(answer.headers.get("x-frame") ?? "null") as FrameMeta | null;
@@ -181,16 +221,12 @@ export function schemeFeed(
         abort.abort();
       };
     },
-    send: (thread, ask) => post(thread, ask),
-    input(thread, events) {
-      let queue = queues.get(thread);
-      if (queue === undefined) {
-        queue = { events: [], sending: false };
-        queues.set(thread, queue);
-      }
-      queue.events.push(...events);
-      flush(thread);
-    },
+    send: (thread, ask) => new Promise((done) => enqueue(thread, [{ ask, done }])),
+    input: (thread, events) =>
+      enqueue(
+        thread,
+        events.map((event) => ({ event })),
+      ),
   };
 }
 

@@ -109,9 +109,18 @@ type KeyLike = {
 export const composing = (e: KeyLike): boolean =>
   e.isComposing || e.key === "Process" || e.keyCode === 229;
 
-/** Whether a key press types one character (a letter in any script): it carries its text. */
+/** Whether a key press types one character (a letter in any script): it carries its text. AltGr arrives as Control with
+ * Alt on Windows, and types too. */
 export const types = (e: KeyLike): boolean =>
-  Array.from(e.key).length === 1 && !e.ctrlKey && !e.metaKey;
+  Array.from(e.key).length === 1 && !e.metaKey && (!e.ctrlKey || e.altKey);
+
+/** Whether a key press types more than one character (an Inscript conjunct such as क्ष): not a named key, whose names
+ * are plain ASCII words. Its text comes as input, not with the key. */
+export const textOnly = (e: KeyLike): boolean =>
+  Array.from(e.key).length > 1 && !/^[A-Za-z0-9]+$/.test(e.key);
+
+/** Whether the room keeps the key: Command or Control with Escape leaves the page for the panel's own buttons. */
+export const leaves = (e: KeyLike): boolean => e.key === "Escape" && (e.metaKey || e.ctrlKey);
 
 /** Whether the room keeps a key press for itself: the paste shortcut, whose text comes with the paste event. */
 export const pastes = (e: KeyLike): boolean =>

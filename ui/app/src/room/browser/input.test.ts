@@ -1,6 +1,18 @@
 import { describe, expect, test } from "vitest";
 import type { FrameMeta } from "../../transport/browser-feed.ts";
-import { compose, composing, key, mouse, pagePoint, pastes, text, wheel } from "./input.ts";
+import {
+  compose,
+  composing,
+  key,
+  leaves,
+  mouse,
+  pagePoint,
+  pastes,
+  text,
+  textOnly,
+  types,
+  wheel,
+} from "./input.ts";
 
 type KeyLike = Parameters<typeof key>[1];
 
@@ -76,5 +88,24 @@ describe("the browser panel's input", () => {
       4096, 904,
     ]);
     expect(compose("नम")).toEqual({ t: "compose", text: "नम", start: 2, end: 2 });
+  });
+
+  test("a key typing more than one character goes as input, AltGr types, and Command-Escape leaves", () => {
+    const k = (over: Partial<KeyLike>): KeyLike => ({
+      key: "a",
+      code: "KeyA",
+      keyCode: 65,
+      location: 0,
+      isComposing: false,
+      ...NO_MODS,
+      ...over,
+    });
+    expect(textOnly(k({ key: "क्ष" }))).toBe(true);
+    expect(textOnly(k({ key: "ArrowLeft" }))).toBe(false);
+    expect(textOnly(k({ key: "a" }))).toBe(false);
+    expect(types(k({ key: "€", ctrlKey: true, altKey: true }))).toBe(true);
+    expect(types(k({ key: "c", ctrlKey: true }))).toBe(false);
+    expect(leaves(k({ key: "Escape", metaKey: true }))).toBe(true);
+    expect(leaves(k({ key: "Escape" }))).toBe(false);
   });
 });

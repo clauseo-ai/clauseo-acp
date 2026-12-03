@@ -74,7 +74,8 @@ export function useRoomBrowser(
   tab: PaneTab,
 ): RoomBrowser {
   const feed = useBrowserFeed(transport, useDisplay().platform);
-  const [full, setFull] = useState(false);
+  // the conversation whose browser fills the window, so another's never opens over it
+  const [fullFor, setFullFor] = useState<string | null>(null);
   const { shown, onToggle } = papers;
   const { setTab } = pane;
   const panel = useBrowserPanel(
@@ -83,9 +84,11 @@ export function useRoomBrowser(
     useCallback(() => {
       if (!shown) onToggle();
       setTab("browser");
-      setFull(true);
-    }, [shown, onToggle, setTab]),
+      setFullFor(thread);
+    }, [shown, onToggle, setTab, thread]),
   );
   const inFront = tab === "browser" && panel === null ? "papers" : tab;
-  return { feed, panel, full: full && panel !== null, setFull, tab: inFront };
+  const full = panel !== null && fullFor === panel.thread;
+  const setFull = useCallback((on: boolean) => setFullFor(on ? thread : null), [thread]);
+  return { feed, panel, full, setFull, tab: inFront };
 }

@@ -16,12 +16,12 @@ fn thread() -> ThreadId {
 }
 
 fn connect(port: u16, token: &str) -> (TcpStream, Option<Value>) {
+    connect_with(port, &json!({"hello": 1, "token": token}))
+}
+
+fn connect_with(port: u16, hello: &Value) -> (TcpStream, Option<Value>) {
     let mut stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
-    wire::send(
-        &mut stream,
-        &wire::json(&json!({"hello": 1, "token": token})),
-    )
-    .unwrap();
+    wire::send(&mut stream, &wire::json(hello)).unwrap();
     let answer = match wire::read(&mut stream) {
         Ok(Message::Json(answer)) => Some(answer),
         _ => None,
@@ -33,11 +33,26 @@ fn connect(port: u16, token: &str) -> (TcpStream, Option<Value>) {
 fn only_the_launch_token_connects_and_the_guards_messages_reach_the_hub_and_back() {
     let hub = Arc::new(PanelHub::default());
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-    let (relay, token) = open(thread(), 4, listener, Arc::clone(&hub)).unwrap();
+    let clock: Arc<dyn crate::clock::Clock> = Arc::new(crate::clock::SystemClock);
+    let (relay, token) = open((thread(), 4), listener, Arc::clone(&hub), clock).unwrap();
     let (_, refused) = connect(relay.port(), &"0".repeat(64));
     assert_eq!(refused, None, "a wrong token is closed unanswered");
-    let (mut guard, answer) = connect(relay.port(), token.expose());
-    assert_eq!(answer, Some(json!({"ok": 1})));
+    let (_first, answer) = connect(relay.port(), token.expose());
+    let answer = answer.unwrap();
+    assert_eq!(answer["ok"], 1);
+    let resume = answer["resume"].as_str().unwrap().to_owned();
+    // Once a guard is in, the token alone takes its place no more; the guard's resume does.
+    let (_, stolen) = connect(relay.port(), token.expose());
+    assert_eq!(stolen, None, "the token alone, after the guard connected");
+    let (mut guard, again) = connect_with(
+        relay.port(),
+        &json!({"hello": 1, "token": token.expose(), "resume": resume}),
+    );
+    assert_eq!(
+        again.unwrap()["ok"],
+        1,
+        "the guard reconnects with its resume"
+    );
     let waiting = hub.changed_after(hub.snapshot()["v"].as_u64().unwrap());
     wire::send(
         &mut guard,

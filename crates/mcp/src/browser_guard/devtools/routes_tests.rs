@@ -124,7 +124,7 @@ fn runtime_enable_is_answered_here_until_the_guard_turns_runtime_on() {
     assert!(matches!(run, FromClient::Forward(_)));
     // Turned on: the sessions still asking are given back once, and later enables pass.
     assert_eq!(routes.turn_runtime_on(), vec!["A".to_owned()]);
-    assert!(routes.turn_runtime_on().is_empty());
+    assert_eq!(routes.turn_runtime_on(), Vec::<String>::new());
     let later = from_client(
         &mut routes,
         &json!({"id": 6, "method": "Runtime.enable",
@@ -141,5 +141,5 @@ fn a_new_client_starts_with_no_runtime_asks() {
         &json!({"id": 1, "method": "Runtime.enable", "sessionId": "A"}),
     ));
     routes.client_connected();
-    assert!(routes.turn_runtime_on().is_empty());
+    assert_eq!(routes.turn_runtime_on(), Vec::<String>::new());
 }

@@ -6,7 +6,7 @@
 //!
 //! The lawyer's part goes only through the panel's input (mouse and key events in the page's
 //! pixels); the agent's only through its tools. Each wait is for a state, a frame or a reply,
-//! with a deadline; none sleeps for time to pass.
+//! with a deadline, but the download's, which looks for the file every 50 ms.
 
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -27,6 +27,8 @@ use crate::write;
 const WAIT: Duration = Duration::from_secs(45);
 /// The token the stand-in host hands the guard.
 const TOKEN: &str = "5ab1e5ab1e5ab1e5ab1e5ab1e5ab1e5ab1e5ab1e5ab1e5ab1e5ab1e5ab1e5ab1";
+/// The resume secret the stand-in hands the guard at each hello.
+const RESUME: &str = "0e5e0e5e0e5e0e5e0e5e0e5e0e5e0e5e0e5e0e5e0e5e0e5e0e5e0e5e0e5e0e5e";
 /// What the agent asks the lawyer.
 const SIGN_IN: &str = "Please sign in with your one-time code.";
 
@@ -61,8 +63,9 @@ impl Host {
                     let Some((1, hello, _)) = read_message(&mut stream) else {
                         continue;
                     };
-                    assert_eq!(hello, json!({"hello": 1, "token": TOKEN}));
-                    write_json(&mut stream, &json!({"ok": 1}));
+                    assert_eq!(hello["hello"], 1);
+                    assert_eq!(hello["token"], TOKEN);
+                    write_json(&mut stream, &json!({"ok": 1, "resume": RESUME}));
                     *to_guard.lock().unwrap() = Some(stream.try_clone().unwrap());
                     while let Some((kind, value, jpeg)) = read_message(&mut stream) {
                         let message = if kind == 1 {
@@ -99,7 +102,7 @@ impl Host {
     }
 
     /// The lawyer's input events.
-    fn input(&self, events: Vec<Value>) {
+    fn input(&self, events: &[Value]) {
         self.ask(&json!({"input": events}));
     }
 
@@ -114,7 +117,10 @@ impl Host {
             match self.inbox.recv_timeout(left) {
                 Ok(FromGuard::State(state)) => self.state = state,
                 Ok(FromGuard::Frame(..)) => {}
-                Err(_) => panic!("no state where {what}; the last: {}", self.state),
+                Err(timeout) => panic!(
+                    "no state where {what} ({timeout}); the last: {}",
+                    self.state
+                ),
             }
         }
     }
@@ -127,7 +133,7 @@ impl Host {
             match self.inbox.recv_timeout(left) {
                 Ok(FromGuard::State(state)) => self.state = state,
                 Ok(FromGuard::Frame(meta, jpeg)) => return (meta, jpeg),
-                Err(_) => panic!("no frame; the last state: {}", self.state),
+                Err(timeout) => panic!("no frame ({timeout}); the last state: {}", self.state),
             }
         }
     }
@@ -161,7 +167,7 @@ fn click(x: f64, y: f64) -> Vec<Value> {
     ["down", "up"]
         .map(|kind| {
             json!({"t": "mouse", "type": kind, "x": x, "y": y, "button": "left", "clicks": 1,
-                "buttons": if kind == "down" { 1 } else { 0 }})
+                "buttons": i32::from(kind == "down")})
         })
         .to_vec()
 }
@@ -238,22 +244,40 @@ fn a_lawyer_signs_in_solves_a_captcha_and_pays_in_the_panel_while_the_agent_wait
     handshake(&mut guard);
     let tools = request(&mut guard, 3, "tools/list", &json!({})).to_string();
     assert!(tools.contains("agent_browser_ask_lawyer"), "{tools}");
+    looks_like_chrome(&mut guard);
+    follows_the_agent(&mut guard, &mut host);
+    signs_in(&mut guard, &mut host);
+    solves_the_captcha(&mut guard, &mut host);
+    answers_the_confirm(&mut guard, &mut host);
+    follows_a_popup(&mut host);
+    let checkout = watches_either_tab(&mut host);
+    downloads_and_meets_an_alert(&mut guard, &mut host, &scratch, &checkout);
+    call(&mut guard, 99, "agent_browser_close", &json!({}));
+    host.state_where("the browser stopped", |s| s["running"] == false);
+    let (status, _) = guard.finish();
+    assert_eq!(status.code(), Some(0));
+}
 
+/// The hidden browser looks like a plain Chrome.
+fn looks_like_chrome(guard: &mut Guard) {
     // The hidden browser looks like a plain Chrome.
     call(
-        &mut guard,
+        guard,
         4,
         "agent_browser_open",
         &json!({"url": "http://page.test/panel/agent"}),
     );
-    let details = page_text(&mut guard, 5);
+    let details = page_text(guard, 5);
     assert!(details.contains("Chrome/"), "{details}");
     assert!(!details.contains("HeadlessChrome"), "{details}");
     assert!(details.contains("Screen: 1920 by 1080"), "{details}");
+}
 
+/// The panel follows the agent's browsing, and casts only once a window watches.
+fn follows_the_agent(guard: &mut Guard, host: &mut Host) {
     // The panel follows the agent's browsing, and casts only once a window watches.
     call(
-        &mut guard,
+        guard,
         6,
         "agent_browser_open",
         &json!({"url": "http://page.test/panel/login"}),
@@ -271,10 +295,13 @@ fn a_lawyer_signs_in_solves_a_captcha_and_pays_in_the_panel_while_the_agent_wait
     let (meta, jpeg) = host.frame();
     assert_eq!(&jpeg[..2], &[0xff, 0xd8], "a JPEG");
     assert!(meta["dw"].as_f64().unwrap() > 0.0, "{meta}");
+}
 
+/// The lawyer signs in for the agent, which carries on without what they typed.
+fn signs_in(guard: &mut Guard, host: &mut Host) {
     // The agent hands the browser to the lawyer and waits; its other calls are refused.
     start_call(
-        &mut guard,
+        guard,
         10,
         "agent_browser_ask_lawyer",
         &json!({"reason": SIGN_IN}),
@@ -282,8 +309,8 @@ fn a_lawyer_signs_in_solves_a_captcha_and_pays_in_the_panel_while_the_agent_wait
     host.state_where("the lawyer is asked", |s| {
         s["holder"] == "lawyer" && s["asked"] == SIGN_IN && s["needs"] == true
     });
-    start_call(&mut guard, 11, "agent_browser_snapshot", &json!({}));
-    let refused = reply_to(&mut guard, 11);
+    start_call(guard, 11, "agent_browser_snapshot", &json!({}));
+    let refused = reply_to(guard, 11);
     assert_eq!(refused["result"]["isError"], true, "{refused}");
     assert!(
         refused
@@ -300,11 +327,11 @@ fn a_lawyer_signs_in_solves_a_captcha_and_pays_in_the_panel_while_the_agent_wait
     lawyer.extend(click(100.0, 136.0));
     lawyer.extend(keys("482913"));
     lawyer.extend(click(100.0, 186.0));
-    host.input(lawyer);
+    host.input(&lawyer);
     // A frame of the page as it changes; then the hand back.
     host.frame();
     host.ask(&json!({"give": {}}));
-    let back = reply_to(&mut guard, 10).to_string();
+    let back = reply_to(guard, 10).to_string();
     assert!(back.contains("handed the browser back"), "{back}");
     assert!(
         back.contains("Sign in (http://page.test/panel/login)"),
@@ -312,16 +339,19 @@ fn a_lawyer_signs_in_solves_a_captcha_and_pays_in_the_panel_while_the_agent_wait
     );
 
     // The agent carries on: signed in, and what the lawyer typed is not in what it reads.
-    let page = page_text(&mut guard, 12);
+    let page = page_text(guard, 12);
     assert!(page.contains("Signed in as"), "{page}");
     assert!(page.contains("Code entered"), "{page}");
     for typed in ["482913", "s3cret-pass"] {
         assert!(!page.contains(typed), "{typed} reached the agent: {page}");
     }
+}
 
+/// The lawyer solves a text-image captcha the same way.
+fn solves_the_captcha(guard: &mut Guard, host: &mut Host) {
     // The captcha: the lawyer reads the picture and types it.
     start_call(
-        &mut guard,
+        guard,
         20,
         "agent_browser_ask_lawyer",
         &json!({"reason": "Solve the captcha."}),
@@ -330,17 +360,20 @@ fn a_lawyer_signs_in_solves_a_captcha_and_pays_in_the_panel_while_the_agent_wait
     let mut lawyer = click(100.0, 306.0);
     lawyer.extend(keys("7XK2Q"));
     lawyer.extend(click(100.0, 356.0));
-    host.input(lawyer);
+    host.input(&lawyer);
     host.state_where("the captcha led to checkout", |s| {
         watched_url(s).ends_with("/panel/checkout")
     });
     host.ask(&json!({"give": {}}));
-    let back = reply_to(&mut guard, 20).to_string();
+    let back = reply_to(guard, 20).to_string();
     assert!(back.contains("Checkout"), "{back}");
+}
 
+/// The agent's click raises a confirm, which the panel answers.
+fn answers_the_confirm(guard: &mut Guard, host: &mut Host) {
     // The agent's click raises a confirm, which the panel shows and answers.
     start_call(
-        &mut guard,
+        guard,
         30,
         "agent_browser_click",
         &json!({"selector": "#pay"}),
@@ -352,30 +385,36 @@ fn a_lawyer_signs_in_solves_a_captcha_and_pays_in_the_panel_while_the_agent_wait
         "Pay 100 for the certified copy?"
     );
     host.ask(&json!({"dialog": {"accept": true}}));
-    reply_to(&mut guard, 30);
+    reply_to(guard, 30);
     host.state_where("the question is gone", |s| s["dialog"].is_null());
-    assert!(page_text(&mut guard, 31).contains("Paid"));
+    assert!(page_text(guard, 31).contains("Paid"));
+}
 
+/// A pop-up takes the panel's view and gives it back as it closes.
+fn follows_a_popup(host: &mut Host) {
     // The lawyer takes over unasked: a pop-up shows as a tab of the panel and takes the view,
     // and its close gives the view back.
     host.ask(&json!({"take": {}}));
     host.state_where("the lawyer holds it", |s| s["holder"] == "lawyer");
-    host.input(click(100.0, 86.0));
+    host.input(&click(100.0, 86.0));
     let popped = host.state_where("the pop-up is watched", |s| {
         watched_url(s).ends_with("/panel/popped")
     });
     assert_eq!(popped["tabs"].as_array().unwrap().len(), 2, "{popped}");
     host.frame();
-    host.input(click(100.0, 36.0));
+    host.input(&click(100.0, 36.0));
     host.state_where("the pop-up closed", |s| {
         s["tabs"].as_array().is_some_and(|tabs| tabs.len() == 1)
             && watched_url(s).ends_with("/panel/checkout")
     });
+}
 
+/// A new tab the page opens can be watched; the checkout's tab id.
+fn watches_either_tab(host: &mut Host) -> Value {
     // A link to a new tab opens one tab (a page's own, so it takes the view as a pop-up does),
     // and the lawyer may watch either; the panel opens none.
     let checkout = host.state["watched"].clone();
-    host.input(click(100.0, 136.0));
+    host.input(&click(100.0, 136.0));
     let both = host.state_where("the receipt's tab", |s| {
         s["tabs"].as_array().is_some_and(|tabs| {
             tabs.len() == 2
@@ -403,20 +442,29 @@ fn a_lawyer_signs_in_solves_a_captcha_and_pays_in_the_panel_while_the_agent_wait
     host.state_where("the receipt is watched", |s| s["watched"] == receipt);
     host.ask(&json!({"tab": checkout}));
     host.state_where("checkout is watched again", |s| s["watched"] == checkout);
+    checkout
+}
 
+/// A download lands in the matter; an alert is accepted and the page goes on.
+fn downloads_and_meets_an_alert(
+    guard: &mut Guard,
+    host: &mut Host,
+    scratch: &Scratch,
+    checkout: &Value,
+) {
     // A download the lawyer starts lands in the matter's downloads folder.
-    host.input(click(100.0, 186.0));
-    let file = matter_downloads(&scratch).join("receipt.txt");
+    host.input(&click(100.0, 186.0));
+    let file = matter_downloads(scratch).join("receipt.txt");
     wait_for_file(&file);
     assert_eq!(std::fs::read_to_string(&file).unwrap(), RECEIPT_TEXT);
 
     // An alert the page raises is accepted, and the page goes on.
-    host.input(click(100.0, 236.0));
+    host.input(&click(100.0, 236.0));
     host.ask(&json!({"give": {}}));
     host.state_where("the agent holds it again", |s| s["holder"] == "agent");
     // agent-browser made the new tab its own: back to the checkout's.
     call(
-        &mut guard,
+        guard,
         39,
         "agent_browser_tab_switch",
         &json!({"tab": checkout}),
@@ -424,7 +472,7 @@ fn a_lawyer_signs_in_solves_a_captcha_and_pays_in_the_panel_while_the_agent_wait
     let deadline = Instant::now() + WAIT;
     let mut id = 40;
     loop {
-        let text = page_text(&mut guard, id);
+        let text = page_text(guard, id);
         if text.contains("After the alert") {
             break;
         }
@@ -435,11 +483,6 @@ fn a_lawyer_signs_in_solves_a_captcha_and_pays_in_the_panel_while_the_agent_wait
             host.state
         );
     }
-
-    call(&mut guard, 99, "agent_browser_close", &json!({}));
-    host.state_where("the browser stopped", |s| s["running"] == false);
-    let (status, _) = guard.finish();
-    assert_eq!(status.code(), Some(0));
 }
 
 /// Waits for `file` to be delivered.

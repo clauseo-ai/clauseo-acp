@@ -123,7 +123,10 @@ pub(super) fn launch_paths(actor: &Actor, thread: ThreadId, id: u64) -> Result<L
         browser,
         case_law: relay::case_law_prep(actor, &row.agent, row.matter),
         views: views_prep(actor, &row.agent),
-        panel: super::panel::panel_prep(actor.wiring.browser_panels.clone()),
+        panel: super::panel::panel_prep(
+            actor.wiring.browser_panels.clone(),
+            Arc::clone(&actor.clock),
+        ),
         held: actor.wiring.held.clone(),
         path: PathPrep {
             prepend: actor.wiring.path_prepend.clone(),

@@ -16,5 +16,4 @@ fn with_no_host_the_ask_says_so_at_once_and_nothing_holds_the_browser() {
     let panel = Panel::off();
     assert_eq!(panel.ask("Sign in, please"), NO_PANEL);
     assert!(!panel.lawyer_holds());
-    assert!(!panel.connected());
 }

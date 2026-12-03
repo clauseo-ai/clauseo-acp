@@ -226,6 +226,17 @@ pub(crate) fn remember(secrets: &Secrets) {
     }
 }
 
+/// Stops taking `secrets` out (the oldest of what the lawyer typed, `panel/typed.rs`).
+pub(crate) fn forget(secrets: &Secrets) {
+    lock(&KNOWN).retain(|known| known != secrets);
+}
+
+/// `line` with `secrets` taken out as [`line`] takes the remembered ones; none when nothing
+/// matched.
+pub(crate) fn with(line: &[u8], secrets: &[Secrets]) -> Option<Vec<u8>> {
+    scan(line, secrets, false).0
+}
+
 /// A whole line of agent-browser's stdout redacted with every secret [`remember`]ed; none when
 /// nothing in it matched, so it goes out as it is.
 pub(crate) fn line(line: &[u8]) -> Option<Vec<u8>> {

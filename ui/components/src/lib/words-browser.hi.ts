@@ -20,6 +20,8 @@ export const HI = {
   "Hand back": "वापस दें",
   // a page's own question (alert, confirm, prompt), and its buttons
   "This page asks:": "यह पेज पूछ रहा है:",
+  // the page asks before it is left (beforeunload), with no text of its own
+  "Leave this page?": "यह पेज छोड़ें?",
   OK: "ठीक है",
   Cancel: "रद्द करें",
   // the page's controls while the lawyer holds the browser

@@ -68,10 +68,13 @@ What forced the shape:
   same major version on this OS (Edge's token added for Edge), the major read from the browser's
   files before it starts; `--screen-info={1920x1080}`. Nothing else is changed.
 - **What the lawyer types is kept from the agent** (`panel/typed.rs`). The guard holds the text
-  of the field being typed in, in memory; when that typing ends, a run of four or more
-  characters joins the redactor that already takes the relay's secret and the proxy's password
-  out of everything agent-browser sends the agent (`relay/redact.rs`), whole and in any case,
-  with its JSON form and, for digits, grouped by four. A prompt's answer joins it too.
+  of the field being typed in, in memory. Any key that may move the caret or select (arrows,
+  Home, End, Delete, a Command or Control shortcut), a click, Enter or Tab ends that run; a run
+  of four or more characters then joins the redactor that already takes the relay's secret and
+  the proxy's password out of everything agent-browser sends the agent (`relay/redact.rs`),
+  whole and in any case, with its JSON form and, for digits, grouped by four. The run still
+  being typed is taken out of every reply too, and a prompt's answer joins the redactor. Past
+  200 runs the oldest is forgotten, never the newest.
 
 ### The host (`crates/host/src/browser_panel/`)
 
@@ -82,8 +85,11 @@ What forced the shape:
   keeps the browser. The guard reads the file once and deletes it; no child sees either
   variable.
 - The wire (`wire.rs`, with the guard's copy kept equal by a test): a kind byte, a 4-byte length,
-  then JSON or a frame (its metadata and the JPEG). The first message is the hello with the
-  token, compared by SHA-256; a newer connection of the launch replaces an older one.
+  then JSON or a frame (its metadata and the JPEG). The first message is the hello, JSON of at
+  most 1 KiB, whole within 2 s on the host's clock, with the token, compared by SHA-256. The
+  answer carries a fresh resume secret; once a guard has connected, a hello must carry the last
+  one, so the guard can reconnect and nothing else that read the token can take its place. The
+  token file is removed at the session's end if the guard never took it.
 - `PanelHub` keeps, in memory only, each thread's latest state (its known fields, cut short)
   and frame, and passes the window's asks (`watch`, `take`, `give`, `tab`, `dialog`, `nav`,
   `input`; one per message, at most 64 KiB) to the thread's guard. A newer launch's panel takes
@@ -108,7 +114,10 @@ forward on its own, over the whole window, when the agent asks for the lawyer or
 question only a person answers. The pane draws each frame on a canvas; while the lawyer holds the
 browser, a textarea that never shows takes the keys (a character key with its text, other keys
 alone, an input method's composition and commit, a paste as text) and the canvas the mouse and
-wheel, mapped to the page's CSS pixels. Hand back gives the room back.
+wheel, mapped to the page's CSS pixels; the pointer is captured, so a drag released past the
+picture's edge still releases. Command or Control with Escape leaves the page for the panel's
+own buttons. Asks and input to one thread go in one queue, in order, so Hand back never
+overtakes the last keys typed. Hand back gives the room back.
 
 ## Consequences
 
@@ -121,7 +130,12 @@ wheel, mapped to the page's CSS pixels. Hand back gives the room back.
 - Limits: a screenshot the agent takes after the hand back shows what the page shows (a
   displayed card number, say); a page that shows the typed text in another form is not matched.
   agent-browser makes a new tab its own active tab, so after the lawyer opens one the agent works
-  in it until it switches back.
+  in it until it switches back. A three-digit code (a card's CVV) is not redacted: so short a
+  run would take ordinary numbers out of every page the agent reads. The panel comes forward in
+  the open conversation only; a browser that needs the lawyer in another conversation, or while
+  the library is open, shows when the lawyer goes there, and the agent's ask waits. The lawyer's
+  hold ends only with Hand back or the browser's stop. While the panel fills the window the room
+  behind it stays in the tab order.
 - No JS-visible effect of `Runtime.enable` was found in Chrome 157 (the stack, element-id, getter
   and timing probes were tried), so the gate is tested at the routing level, not against a page.
 - A later change must keep: the guard's sessions its own; no tab opened or activated by the

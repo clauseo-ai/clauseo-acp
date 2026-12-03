@@ -78,14 +78,13 @@ fn mouse(event: &Value) -> Option<Command> {
         "wheel" => "mouseWheel",
         _ => return None,
     };
-    let button = match event
+    let button = event
         .get("button")
         .and_then(Value::as_str)
-        .unwrap_or("none")
-    {
-        button @ ("left" | "middle" | "right" | "none") => button,
-        _ => return None,
-    };
+        .unwrap_or("none");
+    if !matches!(button, "left" | "middle" | "right" | "none") {
+        return None;
+    }
     let mut params = Map::new();
     params.insert("type".to_owned(), json!(kind));
     params.insert("x".to_owned(), json!(coord(event.get("x")?)?));
@@ -148,12 +147,14 @@ fn key(event: &Value) -> Option<Command> {
     if down && let Some(command) = editing_command(&key, mods) {
         params.insert("commands".to_owned(), json!([command]));
     }
-    let typing = match (down, key.as_str(), &typed) {
-        (false, _, _) => Typing::Nothing,
-        (true, "Backspace", _) => Typing::Backspace,
-        (true, "Enter" | "Tab" | "Escape", _) => Typing::Break,
-        (true, _, Some(text)) if !text.chars().any(char::is_control) => Typing::Text(text.clone()),
-        _ => Typing::Nothing,
+    // Anything that may move the caret, select or change the field otherwise ends the record's
+    // run: the record can no longer say what the field holds.
+    let typing = match (key.as_str(), &typed) {
+        _ if !down => Typing::Nothing,
+        ("Backspace", _) if mods & (CONTROL | META | ALT) == 0 => Typing::Backspace,
+        (_, Some(text)) if !text.chars().any(char::is_control) => Typing::Text(text.clone()),
+        ("Shift" | "CapsLock", _) => Typing::Nothing,
+        _ => Typing::Break,
     };
     Some(Command {
         method: "Input.dispatchKeyEvent",
@@ -162,11 +163,15 @@ fn key(event: &Value) -> Option<Command> {
     })
 }
 
+/// CDP's modifier bits.
+const ALT: u64 = 1;
+const CONTROL: u64 = 2;
+const META: u64 = 4;
+const SHIFT: u64 = 8;
+
 /// On macOS the browser, not the page, turns Command shortcuts into editing: a headless one
 /// needs them named (`Input.dispatchKeyEvent`'s `commands`). Only these few.
 fn editing_command(key: &str, mods: u64) -> Option<&'static str> {
-    const META: u64 = 4;
-    const SHIFT: u64 = 8;
     if mods & META == 0 {
         return None;
     }

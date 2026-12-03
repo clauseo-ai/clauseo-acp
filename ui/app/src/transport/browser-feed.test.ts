@@ -64,3 +64,39 @@ test("input waiting while a batch is on its way goes next, in order, as one batc
   await expect.poll(() => bodies.length).toBe(2);
   expect(bodies[1]).toBe('{"input":[{"t":"text","text":"b"},{"t":"text","text":"c"}]}');
 });
+
+test("an ask goes after the input queued before it: Hand back never overtakes the last keys", async () => {
+  const bodies: string[] = [];
+  const answers: (() => void)[] = [];
+  const fetcher = ((_url: string, init?: RequestInit) => {
+    bodies.push(typeof init?.body === "string" ? init.body : "");
+    return new Promise<Response>((done) =>
+      answers.push(() => done(new Response(null, { status: 204 }))),
+    );
+  }) as typeof fetch;
+  const feed = schemeFeed("clauseo-browser://localhost", fetcher);
+  feed.input("t", [{ t: "text", text: "pass" }]);
+  feed.input("t", [
+    {
+      t: "key",
+      type: "down",
+      key: "Enter",
+      code: "Enter",
+      keyCode: 13,
+      text: "\r",
+      mods: 0,
+      loc: 0,
+    },
+  ]);
+  const gave = feed.send("t", { give: {} });
+  for (let n = 0; n < 3; n++) {
+    await expect.poll(() => answers.length).toBe(n + 1);
+    answers[n]?.();
+  }
+  expect(await gave).toBe(true);
+  expect(bodies.map((b) => Object.keys(JSON.parse(b) as object)[0])).toEqual([
+    "input",
+    "input",
+    "give",
+  ]);
+});

@@ -222,6 +222,22 @@ impl Routes {
         FromClient::Forward(Value::Object(message).to_string())
     }
 
+    /// A session attached, or detached, through one of the guard's sessions is, or stops being,
+    /// the guard's too.
+    fn follow_guard_attachments(&mut self, message: &Map<String, Value>) {
+        let child = message
+            .get("params")
+            .and_then(|params| params.get("sessionId"))
+            .and_then(Value::as_str);
+        match (message.get("method").and_then(Value::as_str), child) {
+            (Some("Target.attachedToTarget"), Some(child)) => self.own_session(child),
+            (Some("Target.detachedFromTarget"), Some(child)) => {
+                self.guard_sessions.remove(child);
+            }
+            _ => {}
+        }
+    }
+
     /// Routes a message from the browser. The relay's own replies are delivered here.
     pub(crate) fn browser_message(&mut self, text: &[u8]) -> FromBrowser {
         let Ok(Value::Object(mut message)) = serde_json::from_slice::<Value>(text) else {
@@ -278,24 +294,6 @@ impl Routes {
         FromBrowser {
             forward,
             guard: ToGuard::Event(Value::Object(message)),
-        }
-    }
-}
-
-impl Routes {
-    /// A session attached, or detached, through one of the guard's sessions is, or stops being,
-    /// the guard's too.
-    fn follow_guard_attachments(&mut self, message: &Map<String, Value>) {
-        let child = message
-            .get("params")
-            .and_then(|params| params.get("sessionId"))
-            .and_then(Value::as_str);
-        match (message.get("method").and_then(Value::as_str), child) {
-            (Some("Target.attachedToTarget"), Some(child)) => self.own_session(child),
-            (Some("Target.detachedFromTarget"), Some(child)) => {
-                self.guard_sessions.remove(child);
-            }
-            _ => {}
         }
     }
 }

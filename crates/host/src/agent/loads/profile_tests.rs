@@ -208,7 +208,7 @@ fn the_panel_variables_are_filled_or_dropped_and_the_browser_stays() {
             "CLAUSEO_PANEL_TOKEN_FILE=/data/run/t-1/panel-token"
         ]
     );
-    assert!(panel_env(inputs(&dir, Some(&chrome))).is_empty());
+    assert_eq!(panel_env(inputs(&dir, Some(&chrome))), Vec::<String>::new());
 }
 
 #[test]

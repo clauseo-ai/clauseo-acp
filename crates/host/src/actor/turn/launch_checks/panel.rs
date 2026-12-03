@@ -19,6 +19,7 @@ use clauseo_sandbox::ports::ListenerFor;
 use super::RunFolders;
 use crate::browser_panel::PanelHub;
 use crate::browser_panel::relay::PanelRelay;
+use crate::clock::Clock;
 
 /// The token file's name in the session's run folder.
 pub(crate) const TOKEN_FILE: &str = "panel-token";
@@ -48,11 +49,12 @@ impl Panel {
 /// What the launch prep needs for a session's panel relay.
 pub(super) struct PanelPrep {
     hub: Option<Arc<PanelHub>>,
+    clock: Arc<dyn Clock>,
 }
 
-/// The panel part of a launch prep, from the actor's wiring.
-pub(super) fn panel_prep(hub: Option<Arc<PanelHub>>) -> PanelPrep {
-    PanelPrep { hub }
+/// The panel part of a launch prep, from the actor's wiring and clock.
+pub(super) fn panel_prep(hub: Option<Arc<PanelHub>>, clock: Arc<dyn Clock>) -> PanelPrep {
+    PanelPrep { hub, clock }
 }
 
 impl PanelPrep {
@@ -63,7 +65,7 @@ impl PanelPrep {
         if !entry {
             return None;
         }
-        match open_relay(hub, run) {
+        match open_relay(hub, self.clock, run) {
             Ok(panel) => Some(Arc::new(panel)),
             Err(why) => {
                 tracing::warn!(
@@ -79,15 +81,19 @@ impl PanelPrep {
 
 /// Binds the port, opens the relay and writes the token file; each failure names its step,
 /// never the token.
-fn open_relay(hub: Arc<PanelHub>, run: &RunFolders) -> Result<Panel, &'static str> {
+fn open_relay(
+    hub: Arc<PanelHub>,
+    clock: Arc<dyn Clock>,
+    run: &RunFolders,
+) -> Result<Panel, &'static str> {
     if run.panel_token.to_str().is_none() {
         return Err("the token file's path is not UTF-8");
     }
     let listener = clauseo_sandbox::ports::bind_loopback(ListenerFor::Other)
         .map_err(|_no_port| "no loopback port bound")?;
-    let (relay, token) =
-        crate::browser_panel::relay::open(run.key.thread, run.key.launch, listener, hub)
-            .map_err(|_not_open| "the relay did not open")?;
+    let key = (run.key.thread, run.key.launch);
+    let (relay, token) = crate::browser_panel::relay::open(key, listener, hub, clock)
+        .map_err(|_not_open| "the relay did not open")?;
     let mut text = token.expose().as_bytes().to_vec();
     text.push(b'\n');
     let written = crate::write::replace_private_file(&run.panel_token, &text);
@@ -111,9 +117,13 @@ pub(in crate::actor::turn) fn redacted(run: &RunFolders) -> Option<String> {
         .map(|panel| panel.token.expose().to_owned())
 }
 
-/// `run`'s session is ending: its panel relay's token is revoked and its panel leaves the hub.
+/// `run`'s session is ending: its panel relay's token is revoked, its panel leaves the hub, and
+/// the token file goes if the guard never took it (it deletes the file as it reads it).
 pub(super) fn end(run: &RunFolders) {
     if let Some(panel) = &run.panel {
         panel.relay.end();
+        if crate::write::remove_file_no_follow(&run.panel_token).is_err() {
+            tracing::warn!(session = %run.key.id(), "the panel's token file was not removed");
+        }
     }
 }

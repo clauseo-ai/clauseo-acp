@@ -118,3 +118,25 @@ test("a page's confirm stands as a card, and its answer goes", async () => {
   await act(async () => cancel?.click());
   expect(asks).toContainEqual({ dialog: { accept: false } });
 });
+
+test("an input method's commit goes once, though WebKit puts it in the field again after", async () => {
+  const { feed, inputs } = recorder();
+  await mount(feed, { ...PANEL, holder: "lawyer" });
+  const keys = get("browser-keys") as HTMLTextAreaElement;
+  // happy-dom's CompositionEvent carries no data: the engine's events, built by hand
+  const composition = (type: string, data: string) => {
+    const event = new Event(type, { bubbles: true });
+    Object.defineProperty(event, "data", { value: data });
+    return event;
+  };
+  await act(async () => {
+    keys.dispatchEvent(composition("compositionupdate", "नम"));
+    keys.dispatchEvent(composition("compositionend", "नमस्ते"));
+    keys.value = "नमस्ते";
+    keys.dispatchEvent(new InputEvent("input", { bubbles: true }));
+  });
+  expect(inputs).toEqual([
+    { t: "compose", text: "नम", start: 2, end: 2 },
+    { t: "text", text: "नमस्ते" },
+  ]);
+});

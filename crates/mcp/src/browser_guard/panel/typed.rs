@@ -18,47 +18,89 @@ use super::super::relay::redact::{self, Secrets};
 pub(crate) const MIN_CHARS: usize = 4;
 /// The most characters kept for one field.
 const MAX_CHARS: usize = 4096;
-/// The most runs given to the redactor in one guard's life; later ones are not, so the
-/// redactor's work per line stays bounded.
+/// The most runs the redactor holds at once; past it the oldest goes, so the redactor's work
+/// per line stays bounded and the newest typing is always hidden.
 const MAX_RUNS: usize = 200;
 
-/// The field being typed in, and how many runs were given.
+/// The field being typed in, shared with the guard's relay so a reply that goes out while the
+/// lawyer is still typing is cleaned of it too ([`Live::hide`]), and the runs given.
 #[derive(Debug, Default)]
 pub(crate) struct Typed {
-    run: String,
-    given: usize,
+    run: Live,
+    given: std::collections::VecDeque<Vec<Secrets>>,
+}
+
+/// The run being typed, as the relay reads it.
+#[derive(Debug, Default, Clone)]
+pub(crate) struct Live(std::sync::Arc<std::sync::Mutex<String>>);
+
+impl Live {
+    fn lock(&self) -> std::sync::MutexGuard<'_, String> {
+        self.0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// `line` without the run being typed, when it is long enough to be taken out; none when
+    /// nothing in it matched.
+    pub(crate) fn hide(&self, line: &[u8]) -> Option<Vec<u8>> {
+        let run = self.lock().trim().to_owned();
+        if run.chars().count() < MIN_CHARS {
+            return None;
+        }
+        let secrets: Vec<Secrets> = forms(&run)
+            .iter()
+            .map(|form| Secrets::whole(form.as_bytes()))
+            .collect();
+        redact::with(line, &secrets)
+    }
 }
 
 impl Typed {
+    /// The run being typed, for the relay.
+    pub(crate) fn live(&self) -> Live {
+        self.run.clone()
+    }
+
     /// Adds typed or pasted text.
     pub(crate) fn push(&mut self, text: &str) {
+        let mut run = self.run.lock();
         for c in text.chars() {
-            if self.run.chars().count() < MAX_CHARS {
-                self.run.push(c);
+            if run.chars().count() < MAX_CHARS {
+                run.push(c);
             }
         }
     }
 
     /// Takes the last character off.
     pub(crate) fn backspace(&mut self) {
-        self.run.pop();
+        self.run.lock().pop();
     }
 
     /// The typing in this field ended: a long enough run goes to the redactor.
     pub(crate) fn end(&mut self) {
-        let run = std::mem::take(&mut self.run);
+        let run = std::mem::take(&mut *self.run.lock());
         self.give(&run);
     }
 
     /// Gives `text` to the redactor now, if long enough (a dialog's prompt answer).
     pub(crate) fn give(&mut self, text: &str) {
         let text = text.trim();
-        if text.chars().count() < MIN_CHARS || self.given >= MAX_RUNS {
+        if text.chars().count() < MIN_CHARS {
             return;
         }
-        self.given += 1;
-        for form in forms(text) {
-            redact::remember(&Secrets::whole(form.as_bytes()));
+        let secrets: Vec<Secrets> = forms(text)
+            .iter()
+            .map(|form| Secrets::whole(form.as_bytes()))
+            .collect();
+        for secret in &secrets {
+            redact::remember(secret);
+        }
+        self.given.push_back(secrets);
+        while self.given.len() > MAX_RUNS {
+            for old in self.given.pop_front().into_iter().flatten() {
+                redact::forget(&old);
+            }
         }
     }
 }
@@ -117,6 +159,26 @@ mod tests {
         typed.push("ok");
         typed.end();
         assert!(redact::line(b"ok then").is_none());
+    }
+
+    #[test]
+    fn what_is_still_being_typed_is_hidden_from_a_reply_that_goes_out_meanwhile() {
+        let mut typed = Typed::default();
+        let live = typed.live();
+        typed.push("Zq7-hold");
+        let out = live.hide(br#"{"text":"value=Zq7-hold"}"#).unwrap();
+        assert!(!String::from_utf8_lossy(&out).contains("Zq7-hold"));
+        assert!(live.hide(b"nothing typed here").is_none());
+    }
+
+    #[test]
+    fn past_the_cap_the_oldest_run_is_forgotten_and_the_newest_kept() {
+        let mut typed = Typed::default();
+        for n in 0..=super::MAX_RUNS {
+            typed.give(&format!("run-{n:04}-x"));
+        }
+        assert!(redact::line(b"run-0000-x").is_none(), "the oldest went");
+        assert!(redact::line(b"run-0200-x").is_some(), "the newest stays");
     }
 
     #[test]

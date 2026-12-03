@@ -66,8 +66,7 @@ pub(crate) fn read(from: &mut impl Read) -> io::Result<Message> {
     let mut head = [0_u8; 5];
     from.read_exact(&mut head)?;
     let [kind, a, b, c, d] = head;
-    let len = usize::try_from(u32::from_be_bytes([a, b, c, d]))
-        .map_err(|_| io::Error::other("length"))?;
+    let len = usize::try_from(u32::from_be_bytes([a, b, c, d])).map_err(io::Error::other)?;
     let cap = match kind {
         JSON => MAX_JSON,
         FRAME => MAX_FRAME,
@@ -93,6 +92,21 @@ pub(crate) fn read(from: &mut impl Read) -> io::Result<Message> {
     let meta = object(meta)?;
     let jpeg = body.split_off(4 + meta_len);
     Ok(Message::Frame(meta, jpeg))
+}
+
+/// Reads one JSON message of at most `max` bytes from `from` (a hello): any other kind, or a
+/// longer one, is an error before its body is read.
+pub(crate) fn read_json(from: &mut impl Read, max: usize) -> io::Result<Value> {
+    let mut head = [0_u8; 5];
+    from.read_exact(&mut head)?;
+    let [kind, a, b, c, d] = head;
+    let len = usize::try_from(u32::from_be_bytes([a, b, c, d])).map_err(io::Error::other)?;
+    if kind != JSON || len > max {
+        return Err(io::Error::other("not a hello"));
+    }
+    let mut body = vec![0_u8; len];
+    from.read_exact(&mut body)?;
+    object(&body)
 }
 
 /// `bytes` as a JSON object.

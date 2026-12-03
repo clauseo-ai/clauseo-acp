@@ -104,3 +104,28 @@ fn anything_out_of_range_or_unlisted_is_dropped() {
         assert!(command(&event).is_none(), "{event}");
     }
 }
+
+#[test]
+fn a_key_that_may_move_the_caret_or_select_ends_the_typing_run() {
+    for (key, mods) in [
+        ("a", 4),
+        ("ArrowLeft", 0),
+        ("Home", 0),
+        ("Delete", 0),
+        ("v", 2),
+    ] {
+        let event = json!({"t": "key", "type": "down", "key": key, "code": "KeyA",
+            "keyCode": 65, "mods": mods});
+        assert_eq!(
+            command(&event).unwrap().typing,
+            Typing::Break,
+            "{key} {mods}"
+        );
+    }
+    let shift = json!({"t": "key", "type": "down", "key": "Shift", "code": "ShiftLeft",
+        "keyCode": 16, "mods": 8});
+    assert_eq!(command(&shift).unwrap().typing, Typing::Nothing);
+    let word_back = json!({"t": "key", "type": "down", "key": "Backspace",
+        "code": "Backspace", "keyCode": 8, "mods": 1});
+    assert_eq!(command(&word_back).unwrap().typing, Typing::Break);
+}

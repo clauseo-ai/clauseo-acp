@@ -50,9 +50,12 @@ struct Panel {
     launch: u64,
     state: Value,
     frame: Option<Frame>,
+    /// The frames' count, rising across launches, so a window's `after` never outruns it.
     frames: u64,
     frame_waiters: Vec<oneshot::Sender<()>>,
     to_guard: Option<ToGuard>,
+    /// Whether a window watches, as it last said: told again to a guard that connects.
+    watching: bool,
 }
 
 #[derive(Default)]
@@ -67,7 +70,7 @@ impl Hub {
         self.version += 1;
         for waiter in self.waiters.drain(..) {
             // A wait given up on has dropped its receiver.
-            if waiter.send(()).is_err() {}
+            let _gone = waiter.send(());
         }
     }
 }
@@ -94,11 +97,13 @@ impl PanelHub {
         let panels: Vec<Value> = hub
             .panels
             .iter()
+            .filter(|(_, panel)| panel.to_guard.is_some())
             .map(|(thread, panel)| {
-                let mut state = panel.state.clone();
-                state["thread"] = json!(thread.to_string());
-                state["frame"] = json!(panel.frame.as_ref().map_or(0, |frame| frame.seq));
-                state
+                let mut state = panel.state.as_object().cloned().unwrap_or_default();
+                state.insert("thread".to_owned(), json!(thread.to_string()));
+                let frame = panel.frame.as_ref().map_or(0, |frame| frame.seq);
+                state.insert("frame".to_owned(), json!(frame));
+                Value::Object(state)
             })
             .collect();
         json!({"v": hub.version, "panels": panels})
@@ -111,6 +116,7 @@ impl PanelHub {
             return None;
         }
         let (tell, told) = oneshot::channel();
+        hub.waiters.retain(|waiter| !waiter.is_canceled());
         hub.waiters.push(tell);
         Some(told)
     }
@@ -120,14 +126,20 @@ impl PanelHub {
         self.lock().panels.get(&thread)?.frame.clone()
     }
 
-    /// A wait for `thread`'s frame after `after`; none when there is one already, or no panel.
+    /// A wait for `thread`'s frame after `after`; none when there is one already. With no panel
+    /// for the thread, a wait for the hub's next change instead.
     pub fn frame_after(&self, thread: ThreadId, after: u64) -> Option<oneshot::Receiver<()>> {
         let mut hub = self.lock();
-        let panel = hub.panels.get_mut(&thread)?;
+        let (tell, told) = oneshot::channel();
+        let Some(panel) = hub.panels.get_mut(&thread) else {
+            hub.waiters.retain(|waiter| !waiter.is_canceled());
+            hub.waiters.push(tell);
+            return Some(told);
+        };
         if panel.frame.as_ref().is_some_and(|frame| frame.seq > after) {
             return None;
         }
-        let (tell, told) = oneshot::channel();
+        panel.frame_waiters.retain(|waiter| !waiter.is_canceled());
         panel.frame_waiters.push(tell);
         Some(told)
     }
@@ -145,8 +157,14 @@ impl PanelHub {
         if !one_known {
             return false;
         }
-        let hub = self.lock();
-        let Some(to_guard) = hub.panels.get(&thread).and_then(|p| p.to_guard.as_ref()) else {
+        let mut hub = self.lock();
+        let Some(panel) = hub.panels.get_mut(&thread) else {
+            return false;
+        };
+        if let Some(watch) = ask.get("watch").and_then(Value::as_bool) {
+            panel.watching = watch;
+        }
+        let Some(to_guard) = panel.to_guard.as_ref() else {
             return false;
         };
         to_guard
@@ -164,8 +182,18 @@ impl PanelHub {
         if panel.launch < launch {
             *panel = Panel {
                 launch,
+                frames: panel.frames,
+                watching: panel.watching,
                 ..Panel::default()
             };
+        }
+        // A guard that connects, or connects again, hears whether a window watches.
+        if panel.watching {
+            // A guard gone already: its relay notices and says so.
+            if to_guard
+                .send(super::wire::json(&json!({"watch": true})))
+                .is_err()
+            {}
         }
         panel.to_guard = Some(to_guard);
         hub.changed();
@@ -197,15 +225,24 @@ impl PanelHub {
         });
         for waiter in panel.frame_waiters.drain(..) {
             // A wait given up on has dropped its receiver.
-            if waiter.send(()).is_err() {}
+            let _gone = waiter.send(());
         }
     }
 
-    /// Launch `launch`'s panel for `thread` has ended: gone, unless a newer launch holds it.
+    /// Launch `launch`'s panel for `thread` has ended: gone from the snapshot, unless a newer
+    /// launch holds it; its frame count stays for the thread's next launch.
     pub(crate) fn ended(&self, thread: ThreadId, launch: u64) {
         let mut hub = self.lock();
         if hub.panels.get(&thread).is_some_and(|p| p.launch == launch) {
-            hub.panels.remove(&thread);
+            // The count stays, so the thread's next launch numbers on from it.
+            if let Some(panel) = hub.panels.get_mut(&thread) {
+                *panel = Panel {
+                    launch: panel.launch,
+                    frames: panel.frames,
+                    ..Panel::default()
+                };
+                panel.state = json!({"running": false});
+            }
             hub.changed();
         }
     }
@@ -241,10 +278,11 @@ fn clean(state: &Value) -> Value {
         })
         .collect();
     let dialog = state.get("dialog").filter(|d| d.is_object()).map(|dialog| {
-        let kind = match dialog.get("kind").and_then(Value::as_str) {
-            Some(kind @ ("alert" | "confirm" | "prompt" | "beforeunload")) => kind,
-            _ => "alert",
-        };
+        let kind = dialog
+            .get("kind")
+            .and_then(Value::as_str)
+            .filter(|kind| matches!(*kind, "alert" | "confirm" | "prompt" | "beforeunload"))
+            .unwrap_or("alert");
         json!({"kind": kind, "message": text(dialog.get("message")),
             "default": text(dialog.get("default"))})
     });
