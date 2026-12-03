@@ -235,6 +235,12 @@ fn window_state<R: Runtime>() -> tauri::plugin::TauriPlugin<R> {
         .build()
 }
 
+/// `builder` with the app's private addresses: the views' `clauseo-page` (`page_scheme.rs`) and
+/// the browser panel's `clauseo-browser` with its hub (`browser_scheme.rs`, decision record 0065).
+fn with_schemes<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
+    browser_scheme::register(page_scheme::register(builder))
+}
+
 /// Builds the app and runs it until it exits.
 pub fn run() -> tauri::Result<()> {
     // The clock of the timing lines in host.log (chooser/trace.rs).
@@ -246,9 +252,7 @@ pub fn run() -> tauri::Result<()> {
     // The scoreboard's t0, before anything else the app does.
     #[cfg(feature = "e2e")]
     e2e::mark_start();
-    let builder = page_scheme::register(tauri::Builder::default().manage(host_log));
-    // The browser panel's private address and its hub (decision record 0065).
-    let builder = browser_scheme::register(builder);
+    let builder = with_schemes(tauri::Builder::default().manage(host_log));
     // Where the quit stands (quit.rs), read by the run loop and the second start's callback.
     let exit = Arc::new(Exit::default());
     let launch_exit = Arc::clone(&exit);

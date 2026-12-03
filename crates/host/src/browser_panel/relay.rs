@@ -9,8 +9,8 @@
 //! (the one before stays good, so a guard whose answer was lost is never locked out), so a guard
 //! that reconnects takes its own place back and nothing else that read the token can take it.
 //! Anything else is closed unanswered. Then each of the guard's messages (`wire.rs`) goes to the
-//! hub: its state (`{"state": {...}}`) and its frames. The window's asks reach the guard through the hub, by a
-//! writer thread per connection that ends when the hub lets go of it.
+//! hub: its state (`{"state": {...}}`) and its frames. The window's asks reach the guard through
+//! the hub, by a writer thread per connection that ends when the hub lets go of it.
 //!
 //! [`PanelRelay::end`] (the launch ending) revokes the token, closes the connection and takes the
 //! launch's panel out of the hub; dropping the relay ends it too. Nothing here is logged but
