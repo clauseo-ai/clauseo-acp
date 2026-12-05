@@ -594,3 +594,27 @@ test("a block kept across a reload still names its change rightly when a change 
   await key("ArrowUp");
   expect($$(".wv-ring").map((e) => e.textContent)).toEqual(["new words"]);
 });
+
+test("a new author's first change: the blocks drawn before are kept and inked again as the file drawn afresh inks them", async () => {
+  const later = p(r("Later ") + ins(5, "Asha", r("kept words")) + del(6, "Asha", "gone words"));
+  const v1 = await docx({ body: p(r("First paragraph.")) + later });
+  const v2 = await docx({ body: p(r("First ") + ins(4, "Ben", r("new words"))) + later });
+  const inks = () =>
+    $$("[data-c]").map((e) => `${e.textContent}:${e.dataset["a"]}`) +
+    $$(".wp[data-ch]")
+      .map((e) => e.dataset["ch"])
+      .join(",");
+  // the file as it is now, drawn afresh
+  await mount(v2);
+  const fresh = inks();
+  await act(async () => root?.unmount());
+  host?.remove();
+  // the same file arriving as a reload of the one before: Ben is new, and the inks move
+  let bytes = v1;
+  const { rerender } = await mount(() => Promise.resolve(bytes.slice().buffer));
+  const kept = $$(".wv-sbody > .wp")[1];
+  bytes = v2;
+  await rerender("v2");
+  expect($$(".wv-sbody > .wp")[1]).toBe(kept);
+  expect(inks()).toBe(fresh);
+});

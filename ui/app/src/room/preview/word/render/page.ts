@@ -7,6 +7,7 @@ import { buildBlock, repara, restyle, type Env } from "./build.ts";
 import { Joins } from "./joins.ts";
 import { geometry, panelOf, placeAnchored, type Panel } from "./panels.ts";
 import { numberPages, stackPages } from "./pagination.ts";
+import { reink } from "./reink.ts";
 import { layoutTabs } from "./tabs.ts";
 
 export type View = "changes" | "final" | "original";
@@ -119,8 +120,8 @@ export class Page {
   }
 
   /** Draws `doc`: the first time, block by block from the top; after a reload, in place, keeping each block it already
-   * drew when `reuse` (false when the authors' inks moved, so every block takes its new ink). `ready` runs once every
-   * block is on the page. */
+   * drew (inked again where `reuse` is false: the authors' inks moved) and building the rest a slice a frame. `ready`
+   * runs once every block is on the page. */
   show(doc: Doc, env: Env, reuse: boolean, ready: () => void): void {
     cancelAnimationFrame(this.#frame);
     this.#frame = 0;
@@ -130,8 +131,12 @@ export class Page {
     const a = first ? null : this.#anchor();
     // a reload's joins are undone first, so every kept block has its own words again
     this.#joins.undo();
-    // the sections' panels, each with its header and footer, built afresh: few, and small
-    this.#panels = doc.sections.map((s) => panelOf(s, env));
+    // the sections' panels, each with its header and footer, built afresh: few, and small; on a reload whose sections
+    // keep their pages, the panels on the page stay, with the new headers and footers in them, so only the blocks that
+    // changed are laid out again (a 300-page file laid out whole took 83 ms of a reload)
+    const built = doc.sections.map((s) => panelOf(s, env));
+    const kept = !first && keepPanels(this.#panels, built);
+    this.#panels = kept ? this.#panels : built;
     // a continuous section on a page as wide goes on down the same page: no gap, no margins between them
     this.#panels.forEach((p, i) => {
       const before = this.#panels[i - 1];
@@ -164,7 +169,8 @@ export class Page {
       this.#build(doc, env, 0, ready);
       return;
     }
-    // a reload: every block whose hash is on the page stays; the rest is built now, and all of it lands in one task
+    // a reload: every block whose hash is on the page stays (inked again where the authors' inks moved); a slice of
+    // the rest is built now, and any more stand as placeholders filled a slice a frame, so no reload is one long task
     const old = new Map<string, HTMLElement[]>();
     this.#hashes.forEach((h, i) => {
       const el = this.#els[i];
@@ -173,18 +179,62 @@ export class Page {
       if (list === undefined) old.set(h, [el]);
       else list.push(el);
     });
-    const els = doc.body.map(
-      (b, i) => (reuse ? old.get(doc.hashes[i] ?? "")?.shift() : undefined) ?? buildBlock(b, env),
-    );
-    for (const p of this.#panels) p.body.append(...els.slice(p.s.from, p.s.to));
-    this.#sheet.replaceChildren(...this.#panels.map((p) => p.el), this.#marks, this.pins);
+    const waiting: number[] = [];
+    let fresh = 0;
+    const inkAgain = reuse ? null : reink(env);
+    const els = doc.body.map((b, i) => {
+      const kept = old.get(doc.hashes[i] ?? "")?.shift();
+      if (kept !== undefined) {
+        inkAgain?.(kept);
+        return kept;
+      }
+      if (waiting.length === 0 && fresh < SLICE_BLOCKS) {
+        fresh++;
+        return buildBlock(b, env);
+      }
+      waiting.push(i);
+      const wait = document.createElement("div");
+      wait.className = "wv-wait";
+      return wait;
+    });
+    if (kept) for (const p of this.#panels) sync(p.body, els.slice(p.s.from, p.s.to));
+    else {
+      for (const p of this.#panels) p.body.append(...els.slice(p.s.from, p.s.to));
+      this.#sheet.replaceChildren(...this.#panels.map((p) => p.el), this.#marks, this.pins);
+    }
     this.#els = els;
     this.#hashes = doc.hashes;
-    this.#settle([this.#sheet]);
-    this.#letGo(doc);
     this.#restore(a);
-    this.onLayout();
-    ready();
+    const done = () => {
+      this.#frame = 0;
+      this.#settle([this.#sheet]);
+      this.#letGo(doc);
+      this.#restore(a);
+      this.onLayout();
+      ready();
+    };
+    if (waiting.length === 0) {
+      done();
+      return;
+    }
+    let at = 0;
+    const fill = () => {
+      const until = performance.now() + SLICE_MS;
+      for (
+        let n = 0;
+        at < waiting.length && (n === 0 || (n < SLICE_BLOCKS && performance.now() < until));
+        n++
+      ) {
+        const i = waiting[at++]!;
+        const built = buildBlock(doc.body[i]!, env);
+        if (this.#view === "original") this.#applyView(built);
+        els[i]!.replaceWith(built);
+        els[i] = built;
+      }
+      if (at < waiting.length) this.#frame = requestAnimationFrame(fill);
+      else done();
+    };
+    this.#frame = requestAnimationFrame(fill);
   }
 
   /** Everything that follows the words being in place: each view's looks and joins, tabs, page marks, and the
@@ -398,5 +448,42 @@ export class Page {
     this.#panels = [];
     this.#markTops = [];
     this.#env = null;
+  }
+}
+
+/** Whether a reload can keep the panels on the page: as many sections, each on the same page (size, margins,
+ * columns), each with a header and a footer where it had one. Kept, each takes its new section, header and footer. */
+function keepPanels(now: Panel[], next: readonly Panel[]): boolean {
+  const frame = (p: Panel) => {
+    const { page: g, cols, gap, sep, continuous } = p.s;
+    return [g.w, g.h, g.ml, g.mr, g.mt, g.mb, g.hd, g.fd, cols, gap, sep, continuous].join(" ");
+  };
+  const parts = (p: Panel) =>
+    `${p.el.querySelector(":scope > .wv-head") !== null} ${p.el.querySelector(":scope > .wv-foot") !== null}`;
+  if (now.length !== next.length) return false;
+  if (!now.every((p, i) => frame(p) === frame(next[i]!) && parts(p) === parts(next[i]!)))
+    return false;
+  now.forEach((p, i) => {
+    const n = next[i]!;
+    for (const part of [".wv-head", ".wv-foot"]) {
+      const was = p.el.querySelector(`:scope > ${part}`);
+      const is = n.el.querySelector(`:scope > ${part}`);
+      if (was !== null && is !== null) was.replaceWith(is);
+    }
+    now[i] = { el: p.el, body: p.body, s: n.s };
+  });
+  return true;
+}
+
+/** `body`'s children made `want`, moving as little as it can: those that go are taken out, then the new ones put in
+ * their places; those kept stay where they stand, so the page lays out again only what changed. */
+function sync(body: HTMLElement, want: readonly HTMLElement[]): void {
+  const keep = new Set<Element>(want);
+  // a copy: the live list would skip a child as the one before it goes
+  for (const c of Array.from(body.children)) if (!keep.has(c)) c.remove();
+  let at = body.firstElementChild;
+  for (const el of want) {
+    if (at === el) at = at.nextElementSibling;
+    else body.insertBefore(el, at);
   }
 }

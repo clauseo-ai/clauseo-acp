@@ -5,7 +5,6 @@
 // and page marks are classes and data attributes the view's sheet and code read; the three views differ in the sheet
 // alone, apart from the few runs whose formatting changed.
 import { sameRev } from "@clauseo/components/docx/revs.ts";
-import type { MathNode } from "@clauseo/components/docx/math.ts";
 import type {
   Block,
   Doc,
@@ -18,6 +17,7 @@ import type {
 } from "@clauseo/components/docx/model.ts";
 import { cropped, floatAs } from "./float.ts";
 import type { FontMap } from "./fonts.ts";
+import { mathEl } from "./math-el.ts";
 import { isSymbolFont, symbolText } from "./symbols.ts";
 
 export type Env = {
@@ -437,27 +437,6 @@ function inlineEl(x: Inline, base: number, env: Env, sized = false): Node | null
       return r;
     }
   }
-}
-
-const MATHML = "http://www.w3.org/1998/Math/MathML";
-
-/** An equation, built element by element from its MathML tree (docx/math.ts): never parsed from markup. */
-function mathEl(m: MathNode, display: boolean): Element {
-  const make = (n: MathNode): Element => {
-    const el = document.createElementNS(MATHML, n.t);
-    for (const [k, v] of Object.entries(n.a ?? {})) el.setAttribute(k, v);
-    if (n.x !== undefined) el.append(n.x);
-    for (const c of n.c ?? []) el.append(make(c));
-    return el;
-  };
-  const root = document.createElementNS(MATHML, "math");
-  root.setAttribute("class", "wmath");
-  if (display) {
-    root.setAttribute("display", "block");
-    root.setAttribute("displaystyle", "true");
-  }
-  root.append(make(m));
-  return root;
 }
 
 /** A chart's or diagram's placeholder: its size in the file, what it is, its title and words, and Open in Word. */
