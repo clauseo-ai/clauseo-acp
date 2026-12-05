@@ -9,6 +9,7 @@ import {
 } from "./host.ts";
 import { CLOBBER_PREFIX, LINK_PREFIXES, referenceOf } from "./schema.ts";
 import { headingId } from "./slugs.ts";
+import { paperPointOf } from "./paper-point.ts";
 
 type LinkProps = {
   href?: string | undefined;
@@ -241,10 +242,13 @@ export function Link({ href, id, children, text, ...rest }: LinkProps) {
   // anything else (a file elsewhere, a scheme with no action) is its text alone
   if (!inert && url === undefined && path === undefined)
     return <span data-clauseo="link-text">{children}</span>;
+  // a file link may point inside its file: a page, the words to mark (paper-point.ts)
+  const at = path === undefined || href === undefined ? undefined : paperPointOf(href);
+  const openPaper = (p: string) => (at === undefined ? host.openPath(p) : host.openPath(p, at));
   const open = (event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
     if (path !== undefined) {
-      host.openPath(path);
+      openPaper(path);
       return;
     }
     if (!url) return;
@@ -276,7 +280,7 @@ export function Link({ href, id, children, text, ...rest }: LinkProps) {
             onKeyDown: (event: KeyboardEvent<HTMLAnchorElement>) => {
               if (event.key !== "Enter") return;
               event.preventDefault();
-              host.openPath(path);
+              openPaper(path);
             },
           })}
     >

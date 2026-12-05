@@ -2,6 +2,7 @@
 // (open_external, open_reference); until then every action is a no-op. The webview never navigates:
 // every link click is cancelled and handed here instead.
 import { createContext, type ReactNode } from "react";
+import type { PaperPoint } from "./paper-point.ts";
 
 export type MarkdownHost = {
   /** Open an http(s) or mailto URL outside the app; `shown` is the link's visible text, which the host compares with
@@ -9,9 +10,10 @@ export type MarkdownHost = {
   openExternal(url: string, shown?: string): void;
   /** Open a citation or a paper of the matter, by its validated id. */
   openReference(kind: "citation" | "paper", id: string): void;
-  /** Open the paper on the wall a file link names (PaperLinksContext), by its matter-relative path; the host says so
-   * when the matter's folder no longer holds it. */
-  openPath(path: string): void;
+  /** Open the paper on the wall a file link names (PaperLinksContext), by its matter-relative path, at the place its
+   * fragment points to when it names one (paper-point.ts); the host says so when the matter's folder no longer holds
+   * it. */
+  openPath(path: string, at?: PaperPoint): void;
 };
 
 const NO_HOST: MarkdownHost = {
