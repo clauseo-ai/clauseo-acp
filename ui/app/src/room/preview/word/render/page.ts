@@ -322,7 +322,9 @@ export class Page {
     )) {
       const r = el.getClientRects()[0];
       if (r === undefined) continue;
-      const y = (r.top - sheetTop) / z;
+      // a break's page starts after the line the break ends; a page Word last laid out starts at its mark
+      const after = el.classList.contains("wpm") && el.dataset["kind"] !== "rendered";
+      const y = ((after ? r.bottom : r.top) - sheetTop) / z;
       const last = marks[marks.length - 1];
       if (last === undefined || y - last > 4) marks.push(y);
     }

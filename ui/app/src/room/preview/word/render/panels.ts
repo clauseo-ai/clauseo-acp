@@ -81,13 +81,20 @@ export function placeAnchored(sheet: HTMLElement, marks: readonly number[], zoom
     const p = panel.getBoundingClientRect();
     const hostTop = (h.top - top.top) / zoom;
     const panelTop = (p.top - top.top) / zoom;
+    // the page's top edge: the panel's own for its first page; for a later one, a top margin above where that
+    // page's words start (its mark)
+    const mt = Number.parseFloat(panel.style.getPropertyValue("--wv-mt")) || 0;
     let pageTop = panelTop;
-    for (const m of marks) if (m >= panelTop && m <= hostTop + 1) pageTop = m;
-    const y =
-      Number(el.dataset["ypage"]) +
-      (el.dataset["yfrom"] === "margin"
-        ? Number.parseFloat(panel.style.getPropertyValue("--wv-mt")) || 0
-        : 0);
+    let words = panelTop;
+    for (const m of marks)
+      if (m > panelTop + 1 && m <= hostTop + 1) {
+        pageTop = m - mt;
+        words = m;
+      }
+    // the one page drawn continuously has no top margin between pages: a float that Word puts in a later page's top
+    // margin stands at that page's first line instead, never over the page before
+    const y0 = Number(el.dataset["ypage"]) + (el.dataset["yfrom"] === "margin" ? mt : 0);
+    const y = words > panelTop ? Math.max(y0, words - pageTop) : y0;
     const pad = Number.parseFloat(panel.style.paddingLeft) || 0;
     const x = Number(el.dataset["xpage"]) + (el.dataset["xfrom"] === "page" ? 0 : pad);
     return { el, top: pageTop + y - hostTop, left: x - (h.left - p.left) / zoom };

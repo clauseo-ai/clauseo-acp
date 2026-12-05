@@ -2,7 +2,7 @@
 // SmartArt diagram), a picture with no name, a table style with every condition. Never imported by shipped code.
 import { CHART } from "./samples-pictures.ts";
 import { base, p, r, STYLES } from "./samples.ts";
-import { docx, inlineDrawing, picture } from "./samples-build.ts";
+import { anchoredDrawing, docx, inlineDrawing, picture, textBoxShape } from "./samples-build.ts";
 
 const T = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 const D = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
@@ -160,10 +160,38 @@ export function equations(): Promise<Uint8Array> {
   return docx(base(body));
 }
 
+/** Two pages, the second carrying a stamp anchored to the page itself (a text box at its top right, 0.5 in from the
+ * top edge), as a firm's "Without prejudice" stamp stands; Word puts it on that page, whatever the text does. */
+export function pageFloats(): Promise<Uint8Array> {
+  const stamp = anchoredDrawing(
+    textBoxShape(p(r("WITHOUT PREJUDICE", "<w:b/>")), 180, 40),
+    180,
+    40,
+    {
+      h: `<wp:positionH relativeFrom="page"><wp:posOffset>${Math.round(560 * EMU)}</wp:posOffset></wp:positionH>`,
+      v: `<wp:positionV relativeFrom="page"><wp:posOffset>${Math.round(48 * EMU)}</wp:posOffset></wp:positionV>`,
+      wrap: "<wp:wrapNone/>",
+      descr: "Stamp",
+    },
+  );
+  const para = (t: string) => p(r(t));
+  const page1 = Array.from({ length: 6 }, (_, i) =>
+    para(`Page one, paragraph ${i + 1}: the terms as first offered.`),
+  );
+  const body = [
+    ...page1,
+    `<w:p><w:r><w:br w:type="page"/></w:r></w:p>`,
+    p(r("Page two begins here, under the stamp.") + stamp),
+    para("The offer is made without prejudice to the Landlord's rights."),
+  ].join("");
+  return docx(base(body));
+}
+
 export const THIRD: Readonly<Record<string, () => Promise<Uint8Array>>> = {
   objects,
   smartArt,
   tableLooks,
   effects,
   equations,
+  pageFloats,
 };
