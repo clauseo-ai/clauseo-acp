@@ -31,7 +31,9 @@
 //!
 //! The file name is `<date> <title>.md` (`Undated <title>.md` with no date): a name every OS
 //! can hold (no `/ \ : * ? " < > |`, no control character, no leading or trailing dot or space,
-//! no Windows device name), at most [`NAME_MAX`] characters before `.md`.
+//! no Windows device name), at most [`NAME_MAX`] characters before `.md` and [`NAME_BYTES_MAX`]
+//! UTF-8 bytes in all, cut at a character's boundary, so a numbered name still fits a path
+//! segment.
 
 use std::fmt::Write as _;
 
@@ -41,6 +43,10 @@ use crate::{Chat, Role};
 
 /// The most characters of a file name before `.md`.
 pub const NAME_MAX: usize = 90;
+
+/// The most UTF-8 bytes of a file name, `.md` included: a path segment holds 255, and the
+/// matter's numbered name for a taken one adds up to ` (999)`.
+pub const NAME_BYTES_MAX: usize = 255 - " (999)".len();
 
 /// The document of `chat`, brought over on the day `today_ms` falls on.
 pub fn document(chat: &Chat, today_ms: i64) -> String {
@@ -120,7 +126,8 @@ pub fn file_name(chat: &Chat) -> String {
         title.push(c);
     }
     let room = NAME_MAX.saturating_sub(when.chars().count() + 1);
-    let mut title: String = title.chars().take(room).collect();
+    let bytes = NAME_BYTES_MAX.saturating_sub(when.len() + 1 + ".md".len());
+    let mut title = fit(&title, room, bytes);
     while title.ends_with([' ', '.']) || title.starts_with([' ', '.']) {
         title = title.trim_matches([' ', '.']).to_owned();
     }
@@ -128,6 +135,19 @@ pub fn file_name(chat: &Chat) -> String {
         "Untitled chat".clone_into(&mut title);
     }
     format!("{when} {title}.md")
+}
+
+/// The first characters of `text`: at most `chars` of them and `bytes` UTF-8 bytes, cut at a
+/// character's boundary.
+fn fit(text: &str, chars: usize, bytes: usize) -> String {
+    let mut out = String::new();
+    for c in text.chars().take(chars) {
+        if out.len() + c.len_utf8() > bytes {
+            break;
+        }
+        out.push(c);
+    }
+    out
 }
 
 /// `name` with ` (n)` before its extension: the n-th try at a free name.
@@ -194,5 +214,25 @@ mod tests {
             numbered("2025-03-04 Notes.md", 2),
             "2025-03-04 Notes (2).md"
         );
+    }
+
+    #[test]
+    fn long_non_latin_titles_fit_a_path_segment_even_numbered() {
+        for title in [
+            "契約書の見直し".repeat(30),
+            "📄⚖️".repeat(80),
+            "법률 검토 ".repeat(40),
+        ] {
+            let name = file_name(&chat(&title));
+            assert!(name.len() <= NAME_BYTES_MAX, "{} bytes: {name}", name.len());
+            assert!(
+                name.rsplit_once('.').is_some_and(|(_, ext)| ext == "md"),
+                "{name}"
+            );
+            let last = numbered(&name, 999);
+            assert!(last.len() <= 255, "{} bytes: {last}", last.len());
+        }
+        // a short one keeps every character
+        assert_eq!(file_name(&chat("契約書")), "2025-03-04 契約書.md");
     }
 }

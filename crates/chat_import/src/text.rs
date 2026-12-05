@@ -1,5 +1,6 @@
 //! Small text rules every reader shares: a title on one line, a title from a first message,
-//! messages of one speaker run together, and the prompts an app writes for itself.
+//! each message kept as the app kept it (pieces of one message joined only where the app marks
+//! them so), and the prompts an app writes for itself.
 
 use crate::{Message, Role};
 
@@ -55,28 +56,32 @@ pub(crate) fn title_of(given: Option<&str>, messages: &[Message]) -> String {
     }
 }
 
-/// Adds `message`, joined to the last one when the same speaker wrote both (an app that
-/// stores one answer as several records, a block each), and dropped when it says nothing.
-pub(crate) fn push(messages: &mut Vec<Message>, message: Message) {
+/// Adds `message` as a message of its own, as the app kept it; dropped when it says nothing
+/// and attaches nothing.
+pub(crate) fn push(messages: &mut Vec<Message>, mut message: Message) {
     if message.text.trim().is_empty() && message.attachments.is_empty() {
         return;
     }
-    if let Some(last) = messages.last_mut()
-        && last.role == message.role
-    {
-        if !message.text.trim().is_empty() {
-            if !last.text.is_empty() {
-                last.text.push_str("\n\n");
-            }
-            last.text.push_str(message.text.trim_end());
-        }
-        last.attachments.extend(message.attachments);
-        return;
-    }
-    let mut message = message;
     let end = message.text.trim_end().len();
     message.text.truncate(end);
     messages.push(message);
+}
+
+/// Adds `part`, one piece of the last message as the app stored it (Claude Code keeps an
+/// answer's blocks on lines of their own, under one message id), to that message: its words
+/// after a blank line, its attachments after the others. The first piece is [`push`]ed.
+pub(crate) fn push_part(messages: &mut Vec<Message>, part: Message) {
+    let Some(last) = messages.last_mut().filter(|last| last.role == part.role) else {
+        push(messages, part);
+        return;
+    };
+    if !part.text.trim().is_empty() {
+        if !last.text.is_empty() {
+            last.text.push_str("\n\n");
+        }
+        last.text.push_str(part.text.trim_end());
+    }
+    last.attachments.extend(part.attachments);
 }
 
 /// Whether a "user" message is text the app wrote for itself: its instructions, the
@@ -124,13 +129,21 @@ mod tests {
     }
 
     #[test]
-    fn one_speaker_runs_together_and_empty_messages_go() {
+    fn each_message_stays_its_own_and_only_marked_parts_join() {
         let mut messages = Vec::new();
-        push(&mut messages, said(Role::Assistant, "First part."));
-        push(&mut messages, said(Role::Assistant, "Second part.\n"));
+        push(&mut messages, said(Role::Assistant, "First answer."));
+        push(&mut messages, said(Role::Assistant, "Second answer.\n"));
         push(&mut messages, said(Role::You, "   "));
         push(&mut messages, said(Role::You, "Thanks"));
+        push_part(&mut messages, said(Role::You, "and one more line"));
         let texts: Vec<&str> = messages.iter().map(|m| m.text.as_str()).collect();
-        assert_eq!(texts, ["First part.\n\nSecond part.", "Thanks"]);
+        assert_eq!(
+            texts,
+            [
+                "First answer.",
+                "Second answer.",
+                "Thanks\n\nand one more line"
+            ]
+        );
     }
 }

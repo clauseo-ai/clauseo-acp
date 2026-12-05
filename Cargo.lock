@@ -971,6 +971,7 @@ dependencies = [
 name = "clauseo-chat-import"
 version = "0.1.0"
 dependencies = [
+ "rustix",
  "serde",
  "serde_json",
  "zip",

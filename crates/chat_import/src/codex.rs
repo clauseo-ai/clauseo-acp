@@ -1,6 +1,8 @@
 //! One Codex session file (`rollout-<time>-<id>.jsonl`): one JSON object a line, each
 //! `{timestamp, type, payload}`. `session_meta` gives the id and the start; `event_msg` lines
-//! of payload type `user_message` and `agent_message` are what the lawyer saw, and are kept.
+//! of payload type `user_message` and `agent_message` are what the lawyer saw, and are kept,
+//! each a message of its own; a prompt's attachments (`local_images` by file name, `images` as
+//! "an image") are noted, never read, so an image-only prompt stays.
 //! A file with none of those (an older Codex) falls back to `response_item` messages (`role`
 //! user or assistant, `content` blocks `input_text` / `output_text`), less the context Codex
 //! writes as a user message for itself. Older files that carry the item itself on the line,
@@ -47,6 +49,12 @@ struct Payload {
     content: Option<Vec<Block>>,
     #[serde(default)]
     message: Option<String>,
+    // `user_message`'s attachments: images by URL (or inline data), and files on this computer
+    // by path; noted by name, never read.
+    #[serde(default)]
+    images: Option<Vec<serde_json::Value>>,
+    #[serde(default)]
+    local_images: Option<Vec<serde_json::Value>>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -97,8 +105,12 @@ pub(crate) fn chat(
                 started = payload.timestamp.as_deref().and_then(parse_rfc3339).or(at);
             }
             ("event_msg", Some("user_message")) => {
-                let text = payload.message.unwrap_or_default();
-                push(&mut shown, said(Role::You, text, at));
+                let mut message = said(Role::You, payload.message.unwrap_or_default(), at);
+                message.attachments = attached(
+                    payload.local_images.as_deref().unwrap_or_default(),
+                    payload.images.as_deref().map_or(0, <[_]>::len),
+                );
+                push(&mut shown, message);
             }
             ("event_msg", Some("agent_message")) => {
                 let text = payload.message.unwrap_or_default();
@@ -110,15 +122,19 @@ pub(crate) fn chat(
                     Some("assistant") => Role::Assistant,
                     _ => return,
                 };
-                let text: Vec<&str> = payload
-                    .content
-                    .iter()
-                    .flatten()
+                let blocks = payload.content.iter().flatten();
+                let text: Vec<&str> = blocks
+                    .clone()
                     .filter(|b| matches!(b.kind.as_deref(), Some("input_text" | "output_text")))
                     .filter_map(|b| b.text.as_deref())
                     .filter(|t| !(role == Role::You && is_app_prompt(t)))
                     .collect();
-                push(&mut items, said(role, text.join("\n\n"), at));
+                let images = blocks
+                    .filter(|b| b.kind.as_deref() == Some("input_image"))
+                    .count();
+                let mut message = said(role, text.join("\n\n"), at);
+                message.attachments = attached(&[], images);
+                push(&mut items, message);
             }
             _ => {}
         }
@@ -148,6 +164,24 @@ fn said(role: Role, text: String, at_ms: Option<i64>) -> Message {
         at_ms,
         attachments: Vec::new(),
     }
+}
+
+/// What a prompt attached, by name: each file on this computer by its file name (the path is
+/// never read), and `images` more with none as "an image" (or "N images").
+fn attached(local: &[serde_json::Value], images: usize) -> Vec<String> {
+    let mut names: Vec<String> = local
+        .iter()
+        .filter_map(serde_json::Value::as_str)
+        .filter_map(|path| path.rsplit(['/', '\\']).next())
+        .filter(|name| !name.trim().is_empty())
+        .map(str::to_owned)
+        .collect();
+    match images {
+        0 => {}
+        1 => names.push("an image".to_owned()),
+        n => names.push(format!("{n} images")),
+    }
+    names
 }
 
 /// The id in a session file's name, `rollout-2025-05-07T17-24-21-<uuid>.jsonl`: its last 36

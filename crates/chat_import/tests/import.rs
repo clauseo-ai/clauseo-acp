@@ -274,7 +274,7 @@ fn codex_sessions_keep_what_the_lawyer_saw_with_codex_names() {
         ".codex/session_index.jsonl",
         line(&json!({"id": id, "thread_name": "Notice reply", "updated_at": "x"})).as_bytes(),
     );
-    let (files, more) = session_files(App::Codex, &folder);
+    let (files, more) = session_files(App::Codex, &folder, &|_| false);
     assert_eq!((files.len(), more), (1, 0));
     let (result, chats) = collect(|each| read_sessions(App::Codex, &folder, &files, each));
     assert_eq!(result.map(|r| r.chats), Ok(1));
@@ -327,7 +327,7 @@ fn claude_code_sessions_drop_tools_helpers_and_its_own_prompts() {
         ".claude/projects/-Users-ana-matters-acme/s1/subagents/agent-1.jsonl",
         text.as_bytes(),
     );
-    let (files, _) = session_files(App::ClaudeCode, &folder);
+    let (files, _) = session_files(App::ClaudeCode, &folder, &|_| false);
     assert_eq!(files.len(), 1);
     let (_, chats) = collect(|each| read_sessions(App::ClaudeCode, &folder, &files, each));
     let chat = &chats[0];
@@ -336,11 +336,13 @@ fn claude_code_sessions_drop_tools_helpers_and_its_own_prompts() {
         ("claude_code:s1".to_owned(), "Indemnity check")
     );
     let said: Vec<&str> = chat.messages.iter().map(|m| m.text.as_str()).collect();
+    // two answers, each a message of its own, as Claude Code kept them
     assert_eq!(
         said,
         [
             "Check the indemnity clause",
-            "Reading it.\n\nIt caps liability."
+            "Reading it.",
+            "It caps liability."
         ]
     );
 }
@@ -373,5 +375,8 @@ fn links_in_an_app_folder_are_never_followed() {
     let elsewhere = home.put("elsewhere/secret.jsonl", b"{\"type\":\"user\"}\n");
     home.link(".claude/projects/p/linked.jsonl", &elsewhere);
     let folder = app_folder(App::ClaudeCode, home.path(), &|_| None);
-    assert_eq!(session_files(App::ClaudeCode, &folder).0.len(), 0);
+    assert_eq!(
+        session_files(App::ClaudeCode, &folder, &|_| false).0.len(),
+        0
+    );
 }

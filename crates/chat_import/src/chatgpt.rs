@@ -4,14 +4,14 @@
 //! a tool's or the system's, one marked hidden, and content that is code run, a tool's output,
 //! a browsing quote or reasoning, all go. An image in a message is noted as an attachment.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use serde::Deserialize;
 use serde_json::Value;
 
 use crate::text::{push, title_of};
 use crate::time::from_seconds;
-use crate::{App, Chat, Message, Role};
+use crate::{App, CHAT_MAX, Chat, Message, Role};
 
 /// A node of the tree.
 #[derive(Debug, Deserialize)]
@@ -77,12 +77,18 @@ pub(crate) struct Head<'a> {
     pub(crate) current: Option<&'a str>,
 }
 
-/// The chat of one element; `None` when it has no id.
+/// The chat of one element; `None` when it has no id. Its messages' words stop at
+/// [`CHAT_MAX`] bytes in all: a tree that names one message many times never grows past it.
 pub(crate) fn chat(head: &Head<'_>, mapping: &HashMap<String, Node>) -> Option<Chat> {
     let id = head.id.filter(|id| !id.is_empty())?;
     let mut messages = Vec::new();
+    let mut kept = 0usize;
     for node in branch(head.current, mapping) {
         if let Some(message) = node.message.as_ref().and_then(message_of) {
+            kept = kept.saturating_add(message.text.len());
+            if kept > CHAT_MAX {
+                break;
+            }
             push(&mut messages, message);
         }
     }
@@ -96,34 +102,40 @@ pub(crate) fn chat(head: &Head<'_>, mapping: &HashMap<String, Node>) -> Option<C
     })
 }
 
-/// The shown branch, root first: from `current` up the parents; with no `current`, from the
-/// root down each node's last child. At most one visit per node, so a cycle ends.
-fn branch<'a>(current: Option<&str>, mapping: &'a HashMap<String, Node>) -> Vec<&'a Node> {
+/// The shown branch, root first: from `current` up the parents; with no `current` (or one
+/// not in the tree), from the root down each node's last child. Each node id is visited once:
+/// a node that is its own parent, or a cycle, ends the branch where it repeats.
+fn branch<'a>(current: Option<&'a str>, mapping: &'a HashMap<String, Node>) -> Vec<&'a Node> {
+    let mut seen: HashSet<&str> = HashSet::new();
     let mut nodes = Vec::new();
-    if let Some(mut at) = current.and_then(|id| mapping.get(id)) {
-        nodes.push(at);
-        while let Some(parent) = at.parent.as_deref().and_then(|id| mapping.get(id)) {
-            if nodes.len() > mapping.len() {
+    if let Some(start) = current.filter(|id| mapping.contains_key(*id)) {
+        let mut at = Some(start);
+        while let Some(id) = at {
+            let Some(node) = mapping.get(id).filter(|_| seen.insert(id)) else {
                 break;
-            }
-            nodes.push(parent);
-            at = parent;
+            };
+            nodes.push(node);
+            at = node.parent.as_deref();
         }
         nodes.reverse();
         return nodes;
     }
-    let root = mapping.values().find(|node| {
-        node.parent
-            .as_deref()
-            .is_none_or(|p| !mapping.contains_key(p))
-    });
+    let root = mapping
+        .iter()
+        .filter(|(_, node)| {
+            node.parent
+                .as_deref()
+                .is_none_or(|p| !mapping.contains_key(p))
+        })
+        .map(|(id, _)| id.as_str())
+        .min();
     let mut at = root;
-    while let Some(node) = at {
-        if nodes.len() > mapping.len() {
+    while let Some(id) = at {
+        let Some(node) = mapping.get(id).filter(|_| seen.insert(id)) else {
             break;
-        }
+        };
         nodes.push(node);
-        at = node.children.last().and_then(|id| mapping.get(id));
+        at = node.children.last().map(String::as_str);
     }
     nodes
 }

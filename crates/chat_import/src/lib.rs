@@ -18,11 +18,15 @@
 //!   hundreds of MB never sits in memory. One chat past [`CHAT_MAX`] bytes of JSON is skipped
 //!   and counted, never parsed. A session file is read line by line, a line past [`LINE_MAX`]
 //!   skipped.
-//! - A zip is read in place: its central directory, then only the `conversations*.json`
+//! - A zip is read in place: its end record first, whose entry count and directory size must be
+//!   within [`ZIP_ENTRIES_MAX`] and [`ZIP_DIRECTORY_MAX`] before anything is indexed
+//!   ([`ReadError::TooBig`]); then its central directory, then only the `conversations*.json`
 //!   entries, streamed. A zip whose names include one that would land outside a folder (`..`,
-//!   a root, a drive, a `\`) is refused whole ([`ReadError::Unsafe`]), as is an encrypted
-//!   entry. Past [`ZIP_ENTRIES_MAX`] entries, or an entry past [`ENTRY_MAX`] bytes as they come
-//!   out, is [`ReadError::TooBig`].
+//!   a root, a drive, a `\`) or one listed twice is refused whole ([`ReadError::Unsafe`]), as
+//!   is an encrypted entry. Past [`EXPORT_MAX`] bytes read out of the whole export, every file
+//!   together, is [`ReadError::TooBig`] (`export::Limits`).
+//! - Never through a link: an app's folders and files below its own folder, the export's
+//!   folder and the files in it are opened without following one (`nofollow.rs`).
 //! - Kept of each chat: the lawyer's and the assistant's words, each message's time, and the
 //!   names of files attached. Dropped: tool calls and results, reasoning, system and hidden
 //!   messages, and the context an app adds to a prompt.
@@ -41,6 +45,7 @@ mod claude;
 mod claude_code;
 mod codex;
 mod jsonl;
+mod nofollow;
 mod text;
 
 /// The most bytes of one chat's JSON in an export: one past it is skipped, never parsed.
@@ -49,11 +54,16 @@ pub const CHAT_MAX: usize = 64 * 1024 * 1024;
 /// The most bytes of one line of a session file: one past it is skipped.
 pub const LINE_MAX: usize = 16 * 1024 * 1024;
 
-/// The most bytes one zip entry gives as it is read out (a conversations file).
-pub const ENTRY_MAX: u64 = 8 * 1024 * 1024 * 1024;
+/// The most bytes one export gives as it is read: its conversations files together, as they
+/// come out of the zip (decompressed) or off the disk.
+pub const EXPORT_MAX: u64 = 8 * 1024 * 1024 * 1024;
 
-/// The most entries a zip may list (an export holds every image the lawyer uploaded).
-pub const ZIP_ENTRIES_MAX: usize = 200_000;
+/// The most entries a zip may list (an export holds every image the lawyer uploaded), checked
+/// in its end record before it is indexed.
+pub const ZIP_ENTRIES_MAX: u64 = 200_000;
+
+/// The most bytes of a zip's central directory, checked in its end record before it is read.
+pub const ZIP_DIRECTORY_MAX: u64 = 64 * 1024 * 1024;
 
 /// The most session files read from one app's folder.
 pub const FILES_MAX: usize = 20_000;
@@ -183,7 +193,8 @@ pub enum ReadError {
     NotFound,
     /// A zip that does not open: cut short, damaged, or not a zip.
     Damaged,
-    /// A zip with a name that would land outside a folder, an encrypted entry, or a link.
+    /// A zip with a name that would land outside a folder or listed twice, an encrypted entry,
+    /// or a link.
     Unsafe,
     /// Past a cap: too many entries, or an entry too big.
     TooBig,

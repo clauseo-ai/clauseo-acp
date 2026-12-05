@@ -542,6 +542,7 @@ crates/profile/tests/packs/support.rs - clippy::disallowed_methods
 # matters crate's own impl block for the documents' writes, and one float to millis.
 crates/chat_import/tests/import/scratch.rs - clippy::disallowed_methods
 crates/chat_import/src/time.rs from_seconds clippy::cast_possible_truncation
+crates/chat_import/src/nofollow.rs imp::file clippy::disallowed_methods
 crates/matters/src/matter/documents.rs Matter clippy::multiple_inherent_impl
 
 crates/sandbox/src/proxy/server.rs accept clippy::infinite_loop

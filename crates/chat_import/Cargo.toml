@@ -16,5 +16,10 @@ zip = { version = "9.2.2", default-features = false, features = [
   "deflate-flate2-zlib-rs",
 ] }
 
+# Another app's folders and files opened without following a link (src/nofollow.rs): openat
+# with O_NOFOLLOW, and the folder's entries. Already in the tree through the workspace.
+[target.'cfg(unix)'.dependencies]
+rustix = { workspace = true, features = ["fs"] }
+
 [lints]
 workspace = true
