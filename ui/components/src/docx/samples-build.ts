@@ -5,7 +5,7 @@
 
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
-const NSS = `xmlns:w="${W}" xmlns:r="${R}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" xmlns:v="urn:schemas-microsoft-com:vml"`;
+const NSS = `xmlns:w="${W}" xmlns:r="${R}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" xmlns:v="urn:schemas-microsoft-com:vml" mc:Ignorable="w14 w15"`;
 
 /** The namespaces a part's root declares, for a test's own parts. */
 export const NAMESPACES = NSS;
@@ -150,7 +150,7 @@ export async function docx(p: DocxParts, deflated = true): Promise<Uint8Array> {
   parts.unshift(
     {
       name: "[Content_Types].xml",
-      data: `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`,
+      data: `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="gif" ContentType="image/gif"/><Default Extension="emf" ContentType="image/x-emf"/><Default Extension="wmf" ContentType="image/x-wmf"/><Default Extension="tif" ContentType="image/tiff"/><Default Extension="tiff" ContentType="image/tiff"/></Types>`,
     },
     {
       name: "_rels/.rels",
@@ -163,9 +163,81 @@ export async function docx(p: DocxParts, deflated = true): Promise<Uint8Array> {
     },
   );
   const all = [...parts, ...(p.extra ?? [])].map((x) => (deflated ? x : { ...x, deflate: false }));
+  // every XML part named with its content type, as Word requires before it opens a file without complaint
+  const overrides = all
+    .map((x) => {
+      const type = contentType(x.name);
+      return type === undefined ? "" : `<Override PartName="/${x.name}" ContentType="${type}"/>`;
+    })
+    .join("");
+  all[0] = {
+    ...all[0]!,
+    data: (all[0]!.data as string).replace("</Types>", `${overrides}</Types>`),
+  };
   return zip(all);
+}
+
+const WML = "application/vnd.openxmlformats-officedocument.wordprocessingml";
+
+/** A part's content type by its name; undefined for one the defaults cover. */
+function contentType(name: string): string | undefined {
+  if (name === "word/document.xml") return `${WML}.document.main+xml`;
+  if (/^word\/theme\/[^/]+\.xml$/.test(name))
+    return "application/vnd.openxmlformats-officedocument.theme+xml";
+  if (/^word\/charts\/[^/]+\.xml$/.test(name))
+    return "application/vnd.openxmlformats-officedocument.drawingml.chart+xml";
+  const dgm = /^word\/diagrams\/(data|layout|quickStyle|colors)\d*\.xml$/.exec(name);
+  if (dgm !== null) {
+    const kind = { data: "Data", layout: "Layout", quickStyle: "Style", colors: "Colors" }[dgm[1]!];
+    return `application/vnd.openxmlformats-officedocument.drawingml.diagram${kind}+xml`;
+  }
+  const m =
+    /^word\/(styles|numbering|settings|commentsExtended|comments|footnotes|endnotes|header|footer)[^/]*\.xml$/.exec(
+      name,
+    );
+  return m === null ? undefined : `${WML}.${m[1]}+xml`;
 }
 
 /** A paragraph of plain runs, for brevity: `para("Hello")`. */
 export const para = (text: string, pPr = "") =>
   `<w:p>${pPr === "" ? "" : `<w:pPr>${pPr}</w:pPr>`}<w:r><w:t xml:space="preserve">${text}</w:t></w:r></w:p>`;
+
+const EMU = 9525;
+let drawingId = 100;
+
+/** A picture's graphic, with every element Word requires of one: `rid` embedded, `px` by `py` px. */
+export function picture(
+  rid: string,
+  px: number,
+  py: number,
+  opts: { link?: boolean; crop?: string; name?: string } = {},
+): string {
+  const id = ++drawingId;
+  const cx = Math.round(px * EMU);
+  const cy = Math.round(py * EMU);
+  return `<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${id}" name="${opts.name ?? `Picture ${id}`}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip ${opts.link ? "r:link" : "r:embed"}="${rid}"/>${opts.crop ?? ""}<a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic>`;
+}
+
+/** A text box's graphic, with the shape properties and body Word requires. */
+export function textBoxShape(content: string, px: number, py: number): string {
+  const cx = Math.round(px * EMU);
+  const cy = Math.round(py * EMU);
+  return `<a:graphic><a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:wsp><wps:cNvSpPr txBox="1"/><wps:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:ln w="6350"><a:solidFill><a:srgbClr val="999999"/></a:solidFill></a:ln></wps:spPr><wps:txbx><w:txbxContent>${content}</w:txbxContent></wps:txbx><wps:bodyPr rot="0" vert="horz" wrap="square" lIns="91440" tIns="45720" rIns="91440" bIns="45720" anchor="t"><a:noAutofit/></wps:bodyPr></wps:wsp></a:graphicData></a:graphic>`;
+}
+
+/** A drawing in line with the text. */
+export function inlineDrawing(graphic: string, px: number, py: number, descr: string): string {
+  const id = ++drawingId;
+  return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${Math.round(px * EMU)}" cy="${Math.round(py * EMU)}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:docPr id="${id}" name="Drawing ${id}" descr="${descr}"/><wp:cNvGraphicFramePr/>${graphic}</wp:inline></w:drawing></w:r>`;
+}
+
+/** A floating drawing: its positions (wp:positionH and wp:positionV), its wrap, behind the text or not. */
+export function anchoredDrawing(
+  graphic: string,
+  px: number,
+  py: number,
+  o: { h: string; v: string; wrap: string; behind?: boolean; descr: string },
+): string {
+  const id = ++drawingId;
+  return `<w:r><w:drawing><wp:anchor distT="0" distB="0" distL="114300" distR="114300" simplePos="0" relativeHeight="${id}" behindDoc="${o.behind ? 1 : 0}" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/>${o.h}${o.v}<wp:extent cx="${Math.round(px * EMU)}" cy="${Math.round(py * EMU)}"/><wp:effectExtent l="0" t="0" r="0" b="0"/>${o.wrap}<wp:docPr id="${id}" name="Drawing ${id}" descr="${o.descr}"/><wp:cNvGraphicFramePr/>${graphic}</wp:anchor></w:drawing></w:r>`;
+}

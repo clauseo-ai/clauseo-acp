@@ -21,10 +21,8 @@ const clamp = (v: number | undefined, lo: number, hi: number, d: number) =>
 export function pageOf(sect: El | undefined, tab: number): Page {
   const pgSz = child(sect, "w:pgSz");
   const pgMar = child(sect, "w:pgMar");
-  let w = clamp(tw(pgSz?.a["w:w"]), 200, 3000, 816);
-  const h = clamp(tw(pgSz?.a["w:h"]), 200, 4000, 1056);
-  // a landscape page written with its portrait sizes is turned
-  if (pgSz?.a["w:orient"] === "landscape" && w < h) w = h;
+  // the width as written: Word draws w:w even when w:orient says landscape and the sizes are portrait ones
+  const w = clamp(tw(pgSz?.a["w:w"]), 200, 3000, 816);
   const mt = clamp(tw(pgMar?.a["w:top"]), 0, 600, 96);
   const mb = clamp(tw(pgMar?.a["w:bottom"]), 0, 600, 96);
   return {

@@ -359,7 +359,10 @@ export function side(el: El | undefined, theme: Theme): Side | undefined {
     ),
   );
   const color = themed(theme, el) ?? hex(el.a["w:color"]) ?? "#000000";
-  return { w: Math.min(w, 24), s: BORDER[v] ?? "solid", c: color };
+  const out: Side = { w: Math.min(w, 24), s: BORDER[v] ?? "solid", c: color };
+  const space = Number(el.a["w:space"]);
+  if (Number.isFinite(space) && space > 0) out.p = Math.round(Math.min(space, 31) * PT * 100) / 100;
+  return out;
 }
 
 /** A border set: pBdr, tblBorders or tcBorders. */

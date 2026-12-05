@@ -30,7 +30,7 @@ export type TableStyle = {
 export class Styles {
   readonly theme: Theme;
   readonly #styles = new Map<string, Style>();
-  readonly #runCache = new Map<string, RP>();
+  readonly #runCache = new WeakMap<RP, Map<string, RP>>();
   readonly #paraCache = new Map<string, { pp: PP; rp: RP }>();
   readonly defaultRun: RP;
   readonly defaultPara: PP;
@@ -132,17 +132,22 @@ export class Styles {
     return id;
   };
 
-  /** `base` with a character style's run properties laid over it. */
-  run(base: RP, id: string | undefined, baseKey: string): RP {
+  /** `base` with a character style's run properties laid over it, kept per base (each paragraph style's
+   * properties are one object, so a paragraph's runs share the work). */
+  run(base: RP, id: string | undefined): RP {
     const sid = id ?? this.#defaultCharStyle;
     if (sid === undefined) return base;
-    const key = `${baseKey}\u0000${sid}`;
-    const cached = this.#runCache.get(key);
+    let mine = this.#runCache.get(base);
+    if (mine === undefined) {
+      mine = new Map();
+      this.#runCache.set(base, mine);
+    }
+    const cached = mine.get(sid);
     if (cached !== undefined) return cached;
     let rp = base;
     for (const s of this.#chain(sid))
       if (s.type === "character") rp = mergeRun(rp, s.rPr, this.theme, true);
-    this.#runCache.set(key, rp);
+    mine.set(sid, rp);
     return rp;
   }
 

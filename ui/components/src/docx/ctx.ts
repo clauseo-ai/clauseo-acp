@@ -15,6 +15,8 @@ export const MAX_BLOCKS = 250_000;
 export const MAX_NEST = 12;
 
 export type ImageAsk = { img: Extract<Inline, { k: "img" }>; part: string };
+/** A chart's or a diagram's part, read after the walk for its title and words. */
+export type ObjectAsk = { obj: Extract<Inline, { k: "obj" }>; part: string };
 
 export type Ctx = {
   styles: Styles;
@@ -24,6 +26,7 @@ export type Ctx = {
   /** The folder of the part being walked, for its relationships' targets ("word/"). */
   dir: string;
   images: ImageAsk[];
+  objects: ObjectAsk[];
   comments: Map<string, number>;
   /** The comments whose range the walk is inside. */
   open: Set<number>;

@@ -2,11 +2,14 @@
 // followed), and the counters that turn a paragraph's list level into its number's text ("4.2(b)"), run once per view
 // so Final and Original number the way they read. Counters belong to the abstract list, as Word keeps them across
 // instances that share one; a startOverride restarts its instance the first time it is used.
+import { formatNumber } from "./numfmt.ts";
 import { child, kids, val, type El } from "./xml.ts";
 
 export type Level = {
   start: number;
   fmt: string;
+  /** A custom format's sample ("001, 002, 003, ..."), where fmt is "custom". */
+  format?: string;
   text: string;
   jc?: "left" | "center" | "right";
   suff: "tab" | "space" | "nothing";
@@ -19,83 +22,6 @@ export type Level = {
 
 type Instance = { abs: string; overrides: Map<number, { start?: number; level?: Level }> };
 
-const roman = (n: number): string => {
-  if (n <= 0 || n >= 4000) return String(n);
-  const t: [number, string][] = [
-    [1000, "M"],
-    [900, "CM"],
-    [500, "D"],
-    [400, "CD"],
-    [100, "C"],
-    [90, "XC"],
-    [50, "L"],
-    [40, "XL"],
-    [10, "X"],
-    [9, "IX"],
-    [5, "V"],
-    [4, "IV"],
-    [1, "I"],
-  ];
-  let out = "";
-  for (const [v, s] of t)
-    while (n >= v) {
-      out += s;
-      n -= v;
-    }
-  return out;
-};
-
-const letters = (n: number, a: string): string => {
-  if (n <= 0) return String(n);
-  // Word repeats the letter: a … z, aa … zz, aaa …
-  const ch = String.fromCharCode(a.charCodeAt(0) + ((n - 1) % 26));
-  return ch.repeat(Math.floor((n - 1) / 26) + 1);
-};
-
-const DEVANAGARI = "०१२३४५६७८९";
-const HINDI_VOWELS = "अआइईउऊऋएऐओऔअंअः";
-const HINDI_CONSONANTS = "कखगघङचछजझञटठडढणतथदधनपफबभमयरलवशषसह";
-
-const ORDINAL = (n: number) => {
-  const s = n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th");
-  return `${n}${s}`;
-};
-
-/** A number in a list format; a format this reader doesn't know counts in decimal, so it never vanishes. */
-export function formatNumber(n: number, fmt: string): string {
-  switch (fmt) {
-    case "decimal":
-      return String(n);
-    case "decimalZero":
-      return n < 10 ? `0${n}` : String(n);
-    case "upperRoman":
-      return roman(n);
-    case "lowerRoman":
-      return roman(n).toLowerCase();
-    case "upperLetter":
-      return letters(n, "A");
-    case "lowerLetter":
-      return letters(n, "a");
-    case "ordinal":
-      return ORDINAL(n);
-    case "none":
-      return "";
-    case "decimalEnclosedParen":
-      return `(${n})`;
-    case "decimalEnclosedCircle":
-      return n >= 1 && n <= 20 ? String.fromCodePoint(0x245f + n) : String(n);
-    case "hindiNumbers":
-    case "devanagari":
-      return String(n).replace(/[0-9]/g, (d) => DEVANAGARI[Number(d)]!);
-    case "hindiVowels":
-      return HINDI_VOWELS[(n - 1) % HINDI_VOWELS.length] ?? String(n);
-    case "hindiConsonants":
-      return HINDI_CONSONANTS[(n - 1) % HINDI_CONSONANTS.length] ?? String(n);
-    default:
-      return String(n);
-  }
-}
-
 function readLevel(el: El): Level {
   const jc = val(el, "w:lvlJc");
   const suff = val(el, "w:suff");
@@ -107,6 +33,18 @@ function readLevel(el: El): Level {
     suff: suff === "space" || suff === "nothing" ? suff : "tab",
     legal: child(el, "w:isLgl") !== undefined && val(el, "w:isLgl") !== "0",
   };
+  // Word 2010's custom formats sit in a Choice, with a plain format as the Fallback
+  for (const alt of kids(el, "mc:AlternateContent")) {
+    const nf = kids(alt, "mc:Choice")
+      .map((c) => child(c, "w:numFmt"))
+      .find((f) => f?.a["w:val"] === "custom" && f.a["w:format"] !== undefined);
+    if (nf !== undefined) {
+      level.fmt = "custom";
+      level.format = nf.a["w:format"]!;
+    } else if (child(el, "w:numFmt") === undefined) {
+      level.fmt = child(child(alt, "mc:Fallback"), "w:numFmt")?.a["w:val"] ?? level.fmt;
+    }
+  }
   if (jc === "center") level.jc = "center";
   else if (jc === "right" || jc === "end") level.jc = "right";
   const pPr = child(el, "w:pPr");
@@ -222,7 +160,7 @@ export class Counter {
       const l = this.#n.level(numId, i);
       const v = counts.get(i) ?? l?.start ?? 1;
       const fmt = level.legal && l?.fmt !== "none" ? "decimal" : (l?.fmt ?? "decimal");
-      return formatNumber(v, fmt);
+      return formatNumber(v, fmt, l?.format);
     });
   }
 }

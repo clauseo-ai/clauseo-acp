@@ -1,0 +1,123 @@
+// The reader at its interface, third round: what comparing with Word showed, and what the third round added.
+import { expect, test } from "vitest";
+import { parseDocx } from "./docx.ts";
+import type { Block, Inline, Para } from "./model.ts";
+import { formatNumber } from "./numfmt.ts";
+import { docx, para } from "./samples-build.ts";
+
+const paras = (blocks: readonly Block[]): Para[] =>
+  blocks.flatMap((b) =>
+    b.k === "p" ? [b] : b.rows.flatMap((row) => row.cells.flatMap((c) => paras(c.blocks))),
+  );
+const first = (p: Para) => p.r.find((x: Inline) => x.k === "t") as Extract<Inline, { k: "t" }>;
+
+const STYLES = `<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style><w:style w:type="character" w:default="1" w:styleId="DefaultParagraphFont"><w:name w:val="Default Paragraph Font"/></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:rPr><w:b/><w:color w:val="2F5496"/><w:sz w:val="32"/></w:rPr></w:style>`;
+
+test("a heading's look stays with the heading when the file names a default character style", async () => {
+  const doc = await parseDocx(
+    await docx({
+      body: `${para("Bharat Broadband", '<w:pStyle w:val="Heading1"/>')}${para("1. Leave granted.")}`,
+      styles: STYLES,
+    }),
+  );
+  const [h, n] = paras(doc.body).map((p) => doc.fmts[first(p).f]!);
+  expect(h?.b).toBe(true);
+  expect(n?.b).toBeFalsy();
+  expect(n?.col).toBeUndefined();
+});
+
+test("a page is as wide as w:w says, whatever w:orient says", async () => {
+  const sect = (w: number, h: number) =>
+    `<w:sectPr><w:pgSz w:w="${w}" w:h="${h}" w:orient="landscape"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708"/></w:sectPr>`;
+  const doc = await parseDocx(await docx({ body: `${para("Register")}${sect(12240, 15840)}` }));
+  expect(doc.page.w).toBe(816);
+});
+
+test("every number format a legal draft uses, and decimal for one this reader doesn't know", () => {
+  const f = (n: number, fmt: string, format?: string) => formatNumber(n, fmt, format);
+  expect([
+    f(4, "upperRoman"),
+    f(14, "lowerRoman"),
+    f(28, "upperLetter"),
+    f(2, "lowerLetter"),
+  ]).toEqual(["IV", "xiv", "BB", "b"]);
+  expect([f(1, "ordinal"), f(12, "ordinal"), f(23, "ordinal")]).toEqual(["1st", "12th", "23rd"]);
+  expect([
+    f(1, "ordinalText"),
+    f(21, "ordinalText"),
+    f(40, "ordinalText"),
+    f(112, "ordinalText"),
+  ]).toEqual(["First", "Twenty-first", "Fortieth", "One hundred twelfth"]);
+  expect([f(1, "cardinalText"), f(21, "cardinalText"), f(1200, "cardinalText")]).toEqual([
+    "One",
+    "Twenty-one",
+    "One thousand two hundred",
+  ]);
+  expect([
+    f(3, "decimalEnclosedParen"),
+    f(3, "decimalEnclosedCircle"),
+    f(3, "decimalEnclosedFullstop"),
+    f(21, "decimalEnclosedParen"),
+  ]).toEqual(["⑶", "③", "⒊", "(21)"]);
+  expect([
+    f(7, "decimalZero"),
+    f(12, "decimalZero"),
+    f(7, "custom", "001, 002, 003, ..."),
+    f(12, "custom", "(01), (02), (03), ..."),
+  ]).toEqual(["07", "12", "007", "(12)"]);
+  expect([
+    f(42, "hindiNumbers"),
+    f(2, "hindiVowels"),
+    f(3, "hindiConsonants"),
+    f(5, "hindiCounting"),
+    f(7, "custom", "١, ٢, ٣, ..."),
+  ]).toEqual(["४२", "आ", "ग", "पाँच", "٧"]);
+  expect([
+    f(3, "arabicAlpha"),
+    f(3, "arabicAbjad"),
+    f(15, "hebrew1"),
+    f(2, "hebrew2"),
+    f(3, "russianLower"),
+  ]).toEqual(["ت", "ج", "טו", "ב", "в"]);
+  expect([
+    f(21, "chineseCounting"),
+    f(10, "chineseCounting"),
+    f(105, "chineseCountingThousand"),
+    f(21, "japaneseCounting"),
+    f(11, "chineseLegalSimplified"),
+    f(3, "koreanLegal"),
+    f(2, "ganada"),
+  ]).toEqual(["二十一", "十", "一百零五", "二十一", "壹拾壹", "셋", "나"]);
+  expect([f(5, "chicago"), f(1, "aiueo"), f(1, "irohaFullWidth"), f(11, "thaiCounting")]).toEqual([
+    "**",
+    "ｱ",
+    "イ",
+    "สิบเอ็ด",
+  ]);
+  expect([f(9, "someFormatWordMightAdd"), f(0, "none")]).toEqual(["9", ""]);
+});
+
+test("a SmartArt diagram stands as its placeholder, with each of its nodes' words", async () => {
+  const T = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+  const D = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
+  const A = "http://schemas.openxmlformats.org/drawingml/2006/main";
+  const pt = (id: string, words: string, type = "") =>
+    `<dgm:pt modelId="${id}"${type === "" ? "" : ` type="${type}"`}><dgm:t><a:bodyPr/><a:p><a:r><a:t>${words}</a:t></a:r></a:p></dgm:t></dgm:pt>`;
+  const data = `<?xml version="1.0" encoding="UTF-8"?><dgm:dataModel xmlns:dgm="${D}" xmlns:a="${A}"><dgm:ptLst>${pt("0", "", "doc")}${pt("1", "Notice")}${pt("2", "Reply")}${pt("9", "ignored", "parTrans")}${pt("3", "Hearing")}</dgm:ptLst></dgm:dataModel>`;
+  const graphic = `<w:r><w:drawing><wp:inline><wp:extent cx="2857500" cy="952500"/><wp:docPr id="7" name="Diagram 1" descr=""/><a:graphic><a:graphicData uri="${D}"><dgm:relIds xmlns:dgm="${D}" r:dm="rIdD" r:lo="rIdL" r:qs="rIdQ" r:cs="rIdS"/></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
+  const doc = await parseDocx(
+    await docx({
+      body: `<w:p>${graphic}</w:p>`,
+      rels: `<Relationship Id="rIdD" Type="${T}/diagramData" Target="diagrams/data1.xml"/>`,
+      extra: [{ name: "word/diagrams/data1.xml", data }],
+    }),
+  );
+  const obj = paras(doc.body)[0]?.r.find((x) => x.k === "obj");
+  expect(obj?.k === "obj" && [obj.what, obj.title, obj.words, Math.round(obj.w)]).toEqual([
+    "diagram",
+    "",
+    ["Notice", "Reply", "Hearing"],
+    300,
+  ]);
+  expect(doc.degraded).toContain("SmartArt");
+});

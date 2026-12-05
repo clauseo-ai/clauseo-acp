@@ -1,7 +1,15 @@
 // The Word preview's samples: one small file per feature in the brief's fidelity and changes lists, each written
 // out as OOXML so a reviewer reads what it holds. The tests (docx.test.ts, the view's tests) and the dev gallery
 // (app/src/gallery/word/) read the same files. Never imported by shipped code.
-import { docx, type DocxParts } from "./samples-build.ts";
+import {
+  anchoredDrawing,
+  docx,
+  inlineDrawing,
+  picture,
+  textBoxShape,
+  type DocxParts,
+} from "./samples-build.ts";
+import { CHART, emf, tiff, wmf } from "./samples-pictures.ts";
 
 export const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -22,7 +30,7 @@ export const STYLES = `
 <w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Mangal"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr></w:rPrDefault>
 <w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>
 <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>
-<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:pPr><w:jc w:val="center"/><w:spacing w:after="240"/></w:pPr><w:rPr><w:b/><w:caps/><w:spacing w:val="20"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="240"/><w:jc w:val="center"/></w:pPr><w:rPr><w:b/><w:caps/><w:spacing w:val="20"/></w:rPr></w:style>
 <w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="120"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:rFonts w:asciiTheme="majorHAnsi" w:hAnsiTheme="majorHAnsi"/><w:b/><w:color w:val="1F3864" w:themeColor="accent1" w:themeShade="80"/><w:sz w:val="28"/></w:rPr></w:style>
 <w:style w:type="paragraph" w:styleId="ListParagraph"><w:name w:val="List Paragraph"/><w:basedOn w:val="Normal"/><w:pPr><w:ind w:left="720"/><w:contextualSpacing/></w:pPr></w:style>
 <w:style w:type="character" w:styleId="Hyperlink"><w:name w:val="Hyperlink"/><w:rPr><w:color w:val="0563C1"/><w:u w:val="single"/></w:rPr></w:style>
@@ -34,7 +42,7 @@ export const STYLES = `
 export const THEME = `<?xml version="1.0" encoding="UTF-8"?><a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Office"><a:themeElements>
 <a:clrScheme name="Office"><a:dk1><a:sysClr val="windowText" lastClr="000000"/></a:dk1><a:lt1><a:sysClr val="window" lastClr="FFFFFF"/></a:lt1><a:dk2><a:srgbClr val="44546A"/></a:dk2><a:lt2><a:srgbClr val="E7E6E6"/></a:lt2><a:accent1><a:srgbClr val="4472C4"/></a:accent1><a:accent2><a:srgbClr val="ED7D31"/></a:accent2><a:accent3><a:srgbClr val="A5A5A5"/></a:accent3><a:accent4><a:srgbClr val="FFC000"/></a:accent4><a:accent5><a:srgbClr val="5B9BD5"/></a:accent5><a:accent6><a:srgbClr val="70AD47"/></a:accent6><a:hlink><a:srgbClr val="0563C1"/></a:hlink><a:folHlink><a:srgbClr val="954F72"/></a:folHlink></a:clrScheme>
 <a:fontScheme name="Office"><a:majorFont><a:latin typeface="Cambria"/><a:ea typeface=""/><a:cs typeface=""/><a:font script="Deva" typeface="Mangal"/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/><a:font script="Deva" typeface="Mangal"/></a:minorFont></a:fontScheme>
-<a:fmtScheme name="Office"/></a:themeElements></a:theme>`;
+<a:fmtScheme name="Office"><a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst><a:lnStyleLst><a:ln w="6350"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="12700"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="19050"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln></a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst><a:bgFillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>`;
 
 /** Legal numbering: 1. / 1.1 / (a) / (i), with a list that restarts and a legal-style level. */
 export const NUMBERING = `
@@ -43,9 +51,9 @@ export const NUMBERING = `
 <w:lvl w:ilvl="1"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%1.%2"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="720" w:hanging="720"/></w:pPr></w:lvl>
 <w:lvl w:ilvl="2"><w:start w:val="1"/><w:numFmt w:val="lowerLetter"/><w:lvlText w:val="(%3)"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="1440" w:hanging="720"/></w:pPr></w:lvl>
 <w:lvl w:ilvl="3"><w:start w:val="1"/><w:numFmt w:val="lowerRoman"/><w:lvlText w:val="(%4)"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="2160" w:hanging="720"/></w:pPr></w:lvl>
-<w:lvl w:ilvl="4"><w:start w:val="1"/><w:numFmt w:val="upperLetter"/><w:lvlText w:val="%5."/><w:isLgl/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="2880" w:hanging="720"/></w:pPr></w:lvl></w:abstractNum>
+<w:lvl w:ilvl="4"><w:start w:val="1"/><w:numFmt w:val="upperLetter"/><w:isLgl/><w:lvlText w:val="%5."/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="2880" w:hanging="720"/></w:pPr></w:lvl></w:abstractNum>
 <w:abstractNum w:abstractNumId="2"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val=""/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="720" w:hanging="360"/></w:pPr><w:rPr><w:rFonts w:ascii="Symbol" w:hAnsi="Symbol"/></w:rPr></w:lvl></w:abstractNum>
-<w:abstractNum w:abstractNumId="3"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="upperRoman"/><w:lvlText w:val="Article %1"/><w:lvlJc w:val="left"/><w:suff w:val="space"/></w:lvl></w:abstractNum>
+<w:abstractNum w:abstractNumId="3"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="upperRoman"/><w:suff w:val="space"/><w:lvlText w:val="Article %1"/><w:lvlJc w:val="left"/></w:lvl></w:abstractNum>
 <w:num w:numId="1"><w:abstractNumId w:val="1"/></w:num>
 <w:num w:numId="2"><w:abstractNumId w:val="2"/></w:num>
 <w:num w:numId="3"><w:abstractNumId w:val="1"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/></w:lvlOverride></w:num>
@@ -99,9 +107,10 @@ export function notice(): Promise<Uint8Array> {
         del(5, P, "£18,400") +
         ins(6, P, r("£21,150")) +
         r(" ") +
-        `<w:commentRangeStart w:id="10"/>` +
+        // a reply has its own range on the same words, as Word writes one
+        `<w:commentRangeStart w:id="10"/><w:commentRangeStart w:id="11"/>` +
         r("as at the date of this notice") +
-        `<w:commentRangeEnd w:id="10"/><w:r><w:commentReference w:id="10"/></w:r>` +
+        `<w:commentRangeEnd w:id="10"/><w:r><w:commentReference w:id="10"/></w:r><w:commentRangeEnd w:id="11"/><w:r><w:commentReference w:id="11"/></w:r>` +
         r(". ") +
         ins(
           7,
@@ -328,12 +337,19 @@ export function tables(): Promise<Uint8Array> {
  * chart, and links: to the web, to a bookmark, and a script link that must not be one. */
 export function media(): Promise<Uint8Array> {
   const pic = (rid: string, name: string, link = false) =>
-    `<w:r><w:drawing><wp:inline><wp:extent cx="952500" cy="952500"/><wp:docPr id="1" name="${name}" descr="${name}"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:blipFill><a:blip ${link ? "r:link" : "r:embed"}="${rid}"/></pic:blipFill></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
-  const box = `<w:r><mc:AlternateContent><mc:Choice Requires="wps"><w:drawing><wp:anchor><wp:extent cx="2857500" cy="571500"/><wp:docPr id="4" name="Box"/><a:graphic><a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:wsp><wps:txbx><w:txbxContent>${p(r("Words in a text box."))}</w:txbxContent></wps:txbx></wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></mc:Choice><mc:Fallback><w:pict/></mc:Fallback></mc:AlternateContent></w:r>`;
-  const chart = `<w:r><w:drawing><wp:inline><wp:extent cx="1905000" cy="952500"/><wp:docPr id="5" name="Chart" descr="Rent by year"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" r:id="rIdC"/></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
+    inlineDrawing(picture(rid, 100, 100, { link, name }), 100, 100, name);
+  const box = anchoredDrawing(textBoxShape(p(r("Words in a text box.")), 300, 60), 300, 60, {
+    h: `<wp:positionH relativeFrom="column"><wp:posOffset>${120 * 9525}</wp:posOffset></wp:positionH>`,
+    v: `<wp:positionV relativeFrom="paragraph"><wp:posOffset>0</wp:posOffset></wp:positionV>`,
+    wrap: `<wp:wrapTopAndBottom/>`,
+    descr: "Box",
+  });
+  const chart = `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="1905000" cy="952500"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:docPr id="5" name="Chart" descr="Rent by year"/><wp:cNvGraphicFramePr/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" r:id="rIdC"/></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
   const body = [
     p(r("A seal: ") + pic("rIdP", "Company seal")),
     p(r("A drawing in EMF: ") + pic("rIdE", "Site plan")),
+    p(r("A logo in WMF: ") + pic("rIdM", "Old logo")),
+    p(r("A scan in TIFF: ") + pic("rIdF", "Scan")),
     p(r("A picture linked from the web: ") + pic("rIdW", "Remote logo", true)),
     p(r("A text box: ") + box),
     p(r("A chart: ") + chart),
@@ -352,7 +368,7 @@ export function media(): Promise<Uint8Array> {
         r(" signed on ") +
         `<w:fldSimple w:instr=" DATE \\@ &quot;d MMMM yyyy&quot; ">${r("5 December 2026")}</w:fldSimple>` +
         r(", see clause ") +
-        `<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText> REF _Ref1 \\r \\h </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r>${r("4.2")}<w:r><w:fldChar w:fldCharType="end"/></w:r>` +
+        `<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> REF _Ref1 \\r \\h </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r>${r("4.2")}<w:r><w:fldChar w:fldCharType="end"/></w:r>` +
         r("."),
     ),
   ].join("");
@@ -362,14 +378,17 @@ export function media(): Promise<Uint8Array> {
     ),
     (c) => c.charCodeAt(0),
   );
-  const EMF = new Uint8Array([1, 0, 0, 0, 108, 0, 0, 0, 0, 0, 0, 0]);
+
   const T = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
   return docx(
     base(body, {
-      rels: `<Relationship Id="rIdP" Type="${T}/image" Target="media/image1.png"/><Relationship Id="rIdE" Type="${T}/image" Target="media/image2.emf"/><Relationship Id="rIdW" Type="${T}/image" Target="https://example.invalid/logo.png" TargetMode="External"/><Relationship Id="rIdL" Type="${T}/hyperlink" Target="https://main.sci.gov.in/" TargetMode="External"/><Relationship Id="rIdJ" Type="${T}/hyperlink" Target="javascript:alert(1)" TargetMode="External"/><Relationship Id="rIdC" Type="${T}/chart" Target="charts/chart1.xml"/><Relationship Id="rIdT" Type="${T}/attachedTemplate" Target="https://example.invalid/template.dotm" TargetMode="External"/>`,
+      rels: `<Relationship Id="rIdP" Type="${T}/image" Target="media/image1.png"/><Relationship Id="rIdE" Type="${T}/image" Target="media/image2.emf"/><Relationship Id="rIdM" Type="${T}/image" Target="media/image3.wmf"/><Relationship Id="rIdF" Type="${T}/image" Target="media/image4.tif"/><Relationship Id="rIdW" Type="${T}/image" Target="https://example.invalid/logo.png" TargetMode="External"/><Relationship Id="rIdL" Type="${T}/hyperlink" Target="https://main.sci.gov.in/" TargetMode="External"/><Relationship Id="rIdJ" Type="${T}/hyperlink" Target="javascript:alert(1)" TargetMode="External"/><Relationship Id="rIdC" Type="${T}/chart" Target="charts/chart1.xml"/><Relationship Id="rIdT" Type="${T}/attachedTemplate" Target="https://example.invalid/template.dotm" TargetMode="External"/>`,
       extra: [
         { name: "word/media/image1.png", data: PNG },
-        { name: "word/media/image2.emf", data: EMF },
+        { name: "word/media/image2.emf", data: emf() },
+        { name: "word/media/image3.wmf", data: wmf() },
+        { name: "word/media/image4.tif", data: tiff() },
+        { name: "word/charts/chart1.xml", data: CHART },
       ],
     }),
   );
@@ -397,8 +416,9 @@ export function pages(): Promise<Uint8Array> {
 /** Right to left and Indic scripts: Hindi in Mangal, Arabic in a right-to-left paragraph, and a Hindi list. */
 export function scripts(): Promise<Uint8Array> {
   const hi = `<w:rFonts w:ascii="Mangal" w:hAnsi="Mangal" w:cs="Mangal"/><w:cs/><w:lang w:bidi="hi-IN"/>`;
+  const hiBold = `<w:rFonts w:ascii="Mangal" w:hAnsi="Mangal" w:cs="Mangal"/><w:b/><w:bCs/><w:cs/><w:lang w:bidi="hi-IN"/>`;
   const body = [
-    p(r("कानूनी नोटिस", hi + "<w:b/><w:bCs/>"), `<w:jc w:val="center"/>`),
+    p(r("कानूनी नोटिस", hiBold), `<w:jc w:val="center"/>`),
     p(r("सेवा में, श्री अरविंद राघवन, जिनका पता मकान संख्या १२, सेक्टर ४, नई दिल्ली है।", hi)),
     p(r("बीमा कंपनी ने दावा अस्वीकार कर दिया है।", hi), num(1)),
     p(r("यह नोटिस 15 दिनों के भीतर उत्तर देने के लिए है।", hi), num(1)),

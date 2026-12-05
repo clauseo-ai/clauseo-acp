@@ -2,16 +2,17 @@
 // with a bound, the body walked, then the numbers counted once per view, pictures filled in from the file's own
 // parts, change ids turned into change indexes, and each body block hashed so a reload keeps what did not change.
 // Runs in the worker (parse-worker.ts); pure apart from the bytes it is given.
+import { boxes } from "./boxes.ts";
 import { walk } from "./blocks.ts";
 import { Changes, renumber } from "./changes.ts";
 import { table, type Ctx, type Rel } from "./ctx.ts";
-import type { Block, Comment, Doc, Note, ParaFmt, ParseFailure, RunFmt } from "./model.ts";
+import type { Block, Comment, Doc, Inline, Note, ParaFmt, ParseFailure, RunFmt } from "./model.ts";
 import { Counter, Numbering } from "./numbering.ts";
 import { mergeRun, runFmt, tw } from "./props.ts";
 import { pageOf, readSections } from "./sections.ts";
 import { readTheme, Styles } from "./styles.ts";
 import { Zip, ZipError } from "./zip.ts";
-import { child, decode, kids, parseXml, val, XmlError, type El } from "./xml.ts";
+import { child, decode, kids, parseXml, textOf, val, XmlError, type El } from "./xml.ts";
 
 export class DocxError extends Error {
   readonly why: ParseFailure;
@@ -29,6 +30,42 @@ const OFFICE = /\/officeDocument$/;
 async function xml(zip: Zip, name: string): Promise<El | undefined> {
   const bytes = await zip.read(name, XML_PART);
   return bytes === null ? undefined : parseXml(decode(bytes));
+}
+
+/** All the a:t words under an element, in order. */
+function wordsUnder(el: El, out: string[] = []): string[] {
+  for (const c of el.c)
+    if (typeof c !== "string") {
+      if (c.n === "a:t" || c.n === "c:v") out.push(textOf(c));
+      else wordsUnder(c, out);
+    }
+  return out;
+}
+
+const tidy = (s: string) => s.replace(/\s+/g, " ").trim().slice(0, 200);
+
+/** A chart's title and series names, or a diagram's words, for its placeholder. */
+function wordsOfObject(obj: Extract<Inline, { k: "obj" }>, el: El): void {
+  if (obj.what === "chart") {
+    const chart = child(el, "c:chart");
+    const title = child(chart, "c:title");
+    if (title !== undefined) obj.title = tidy(wordsUnder(title).join("")) || obj.title;
+    const series = kids(child(chart, "c:plotArea"))
+      .flatMap((type) => kids(type, "c:ser"))
+      .map((one) => tidy(wordsUnder(child(one, "c:tx") ?? { n: "", a: {}, c: [] }).join("")))
+      .filter((x) => x !== "");
+    obj.words = [...new Set(series)].slice(0, 12);
+    return;
+  }
+  // a diagram's data: each node's words (the connectors between them carry none worth showing)
+  const points = kids(child(el, "dgm:ptLst"), "dgm:pt").filter((pt) => {
+    const t = pt.a["type"];
+    return t === undefined || t === "node";
+  });
+  obj.words = points
+    .map((pt) => tidy(wordsUnder(child(pt, "dgm:t") ?? { n: "", a: {}, c: [] }).join(" ")))
+    .filter((x) => x !== "")
+    .slice(0, 40);
 }
 
 async function relsOf(zip: Zip, part: string): Promise<Map<string, Rel>> {
@@ -191,6 +228,7 @@ async function read(bytes: Uint8Array): Promise<Doc> {
     rels,
     dir,
     images: [],
+    objects: [],
     comments: commentIndex,
     open: new Set(),
     ranged: new Set(),
@@ -290,18 +328,32 @@ async function read(bytes: Uint8Array): Promise<Doc> {
   }
   // pictures from the file's own parts; anything else stays as its words
   let spent = 0;
+  let pictures: typeof import("./pictures/index.ts") | null = null;
   for (const ask of ctx.images) {
     const size = zip.sizeOf(ask.part);
     if (size < 0 || size > IMAGE_PART || spent + size > 160 * 1024 * 1024) continue;
     const data = await zip.read(ask.part, IMAGE_PART).catch(() => null);
     if (data === null) continue;
-    const type = sniff(data);
+    let type = sniff(data);
+    let shown = data;
     if (type === null) {
-      degraded.add("picture in a format the page can't draw (EMF, WMF, TIFF)");
-      continue;
+      // EMF, WMF and TIFF are drawn again as SVG or PNG, by code loaded only for a file that has one
+      pictures ??= await import("./pictures/index.ts");
+      const drawn = await pictures.draw(data);
+      if (drawn === null) {
+        degraded.add("picture in a format the page can't draw");
+        continue;
+      }
+      type = drawn.type;
+      shown = drawn.data;
     }
-    spent += data.length;
-    ask.img.src = `data:${type};base64,${base64(data)}`;
+    spent += shown.length;
+    ask.img.src = `data:${type};base64,${base64(shown)}`;
+  }
+  // charts and diagrams: their titles and words, from their own parts
+  for (const ask of ctx.objects.slice(0, 200)) {
+    const el = await xml(zip, ask.part).catch(() => undefined);
+    if (el !== undefined) wordsOfObject(ask.obj, el);
   }
   // hashes before ids become indexes, with every look by value, so a block keeps its hash when a change or a look
   // elsewhere comes or goes
@@ -314,6 +366,10 @@ async function read(bytes: Uint8Array): Promise<Doc> {
           ? pfmts[v]
           : v;
   const hashes = body.map((b) => hash(JSON.stringify(b, looks)));
+  // after the hashes: a paragraph's place in a box is its neighbours' doing
+  boxes(body, pfmts);
+  for (const blocks of stories.values()) boxes(blocks, pfmts);
+  for (const n of notes) boxes(n.blocks, pfmts);
   const { list, index } = changes.finish();
   renumber(body, index);
   for (const blocks of stories.values()) renumber(blocks, index);

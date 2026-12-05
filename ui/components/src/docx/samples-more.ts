@@ -4,7 +4,7 @@
 // was read off stetdoc's own accept and reject of every change of the same file (stetdoc 0.9.0, 5 December 2026).
 // Never imported by shipped code.
 import { base, NUMBERING, num, p, r, STYLES, THEME } from "./samples.ts";
-import { docx } from "./samples-build.ts";
+import { anchoredDrawing, docx, inlineDrawing, picture, textBoxShape } from "./samples-build.ts";
 
 const A = `w:author="Asha Rao" w:date="2026-12-05T10:00:00Z"`;
 const T = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
@@ -62,7 +62,7 @@ export function sections(): Promise<Uint8Array> {
   const body = [
     p(r("Dear Sir,")),
     p(r("We write about the schedule of payments set out overleaf.")),
-    `<w:p><w:pPr><w:sectPr>${ref("header", "first", "rH1")}${ref("header", "default", "rH2")}${ref("header", "even", "rH3")}${ref("footer", "default", "rF1")}<w:titlePg/>${portrait}</w:sectPr></w:pPr>${r("Yours faithfully.")}</w:p>`,
+    `<w:p><w:pPr><w:sectPr>${ref("header", "first", "rH1")}${ref("header", "default", "rH2")}${ref("header", "even", "rH3")}${ref("footer", "default", "rF1")}${portrait}<w:titlePg/></w:sectPr></w:pPr>${r("Yours faithfully.")}</w:p>`,
     p(r("Signed for the Landlord")),
     `<w:p><w:pPr><w:sectPr><w:type w:val="continuous"/>${portrait}<w:cols w:num="2" w:space="720" w:sep="1"/></w:sectPr></w:pPr>${r("Signed for the Tenant")}</w:p>`,
     p(r("Schedule of payments"), `<w:pStyle w:val="Heading1"/>`),
@@ -104,6 +104,7 @@ export function sections(): Promise<Uint8Array> {
 const PICTURE =
   "iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAIAAAADnC86AAAAQElEQVR42u3NQRUAEBBAwS3k6aGDHGQQQBbxdFhH89+/T9S+058V6QMMBoPBYDD4I3g+VEZLDwaDwWAwGPwRfAGynGMKD4ffgAAAAABJRU5ErkJggg==";
 const EMU = 9525;
+/** A floating picture (or `inner`, a whole graphic) placed by its positions and wrap. */
 const anchor = (
   inner: string,
   opts: {
@@ -116,9 +117,14 @@ const anchor = (
     id: number;
   },
 ) =>
-  `<w:r><w:drawing><wp:anchor distT="0" distB="0" distL="114300" distR="114300" simplePos="0" relativeHeight="1" behindDoc="${opts.behind ? 1 : 0}" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/>${opts.h}${opts.v}<wp:extent cx="${opts.w * EMU}" cy="${opts.hgt * EMU}"/>${opts.wrap}<wp:docPr id="${opts.id}" name="Shape ${opts.id}" descr="Shape ${opts.id}"/><a:graphic><a:graphicData uri="x">${inner}</a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>`;
-const pic = (crop = "") =>
-  `<pic:pic><pic:blipFill><a:blip r:embed="rP"/>${crop}</pic:blipFill></pic:pic>`;
+  anchoredDrawing(inner, opts.w, opts.hgt, {
+    h: opts.h,
+    v: opts.v,
+    wrap: opts.wrap,
+    ...(opts.behind === true && { behind: true }),
+    descr: `Shape ${opts.id}`,
+  });
+const pic = (crop = "", w = 120, h = 60) => picture("rP", w, h, { crop });
 const posH = (rel: string, x: string) => `<wp:positionH relativeFrom="${rel}">${x}</wp:positionH>`;
 const posV = (rel: string, y: string) => `<wp:positionV relativeFrom="${rel}">${y}</wp:positionV>`;
 const off = (px: number) => `<wp:posOffset>${px * EMU}</wp:posOffset>`;
@@ -141,7 +147,7 @@ export function floats(): Promise<Uint8Array> {
       }) + r("Letter with a logo at the top right of the page."),
     ),
     p(
-      anchor(pic(), {
+      anchor(pic("", 90, 90), {
         id: 2,
         wrap: `<wp:wrapSquare wrapText="bothSides"/>`,
         h: posH("column", align("left")),
@@ -151,7 +157,7 @@ export function floats(): Promise<Uint8Array> {
       }) + r(long.repeat(3)),
     ),
     p(
-      anchor(pic(), {
+      anchor(pic("", 140, 70), {
         id: 3,
         wrap: `<wp:wrapTopAndBottom/>`,
         h: posH("column", align("center")),
@@ -161,7 +167,7 @@ export function floats(): Promise<Uint8Array> {
       }) + r("A picture on a line of its own, centred above this text."),
     ),
     p(
-      anchor(pic(), {
+      anchor(pic("", 260, 80), {
         id: 4,
         behind: true,
         wrap: `<wp:wrapNone/>`,
@@ -173,11 +179,11 @@ export function floats(): Promise<Uint8Array> {
     ),
     p(
       r("A cropped picture (its left and top quarters cut): ") +
-        `<w:r><w:drawing><wp:inline><wp:extent cx="${60 * EMU}" cy="${60 * EMU}"/><wp:docPr id="5" name="Crop" descr="Cropped"/><a:graphic><a:graphicData uri="x">${pic(`<a:srcRect l="50000" t="50000"/>`)}</a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`,
+        inlineDrawing(pic(`<a:srcRect l="50000" t="50000"/>`, 60, 60), 60, 60, "Cropped"),
     ),
     p(
       anchor(
-        `<wps:wsp><wps:txbx><w:txbxContent>${p(r("A box wrapped to the right of the text, as a side note."))}</w:txbxContent></wps:txbx></wps:wsp>`,
+        textBoxShape(p(r("A box wrapped to the right of the text, as a side note.")), 180, 70),
         {
           id: 6,
           wrap: `<wp:wrapSquare wrapText="left"/>`,
@@ -190,7 +196,7 @@ export function floats(): Promise<Uint8Array> {
     ),
     p(
       r("Signed: ") +
-        anchor(pic(), {
+        anchor(pic("", 100, 40), {
           id: 7,
           wrap: `<wp:wrapNone/>`,
           h: posH("column", off(60)),
@@ -212,12 +218,17 @@ export function floats(): Promise<Uint8Array> {
 /** Symbol fonts: Wingdings and Symbol bullets, a Webdings bullet no table maps, and symbols in the text. */
 export function symbols(): Promise<Uint8Array> {
   const lvl = (id: number, font: string, ch: string) =>
-    `<w:abstractNum w:abstractNumId="${id}"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="${ch}"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="720" w:hanging="360"/></w:pPr><w:rPr><w:rFonts w:ascii="${font}" w:hAnsi="${font}"/></w:rPr></w:lvl></w:abstractNum><w:num w:numId="${id}"><w:abstractNumId w:val="${id}"/></w:num>`;
+    `<w:abstractNum w:abstractNumId="${id}"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="${ch}"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="720" w:hanging="360"/></w:pPr><w:rPr><w:rFonts w:ascii="${font}" w:hAnsi="${font}"/></w:rPr></w:lvl></w:abstractNum>`;
+  // every abstract list before the first list that uses one, as the schema orders them
+  const nums = [11, 12, 13, 14]
+    .map((id) => `<w:num w:numId="${id}"><w:abstractNumId w:val="${id}"/></w:num>`)
+    .join("");
   const numbering =
     lvl(11, "Wingdings", "") +
     lvl(12, "Wingdings", "") +
     lvl(13, "Symbol", "") +
-    lvl(14, "Webdings", "");
+    lvl(14, "Webdings", "") +
+    nums;
   const body = [
     p(r("An arrow bullet (Wingdings)."), num(11)),
     p(r("A square bullet (Wingdings)."), num(12)),
@@ -260,7 +271,7 @@ export function amounts(): Promise<Uint8Array> {
 export function order(): Promise<Uint8Array> {
   const styles =
     STYLES +
-    `<w:style w:type="table" w:styleId="Small"><w:name w:val="Small"/><w:rPr><w:sz w:val="16"/><w:i/></w:rPr></w:style>` +
+    `<w:style w:type="table" w:styleId="Small"><w:name w:val="Small"/><w:rPr><w:i/><w:sz w:val="16"/></w:rPr></w:style>` +
     `<w:style w:type="paragraph" w:styleId="Cell"><w:name w:val="Cell"/><w:rPr><w:sz w:val="28"/></w:rPr></w:style>`;
   const tc = (body: string) =>
     `<w:tc><w:tcPr><w:tcW w:w="3000" w:type="dxa"/></w:tcPr>${body}</w:tc>`;

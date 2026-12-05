@@ -37,6 +37,10 @@ const NS: Readonly<Record<string, string>> = {
   "http://schemas.microsoft.com/office/word/2010/wordprocessingShape": "wps",
   "http://schemas.microsoft.com/office/word/2010/wordprocessingGroup": "wpg",
   "http://schemas.openxmlformats.org/package/2006/content-types": "ct",
+  "http://schemas.openxmlformats.org/drawingml/2006/chart": "c",
+  "http://schemas.openxmlformats.org/drawingml/2006/diagram": "dgm",
+  "http://purl.oclc.org/ooxml/drawingml/chart": "c",
+  "http://purl.oclc.org/ooxml/drawingml/diagram": "dgm",
   "http://www.w3.org/XML/1998/namespace": "xml",
 };
 

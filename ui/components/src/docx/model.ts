@@ -40,7 +40,8 @@ export type RunFmt = {
 };
 
 /** One side of a border: CSS width (px), style and colour. */
-export type Side = { w: number; s: string; c: string };
+/** A border: width in px, CSS style, colour, and its distance from the words (w:space) in px. */
+export type Side = { w: number; s: string; c: string; p?: number };
 export type Borders = { t?: Side; r?: Side; b?: Side; l?: Side; between?: Side };
 
 export type TabStop = {
@@ -140,8 +141,20 @@ export type Inline =
   | { k: "box"; blocks: Block[]; w: number | null; h?: number; fl?: Float }
   /** A bookmark, which an internal link can go to. */
   | { k: "bm"; name: string }
-  /** Something that cannot be drawn exactly, shown as words in place: an equation's text, a chart, an object. */
-  | { k: "ph"; x: string; f: number; rev?: Rev };
+  /** Something that cannot be drawn exactly, shown as words in place: an equation's text, a field's result. */
+  | { k: "ph"; x: string; f: number; rev?: Rev }
+  /** A chart or a SmartArt diagram that Word draws itself and the file holds no picture of: a placeholder of its
+   * size that says what it is, its title, and its words, with Open in Word. */
+  | {
+      k: "obj";
+      what: "chart" | "diagram";
+      title: string;
+      words: string[];
+      w: number;
+      h: number;
+      fl?: Float;
+      rev?: Rev;
+    };
 
 export type Para = {
   k: "p";
@@ -155,6 +168,9 @@ export type Para = {
   mark?: Rev;
   /** A page break before it (pageBreakBefore, or a section that starts a new page). */
   pageBefore?: boolean;
+  /** Its place in a run of paragraphs Word draws in one bordered box (the same borders and indents, one after
+   * another): absent when it stands alone or has no border. */
+  box?: "first" | "middle" | "last";
   /** Hidden in a view: every bit of it is inserted (Original) or deleted (Final), mark included. */
   gone?: "final" | "original";
   /** Its mark alone was deleted (it joins the next paragraph in Final) or inserted (it joins it in Original). */

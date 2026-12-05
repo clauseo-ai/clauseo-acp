@@ -44,6 +44,8 @@ extend-ignore-re = [
 ]
 
 [default.extend-words]
+# DrawingML's chart series element (c:ser), in ui/components/src/docx/'s chart placeholder and samples.
+ser = "ser"
 # openssl's -passin option (the password's source), in release.yml's custody Apple check.
 passin = "passin"
 # HTML's named character reference for ¤ (the currency sign), in ui/patches/'s entity decoder.

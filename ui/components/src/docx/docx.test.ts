@@ -68,7 +68,8 @@ test("the notice: its clauses numbered in each view, its changes by author, its 
   const commented = find(doc, "as at the date").r.find(
     (x) => x.k === "t" && x.x.includes("as at the date"),
   );
-  expect(commented?.k === "t" && commented.cm).toEqual([0]);
+  // the reply marks the same words, as Word writes it
+  expect(commented?.k === "t" && commented.cm).toEqual([0, 1]);
 });
 
 test("every kind of change: runs, paragraphs, rows, moves, formatting, and changes in the header, footer, a note and a comment", async () => {
@@ -187,25 +188,26 @@ test("tables: the grid, a span across, a merge down, shading, a border and the s
   expect(t.rows[3]!.cells[0]!.blocks[0]?.k).toBe("tbl");
 });
 
-test("media: a picture from the file is drawn; one in EMF, one linked from the web and a chart stand as words", async () => {
+test("media: pictures from the file are drawn, EMF, WMF and TIFF among them; one linked from the web is not, and a chart stands as its placeholder", async () => {
   const doc = await parseDocx(await media());
   const imgs = paras(doc.body)
     .flatMap((q) => q.r)
     .filter((x): x is Extract<Inline, { k: "img" }> => x.k === "img");
   expect(imgs.map((i) => [i.alt, i.src?.slice(0, 22) ?? null, Math.round(i.w)])).toEqual([
     ["Company seal", "data:image/png;base64,", 100],
-    ["Site plan", null, 100],
+    // drawn again: EMF and WMF as SVG, TIFF as PNG
+    ["Site plan", "data:image/svg+xml;bas", 100],
+    ["Old logo", "data:image/svg+xml;bas", 100],
+    ["Scan", "data:image/png;base64,", 100],
     // never fetched: no source at all
     ["Remote logo", null, 100],
   ]);
-  expect(doc.degraded).toEqual(
-    expect.arrayContaining([
-      "linked picture",
-      "chart",
-      "picture in a format the page can't draw (EMF, WMF, TIFF)",
-    ]),
+  expect(doc.degraded).toEqual(expect.arrayContaining(["linked picture", "chart"]));
+  expect(doc.degraded).not.toContain("picture in a format the page can't draw");
+  const chart = find(doc, "A chart").r.find((x) => x.k === "obj");
+  expect(chart?.k === "obj" && [chart.what, chart.title, chart.words, Math.round(chart.w)]).toEqual(
+    ["chart", "Rent by year", ["Rent (lakh)"], 200],
   );
-  expect(text(find(doc, "A chart"))).toContain("[Chart: Rent by year]");
   expect(text(find(doc, "A text box"))).toBe("A text box: ");
   expect(paras(doc.body).some((q) => text(q) === "Words in a text box.")).toBe(true);
   const links = paras(doc.body)

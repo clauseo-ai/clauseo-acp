@@ -180,14 +180,40 @@ function graphic(p: Para, el: El, ctx: Ctx, w: number, h: number, alt: string, f
       default:
         if (c.n.endsWith(":chart") || c.n.endsWith("chart")) {
           ctx.degraded.add("chart");
-          placeholder(p, ctx, alt === "" ? "[Chart]" : `[Chart: ${alt}]`);
+          object(p, ctx, "chart", c.a["r:id"], w, h, alt, fl);
         } else if (c.n.startsWith("dgm:") || c.n.endsWith(":relIds")) {
           ctx.degraded.add("SmartArt");
-          placeholder(p, ctx, alt === "" ? "[Diagram]" : `[Diagram: ${alt}]`);
+          object(p, ctx, "diagram", c.a["r:dm"], w, h, alt, fl);
         }
         break;
     }
   }
+}
+
+/** A chart or diagram's placeholder; its part is read after the walk for its title and words. */
+function object(
+  p: Para,
+  ctx: Ctx,
+  what: "chart" | "diagram",
+  rid: string | undefined,
+  w: number,
+  h: number,
+  alt: string,
+  fl: Float | undefined,
+): void {
+  const obj: Extract<Inline, { k: "obj" }> = {
+    k: "obj",
+    what,
+    title: alt,
+    words: [],
+    w,
+    h,
+    ...(fl !== undefined && { fl }),
+  };
+  const rel = rid === undefined ? undefined : ctx.rels.get(rid);
+  if (rel !== undefined && !rel.external)
+    ctx.objects.push({ obj, part: partOf(ctx.dir, rel.target) });
+  push(p, obj, ctx);
 }
 
 function placeholder(p: Para, ctx: Ctx, x: string): void {
@@ -306,7 +332,6 @@ function run(p: Para, r: El, ctx: Ctx): void {
   const styled = ctx.styles.run(
     p.rp,
     rPr === undefined ? undefined : child(rPr, "w:rStyle")?.a["w:val"],
-    "p",
   );
   const rp = mergeRun(styled, rPr, ctx.styles.theme);
   const fmt = runFmt(rp, ctx.styles.theme);
@@ -321,7 +346,6 @@ function run(p: Para, r: El, ctx: Ctx): void {
     const oldStyled = ctx.styles.run(
       p.rp,
       old === undefined ? undefined : child(old, "w:rStyle")?.a["w:val"],
-      "p",
     );
     extra = {
       fc: rev.c,
