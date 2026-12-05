@@ -412,3 +412,13 @@ test("an equation of many letters is counted by the nodes they make: past the ca
   const kinds = p?.k === "p" ? p.r.map((x) => x.k) : [];
   expect(kinds).not.toContain("math");
 });
+
+test("a section's side margins wider than its page give way, so its words keep room", async () => {
+  const doc = await parseDocx(
+    await docx({
+      body: `${para("x")}<w:sectPr><w:pgSz w:w="3000" w:h="15840"/><w:pgMar w:top="1440" w:right="9000" w:bottom="1440" w:left="9000" w:header="708" w:footer="708"/></w:sectPr>`,
+    }),
+  );
+  const g = doc.sections[0]!.page;
+  expect(g.w - g.ml - g.mr).toBeGreaterThanOrEqual(48);
+});

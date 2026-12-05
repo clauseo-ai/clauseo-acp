@@ -26,11 +26,20 @@ export function pageOf(sect: El | undefined, tab: number): Page {
   const h = clamp(tw(pgSz?.a["w:h"]), 200, 4000, 1056);
   const mt = clamp(tw(pgMar?.a["w:top"]), 0, 600, 96);
   const mb = clamp(tw(pgMar?.a["w:bottom"]), 0, 600, 96);
+  // margins that leave the words no room (each may be up to 600 px, a page as little as 200) give up their share,
+  // so the text keeps at least 48 px of the page's width
+  let ml = clamp(tw(pgMar?.a["w:left"]), 0, 600, 96);
+  let mr = clamp(tw(pgMar?.a["w:right"]), 0, 600, 96);
+  if (ml + mr > w - 48) {
+    const k = Math.max(w - 48, 0) / (ml + mr);
+    ml *= k;
+    mr *= k;
+  }
   return {
     w,
     h,
-    ml: clamp(tw(pgMar?.a["w:left"]), 0, 600, 96),
-    mr: clamp(tw(pgMar?.a["w:right"]), 0, 600, 96),
+    ml,
+    mr,
     mt: Math.abs(mt),
     mb: Math.abs(mb),
     hd: clamp(tw(pgMar?.a["w:header"]), 0, 600, 48),
