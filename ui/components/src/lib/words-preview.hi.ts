@@ -7,6 +7,8 @@ export const HI = {
   // a document's tab: the pane's close for it, and the row of tabs' name while documents are open
   "Close {name}": "{name} बंद करें",
   "Documents and open files": "दस्तावेज़ और खुली फ़ाइलें",
+  // the menu at the row's end while it holds more tabs than it shows
+  "All open documents": "सभी खुले दस्तावेज़",
   // the PDF's bar
   "Page {n} of {count}": "पेज {n} / {count}",
   "Previous page": "पिछला पेज",

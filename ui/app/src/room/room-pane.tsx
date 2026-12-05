@@ -20,15 +20,39 @@ import { IconBrowser, IconCross, IconDocuments } from "@clauseo/components/icons
 import { fileToneOf, fileTypeIcon } from "@clauseo/components/icons/file-type.ts";
 import { chipLabel } from "@clauseo/components/clauseo/composer-papers.ts";
 import { pw } from "@clauseo/components/lib/words-preview.ts";
+import { DocMenu } from "./preview/doc-menu.tsx";
+import { useOverflows } from "./preview/overflow.ts";
 import { useDisplay } from "@clauseo/components/lib/display.ts";
 import { rt } from "@clauseo/components/lib/words-room.ts";
 import { bw } from "@clauseo/components/lib/words-browser.ts";
 import { Button } from "@clauseo/components/ui/button.tsx";
 import { Tabs, TabsList, TabsPanel, type TabOption } from "@clauseo/components/ui/tabs.tsx";
 import { Tooltip } from "@clauseo/components/ui/tooltip.tsx";
-import { createElement, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import {
+  createElement,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type ReactNode,
+} from "react";
 import type { EntryId } from "../transport/protocol.ts";
 import type { HelperShown, PaneTab } from "./thread/helper-pane.ts";
+
+/** Scrolls the row of tabs so the tab in front stands in view beside Documents, pinned at the row's start; with
+ * Documents in front, the row goes back to its start. */
+function showFront(row: HTMLElement): void {
+  const shown = row.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+  const pinned = row.querySelector<HTMLElement>('[role="tab"]');
+  if (shown === null || shown === pinned) {
+    row.scrollLeft = 0;
+    return;
+  }
+  const after = pinned?.offsetWidth ?? 0;
+  if (shown.offsetLeft - after < row.scrollLeft) row.scrollLeft = shown.offsetLeft - after;
+  else if (shown.offsetLeft + shown.offsetWidth > row.scrollLeft + row.clientWidth)
+    row.scrollLeft = shown.offsetLeft + shown.offsetWidth - row.clientWidth;
+}
 
 /** A document's tab as the pane shows it. */
 export type DocShown = {
@@ -86,6 +110,19 @@ export function RoomPane({
   // alone: no helper, no view and no browser, so no tabs
   const hasBrowser = browser !== null && browser !== undefined;
   const alone = shown === null && view === null && !hasBrowser && docs.length === 0;
+  // the documents' row narrower or wider (the window, the pane): the tab in front stays in view
+  useEffect(() => {
+    const row = nodes.get("pane")?.querySelector<HTMLElement>(".pane-tab-docs");
+    if (row === null || row === undefined) return;
+    const seen = new ResizeObserver(() => showFront(row));
+    seen.observe(row);
+    return () => seen.disconnect();
+  }, [nodes, docs.length]);
+  // the documents' row holds more than it shows: every open document in one menu at its end
+  const overflows = useOverflows(
+    useCallback(() => nodes.get("pane")?.querySelector<HTMLElement>(".pane-tab-docs"), [nodes]),
+    docs.length,
+  );
   const docInFront = tab.startsWith("doc:") ? docs.find((d) => `doc:${d.file}` === tab) : undefined;
   const papersPanel = useRef<HTMLDivElement>(null);
   // the helper's close was pressed, for this helper: once the helper is gone, the focus goes to the papers or, with
@@ -136,15 +173,7 @@ export function RoomPane({
     // a document's tab brought to the front stands in view in its row, however many are open; Documents brings the
     // row back to its start
     const row = nodes.get("pane")?.querySelector<HTMLElement>(".pane-tab-docs");
-    if (row) {
-      const shown = row.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
-      const pinned = row.querySelector<HTMLElement>('[role="tab"]')?.offsetWidth ?? 0;
-      if (!front.startsWith("doc:") || shown === null) row.scrollLeft = 0;
-      else if (shown.offsetLeft - pinned < row.scrollLeft)
-        row.scrollLeft = shown.offsetLeft - pinned;
-      else if (shown.offsetLeft + shown.offsetWidth > row.scrollLeft + row.clientWidth)
-        row.scrollLeft = shown.offsetLeft + shown.offsetWidth - row.clientWidth;
-    }
+    if (row) showFront(row);
     if (inFront.current === front) return;
     inFront.current = front;
     const pane = nodes.get("pane");
@@ -265,6 +294,7 @@ export function RoomPane({
                 }
                 tabs={tabs}
               />
+              {overflows && <DocMenu docs={docs} onPick={(file) => onTab(`doc:${file}`)} />}
               {closes !== null && (
                 <Tooltip content={closeWords} side="bottom">
                   <Button

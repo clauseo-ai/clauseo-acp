@@ -215,5 +215,12 @@
     "status": "provisional",
     "at": "2026-12-05",
     "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+  },
+  "PDF-32": {
+    "en": "All open documents",
+    "hi": "सभी खुले दस्तावेज़",
+    "status": "provisional",
+    "at": "2026-12-05",
+    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   }
 }

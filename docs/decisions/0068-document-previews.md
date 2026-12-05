@@ -82,12 +82,19 @@ and copying words, link layers for links inside the file. On top of it:
 - A changed file is opened again behind the one shown, at the same place, and takes its place once
   its page has drawn: nothing flashes, nothing moves.
 - The bar: "Page 6 of 18" with previous and next, the zoom (minus, its percent or Fit width, plus),
-  Find, Open (the program, as the line did before), Expand. Command or Control with F finds while
+  Find, Open (the program, as the line did before), Expand. Over the whole window a page opens at a
+  reading size (its widest page 900 CSS px, centred on the desk), not blown up to the window's
+  width; Fit width is one press away, and a zoom set by hand stays as it is in both places. Command or Control with F finds while
   the focus is in the view; Escape closes the find, then leaves the whole window. Find marks every
   hit, counts them and steps through them; a file whose pages hold no words says it is a scan.
 - A password is asked in the pane, and a wrong one says so. A damaged file, a paper gone from the
   folder or a folder that did not answer is a sentence with a way on.
 - A link in the file to the web or mail goes through `open_external`, as an answer's link does.
+- Colours keep their meanings: yellow is the lawyer's to act on, red and green a change's, and none
+  of them marks words here. The words an answer pointed to take the relied tone (the reader's
+  `--relied-mark` tint and `--relied` line, the light look's, since paper is white in both looks);
+  Find's hits a cool grey-blue, the one in hand deeper and ringed. The text layer is multiplied into
+  the page, so every tint lies under the drawn words.
 - Chosen words raise "Ask about this | Copy". Ask about this calls the tab's callback, which the
   room does not give yet: the composer's quote of a document comes when the Word view joins, so
   today the control offers Copy alone.
@@ -96,7 +103,8 @@ and copying words, link layers for links inside the file. On top of it:
 
 - A press on a paper that previews opens it as a tab of the right-hand pane beside Documents and the
   Browser: a line of the Documents list (and Space on it, a button's own key), a change note's
-  paper, a file link or a paper reference in an answer. The pane shows where it was hidden. Every
+  paper, a file link or a paper reference in an answer, a paper Find found (in its own matter's tabs).
+  The pane shows where it was hidden. Every
   other type opens as before. `which.ts` is the one switch point: a type, the view it opens in.
 - A document's tab is a wide tab, as the browser's is: the pane widens and the conversation's
   column stays centred in the work. From 640 to 999 px, and in a portrait window, it stands in the
@@ -105,7 +113,8 @@ and copying words, link layers for links inside the file. On top of it:
   conversation; Escape goes back.
 - A tab has its type's icon, its name cut in the middle, and a close a pointer presses; the head's
   close closes the tab in front, with the document's name, for the keyboard. Documents stays at
-  the row's start however far the tabs scroll.
+  the row's start however far the tabs scroll, the tab in front stays in view beside it as the row
+  narrows, and while the row holds more than it shows, a menu at its end lists every open document.
 - Tabs are kept per matter, in memory: another matter shows its own, and coming back shows these
   again. A new start of the app opens none. At most 10 tabs: one more closes the one longest out of
   the front. The 3 tabs most recently in front stay drawn (each holds its file and its pages); a tab
@@ -137,6 +146,9 @@ one in `doc-tab.tsx`'s views.
 - The first PDF opened loads the view's chunk (pdf.js about 200 KB gzip, its stylesheet 24 KB
   gzip), and the parser's worker (about 1.2 MB) starts; the blank app loads none of it. The tab
   draws a blank page where the first page will stand while the chunk loads.
+- Pages draw on the main thread. pdf.js 6's drawing worker (`pdf.renderer`) was tried in the real
+  app and pdf.js fell back to the main thread in WKWebView; measured there, main-thread drawing held
+  the frame rate (see the pull request's Performance), so the worker is not shipped.
 - Limits: ICC-calibrated colour is not applied; PDF forms show their stored appearance and are not
   fillable; scripts in a PDF never run. A document with one landscape page among portrait ones fits
   the landscape page's width at fit width, so the portrait pages stand narrower than they would

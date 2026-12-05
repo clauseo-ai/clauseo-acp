@@ -61,6 +61,9 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .pane-doc-menu {
+    flex: none;
+  }
   .pane-doc-icon {
     flex: none;
   }

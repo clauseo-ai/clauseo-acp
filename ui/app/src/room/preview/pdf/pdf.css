@@ -284,6 +284,10 @@
    here. Find's hits are a cool grey-blue, the one in hand deeper and ringed, plain on the white page in both looks. The
    words an answer pointed to take the relied tone, the tint and the line the reader gives relied-on words: the light
    look's --relied-mark and --relied, since the paper is white in both looks. */
+/* every tint lies under the drawn words, not over them: the text layer is multiplied into the page it covers */
+.pv-scroll .textLayer {
+  mix-blend-mode: multiply;
+}
 .pv-scroll .textLayer .highlight {
   --highlight-bg-color: oklch(88% 0.025 250 / 0.6);
   --highlight-selected-bg-color: oklch(76% 0.07 250 / 0.6);

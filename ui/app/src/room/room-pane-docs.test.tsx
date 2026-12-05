@@ -116,3 +116,9 @@ test("a live tab's view keeps its state while another is in front; one out of th
   await act(async () => (tabs(el)[1] as HTMLElement).click());
   expect(el.querySelector('[data-testid="view-a"]')?.textContent).toBe("1");
 });
+
+test("a row that holds every tab shows no menu of them", async () => {
+  // happy-dom lays nothing out: the row's widths are equal, so nothing overflows
+  const el = await mount("doc:a");
+  expect(el.querySelector('[data-testid="doc-menu"]')).toBeNull();
+});

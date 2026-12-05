@@ -50,6 +50,7 @@ const ENTRIES: Entry[] = (
     ["Try again", () => <PdfFailedState failure="late" />],
     ["Close {name}", () => <PdfTabsState />],
     ["Documents and open files", () => <PdfTabsState />],
+    ["All open documents", () => <PdfTabsState />],
   ] as const
 ).map(([key, render], i) => ({
   id: `PDF-${String(i + 1).padStart(2, "0")}`,
