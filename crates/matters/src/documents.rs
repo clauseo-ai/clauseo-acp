@@ -225,7 +225,7 @@ fn present(root: &Folder, ledger: &Ledger) -> BTreeSet<String> {
     }
     let mut keys = BTreeSet::new();
     for (sub, docs) in by_folder {
-        let dir = match root.child(sub, false) {
+        let dir = match root.child_to_look_in(sub) {
             Ok(dir) => dir,
             Err(err)
                 if matches!(

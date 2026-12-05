@@ -123,6 +123,10 @@ mod imp {
         })
     }
 
+    pub(super) fn child_to_look_in(folder: &Folder, name: &str) -> io::Result<Folder> {
+        child(folder, name, false)
+    }
+
     pub(super) fn create_file(folder: &Folder, name: &str) -> io::Result<File> {
         let flags =
             OFlags::RDWR | OFlags::CLOEXEC | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW;
@@ -230,6 +234,12 @@ impl Folder {
     /// a file there is [`io::ErrorKind::NotADirectory`], never followed.
     pub(crate) fn child(&self, name: &str, create: bool) -> io::Result<Self> {
         imp::child(self, name, create)
+    }
+
+    /// Its folder `name`, opened only to look in (never with the right to remove it), never
+    /// through a link: a folder the lawyer may list but not delete still opens.
+    pub(crate) fn child_to_look_in(&self, name: &str) -> io::Result<Self> {
+        imp::child_to_look_in(self, name)
     }
 
     /// Where it is, for messages.

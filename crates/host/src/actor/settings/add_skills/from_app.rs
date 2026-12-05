@@ -165,7 +165,7 @@ static BEFORE_READ: std::sync::Mutex<Option<ReadHook>> = std::sync::Mutex::new(N
 
 /// Tests: runs `hook` once, just before the next skill of another app is read, after every
 /// check the listing made: where a test swaps a folder for a link, as the app could meanwhile.
-#[cfg(test)]
+#[cfg(all(test, unix))]
 pub(in crate::actor) fn before_skill_read(hook: impl FnOnce() + Send + 'static) {
     *BEFORE_READ
         .lock()

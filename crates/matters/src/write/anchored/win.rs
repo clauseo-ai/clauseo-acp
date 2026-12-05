@@ -108,6 +108,20 @@ pub(super) fn child(folder: &Folder, name: &str, create: bool) -> io::Result<Fol
     as_folder(file, folder.path.join(name))
 }
 
+pub(super) fn child_to_look_in(folder: &Folder, name: &str) -> io::Result<Folder> {
+    // No DELETE: a firm's folder may let the lawyer list it but not remove it.
+    let file = nt_open(
+        &folder.handle,
+        name,
+        FOLDER_ACCESS,
+        FILE_OPEN,
+        FILE_DIRECTORY_FILE.0 | FILE_OPEN_REPARSE_POINT.0,
+    )
+    .map(File::from)
+    .map_err(nt_error)?;
+    as_folder(file, folder.path.join(name))
+}
+
 pub(super) fn create_file(folder: &Folder, name: &str) -> io::Result<File> {
     nt_open(
         &folder.handle,

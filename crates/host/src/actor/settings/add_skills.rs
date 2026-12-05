@@ -41,7 +41,7 @@ use crate::error::Error;
 use crate::skill_source::icon::{self, ICONS_DIR};
 
 pub(in crate::actor) use from_app::app_skills;
-#[cfg(test)]
+#[cfg(all(test, unix))]
 pub(in crate::actor) use from_app::before_skill_read;
 use preview::Route;
 pub(in crate::actor) use preview::{from_kind, preview, search, suggested_list};
