@@ -33,7 +33,8 @@ const roman = (n: number): string => {
 const cycle = (n: number, alphabet: readonly string[]): string => {
   if (n <= 0) return String(n);
   const ch = alphabet[(n - 1) % alphabet.length]!;
-  return ch.repeat(Math.floor((n - 1) / alphabet.length) + 1);
+  // a letter at most 64 times over, whatever count a file reaches
+  return ch.repeat(Math.min(Math.floor((n - 1) / alphabet.length) + 1, 64));
 };
 
 /** Each letter once around, then round again (no doubling): the East Asian cycles. */

@@ -22,12 +22,16 @@ export type Level = {
 
 type Instance = { abs: string; overrides: Map<number, { start?: number; level?: Level }> };
 
+/** A list's start, as Word takes it: a whole number from 0 to 32767, so no label can grow past what Word draws (a
+ * start of millions in letters made one label of millions of characters). */
+const startOf = (raw: string): number => Math.min(Math.max(Math.trunc(Number(raw)) || 0, 0), 32767);
+
 function readLevel(el: El): Level {
   const jc = val(el, "w:lvlJc");
   const suff = val(el, "w:suff");
   const restart = val(el, "w:lvlRestart");
   const level: Level = {
-    start: Number(val(el, "w:start") ?? "1") || 0,
+    start: startOf(val(el, "w:start") ?? "1"),
     fmt: val(el, "w:numFmt") ?? "decimal",
     text: val(el, "w:lvlText") ?? "",
     suff: suff === "space" || suff === "nothing" ? suff : "tab",
@@ -84,7 +88,7 @@ export class Numbering {
         const start = val(o, "w:startOverride");
         const lvl = child(o, "w:lvl");
         overrides.set(i, {
-          ...(start !== undefined && { start: Number(start) }),
+          ...(start !== undefined && { start: startOf(start) }),
           ...(lvl !== undefined && { level: readLevel(lvl) }),
         });
       }

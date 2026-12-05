@@ -1,6 +1,7 @@
 // Office Math (OMML, m:oMath) as a MathML tree the page builds element by element: fractions, scripts, radicals, sums
 // and integrals with their limits, delimiters, matrices and equation arrays, accents, bars, functions, limits. A
-// structure this reader doesn't know keeps its words, in order, so an equation never loses what it says.
+// structure this reader doesn't know keeps its words, in order, so an equation never loses what it says. An equation
+// of more than MAX_NODES nodes, counting the ones its letters make, is not drawn as one (its words stand in).
 import { child, kids, textOf, type El } from "./xml.ts";
 
 /** A MathML element: its name, attributes, and children or text. */
@@ -48,7 +49,10 @@ class Convert {
         const text = kids(e, "m:t").map(textOf).join("");
         // a run's own Word text (w:t) inside math, as some files write it
         const words = text !== "" ? text : kids(e, "w:t").map(textOf).join("");
-        return tokens(words, plain);
+        // every letter is a node of its own: counted, so one run of many letters can't pass the cap by being one run
+        const out = tokens(words.slice(0, MAX_NODES), plain);
+        this.count += out.length;
+        return this.count > MAX_NODES ? [] : out;
       }
       case "m:f": {
         const type = child(pr("m:fPr"), "m:type")?.a["m:val"];

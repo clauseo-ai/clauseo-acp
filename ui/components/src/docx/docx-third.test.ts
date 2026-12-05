@@ -388,3 +388,27 @@ test("a toggle set again within a style's based-on chain stays on; between a par
     [false, false],
   ]);
 });
+
+test("a list's start is held to Word's 0 to 32767, and no label grows past 64 of a letter", async () => {
+  const numbering = `<w:abstractNum w:abstractNumId="0"><w:lvl w:ilvl="0"><w:start w:val="2000000000"/><w:numFmt w:val="lowerLetter"/><w:lvlText w:val="%1."/></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num><w:num w:numId="2"><w:abstractNumId w:val="0"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="-9"/></w:lvlOverride></w:num>`;
+  const item = (id: number) =>
+    `<w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="${id}"/></w:numPr></w:pPr><w:r><w:t>x</w:t></w:r></w:p>`;
+  const doc = await parseDocx(await docx({ numbering, body: item(1) + item(2) }));
+  const labels = doc.body.map((b) => (b.k === "p" ? (b.num?.text.c ?? "") : ""));
+  // 32767 in letters: the 64 times over cap, where the file asked for two thousand million
+  expect(labels[0]!.length).toBeLessThanOrEqual(65);
+  expect(labels[0]).toMatch(/^[a-z]+\.$/);
+  // a start below 0 is held to 0
+  expect(labels[1]).toBe("0.");
+  expect(formatNumber(10_000_000, "lowerLetter").length).toBe(64);
+});
+
+test("an equation of many letters is counted by the nodes they make: past the cap it is not drawn as an equation", async () => {
+  const letters = `<m:r><m:t>${"x".repeat(30_000)}</m:t></m:r>`;
+  const doc = await parseDocx(
+    await docx({ body: `<w:p><m:oMath>${letters}</m:oMath><w:r><w:t> after</w:t></w:r></w:p>` }),
+  );
+  const p = doc.body[0];
+  const kinds = p?.k === "p" ? p.r.map((x) => x.k) : [];
+  expect(kinds).not.toContain("math");
+});
