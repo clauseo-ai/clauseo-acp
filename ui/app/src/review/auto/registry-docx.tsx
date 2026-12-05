@@ -1,0 +1,67 @@
+// The Word preview's strings (room/preview/word/, words-docx.ts): ids DOCX-nn, a prefix of their own, apart from the
+// UC blocks. Each in the real preview over the sample notice (docx-states.tsx): its bar narrow and expanded, Find with
+// hits and without, the review bar before and after a decision and while Word holds the file, a comment opened, a
+// selection's offer, and each file it can't draw. Every one is new copy for Rohan; the Hindi is provisional.
+import type { Entry } from "../entry.ts";
+import { DocxState } from "../docx-states.tsx";
+import { docxWords } from "../words.ts";
+
+const OLE = new Uint8Array(1024);
+OLE.set([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
+const NOT_ZIP = new TextEncoder().encode("%PDF-1.7");
+const BROKEN = new Uint8Array([
+  0x50, 0x4b, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+]);
+
+const SCREEN = "room/preview";
+const narrow = { width: 1100, height: 760 };
+const ENTRIES: Entry[] = [
+  ["Final", undefined],
+  ["Original", undefined],
+  ["How the document reads", undefined],
+  ["Find", undefined],
+  ["Expand", undefined],
+  ["Comments", undefined],
+  ["Change {n} of {total}", undefined],
+  ["Previous change", undefined],
+  ["Next change", undefined],
+  ["Resolved", undefined],
+  ["Conversation", { expanded: true }],
+  ["Everyone", { expanded: true }],
+  ["Changes by", { expanded: true }],
+  ["Zoom out", { expanded: true }],
+  ["Zoom in", { expanded: true }],
+  ["Fit the width", { expanded: true }],
+  ["Find in this document", { press: "find" }],
+  ["{n} of {total}", { press: "find" }],
+  ["Previous match", { press: "find" }],
+  ["Next match", { press: "find" }],
+  ["Close Find", { press: "find" }],
+  ["Not found", { press: "find-none" }],
+  ["Accepted. {n} changes left", { press: "accept" }],
+  ["Rejected. {n} changes left", { press: "reject" }],
+  ["Accepted. No changes left", { press: "accept" }],
+  ["Rejected. No changes left", { press: "reject" }],
+  ["Undo", { press: "accept", review: { decided: "accept" } }],
+  ["Word has this file open", { review: { held: true } }],
+  ["Unknown author", { press: "comment" }],
+  ["Ask about this", { press: "select" }],
+  ["Copy", { press: "select" }],
+  ["Opening {file}", { bytes: new Uint8Array(0) }],
+  ["Clauseo couldn't open this file.", { failLoad: true }],
+  ["Try again", { failLoad: true }],
+  ["This file isn't a Word document Clauseo can read.", { bytes: NOT_ZIP }],
+  ["This document is protected with a password. Open it in Word to read it.", { bytes: OLE }],
+  ["This document is too large to show here. Open it in Word to read it.", { bytes: NOT_ZIP }],
+  [
+    "This document is damaged, so Clauseo can't show it. Word may still open it.",
+    { bytes: BROKEN },
+  ],
+].map(([key, state], i) => ({
+  id: `DOCX-${String(i + 1).padStart(2, "0")}`,
+  words: docxWords(key as Parameters<typeof docxWords>[0]),
+  screen: SCREEN,
+  ...narrow,
+  render: () => <DocxState {...(state as Parameters<typeof DocxState>[0] | undefined)} />,
+}));
+export default ENTRIES;

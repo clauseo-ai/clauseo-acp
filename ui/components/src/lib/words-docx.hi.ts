@@ -4,7 +4,6 @@ import type { Hindi } from "./words-core.ts";
 
 export const HI = {
   // the bar: the three views, and what stands beside them
-  "Word document": "Word दस्तावेज़",
   "How the document reads": "दस्तावेज़ किस रूप में दिखे",
   Final: "अंतिम",
   Original: "मूल",
@@ -36,8 +35,6 @@ export const HI = {
   // the margin: comments, and the change in hand
   Comments: "टिप्पणियाँ",
   Resolved: "हल हो गई",
-  "{n} replies": "{n} जवाब",
-  "1 reply": "1 जवाब",
   "Unknown author": "अज्ञात लेखक",
   // selected words
   "Ask about this": "इसके बारे में पूछें",

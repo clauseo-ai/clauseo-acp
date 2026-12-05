@@ -29,6 +29,7 @@ import { rdt, type ReaderKey } from "@clauseo/components/lib/words-reader.ts";
 import { pw as previewSay, type PreviewKey } from "@clauseo/components/lib/words-preview.ts";
 import { refusal, type RefusalKey } from "@clauseo/components/lib/words-refusals.ts";
 import { brk, type BreakKey } from "@clauseo/components/lib/words-breaks.ts";
+import { dw, type DocxKey } from "@clauseo/components/lib/words-docx.ts";
 import { st, type SettingsKey } from "@clauseo/components/lib/words-settings.ts";
 import { startup, type StartupKey } from "@clauseo/components/lib/words-startup.ts";
 import { steps, type StepKey } from "@clauseo/components/lib/words-steps.ts";
@@ -190,6 +191,13 @@ export const previewWords = (key: PreviewKey): WordsRef => ({
 });
 
 /** A string of the judgment reader and Word's lines (words-reader.ts), such as Open in Word. */
+export const docxWords = (key: DocxKey): WordsRef => ({
+  file: "lib/words-docx.ts",
+  key,
+  text: (lang) => dw(lang, key),
+  later: dw.hi[key] === null,
+});
+
 export const readerWords = (key: ReaderKey): WordsRef => ({
   file: "lib/words-reader.ts",
   key,
