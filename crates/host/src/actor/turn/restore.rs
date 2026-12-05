@@ -33,7 +33,7 @@ mod record;
 mod revisions;
 
 pub(crate) use record::{logged as record_logged, on_recorded};
-pub(crate) use revisions::{RevisionsAsk, decide_revisions, on_decided};
+pub(crate) use revisions::{RevisionsAsk, WordWrite, decide_revisions, on_decided};
 
 /// A restore between its checks and R8's answer.
 #[derive(Debug)]

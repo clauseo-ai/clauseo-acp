@@ -49,6 +49,9 @@ const OWN = {
   // tracked changes the lawyer accepted or rejected in a Word file, from its tile (provisional Hindi)
   "You accepted or rejected tracked changes in {file}":
     "आपने {file} में ट्रैक किए गए बदलाव स्वीकार या अस्वीकार किए",
+  // a comment the lawyer replied to, resolved or reopened in a Word file, from its preview (provisional Hindi)
+  "You replied to or resolved a comment in {file}":
+    "आपने {file} में एक टिप्पणी का जवाब दिया या उसे सुलझाया",
   // what a version did to the papers
   "Changed {papers}.": "बदले गए: {papers}।",
   "Added {papers}.": "जोड़े गए: {papers}।",

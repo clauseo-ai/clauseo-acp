@@ -35,6 +35,7 @@ fn request<'a>(
         new,
         outside_edits: cid(2),
         checkpoint: cid(3),
+        kind: CheckpointKind::Revisions,
         at: at(3),
     }
 }

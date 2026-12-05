@@ -47,6 +47,7 @@ const STATES = {
   counted: [at(MATTER, "undo", 3), at(MATTER, "restore", 2)],
   single: [at(MATTER, "undo", 1), at(MATTER, "restore", 1), at(MATTER, "restore")],
   tracked: [at(MATTER, "accept_changes", 1), at(MATTER, "reject_changes", 1)],
+  comment: [at(MATTER, "write_comment", 1)],
   scratch: [at(SCRATCH, "undo", 2), at(SCRATCH, "restore", 1)],
 } satisfies Record<string, InterruptedAction[]>;
 
@@ -95,6 +96,7 @@ export const UC_CRASH: readonly Entry[] = [
   notice("UC-335", "A restore", "single"),
   notice("UC-365", "Accepting tracked changes", "tracked"),
   notice("UC-366", "Rejecting tracked changes", "tracked"),
+  notice("PDF-33", "Writing to a comment", "comment"),
   notice("UC-367", "Versions has the earlier copies.", "counted"),
   // a restore's own sentences, for the Hindi's agreement
   notice("UC-372", "{restore} in {matter} may not have finished.", "counted"),

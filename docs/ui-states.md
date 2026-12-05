@@ -249,6 +249,7 @@ its step card, and compare (below) lists the files between any two versions.
 | Undo of a step | `CheckpointKind::Undo` | time, thread and turn when recorded; restored and kept paths are on the undo marker (`MarkerKind::StepUndone`) |
 | Restore of a version | `CheckpointKind::Restore` | time; the version restored from and the scope are on the restore marker (`MarkerKind::VersionRestored`) |
 | Tracked changes of a Word file accepted or rejected | `CheckpointKind::Revisions` | time; the file is the one `HostCommand::DecideRevisions` named |
+| A comment thread of a Word file replied to, resolved or reopened | `CheckpointKind::Comments` | time; the file is the one `HostCommand::WriteComment` named |
 | Checkpoint of a kind from a newer Clauseo | `CheckpointKind::Unknown` | time only |
 | Compare two versions | `HostQuery::CompareVersions` with `to` a checkpoint returns `QueryResult::FileChanges` | per file: change kind, sizes, may include the lawyer's edits |
 | Compare a version with the folder now | `HostQuery::CompareVersions` with `to` missing or `null` returns `QueryResult::FileChanges` | the same per file fields; nothing is stored |

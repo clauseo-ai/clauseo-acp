@@ -83,7 +83,7 @@ pub struct CheckpointRecorded {
 
 impl CheckpointRecorded {
     /// A checkpoint taken for `kind`. Fails with [`Error::Format`] on a combination that means
-    /// nothing: an `Import`, `Restore` or `Revisions` checkpoint that names a thread or a turn; a
+    /// nothing: an `Import`, `Restore`, `Revisions` or `Comments` checkpoint that names a thread or a turn; a
     /// `BeforeTurn`, `AfterTurn` or `Undo` checkpoint missing either; any checkpoint that names
     /// a turn without its thread. An `OutsideEdits` checkpoint names the thread and step of the
     /// undo it came before, or nothing before a restore or a revisions decision.
@@ -94,10 +94,12 @@ impl CheckpointRecorded {
         turn: Option<TurnId>,
     ) -> Result<Self, Error> {
         let refused = match kind {
-            CheckpointKind::Import | CheckpointKind::Restore | CheckpointKind::Revisions => {
-                (thread.is_some() || turn.is_some())
-                    .then_some("an import, restore or revisions checkpoint names no thread or turn")
-            }
+            CheckpointKind::Import
+            | CheckpointKind::Restore
+            | CheckpointKind::Revisions
+            | CheckpointKind::Comments => (thread.is_some() || turn.is_some()).then_some(
+                "an import, restore, revisions or comments checkpoint names no thread or turn",
+            ),
             CheckpointKind::BeforeTurn | CheckpointKind::AfterTurn | CheckpointKind::Undo => {
                 (thread.is_none() || turn.is_none())
                     .then_some("a turn's or an undo's checkpoint names its thread and turn")

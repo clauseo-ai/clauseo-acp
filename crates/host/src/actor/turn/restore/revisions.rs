@@ -1,4 +1,4 @@
-//! `DecideRevisions`, the actor's side, as a restore's: the matter's writer is taken as
+//! `DecideRevisions` and `WriteComment`, the actor's side, as a restore's: the matter's writer is taken as
 //! `RestoreVersion` takes it (`matter.turn_running` while a turn, an undo or a restore holds
 //! it, or turns wait), the edit and the write run on the matter's thread
 //! (`crate::revisions`), and one commit of the matter's stream logs the outside edits, if any,
@@ -14,7 +14,7 @@ use std::sync::Arc;
 use clauseo_matters::{CheckpointOutcome, CommitId, Replaced, TimelineEntry};
 use clauseo_protocol::{
     CheckpointId, CheckpointKind, CheckpointRecorded, CommandOutcome, DecideRevisions,
-    InterruptedKind, MatterId, RevisionDecision, StreamId,
+    InterruptedKind, MatterId, MatterPath, RevisionDecision, StreamId, WriteComment,
 };
 
 use super::super::super::commands::CommandCtx;
@@ -28,11 +28,47 @@ use crate::matter_worker::{MatterJob, MatterReply};
 use crate::pipeline::MatterEvent;
 use crate::revisions::{Act, Decided, Ids, RevisionsDone, RevisionsJob};
 
-/// A decision between its checks and the matter thread's answer.
+/// A decision between its checks and the matter thread's answer; `kind` is its checkpoint's
+/// kind: `Revisions` for a decision, `Comments` for a comment written.
 #[derive(Debug)]
 pub(crate) struct RevisionsAsk {
     ctx: CommandCtx,
     matter: MatterId,
+    kind: CheckpointKind,
+}
+
+/// What a Word write asks for: a decision of tracked changes, or a comment written.
+#[derive(Debug)]
+pub(crate) enum WordWrite {
+    Decide(DecideRevisions),
+    Comment(WriteComment),
+}
+
+impl WordWrite {
+    fn matter(&self) -> MatterId {
+        match self {
+            Self::Decide(decide) => decide.matter,
+            Self::Comment(write) => write.matter,
+        }
+    }
+
+    fn path(&self) -> &MatterPath {
+        match self {
+            Self::Decide(decide) => &decide.path,
+            Self::Comment(write) => &write.path,
+        }
+    }
+
+    /// What the last-exit record says was running.
+    fn interrupted(&self) -> InterruptedKind {
+        match self {
+            Self::Decide(decide) => match decide.decision {
+                RevisionDecision::Accept => InterruptedKind::AcceptChanges,
+                RevisionDecision::Reject => InterruptedKind::RejectChanges,
+            },
+            Self::Comment(_) => InterruptedKind::WriteComment,
+        }
+    }
 }
 
 /// Takes the matter's writer, then sends the decision to the matter's thread with the two
@@ -40,10 +76,10 @@ pub(crate) struct RevisionsAsk {
 pub(crate) fn decide_revisions(
     actor: &mut Actor,
     ctx: CommandCtx,
-    decide: DecideRevisions,
+    decide: WordWrite,
     stetdoc: PathBuf,
 ) {
-    let matter = decide.matter;
+    let matter = decide.matter();
     if let Err(error) = take_writer(actor, matter) {
         actor.finish_command(ctx.id, Err(error));
         return;
@@ -58,10 +94,7 @@ pub(crate) fn decide_revisions(
                 return;
             }
             // Recorded first (`last_exit.rs`): sent once the record is durable.
-            let kind = match decide.decision {
-                RevisionDecision::Accept => InterruptedKind::AcceptChanges,
-                RevisionDecision::Reject => InterruptedKind::RejectChanges,
-            };
+            let kind = decide.interrupted();
             let action = last_exit::action(matter, kind, Some(1), None, actor.now().wall);
             let then = move |actor: &mut Actor, _recorded: Result<(), Error>| {
                 if let Err(error) = send(actor, ctx, decide, stetdoc) {
@@ -77,30 +110,54 @@ pub(crate) fn decide_revisions(
 fn send(
     actor: &mut Actor,
     ctx: CommandCtx,
-    decide: DecideRevisions,
+    decide: WordWrite,
     stetdoc: PathBuf,
 ) -> Result<(), Error> {
     let now = actor.now().wall;
-    let matter = decide.matter;
+    let matter = decide.matter();
+    let path = decide.path().clone();
+    let (act, kind) = match decide {
+        WordWrite::Decide(decide) => (
+            Act::Decide {
+                version: decide.version,
+                ids: if decide.all {
+                    Ids::All
+                } else {
+                    Ids::These(decide.ids)
+                },
+                decision: decide.decision,
+                outside_edits: actor.ids.mint(now)?,
+                checkpoint: actor.ids.mint(now)?,
+                at: now,
+            },
+            CheckpointKind::Revisions,
+        ),
+        WordWrite::Comment(write) => (
+            Act::Comment {
+                version: write.version,
+                comment: write.comment,
+                act: write.act,
+                // the lawyer's name as the profile gives stetdoc, or "Clauseo"
+                author: actor
+                    .wiring
+                    .stetdoc
+                    .as_ref()
+                    .map_or_else(String::new, |stetdoc| stetdoc.author.clone()),
+                outside_edits: actor.ids.mint(now)?,
+                checkpoint: actor.ids.mint(now)?,
+                at: now,
+            },
+            CheckpointKind::Comments,
+        ),
+    };
     let job = RevisionsJob {
-        path: decide.path,
+        path,
         stetdoc,
         work: super::super::super::revisions::work_folder(actor, matter),
         clock: Arc::clone(&actor.clock),
-        act: Act::Decide {
-            version: decide.version,
-            ids: if decide.all {
-                Ids::All
-            } else {
-                Ids::These(decide.ids)
-            },
-            decision: decide.decision,
-            outside_edits: actor.ids.mint(now)?,
-            checkpoint: actor.ids.mint(now)?,
-            at: now,
-        },
+        act,
     };
-    let ask = RevisionsAsk { ctx, matter };
+    let ask = RevisionsAsk { ctx, matter, kind };
     actor.matter_worker(matter)?.send(
         MatterJob::Revisions(Box::new(job)),
         MatterTag::Revisions(Box::new(ask)),
@@ -185,18 +242,16 @@ fn log(actor: &Actor, ask: &RevisionsAsk, decided: Decided) -> RestoreLog {
             }
             Some(id)
         }
-        CheckpointOutcome::Created(id) => {
-            match CheckpointRecorded::new(id, CheckpointKind::Revisions, None, None) {
-                Ok(recorded) => {
-                    events.push(MatterEvent::checkpoint(recorded, checkpoint.commit));
-                    Some(id)
-                }
-                Err(error) => {
-                    tracing::error!(%error, %id, "a decision's checkpoint was not logged");
-                    None
-                }
+        CheckpointOutcome::Created(id) => match CheckpointRecorded::new(id, ask.kind, None, None) {
+            Ok(recorded) => {
+                events.push(MatterEvent::checkpoint(recorded, checkpoint.commit));
+                Some(id)
             }
-        }
+            Err(error) => {
+                tracing::error!(%error, %id, "a decision's checkpoint was not logged");
+                None
+            }
+        },
     });
     if id.is_none() {
         tracing::warn!(matter = %ask.matter, "a decision was written with no checkpoint after it");
@@ -206,9 +261,16 @@ fn log(actor: &Actor, ask: &RevisionsAsk, decided: Decided) -> RestoreLog {
         events,
         note: None,
         thread: None,
-        outcome: CommandOutcome::RevisionsDecided {
-            before,
-            checkpoint: id,
+        outcome: if ask.kind == CheckpointKind::Comments {
+            CommandOutcome::CommentWritten {
+                before,
+                checkpoint: id,
+            }
+        } else {
+            CommandOutcome::RevisionsDecided {
+                before,
+                checkpoint: id,
+            }
         },
         feature: None,
         failed: false,

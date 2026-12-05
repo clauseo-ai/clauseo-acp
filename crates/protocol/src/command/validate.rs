@@ -265,8 +265,9 @@ impl HostCommand {
             Self::Connector(command) => command.check(),
             // Bounds and kinds; names, paths, URLs and what the list holds are the host's.
             Self::Mcp(command) => command.check(),
-            // The ids' count and repeats; the `.docx` name and the ids' existence are state.
-            Self::DecideRevisions(decide) => decide.check(),
+            // The ids' count and repeats, a reply's words; the `.docx` name, the ids' and the
+            // comment's existence are state.
+            Self::DecideRevisions(_) | Self::WriteComment(_) => word(self),
             Self::SetAddonScope(_) | Self::SetAddonOn(_) | Self::RemoveAddon(_) => ids(self),
             // The token's and keys' sizes; whether the preview holds them is the host's.
             Self::ImportChats(import) => import.check(),
@@ -622,4 +623,15 @@ fn ids(command: &HostCommand) -> Result<(), Error> {
     } else {
         Ok(())
     }
+}
+
+/// A Word file's tracked changes or comment: the shape its own type checks.
+fn word(command: &HostCommand) -> Result<(), Error> {
+    if let HostCommand::DecideRevisions(decide) = command {
+        return decide.check();
+    }
+    if let HostCommand::WriteComment(write) = command {
+        return write.check();
+    }
+    Ok(())
 }

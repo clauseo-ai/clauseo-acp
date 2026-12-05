@@ -407,8 +407,11 @@ pub struct ReplaceFile<'a> {
     /// The id of the `outside-edits` checkpoint, used only if the folder changed since the last
     /// checkpoint.
     pub outside_edits: CheckpointId,
-    /// The id of the `revisions` checkpoint.
+    /// The id of the checkpoint taken after the write.
     pub checkpoint: CheckpointId,
+    /// That checkpoint's kind: `Revisions` for a decision of tracked changes, `Comments` for a
+    /// comment written.
+    pub kind: CheckpointKind,
     /// The commit time of both.
     pub at: Timestamp,
 }

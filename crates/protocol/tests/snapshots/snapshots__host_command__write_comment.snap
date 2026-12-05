@@ -1,0 +1,18 @@
+---
+source: crates/protocol/tests/snapshots/host_command.rs
+assertion_line: 6
+expression: "HostCommand::WriteComment(clauseo_protocol::WriteComment\n{\n    matter: matter_id(1), path: path(\"Lease.docx\"), version:\n    \"00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff\".parse().unwrap(),\n    comment: 7, act: clauseo_protocol::CommentAct::Reply\n    { text: \"Agreed: two months.\".to_owned(), },\n})"
+---
+{
+  "write_comment": {
+    "matter": "01900000-0000-7000-8000-000000000001",
+    "path": "Lease.docx",
+    "version": "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
+    "comment": 7,
+    "act": {
+      "reply": {
+        "text": "Agreed: two months."
+      }
+    }
+  }
+}

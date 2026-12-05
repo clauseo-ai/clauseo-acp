@@ -193,6 +193,17 @@ golden! { HostCommand::name_of {
         decision: RevisionDecision::Reject,
         all: false,
     });
+    WriteComment => write_comment: HostCommand::WriteComment(clauseo_protocol::WriteComment {
+        matter: matter_id(1),
+        path: path("Lease.docx"),
+        version: "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"
+            .parse()
+            .unwrap(),
+        comment: 7,
+        act: clauseo_protocol::CommentAct::Reply {
+            text: "Agreed: two months.".to_owned(),
+        },
+    });
     SetNetwork => set_network: HostCommand::SetNetwork { online: false };
     // Each `ConnectorCommand` has its own golden in `snapshots/connectors.rs`.
     Connector => connector: HostCommand::Connector(super::connectors::add_credits());

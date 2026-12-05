@@ -22,6 +22,8 @@ export function actionWords(lang: Lang, action: InterruptedAction): string {
       return uw(lang, "Accepting tracked changes");
     case "reject_changes":
       return uw(lang, "Rejecting tracked changes");
+    case "write_comment":
+      return uw(lang, "Writing to a comment");
   }
 }
 

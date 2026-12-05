@@ -10,7 +10,9 @@ import {
   PdfState,
   PdfTabsState,
 } from "../pdf-states.tsx";
-import { previewWords } from "../words.ts";
+import { versionsHost } from "../registry-u8.tsx";
+import { RoomClicking } from "../states.tsx";
+import { previewWords, versionWords } from "../words.ts";
 
 const SCREEN = "room/preview";
 const pane = { width: 1100, height: 760 };
@@ -59,4 +61,28 @@ const ENTRIES: Entry[] = (
   ...pane,
   render,
 }));
+// a comment the lawyer replied to from the Word preview, as Versions lists the version it made
+ENTRIES.push({
+  id: "PDF-34",
+  words: versionWords("You replied to or resolved a comment in {file}"),
+  screen: "room/versions",
+  ...pane,
+  render: () => (
+    <RoomClicking
+      host={() =>
+        versionsHost({
+          comments: [
+            {
+              path: "Reply to the bank.docx",
+              change: "modified",
+              size_bytes: 24_000,
+              may_include_lawyer_edits: true,
+            },
+          ],
+        })
+      }
+      clicks={[".room-pair button"]}
+    />
+  ),
+});
 export default ENTRIES;

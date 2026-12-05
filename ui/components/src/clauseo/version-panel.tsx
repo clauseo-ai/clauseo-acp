@@ -59,7 +59,7 @@ function WhoMark({ who }: { who: Version["who"]["kind"] }) {
   const Glyph =
     who === "clauseo"
       ? IconConversation
-      : who === "outside" || who === "revisions"
+      : who === "outside" || who === "revisions" || who === "comments"
         ? IconYourChange
         : who === "import"
           ? IconImported

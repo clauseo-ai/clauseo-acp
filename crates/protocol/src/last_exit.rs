@@ -54,15 +54,18 @@ pub enum InterruptedKind {
     AcceptChanges,
     /// `DecideRevisions` rejecting tracked changes.
     RejectChanges,
+    /// `WriteComment`.
+    WriteComment,
 }
 
 impl InterruptedKind {
     /// Every value, in declaration order.
-    pub const ALL: [Self; 4] = [
+    pub const ALL: [Self; 5] = [
         Self::Undo,
         Self::Restore,
         Self::AcceptChanges,
         Self::RejectChanges,
+        Self::WriteComment,
     ];
 
     /// Its JSON name, as the store keeps it.
@@ -73,6 +76,7 @@ impl InterruptedKind {
             Self::Restore => "restore",
             Self::AcceptChanges => "accept_changes",
             Self::RejectChanges => "reject_changes",
+            Self::WriteComment => "write_comment",
         }
     }
 

@@ -13,7 +13,7 @@ use std::time::{Duration, SystemTime};
 use clauseo_matters::{
     CheckpointOutcome, Error, Imported, Matter, PlaceholderProbe, ReplaceFile, Settings,
 };
-use clauseo_protocol::{ErrorCode, SkippedFile, SkippedFileReason};
+use clauseo_protocol::{CheckpointKind, ErrorCode, SkippedFile, SkippedFileReason};
 
 use crate::fixture::{
     Fixture, assert_no_temp_files, assert_none, at, cid, created, deleted, meta, modified, path,
@@ -274,6 +274,7 @@ fn replacing_a_carried_placeholder_is_refused_as_not_versioned() {
         new: &new,
         outside_edits: cid(2),
         checkpoint: cid(3),
+        kind: CheckpointKind::Revisions,
         at: at(3),
     };
     let error = matter.replace_file(&request).unwrap_err();

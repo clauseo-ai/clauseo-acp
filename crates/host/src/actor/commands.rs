@@ -348,6 +348,7 @@ fn run_command(actor: &mut Actor, ctx: &CommandCtx, command: HostCommand) {
             super::allowed::revoke(actor, ctx, &host, scope, matter);
         }
         HostCommand::DecideRevisions(decide) => super::revisions::decide(actor, *ctx, decide),
+        HostCommand::WriteComment(write) => super::revisions::write_comment(actor, *ctx, write),
         // No receipt: a repeat finds its token used (`matter.bring_in_stale`).
         HostCommand::BringIn { matter, token } => {
             super::bring_in::bring_in(actor, ctx, matter, &token);

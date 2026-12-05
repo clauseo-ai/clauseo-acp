@@ -224,7 +224,9 @@ fn deliverable() {
 
 #[test]
 fn checkpoint_kind() {
-    use CheckpointKind::{AfterTurn, BeforeTurn, Import, OutsideEdits, Restore, Revisions, Undo};
+    use CheckpointKind::{
+        AfterTurn, BeforeTurn, Comments, Import, OutsideEdits, Restore, Revisions, Undo,
+    };
     let cases = [
         (Import, "import"),
         (BeforeTurn, "before_turn"),
@@ -233,6 +235,7 @@ fn checkpoint_kind() {
         (Undo, "undo"),
         (Restore, "restore"),
         (Revisions, "revisions"),
+        (Comments, "comments"),
     ];
     unit_enum(&CheckpointKind::ALL, &cases, CheckpointKind::Unknown);
 }

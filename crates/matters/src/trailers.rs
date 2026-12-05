@@ -45,7 +45,7 @@ const BASELINE: &str = "Clauseo-Baseline";
 const WAS_SKIPPED: &str = "Clauseo-Was-Skipped";
 
 /// The trailer spelling of each kind. `Unknown` has none: it is never written.
-const KINDS: [(CheckpointKind, &str); 7] = [
+const KINDS: [(CheckpointKind, &str); 8] = [
     (CheckpointKind::Import, "import"),
     (CheckpointKind::BeforeTurn, "before-turn"),
     (CheckpointKind::AfterTurn, "after-turn"),
@@ -53,6 +53,7 @@ const KINDS: [(CheckpointKind, &str); 7] = [
     (CheckpointKind::Undo, "undo"),
     (CheckpointKind::Restore, "restore"),
     (CheckpointKind::Revisions, "revisions"),
+    (CheckpointKind::Comments, "comments"),
 ];
 
 /// The trailer value for `kind`; `None` for `Unknown`.
@@ -81,6 +82,7 @@ fn kind_words(kind: CheckpointKind) -> &'static str {
         CheckpointKind::Undo => "Undo",
         CheckpointKind::Restore => "Restore",
         CheckpointKind::Revisions => "Tracked changes",
+        CheckpointKind::Comments => "Comments",
         CheckpointKind::Unknown => "Checkpoint",
     }
 }

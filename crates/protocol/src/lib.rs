@@ -148,6 +148,7 @@ mod bring_over;
 mod browser_install;
 mod browser_policy;
 mod command;
+mod comments;
 mod connectors;
 mod content;
 mod details;
@@ -359,6 +360,7 @@ wire_types! {
     },
     view::{ClauseoTool, ToolAvailability, ToolState, ToolsUnavailableReason},
     view::{QueueHoldReason},
+    comments::{CommentAct, WriteComment},
     revisions::{
         DecideRevisions, DocVersion, Revision, RevisionDecision, RevisionKind, RevisionList,
         RevisionPlace,
@@ -408,6 +410,7 @@ pub use number::MAX_SAFE;
 // The most picks a `ConfigPicks` holds: a constant, so outside `wire_types!`.
 pub use picks::MAX_CONFIG_PICKS;
 // The kind a catch-all holds; the catch-all variants holding it export as `string`.
+pub use comments::MAX_REPLY_CHARS;
 pub use host_error::MAX_ERROR_FILES;
 pub use open_enum::UnknownKind;
 pub use query::{MAX_BLOB_READ_BYTES, MAX_PAGE_ENTRIES, MAX_PAPERS};

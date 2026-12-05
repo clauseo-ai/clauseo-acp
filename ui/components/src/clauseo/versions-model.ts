@@ -49,6 +49,8 @@ export type Who =
   | { kind: "undoRestore"; of: string }
   /** The lawyer accepted or rejected tracked changes in these Word files, by path (one, as the host writes it). */
   | { kind: "revisions"; files: readonly string[] }
+  /** The lawyer replied to, resolved or reopened a comment in these Word files, by path, from the Word preview. */
+  | { kind: "comments"; files: readonly string[] }
   /** A version made in a way this version of Clauseo doesn't know: it shows its time alone. */
   | { kind: "unknown" };
 
@@ -160,6 +162,10 @@ export function whoOf(lang: Lang, cal: Calendar, v: Version, all: readonly Versi
     case "revisions":
       // several files, should a version ever hold them, are named as one list, as a version's papers are
       return vt(lang, "You accepted or rejected tracked changes in {file}", {
+        file: listOf(lang, w.files.map(fileName)),
+      });
+    case "comments":
+      return vt(lang, "You replied to or resolved a comment in {file}", {
         file: listOf(lang, w.files.map(fileName)),
       });
     case "unknown":

@@ -50,6 +50,15 @@ pub enum CommandOutcome {
         /// The checkpoint the restore wrote.
         checkpoint: CheckpointId,
     },
+    /// A comment thread was replied to, resolved or reopened and the file written; the same
+    /// two checkpoints as `RevisionsDecided`, `checkpoint` a `comments` one.
+    CommentWritten {
+        /// The file as it was just before; `RestoreVersion` of it, naming the file, undoes it.
+        before: CheckpointId,
+        /// The `comments` checkpoint taken after writing; missing when it could not be taken.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        checkpoint: Option<CheckpointId>,
+    },
     /// The tracked changes were accepted or rejected and the file written.
     RevisionsDecided {
         /// A checkpoint holding the file as it was just before: the `outside-edits` one taken

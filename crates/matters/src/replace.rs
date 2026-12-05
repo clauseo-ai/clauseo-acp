@@ -279,7 +279,7 @@ fn take_revisions(
     core.take(
         folder,
         settings,
-        &spec(request.checkpoint, CheckpointKind::Revisions, request),
+        &spec(request.checkpoint, request.kind, request),
     )
 }
 

@@ -33,6 +33,7 @@ export const HI = {
   "A restore": "एक बहाली",
   "Accepting tracked changes": "ट्रैक किए गए बदलाव स्वीकार करना",
   "Rejecting tracked changes": "ट्रैक किए गए बदलाव अस्वीकार करना",
+  "Writing to a comment": "टिप्पणी में लिखना",
   "Versions has the earlier copies.": "पिछली प्रतियाँ Versions में हैं।",
   // R23-12 onwards: Settings, Updates
   "Clauseo {version}": "Clauseo {version}",

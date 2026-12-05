@@ -22,6 +22,8 @@ use crate::write;
 
 #[path = "revisions_all.rs"]
 mod all;
+#[path = "revisions_comments.rs"]
+mod comments;
 #[path = "revisions_parts.rs"]
 mod parts;
 

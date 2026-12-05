@@ -114,6 +114,7 @@ fn create_thread(host: &HostHandle, n: u128, matter: MatterId) -> ThreadId {
         | CommandOutcome::StepUndone { .. }
         | CommandOutcome::VersionRestored { .. }
         | CommandOutcome::RevisionsDecided { .. }
+        | CommandOutcome::CommentWritten { .. }
         | CommandOutcome::ChatsImported(_)) => panic!("not a thread: {other:?}"),
     }
 }

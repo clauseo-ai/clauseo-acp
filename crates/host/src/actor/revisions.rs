@@ -8,7 +8,9 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use clauseo_protocol::{DecideRevisions, ErrorCode, MatterId, MatterPath, QueryResult};
+use clauseo_protocol::{
+    DecideRevisions, ErrorCode, MatterId, MatterPath, QueryResult, WriteComment,
+};
 
 use super::Actor;
 use super::commands::CommandCtx;
@@ -94,7 +96,15 @@ pub(super) fn list(
 /// `DecideRevisions`: checked here, then written as a restore is.
 pub(super) fn decide(actor: &mut Actor, ctx: CommandCtx, decide: DecideRevisions) {
     match checked(actor, decide.matter, &decide.path) {
-        Ok(stetdoc) => turn::decide_revisions(actor, ctx, decide, stetdoc),
+        Ok(stetdoc) => turn::decide_revisions(actor, ctx, turn::WordWrite::Decide(decide), stetdoc),
+        Err(error) => actor.finish_command(ctx.id, Err(error)),
+    }
+}
+
+/// `WriteComment`: checked as a decision is, then written as one.
+pub(super) fn write_comment(actor: &mut Actor, ctx: CommandCtx, write: WriteComment) {
+    match checked(actor, write.matter, &write.path) {
+        Ok(stetdoc) => turn::decide_revisions(actor, ctx, turn::WordWrite::Comment(write), stetdoc),
         Err(error) => actor.finish_command(ctx.id, Err(error)),
     }
 }

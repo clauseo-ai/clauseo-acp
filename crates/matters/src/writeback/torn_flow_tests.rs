@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
-use clauseo_protocol::{CheckpointId, MatterId, MatterPath, Timestamp};
+use clauseo_protocol::{CheckpointId, CheckpointKind, MatterId, MatterPath, Timestamp};
 
 use crate::test_dir::TestDir;
 use crate::types::{Imported, Limits, Marker, NewMatter, Retention, Settings};
@@ -197,6 +197,7 @@ fn a_tear_during_a_tracked_changes_decision_is_an_error_not_a_success() {
             new: &new,
             outside_edits: cid(ids.0),
             checkpoint: cid(ids.1),
+            kind: CheckpointKind::Revisions,
             at: at(ids.1),
         });
         write::fail_at(None);

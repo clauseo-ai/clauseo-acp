@@ -15,8 +15,8 @@ use clauseo_host::HostConfig;
 use clauseo_process::{AsyncIoTimer, PassthroughLauncher, SpawnOptions};
 use clauseo_profile::skills::stetdoc::{RunOptions, run_for};
 use clauseo_protocol::{
-    CommandOutcome, DecideRevisions, HostCommand, HostQuery, MatterId, MatterPath, QueryResult,
-    RevisionDecision, RevisionKind, RevisionList, RevisionPlace,
+    CommandOutcome, CommentAct, DecideRevisions, HostCommand, HostQuery, MatterId, MatterPath,
+    QueryResult, RevisionDecision, RevisionKind, RevisionList, RevisionPlace, WriteComment,
 };
 
 use crate::support::{Dir, FAKE, Running, Scenario};
@@ -228,5 +228,83 @@ fn the_real_stetdoc_decides_changes_outside_the_body_and_formatting() {
     let file = folder.join("Notice.docx");
     let check = stetdoc(&program, &["check", "--json", file.to_str().unwrap()]);
     assert!(!check.contains("\"ids\""), "{check}");
+    host.shutdown();
+}
+
+/// The real stetdoc: two comments on the letter (Word's ids 0 and 1), then a reply to the second
+/// under the lawyer's name and a resolve of the first, each a `WriteComment`; stetdoc's own view
+/// of the written file shows the reply in its thread and the first thread resolved, then reopened.
+#[test]
+fn the_real_stetdoc_replies_to_and_resolves_comments() {
+    let Some(program) = stetdoc_on_path() else {
+        eprintln!("skipped: no stetdoc on PATH");
+        return;
+    };
+    let dir = Dir::new(
+        "comments-real",
+        &[(FAKE, Scenario::Bundled("prompt-stream"))],
+    );
+    let folder = dir.work_path("letter");
+    let file = folder.join("patra.docx");
+    write::write(&file, ORIGINAL);
+    let file_text = file.to_str().unwrap();
+    let ops = folder.join("ops.json");
+    write::write(
+        &ops,
+        br#"[{"op":"comment","ref":"p1","text":"Check the address."},{"op":"comment","ref":"p2","text":"Is the date right?"}]"#,
+    );
+    let ops_text = ops.to_str().unwrap();
+    stetdoc(
+        &program,
+        &[
+            "edit",
+            file_text,
+            "--ops",
+            ops_text,
+            "--in-place",
+            "--author",
+            "Asha Rao",
+        ],
+    );
+    write::remove_file(&ops);
+    let host = dir.start_with(0, |config: HostConfig| {
+        config.with_stetdoc(program.clone(), "Ravi Menon".to_owned())
+    });
+    let matter = host.create_matter("letter", &folder);
+    let path = MatterPath::new("patra.docx").unwrap();
+    let write_comment = |comment, act| {
+        let version = list(&host, matter, &path).version;
+        host.ok(HostCommand::WriteComment(WriteComment {
+            matter,
+            path: path.clone(),
+            version,
+            comment,
+            act,
+        }))
+    };
+    let reply = CommentAct::Reply {
+        text: "Yes, 17 March.".to_owned(),
+    };
+    assert!(matches!(
+        write_comment(1, reply),
+        CommandOutcome::CommentWritten { .. }
+    ));
+    assert!(matches!(
+        write_comment(0, CommentAct::Resolve),
+        CommandOutcome::CommentWritten { .. }
+    ));
+    let threads = stetdoc(&program, &["view", file_text, "--comments"]);
+    assert!(threads.contains("Yes, 17 March."), "{threads}");
+    assert!(threads.contains("thread c0 resolved"), "{threads}");
+    assert!(
+        threads.contains("RM"),
+        "the reply is not the lawyer's: {threads}"
+    );
+    assert!(matches!(
+        write_comment(0, CommentAct::Reopen),
+        CommandOutcome::CommentWritten { .. }
+    ));
+    let threads = stetdoc(&program, &["view", file_text, "--comments"]);
+    assert!(threads.contains("thread c0 open"), "{threads}");
     host.shutdown();
 }

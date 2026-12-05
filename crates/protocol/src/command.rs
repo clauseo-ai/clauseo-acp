@@ -20,7 +20,7 @@ use crate::{
     ElicitationId, ElicitationResponse, FieldChange, FileDecision, FolderRefId, ImportChats,
     InstallWhen, MatterId, PackId, PackList, PermissionRequestId, PrivacyPatch, PromptBlock,
     RemoveAddon, SetAddonOn, SetAddonScope, ThreadId, Timestamp, Title, ToolsPatch, TurnId,
-    UiPatch, UpdateMode, WrittenSkill,
+    UiPatch, UpdateMode, WriteComment, WrittenSkill,
 };
 #[cfg(doc)]
 use crate::{FileChoice, MatterPath, RawPayload};
@@ -611,6 +611,11 @@ pub enum HostCommand {
     /// while a turn runs in the matter. Answers `RevisionsDecided`; undo it with
     /// `RestoreVersion` of its `before` for its one file. JSON: `{"decide_revisions": {..}}`.
     DecideRevisions(DecideRevisions),
+    /// Reply to, resolve or reopen a comment thread of a matter's Word file (`comments.rs`),
+    /// written as `DecideRevisions` writes: refused while a turn runs in the matter, and while
+    /// Word holds the file (`matter.file_locked`). Answers `CommentWritten`; undo it with
+    /// `RestoreVersion` of its `before` for its one file. JSON: `{"write_comment": {..}}`.
+    WriteComment(WriteComment),
     /// The window's network signal (D-050): `false` at the webview's `offline` event, `true` at
     /// `online`, sent on change only. While offline, a running turn whose agent sends nothing for
     /// 30 s ends `agent.offline`. Answers `Done`, no receipt; only the main window sends it.

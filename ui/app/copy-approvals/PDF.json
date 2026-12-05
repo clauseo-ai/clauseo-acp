@@ -222,5 +222,19 @@
     "status": "provisional",
     "at": "2026-12-05",
     "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+  },
+  "PDF-33": {
+    "en": "Writing to a comment",
+    "hi": "टिप्पणी में लिखना",
+    "status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+  },
+  "PDF-34": {
+    "en": "You replied to or resolved a comment in {file}",
+    "hi": "आपने {file} में एक टिप्पणी का जवाब दिया या उसे सुलझाया",
+    "status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   }
 }

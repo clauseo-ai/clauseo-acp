@@ -130,6 +130,11 @@ function whoOf(v: VersionEntry, input: TimelineInput, afterTurn: ReadonlyMap<Tur
       return v.files.length === 0
         ? { kind: "unknown" }
         : { kind: "revisions", files: v.files.map((f) => f.path) };
+    case "comments":
+      // the Word file whose comment the lawyer wrote to; with none named, its time alone
+      return v.files.length === 0
+        ? { kind: "unknown" }
+        : { kind: "comments", files: v.files.map((f) => f.path) };
     default:
       return { kind: "unknown" };
   }

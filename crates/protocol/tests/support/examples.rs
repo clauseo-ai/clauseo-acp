@@ -210,6 +210,9 @@ pub fn later_variants() -> Vec<DomainEvent> {
         CheckpointRecorded::new(checkpoint_id(18), CheckpointKind::Revisions, None, None)
             .unwrap()
             .into(),
+        CheckpointRecorded::new(checkpoint_id(19), CheckpointKind::Comments, None, None)
+            .unwrap()
+            .into(),
         interactive_view_shown(2, ViewChecked::NotChecked).into(),
         // Never a turn's failure in practice (the updater's code); here for the corpus.
         TurnFailed {

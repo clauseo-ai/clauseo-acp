@@ -1,5 +1,5 @@
-//! Tracked changes in a matter's Word file, the matter thread's side: `ListRevisions` and
-//! `DecideRevisions` run here as one [`RevisionsJob`] each, so the actor never waits on stetdoc
+//! Tracked changes and comments in a matter's Word file, the matter thread's side: `ListRevisions`,
+//! `DecideRevisions` and `WriteComment` run here as one [`RevisionsJob`] each, so the actor never waits on stetdoc
 //! and a decision holds the matter (and the host's writer) for its whole length.
 //!
 //! stetdoc only ever works on private copies in `<data>/revisions/<matter id>/`, never in the
@@ -14,6 +14,7 @@
 //! `SystemRoot`, and `TEMP` and `TMP` pointing into the job's folder), not the agents'
 //! launcher: that one may be the sandbox's, which would keep stetdoc from the data folder.
 
+mod comment;
 mod marks;
 mod parse;
 mod stetdoc;
@@ -23,8 +24,8 @@ use std::sync::Arc;
 
 use clauseo_matters::{CheckpointOutcome, Matter, ReplaceFile, Replaced, TimelineEntry};
 use clauseo_protocol::{
-    CheckpointId, DocVersion, ErrorCode, MAX_REVISIONS, MatterPath, RevisionDecision, RevisionList,
-    Timestamp,
+    CheckpointId, CheckpointKind, CommentAct, DocVersion, ErrorCode, MAX_REVISIONS, MatterPath,
+    RevisionDecision, RevisionList, Timestamp,
 };
 use sha2::{Digest as _, Sha256};
 
@@ -80,6 +81,17 @@ pub(crate) enum Act {
         checkpoint: CheckpointId,
         at: Timestamp,
     },
+    /// Reply to, resolve or reopen comment `comment` (Word's id) in the file whose bytes are
+    /// `version`, a reply under `author`, and write it (`comment.rs`).
+    Comment {
+        version: DocVersion,
+        comment: u32,
+        act: CommentAct,
+        author: String,
+        outside_edits: CheckpointId,
+        checkpoint: CheckpointId,
+        at: Timestamp,
+    },
 }
 
 /// Which changes a decision names.
@@ -127,6 +139,9 @@ pub(crate) fn run(matter: Result<&mut Matter, Error>, job: &RevisionsJob) -> Rev
         Act::Decide { .. } => {
             RevisionsDone::Decided(matter.and_then(|matter| decide(matter, job).map(Box::new)))
         }
+        Act::Comment { .. } => RevisionsDone::Decided(
+            matter.and_then(|matter| comment::write_comment(matter, job).map(Box::new)),
+        ),
     };
     if let Err(err) = write::remove_tree(&job.work) {
         tracing::warn!(error = %Cause(&err), "a tracked-changes work folder was left behind");
@@ -174,7 +189,7 @@ fn decide(matter: &mut Matter, job: &RevisionsJob) -> Result<Decided, Error> {
         at,
     } = job.act
     else {
-        return Err(Error::Internal("a list job reached decide".to_owned()));
+        return Err(Error::Internal("another job reached decide".to_owned()));
     };
     let copy = Copy::take(matter, job, ErrorCode::WordRevisionsStale)?;
     if copy.version != version {
@@ -215,6 +230,7 @@ fn decide(matter: &mut Matter, job: &RevisionsJob) -> Result<Decided, Error> {
         new: &out,
         outside_edits,
         checkpoint,
+        kind: CheckpointKind::Revisions,
         at,
     };
     let replaced = matter.replace_file(&request)?;

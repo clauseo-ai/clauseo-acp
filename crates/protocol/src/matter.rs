@@ -48,6 +48,9 @@ open_unit_enum! {
         Restore,
         /// Tracked changes of a Word file accepted or rejected (`HostCommand::DecideRevisions`).
         Revisions,
+        /// A comment thread of a Word file replied to, resolved or reopened
+        /// (`HostCommand::WriteComment`).
+        Comments,
     }
     test mod checkpoint_kind;
 }

@@ -190,6 +190,9 @@ fn admit_main(bridge: &Bridge, command: &HostCommand) -> Result<(), HostError> {
         // The room's tracked changes in a Word file: a matter, a path inside it that the host
         // resolves and refuses unless it is a `.docx`, and change ids. Writes as a restore does.
         | HostCommand::DecideRevisions(_)
+        // A comment thread of the same Word file replied to, resolved or reopened, by Word's
+        // comment id; the host checks the file holds it. Writes as a decision does.
+        | HostCommand::WriteComment(_)
         // Bringing a file or folder in: a matter and a preview's token. The host copies only
         // after its native confirm, drawn here in Rust (`bring_in.rs`), names each item.
         | HostCommand::BringIn { .. }
