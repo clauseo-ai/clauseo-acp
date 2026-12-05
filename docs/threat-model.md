@@ -193,12 +193,25 @@ converted document. From there they can call any IPC command the page can reach.
   the `clauseo-paper` scheme (`clauseo-paper:`, Windows `https://clauseo-paper.localhost`),
   which adds no command or permission and answers only the `main` webview with the app's exact
   `Origin`, as `clauseo-browser` does. A paper is named by the file ref the host issued, never a
-  path; the file must still be inside its matter's folder (resolved, symlinks followed), that
-  folder still the matter's, and a PDF or a Word document; every refusal of that kind is the
-  same empty 404. The app's CSP names the scheme in `connect-src` only. pdf.js parses the file in
-  a module worker of the app's origin, started through the Trusted Types policy, with no eval and
-  no WebAssembly, and fetches nothing itself; a link in a PDF to the web goes through
-  `open_external`'s confirm, as an answer's link does
+  path. The matter's folder, its marker and the file are opened once and checked on what was
+  opened: on Unix each part below the folder with `O_NOFOLLOW` through the folder's handle, so no
+  symlink or swapped folder below it leads outside, and a marker that cannot be read, or names
+  another matter, is a refusal; on Windows (not run by us) the open handle's final path must
+  stand inside the folder's, and the marker is read by its path, so a folder swapped between the
+  two is not caught there. Every refusal of that kind is the same empty 404. The tag is the open
+  file's identity (device, inode, length, modification and change times), read before and after
+  the bytes, so two versions of a file never join; at most four reads run at once. The app's CSP
+  names the scheme in `connect-src` only. pdf.js parses the file in a module worker of the app's
+  origin, started through the Trusted Types policy, with no eval and no WebAssembly, and fetches
+  nothing itself; a link in a PDF or a Word file to the web goes through `open_external`'s
+  confirm with the words the lawyer sees on it (a PDF's: the page's words under the link), and
+  asks when those cannot be read
+- `built`: Writes to a Word file from its preview (a decision of tracked changes, a comment
+  reply, resolve or reopen, an Undo of either) name the SHA-256 of the exact bytes the preview drew
+  its ids from; the host refuses (`word.revisions_stale`) when the file is not those bytes, and an
+  Undo when the file is no longer the bytes the write left, so a write never lands on a newer file's
+  change or comment. An id the file gives to two changes is refused, since stetdoc decides by id
+  alone
 - `designed`: Markdown renders without raw HTML; DOMPurify only on the few HTML-string paths
 
 ## Agents

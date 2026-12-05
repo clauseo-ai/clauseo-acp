@@ -608,13 +608,13 @@ pub enum HostCommand {
         matter: Option<MatterId>,
     },
     /// Accept or reject tracked changes of a matter's Word file (`revisions.rs`); refused
-    /// while a turn runs in the matter. Answers `RevisionsDecided`; undo it with
-    /// `RestoreVersion` of its `before` for its one file. JSON: `{"decide_revisions": {..}}`.
+    /// while a turn runs in the matter. Answers `RevisionsDecided`; undo it with `UndoWordEdit`
+    /// of its `before` and `left`. JSON: `{"decide_revisions": {..}}`.
     DecideRevisions(DecideRevisions),
     /// Reply to, resolve or reopen a comment thread of a matter's Word file (`comments.rs`),
     /// written as `DecideRevisions` writes: refused while a turn runs in the matter, and while
     /// Word holds the file (`matter.file_locked`). Answers `CommentWritten`; undo it with
-    /// `RestoreVersion` of its `before` for its one file. JSON: `{"write_comment": {..}}`.
+    /// `UndoWordEdit` of its `before` and `left`. JSON: `{"write_comment": {..}}`.
     WriteComment(WriteComment),
     /// Take back the last decision or comment write of a matter's Word file (`comments.rs`):
     /// `RestoreVersion` of its `before` for that one file, refused (`word.revisions_stale`) when

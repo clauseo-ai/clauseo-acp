@@ -1574,7 +1574,7 @@ export type CommandOutcome =
  *  two checkpoints as `RevisionsDecided`, `checkpoint` a `comments` one.
  */
 ({ comment_written: {
-	/**  The file as it was just before; `RestoreVersion` of it, naming the file, undoes it. */
+	/**  The file as it was just before; `UndoWordEdit` of it, with `left`, undoes it. */
 	before: CheckpointId,
 	/**  The `comments` checkpoint taken after writing; missing when it could not be taken. */
 	checkpoint?: CheckpointId,
@@ -1585,9 +1585,9 @@ export type CommandOutcome =
 ({ revisions_decided: {
 	/**
 	 *  A checkpoint holding the file as it was just before: the `outside-edits` one taken
-	 *  first, or the last one when the folder had not changed. `RestoreVersion` of it, with
-	 *  [`RestoreRequest::Files`] naming the file, undoes the decision
-	 *  ([`HostCommand::RestoreVersion`]).
+	 *  first, or the last one when the folder had not changed. `UndoWordEdit` of it, with
+	 *  `left`, undoes the decision while the file is still those bytes
+	 *  ([`HostCommand::UndoWordEdit`]).
 	 */
 	before: CheckpointId,
 	/**
@@ -4103,15 +4103,15 @@ export type HostCommand =
 } }) & { add_skill?: never; add_skills?: never; allow_blocked_site?: never; answer_elicitation?: never; answer_permission?: never; archive_thread?: never; bring_in?: never; cancel?: never; cancel_browser_install?: never; cancel_scan?: never; cancel_scheduled_update?: never; check_for_update?: never; connector?: never; create_matter?: never; create_thread?: never; decide_revisions?: never; edit_queued_prompt?: never; first_act?: never; forget_matter?: never; import_chats?: never; install_browser?: never; install_update?: never; keychain_read_again?: never; mark_seen?: never; mark_thread_done?: never; mcp?: never; open_known_page?: never; open_matter?: never; recheck_browser_policy?: never; refresh_limits?: never; relocate_matter?: never; remove_addon?: never; remove_queued_prompt?: never; remove_sandbox_setup?: never; remove_skill?: never; rename_thread?: never; restart_agent?: never; restore_version?: never; resume_queue?: never; retry_protection?: never; save_skill?: never; scan_folder?: never; send_prompt?: never; send_queued_now?: never; set_addon_on?: never; set_addon_scope?: never; set_config_option?: never; set_default_location?: never; set_mode?: never; set_network?: never; set_privacy_settings?: never; set_skill_pack?: never; set_tool_settings?: never; set_ui_settings?: never; set_update_mode?: never; snooze_thread?: never; suggested_tool?: never; sweep_done?: never; undo_step?: never; undo_word_edit?: never; update_matter?: never; write_comment?: never } | 
 /**
  *  Accept or reject tracked changes of a matter's Word file (`revisions.rs`); refused
- *  while a turn runs in the matter. Answers `RevisionsDecided`; undo it with
- *  `RestoreVersion` of its `before` for its one file. JSON: `{"decide_revisions": {..}}`.
+ *  while a turn runs in the matter. Answers `RevisionsDecided`; undo it with `UndoWordEdit`
+ *  of its `before` and `left`. JSON: `{"decide_revisions": {..}}`.
  */
 ({ decide_revisions: DecideRevisions }) & { add_skill?: never; add_skills?: never; allow_blocked_site?: never; answer_elicitation?: never; answer_permission?: never; archive_thread?: never; bring_in?: never; cancel?: never; cancel_browser_install?: never; cancel_scan?: never; cancel_scheduled_update?: never; check_for_update?: never; connector?: never; create_matter?: never; create_thread?: never; edit_queued_prompt?: never; first_act?: never; forget_matter?: never; import_chats?: never; install_browser?: never; install_update?: never; keychain_read_again?: never; mark_seen?: never; mark_thread_done?: never; mcp?: never; open_known_page?: never; open_matter?: never; recheck_browser_policy?: never; refresh_limits?: never; relocate_matter?: never; remove_addon?: never; remove_queued_prompt?: never; remove_sandbox_setup?: never; remove_skill?: never; rename_thread?: never; restart_agent?: never; restore_version?: never; resume_queue?: never; retry_protection?: never; revoke_allowed_site?: never; save_skill?: never; scan_folder?: never; send_prompt?: never; send_queued_now?: never; set_addon_on?: never; set_addon_scope?: never; set_config_option?: never; set_default_location?: never; set_mode?: never; set_network?: never; set_privacy_settings?: never; set_skill_pack?: never; set_tool_settings?: never; set_ui_settings?: never; set_update_mode?: never; snooze_thread?: never; suggested_tool?: never; sweep_done?: never; undo_step?: never; undo_word_edit?: never; update_matter?: never; write_comment?: never } | 
 /**
  *  Reply to, resolve or reopen a comment thread of a matter's Word file (`comments.rs`),
  *  written as `DecideRevisions` writes: refused while a turn runs in the matter, and while
  *  Word holds the file (`matter.file_locked`). Answers `CommentWritten`; undo it with
- *  `RestoreVersion` of its `before` for its one file. JSON: `{"write_comment": {..}}`.
+ *  `UndoWordEdit` of its `before` and `left`. JSON: `{"write_comment": {..}}`.
  */
 ({ write_comment: WriteComment }) & { add_skill?: never; add_skills?: never; allow_blocked_site?: never; answer_elicitation?: never; answer_permission?: never; archive_thread?: never; bring_in?: never; cancel?: never; cancel_browser_install?: never; cancel_scan?: never; cancel_scheduled_update?: never; check_for_update?: never; connector?: never; create_matter?: never; create_thread?: never; decide_revisions?: never; edit_queued_prompt?: never; first_act?: never; forget_matter?: never; import_chats?: never; install_browser?: never; install_update?: never; keychain_read_again?: never; mark_seen?: never; mark_thread_done?: never; mcp?: never; open_known_page?: never; open_matter?: never; recheck_browser_policy?: never; refresh_limits?: never; relocate_matter?: never; remove_addon?: never; remove_queued_prompt?: never; remove_sandbox_setup?: never; remove_skill?: never; rename_thread?: never; restart_agent?: never; restore_version?: never; resume_queue?: never; retry_protection?: never; revoke_allowed_site?: never; save_skill?: never; scan_folder?: never; send_prompt?: never; send_queued_now?: never; set_addon_on?: never; set_addon_scope?: never; set_config_option?: never; set_default_location?: never; set_mode?: never; set_network?: never; set_privacy_settings?: never; set_skill_pack?: never; set_tool_settings?: never; set_ui_settings?: never; set_update_mode?: never; snooze_thread?: never; suggested_tool?: never; sweep_done?: never; undo_step?: never; undo_word_edit?: never; update_matter?: never } | 
 /**

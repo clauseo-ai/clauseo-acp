@@ -32,16 +32,26 @@ its `Origin` is exactly the app's (`browser_scheme::from_app`, the rule `clauseo
 
 - `GET /file?ref=<file ref>[&tag=<tag>]`, with or without one `Range: bytes=...`. A paper is named
   by the file ref the matter's papers list gave it, as `open_file` names one, never by a path. The
-  host refuses a ref it did not issue (`locate_file`); the file must still be inside its matter's
-  folder (both resolved, symlinks followed: `open::check_document`), the folder still the matter's
-  (its marker), and of a type that previews (`PREVIEW_TYPES`: `pdf`, `docx`). Each refusal of that
+  host refuses a ref it did not issue (`locate_file`). The folder, its marker and the file are
+  opened once and checked on what was opened (`paper_scheme/held.rs`): on Unix the marker and each
+  part of the file's path are opened through the folder's handle with `O_NOFOLLOW`, `..` refused,
+  so nothing outside the folder is read whatever is swapped in meanwhile; on Windows the open
+  handle's final path must stand inside the folder's. A marker that cannot be read, or names
+  another matter, is a refusal (the opener lets an unreadable one through; this scheme does not).
+  The file must be of a type that previews (`PREVIEW_TYPES`: `pdf`, `docx`). Each refusal of that
   kind is the same empty 404.
 - One range is answered 206 with `Content-Range`, at most 16 MiB; several ranges, or one outside
   the file, 416. No range is the whole file, up to 64 MiB (a Word document is read whole), else 413.
-- Every answer carries `ETag`: the file's length and modification time. A request with `tag` that
-  no longer matches is 412, so a reader never joins bytes of two versions of a file.
+- Every answer carries `ETag`: the open file's identity, on Unix its device, inode, length and its
+  modification and change times in nanoseconds (no program can set a change time, so other bytes
+  of the same length with a kept time are another tag, and a replacement is another inode), read
+  from the handle before the bytes and again after them. A request with `tag` that no longer
+  matches, or a read the file changed under, is 412, so a reader never joins bytes of two versions
+  of a file. Measured per range on the mini: two fstat 0.9 µs; a SHA-256 of a 4.2 MB PDF, the other
+  identity weighed, 1.3 ms.
 - The reads run on a thread of their own for at most `FOLDER_WAIT` (a share that does not answer is
-  503), never on the async runtime. Nothing is logged.
+  503), never on the async runtime, at most four at once, each counted until its thread ends (past
+  that, 503). Nothing is logged.
 - The CSP names the scheme in `connect-src` only (`clauseo-paper: https://clauseo-paper.localhost`).
 
 The window learns that a file changed from the papers list, which live papers already keeps
@@ -94,9 +104,9 @@ and copying words, link layers for links inside the file. On top of it:
   `--relied-mark` tint and `--relied` line, the light look's, since paper is white in both looks);
   Find's hits a cool grey-blue, the one in hand deeper and ringed. The text layer is multiplied into
   the page, so every tint lies under the drawn words.
-- Chosen words raise "Ask about this | Copy". Ask about this calls the tab's callback, which the
-  room does not give yet: the composer's quote of a document comes when the Word view joins, so
-  today the control offers Copy alone.
+- Chosen words raise "Ask about this | Copy". Ask about this puts the words in the open
+  conversation's composer (below); with no composer to take them (none open, or an archived
+  conversation) the control offers Copy alone.
 
 ### Tabs (`ui/app/src/room/preview/doc-tabs.ts`, `room-pane.tsx`)
 
@@ -183,11 +193,27 @@ A reply, a resolve or a reopen of a Word file's comment thread goes as a decisio
 changes does: one stetdoc edit of a private copy, the copy's version checked first
 (`word.revisions_stale`), then that the file holds the comment (`command.invalid`), then that Word
 does not hold the file (`matter.file_locked`), and the file written between an outside-edits
-checkpoint and a `comments` one, which Undo restores from. A comment is named by Word's own id
-(`w:id`), which stetdoc names `c<id>`. A reply is under the lawyer's name as the profile gives
-stetdoc. The window's writer is `room/word/comments.ts`, bound to the Word view's `comments`; a
-write Word holds the file against opens the lock's dialog, whose Try again sends it again, and any
-other refusal is said under the thread. The `revisions` and `comments` checkpoints name the Word file and
+checkpoint and a `comments` one. A comment is named by Word's own id (`w:id`), which stetdoc names
+`c<id>`. A reply is under the lawyer's name as the profile gives stetdoc. The window's writer is
+`room/word/comments.ts`, bound to the Word view's `comments`.
+
+Every write names the bytes it was made from. The Word tab hashes each load's bytes as the host
+hashes a file (SHA-256, `DocVersion`), the view says which load it drew (`onDrawn`), and a decision
+or a comment write carries that load's hash: the host refuses it (`word.revisions_stale`) when the
+file is not those bytes, so ids drawn from one file never land on a newer one's changes or comments,
+whatever list was read since. The host's grouping of ids reaches the view only while it was read
+from the same bytes. A write answers what it came to (done, refused, cancelled at the lock, never
+sent); none answers success unsent. Word holding the file leaves the write waiting on the lock's
+dialog: Try again sends it with the same version, Cancel answers cancelled, and a Try again refused
+for another reason closes the dialog and is said. A decision's or a comment write's answer names
+the version of the bytes it wrote (`left`); Undo sends `UndoWordEdit`, which restores the file from
+the write's `before` only while the file is still those bytes, checked on the matter's thread
+before anything is recorded or written (the wall's tracked-changes list, which restored by
+`RestoreVersion` alone, had the same hole and now sends the same). A decision may name up to 10,000
+ids (one person's changes), given to stetdoc 500 an edit in one write. Word's ids are meant to be
+unique in a file; a file that reuses one in two parts (the body and a header) has two changes that
+stetdoc decides together by that id, and it cannot confine an edit to one part, so a decision
+naming such an id is refused before the edit. The `revisions` and `comments` checkpoints name the Word file and
 what was done (`CheckpointRecorded`'s optional `word`: accepted, rejected, replied, resolved,
 reopened), so the Versions list says "You replied to a comment in Reply to the bank.docx"; one an
 older Clauseo recorded names nothing and shows its time alone.
