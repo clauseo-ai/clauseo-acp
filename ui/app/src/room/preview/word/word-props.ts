@@ -9,10 +9,21 @@ export type { WordCommentProps };
 /** Where changes can be decided: bind them to revisions.ts's Revisions: decide(ids, …), decideAll("accept"), undo(),
  * s.last, s.sending and s.locked !== null; its lock dialog (WordLockDialog) is the binder's to show, as
  * changes-pane.tsx shows it. */
+/** What a write came to, as the tab knows it: written; refused by the host (its sentence comes through `refused`);
+ * cancelled by the lawyer (the lock dialog's Cancel); or never sent (the list not read yet, nothing to name, a newer
+ * file on its way). The view says a write was done, and clears a reply's words, only on "done"; a call that returns
+ * nothing is taken as no news, and the view says nothing of it. */
+export type WordOutcome = "done" | "refused" | "cancelled" | "not-sent";
+
+/** Every write also carries `drawn`: the `version` string the document on screen was loaded with (the identity of
+ * the bytes the change and comment ids came from), so the tab can refuse a write whose ids belong to other bytes.
+ * From the moment a newer `version` comes in until its document is drawn, the view sends no write at all. */
 export type WordReviewProps = {
-  accept: (ids: readonly number[]) => void;
-  reject: (ids: readonly number[]) => void;
-  acceptAll: () => void;
+  accept: (ids: readonly number[], drawn: string) => void | Promise<WordOutcome>;
+  reject: (ids: readonly number[], drawn: string) => void | Promise<WordOutcome>;
+  /** Every change in the file. Filtered to one person, Accept all sends that person's ids through `accept` instead,
+   * and says so on its button ("Accept all 3 from Asha Rao"). */
+  acceptAll: (drawn: string) => void | Promise<WordOutcome>;
   undo: () => void;
   /** The latest decision Undo can take back, or null. The bar stays up while there is one, so Undo can be reached
    * after the last change is decided. */
@@ -57,8 +68,13 @@ export type WordViewProps = {
   clauseoAuthor?: string | null;
   /** Ask about this, with the selected words as they read in the view in front. */
   onAsk: (words: string) => void;
-  /** A link to the web pressed in the document; without it such links are drawn but do nothing. */
-  onOpenLink?: (url: string) => void;
+  /** A link to the web pressed in the document; without it such links are drawn but do nothing. `label` is the text
+   * the lawyer sees on the link (its words in the view in front, trimmed, at most 200 characters), so the app can ask
+   * before opening a link whose words name another place than it goes to. */
+  onOpenLink?: (url: string, label?: string) => void;
+  /** The `version` the document now on screen was loaded with, told once it is drawn (not when its bytes come in):
+   * the identity every write carries as `drawn`. */
+  onDrawn?: (version: string) => void;
   /** Where the host can write comment threads (word-thread.tsx); without it the threads are read only. Each call names
    * the thread by its first comment's w:id in word/comments.xml, as the file writes it ("0", "11"): a reply answers
    * that comment, Resolve and Reopen set that thread's done flag (commentsExtended's w15:done on its paragraph). A

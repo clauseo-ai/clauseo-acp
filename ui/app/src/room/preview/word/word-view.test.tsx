@@ -47,13 +47,28 @@ type Calls = {
   asked: string[];
   opened: number;
   loads: number;
+  /** The document each write named. */
+  drawn: string[];
+  links: [string, string | undefined][];
 };
 
 async function mount(
   bytes: Uint8Array | (() => Promise<ArrayBuffer>),
   over: Partial<WordViewProps> = {},
 ) {
-  const calls: Calls = { accept: [], reject: [], all: 0, undo: 0, asked: [], opened: 0, loads: 0 };
+  const calls: Calls = {
+    accept: [],
+    reject: [],
+    all: 0,
+    undo: 0,
+    asked: [],
+    opened: 0,
+    loads: 0,
+    drawn: [],
+    links: [],
+  };
+  // what the tab says each decision came to: written
+  const outcome = "done" as const;
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -69,9 +84,21 @@ async function mount(
     onCollapse: () => {},
     onOpenInWord: () => void calls.opened++,
     review: {
-      accept: (ids) => void calls.accept.push([...ids]),
-      reject: (ids) => void calls.reject.push([...ids]),
-      acceptAll: () => void calls.all++,
+      accept: (ids, drawn) => {
+        calls.accept.push([...ids]);
+        calls.drawn.push(drawn);
+        return Promise.resolve(outcome);
+      },
+      reject: (ids, drawn) => {
+        calls.reject.push([...ids]);
+        calls.drawn.push(drawn);
+        return Promise.resolve(outcome);
+      },
+      acceptAll: (drawn) => {
+        calls.all++;
+        calls.drawn.push(drawn);
+        return Promise.resolve(outcome);
+      },
       undo: () => void calls.undo++,
       decided: null,
       busy: false,
@@ -79,6 +106,7 @@ async function mount(
     },
     clauseoAuthor: "Clauseo",
     onAsk: (w) => void calls.asked.push(w),
+    onOpenLink: (url, label) => void calls.links.push([url, label]),
     ...over,
     ...extra,
   });
@@ -388,4 +416,122 @@ test("a press inside an open card never closes it: its reply field, its words", 
   } finally {
     if (width !== undefined) Object.defineProperty(HTMLElement.prototype, "clientWidth", width);
   }
+});
+
+const setValue = async (el: HTMLInputElement | HTMLSelectElement, value: string) => {
+  await act(async () => {
+    const proto = el instanceof HTMLSelectElement ? HTMLSelectElement : HTMLInputElement;
+    Object.getOwnPropertyDescriptor(proto.prototype, "value")!.set!.call(el, value);
+    el.dispatchEvent(
+      new Event(el instanceof HTMLSelectElement ? "change" : "input", { bubbles: true }),
+    );
+  });
+};
+
+test("every write names the document on screen; the bar says Accepted only when the tab says it was done", async () => {
+  let said: "done" | "refused" | "cancelled" | "not-sent" | undefined = "not-sent";
+  const ids: number[][] = [];
+  const drawn: string[] = [];
+  const decide = (got: readonly number[], d: string) => {
+    ids.push([...got]);
+    drawn.push(d);
+    return said === undefined ? undefined : Promise.resolve(said);
+  };
+  await mount(await notice(), {
+    review: {
+      accept: decide,
+      reject: decide,
+      acceptAll: () => undefined,
+      undo: () => {},
+      decided: null,
+      busy: false,
+      held: false,
+    },
+  });
+  // never sent, cancelled, refused, or no word at all: the bar keeps saying where it is
+  for (const outcome of ["not-sent", "cancelled", "refused", undefined] as const) {
+    said = outcome;
+    await press($("[data-testid=wv-accept]"));
+    expect($("[data-testid=wv-review-said]")?.textContent).toBe("Change 1 of 8");
+  }
+  said = "done";
+  await press($("[data-testid=wv-accept]"));
+  expect($("[data-testid=wv-review-said]")?.textContent).toBe("Accepted. 7 changes left");
+  expect(ids).toHaveLength(5);
+  // the version the drawn document was loaded with
+  expect(new Set(drawn)).toEqual(new Set(["v1"]));
+});
+
+test("from the moment a newer file is known until it is drawn, nothing is written: no decision, no key, no reply", async () => {
+  let release: (b: ArrayBuffer) => void = () => {};
+  const first = await notice();
+  let calls = 0;
+  const { calls: seen, rerender } = await mount(
+    () => {
+      calls++;
+      return calls === 1
+        ? Promise.resolve(first.slice().buffer)
+        : new Promise<ArrayBuffer>((r) => (release = r));
+    },
+    { expanded: true, comments: ACTS },
+  );
+  // the agent's change lands: the tab knows a newer version, its bytes still on their way
+  await rerender("v2", { expanded: true, comments: ACTS });
+  await press($("[data-testid=wv-accept]"));
+  await press($("[data-testid=wv-accept-all]"));
+  await typeAt($("[data-testid=wv-sheet] .wp"), "a");
+  expect(seen.accept).toEqual([]);
+  expect(seen.all).toBe(0);
+  expect(($("[data-testid=wv-accept]") as HTMLButtonElement).disabled).toBe(true);
+  expect(($("[data-testid=wv-resolve]") as HTMLButtonElement).disabled).toBe(true);
+  // the new document drawn: writes again, naming it
+  await act(async () => release(first.slice().buffer));
+  await settle();
+  await press($("[data-testid=wv-accept]"));
+  expect(seen.accept).toHaveLength(1);
+  expect(seen.drawn).toEqual(["v2"]);
+});
+
+test("filtered to one person, Accept all names that person's changes only, and says whose", async () => {
+  const { calls } = await mount(await notice(), { expanded: true });
+  const only = $<HTMLSelectElement>("[data-testid=wv-only]")!;
+  await setValue(only, "Priya Nair");
+  const all = $("[data-testid=wv-accept-all]")!;
+  expect(all.textContent).toBe("Accept all 2 from Priya Nair");
+  await press(all);
+  // Priya's two changes (ids 5 and 6), through Accept; Accept all itself never called
+  expect(calls.all).toBe(0);
+  expect(calls.accept).toEqual([[5, 6]]);
+});
+
+test("a link's address goes out with the words the lawyer sees on it", async () => {
+  const { calls } = await mount(await media());
+  await press($$(".wl").find((l) => l.dataset["href"]?.startsWith("https:")) ?? null);
+  expect(calls.links).toEqual([["https://main.sci.gov.in/", expect.any(String)]]);
+  expect(calls.links[0]![1]).not.toBe("https://main.sci.gov.in/");
+  expect(calls.links[0]![1]!.length).toBeGreaterThan(0);
+});
+
+test("a reply's words stay unless the tab says it was written; Undo takes back the latest comment write", async () => {
+  let outcome: "done" | "cancelled" = "cancelled";
+  let undone = 0;
+  await mount(await notice(), {
+    expanded: true,
+    comments: {
+      ...ACTS,
+      reply: () => Promise.resolve(outcome),
+      undoable: { id: "10", act: "reply" },
+      undo: () => void undone++,
+    },
+  });
+  const field = $<HTMLInputElement>("[data-testid=wv-reply-field]")!;
+  await setValue(field, "Receipts checked.");
+  await press($("[data-testid=wv-reply-send]"));
+  // the lock dialog's Cancel: the words are still there to send
+  expect($<HTMLInputElement>("[data-testid=wv-reply-field]")?.value).toBe("Receipts checked.");
+  outcome = "done";
+  await press($("[data-testid=wv-reply-send]"));
+  expect($<HTMLInputElement>("[data-testid=wv-reply-field]")?.value).toBe("");
+  await press($("[data-testid=wv-thread-undo]"));
+  expect(undone).toBe(1);
 });

@@ -17,9 +17,13 @@ export type DocxPress =
   | "select"
   | "reply"
   | "resolve"
-  | "reopen";
+  | "reopen"
+  | "only"
+  | "undo";
 
 const noop = () => {};
+/** A write the tab reports as written. */
+const done = () => Promise.resolve("done" as const);
 const fail = () => Promise.reject(new Error("the host could not write it"));
 
 /** The notice in the preview, `press` done once it is drawn; `bytes` stands in for the file where it can't be drawn,
@@ -72,7 +76,18 @@ export function DocxState({
       } else if (press === "reply") {
         typeIn("[data-testid=wv-reply-field]", "Checked: the receipts match.");
         window.setTimeout(() => at("[data-testid=wv-reply-send]")?.click(), 50);
-      } else if (press === "resolve") at("[data-testid=wv-resolve]")?.click();
+      } else if (press === "only") {
+        // the changes filtered to their first author: Accept all names that person
+        const only = at("[data-testid=wv-only]") as HTMLSelectElement | null;
+        const first = only?.options[1]?.value;
+        if (only === null || first === undefined) return;
+        Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")?.set?.call(
+          only,
+          first,
+        );
+        only.dispatchEvent(new Event("change", { bubbles: true }));
+      } else if (press === "undo") at("[data-testid=wv-thread-undo]")?.click();
+      else if (press === "resolve") at("[data-testid=wv-resolve]")?.click();
       else if (press === "reopen") {
         at("[data-testid=wv-fold]")?.click();
         window.setTimeout(() => at("[data-testid=wv-reopen]")?.click(), 50);
@@ -106,9 +121,9 @@ export function DocxState({
         onOpenInWord={noop}
         openAt={{ change: "first" }}
         review={{
-          accept: noop,
-          reject: noop,
-          acceptAll: noop,
+          accept: done,
+          reject: done,
+          acceptAll: done,
           undo: noop,
           decided: null,
           busy: false,
@@ -120,11 +135,16 @@ export function DocxState({
         {...(marks !== undefined && { marks, hand: marks[0]?.n ?? null })}
         {...(comments !== undefined && {
           comments: {
-            reply: comments === "fail" ? fail : noop,
+            reply: comments === "fail" ? fail : done,
             resolve: comments === "fail" ? fail : noop,
             reopen: comments === "fail" ? fail : noop,
             busy: false,
             held: false,
+            // Priya's thread's reply, taken back
+            ...(press === "undo" && {
+              undoable: { id: "10", act: "reply" as const },
+              undo: comments === "fail" ? fail : noop,
+            }),
           },
         })}
       />

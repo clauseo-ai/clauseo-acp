@@ -12,9 +12,9 @@ const q = new URLSearchParams(globalThis.location.search);
 
 /** A comment write as the host would make it: a short while, then done (or refused with ?refuse=1). */
 const writeComment = (what: string) =>
-  new Promise<void>((done, refused) => {
+  new Promise<"done">((done, refused) => {
     console.info(what);
-    setTimeout(() => (q.get("refuse") === "1" ? refused(new Error("refused")) : done()), 300);
+    setTimeout(() => (q.get("refuse") === "1" ? refused(new Error("refused")) : done("done")), 300);
   });
 
 export function WordPage() {
@@ -68,13 +68,16 @@ export function WordPage() {
     if (make !== undefined)
       void make().then(setBytes, (e: unknown) => console.error(`sample ${name}`, e));
   }, [name]);
-  const decide = (what: "accept" | "reject") => (ids: readonly number[]) => {
-    console.info(`${what} ${ids.join(",")}`);
+  const decide = (what: "accept" | "reject") => (ids: readonly number[], drawn: string) => {
+    console.info(`${what} ${ids.join(",")} on ${drawn}`);
     setBusy(true);
-    setTimeout(() => {
-      setBusy(false);
-      setDecided(what);
-    }, 300);
+    return new Promise<"done">((done) =>
+      setTimeout(() => {
+        setBusy(false);
+        setDecided(what);
+        done("done");
+      }, 300),
+    );
   };
   const at = q.get("at");
   return (
@@ -145,7 +148,7 @@ export function WordPage() {
             review={{
               accept: decide("accept"),
               reject: decide("reject"),
-              acceptAll: () => decide("accept")([]),
+              acceptAll: (drawn) => decide("accept")([], drawn),
               undo: () => setDecided(null),
               decided,
               busy,

@@ -5,25 +5,31 @@
 import { useState, type KeyboardEvent } from "react";
 import { useDisplay } from "@clauseo/components/lib/display.ts";
 import { dw } from "@clauseo/components/lib/words-docx.ts";
+import type { WordOutcome } from "./word-props.ts";
 
-/** What the host can do to a thread: each by the thread's first comment's w:id; a returned promise that rejects says
- * the call failed. */
+/** What the host can do to a thread: each by the thread's first comment's w:id, with `drawn` (word-props.ts: the
+ * identity of the document on screen); a returned promise that rejects says the call failed. A reply's words leave
+ * the field only when the call says "done" (word-props.ts's WordOutcome). */
 export type WordCommentProps = {
-  reply: (id: string, text: string) => Promise<void> | void;
-  resolve: (id: string) => Promise<void> | void;
-  reopen: (id: string) => Promise<void> | void;
+  reply: (id: string, text: string, drawn: string) => Promise<void | WordOutcome> | void;
+  resolve: (id: string, drawn: string) => Promise<void | WordOutcome> | void;
+  reopen: (id: string, drawn: string) => Promise<void | WordOutcome> | void;
+  /** The latest write Undo can take back, by its thread, and how to take it back; absent where the tab can't. */
+  undoable?: { id: string; act: "reply" | "resolve" | "reopen" } | null;
+  undo?: () => Promise<void | WordOutcome> | void;
   /** A call is on its way. */
   busy: boolean;
   /** Word holds the file: nothing can be written until it lets go. */
   held: boolean;
 };
 
-type Act = "reply" | "resolve" | "reopen";
+type Act = "reply" | "resolve" | "reopen" | "undo";
 
 const FAILED = {
   reply: "Clauseo couldn't add your reply. Try again.",
   resolve: "Clauseo couldn't resolve this comment. Try again.",
   reopen: "Clauseo couldn't reopen this comment. Try again.",
+  undo: "Clauseo couldn't undo that. Try again.",
 } as const;
 
 export function ThreadActs({
@@ -31,25 +37,29 @@ export function ThreadActs({
   author,
   done,
   acts,
+  drawn,
 }: {
   id: string;
   author: string;
   done: boolean;
   acts: WordCommentProps;
+  /** The identity of the document on screen, sent with every write. */
+  drawn?: string;
 }) {
   const { lang } = useDisplay();
   const [text, setText] = useState("");
   const [failed, setFailed] = useState<Act | null>(null);
   const [going, setGoing] = useState(false);
   const waiting = acts.busy || acts.held || going;
-  const run = (act: Act, call: () => Promise<void> | void) => {
+  const run = (act: Act, call: () => Promise<void | WordOutcome> | void) => {
     setFailed(null);
     setGoing(true);
     void Promise.resolve()
       .then(call)
       .then(
-        () => {
-          if (act === "reply") setText("");
+        // the words go only once the reply is written: refused, cancelled or never sent, they stay to send again
+        (outcome) => {
+          if (act === "reply" && outcome === "done") setText("");
         },
         () => setFailed(act),
       )
@@ -57,7 +67,7 @@ export function ThreadActs({
   };
   const send = () => {
     const words = text.trim();
-    if (words !== "" && !waiting) run("reply", () => acts.reply(id, words));
+    if (words !== "" && !waiting) run("reply", () => acts.reply(id, words, drawn ?? ""));
   };
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
     // Enter sends, but never one that ends an input method's word, and never a held one
@@ -76,7 +86,7 @@ export function ThreadActs({
             type="button"
             className="wv-well-act"
             disabled={waiting}
-            onClick={() => run("reopen", () => acts.reopen(id))}
+            onClick={() => run("reopen", () => acts.reopen(id, drawn ?? ""))}
             data-testid="wv-reopen"
           >
             {dw(lang, "Reopen")}
@@ -99,7 +109,7 @@ export function ThreadActs({
               type="button"
               className="wv-well-act"
               disabled={waiting}
-              onClick={() => run("resolve", () => acts.resolve(id))}
+              onClick={() => run("resolve", () => acts.resolve(id, drawn ?? ""))}
               data-testid="wv-resolve"
             >
               {dw(lang, "Resolve")}
@@ -116,6 +126,19 @@ export function ThreadActs({
               {dw(lang, "Reply")}
             </button>
           )}
+        </div>
+      )}
+      {acts.undoable?.id === id && acts.undo !== undefined && (
+        <div className="wv-well-undo">
+          <button
+            type="button"
+            className="wv-well-act"
+            disabled={waiting}
+            onClick={() => run("undo", () => acts.undo?.())}
+            data-testid="wv-thread-undo"
+          >
+            {dw(lang, "Undo")}
+          </button>
         </div>
       )}
       {acts.held && <p className="wv-well-note">{dw(lang, "Word has this file open")}</p>}

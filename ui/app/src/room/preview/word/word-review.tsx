@@ -23,6 +23,7 @@ export function WordReview({
   onAccept,
   onReject,
   onAcceptAll,
+  from = null,
   onUndo,
 }: {
   index: number;
@@ -39,6 +40,8 @@ export function WordReview({
   onAccept: () => void;
   onReject: () => void;
   onAcceptAll: () => void;
+  /** Filtered to one person: Accept all names how many of theirs it decides, and whose. */
+  from?: { n: number; name: string } | null;
   onUndo: () => void;
 }) {
   const { lang } = useDisplay();
@@ -134,7 +137,9 @@ export function WordReview({
         onClick={onAcceptAll}
         data-testid="wv-accept-all"
       >
-        {rdt(lang, "Accept all")}
+        {from === null
+          ? rdt(lang, "Accept all")
+          : dw(lang, "Accept all {n} from {name}", { n: from.n, name: from.name })}
       </Button>
     </div>
   );

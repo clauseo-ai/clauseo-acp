@@ -27,6 +27,7 @@ import { usePop } from "./use-pop.ts";
 import { INKS, inks } from "./render/inks.ts";
 import type { WordViewProps } from "./word-props.ts";
 import { onPage } from "./keys.ts";
+import { useDecide } from "./use-decide.ts";
 import { useKeep } from "./use-keep.ts";
 import { useMarks } from "./use-marks.ts";
 import {
@@ -108,6 +109,16 @@ export function WordView(props: WordViewProps) {
     [doc, only],
   );
   const inHand = active >= 0 ? (steps[active] ?? null) : null;
+  const { drawn, setDrawn, stale, decide, acceptAll, from } = useDecide({
+    review,
+    revisions,
+    steps,
+    inHand,
+    only,
+    total: doc?.changes.length ?? 0,
+    version: props.version,
+    setSaid,
+  });
   // a pane narrower than FOLD_UNDER folds the lane away: its notes become flags in the page's margin, each opening as
   // a card over the page, and the page takes the pane's width
   const [narrow, setNarrow] = useState(false);
@@ -129,6 +140,7 @@ export function WordView(props: WordViewProps) {
   useEffect(() => {
     const ac = new AbortController();
     let live = true;
+    const v = props.version;
     void (async () => {
       try {
         const bytes = await props.load(ac.signal);
@@ -175,7 +187,7 @@ export function WordView(props: WordViewProps) {
         setNow(Date.now());
         setDoc(d);
         page.current.show(d, e, reuse, () => {
-          if (live) arrive(d);
+          if (live) arrive(d, v);
         });
       } catch (error) {
         if (!live || (error instanceof DOMException && error.name === "AbortError")) return;
@@ -234,8 +246,11 @@ export function WordView(props: WordViewProps) {
   };
   /** Once the page is all there: go where asked, if a press is waiting. */
   const [arrived, setArrived] = useState(0);
-  const arrive = (d: Doc) => {
+  const arrive = (d: Doc, v: string) => {
     setArrived((a) => a + 1);
+    // the document now on screen, and the identity every write carries
+    setDrawn(v);
+    props.onDrawn?.(v);
     const at = openAt.current;
     openAt.current = null;
     if (at !== null) go(d, at);
@@ -377,21 +392,6 @@ export function WordView(props: WordViewProps) {
     if (inHand !== null) reveal(inHand.c, false);
   }, [inHand, view, doc]);
 
-  /** The ids a decision names: the change's own, and every id of each host revision it touches. */
-  const idsOf = (c: Change): number[] => {
-    if (revisions == null) return c.ids;
-    const out = new Set(c.ids);
-    for (const g of revisions) if (g.some((id) => out.has(id))) for (const id of g) out.add(id);
-    return [...out].sort((a, b) => a - b);
-  };
-  const decide = (d: "accept" | "reject") => {
-    if (review == null || review.busy || inHand === null) return;
-    const ids = idsOf(inHand.c);
-    if (d === "accept") review.accept(ids);
-    else review.reject(ids);
-    setSaid({ decision: d, left: steps.length - 1 });
-  };
-
   // ---------- the margin lane's places, after every layout ----------
   const layoutLane = () => {
     const l = lane.current;
@@ -465,7 +465,7 @@ export function WordView(props: WordViewProps) {
       if (href.startsWith("#")) {
         const to = sheet.current?.querySelector(`[data-bm="${CSS.escape(href.slice(1))}"]`);
         if (to) scrollToRect(to.getBoundingClientRect());
-      } else props.onOpenLink?.(href);
+      } else props.onOpenLink?.(href, (link?.textContent ?? "").trim().slice(0, 200));
       return;
     }
     const ref = t.closest<HTMLElement>(".wnr");
@@ -624,11 +624,16 @@ export function WordView(props: WordViewProps) {
               change={inHand}
               ink={inkOf}
               own={own}
-              busy={review?.busy ?? false}
+              busy={(review?.busy ?? false) || stale}
               onAccept={review == null ? null : () => decide("accept")}
               onReject={review == null ? null : () => decide("reject")}
               now={now}
-              acts={props.comments ?? null}
+              acts={
+                props.comments == null
+                  ? null
+                  : { ...props.comments, busy: props.comments.busy || stale }
+              }
+              drawn={drawn ?? undefined}
             />
           )}
           {failed !== null && (
@@ -645,7 +650,7 @@ export function WordView(props: WordViewProps) {
           index={active}
           total={steps.length}
           said={said}
-          busy={review.busy}
+          busy={review.busy || stale}
           held={review.held}
           canUndo={review.decided !== null}
           decided={review.decided}
@@ -653,10 +658,8 @@ export function WordView(props: WordViewProps) {
           onStep={step}
           onAccept={() => decide("accept")}
           onReject={() => decide("reject")}
-          onAcceptAll={() => {
-            review.acceptAll();
-            setSaid({ decision: "accept", left: 0 });
-          }}
+          onAcceptAll={acceptAll}
+          from={from}
           onUndo={() => {
             review.undo();
             setSaid(null);

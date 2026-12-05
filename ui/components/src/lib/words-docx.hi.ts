@@ -70,4 +70,7 @@ export const HI = {
     "Clauseo यह टिप्पणी हल नहीं कर सका। फिर से प्रयास करें।",
   "Clauseo couldn't reopen this comment. Try again.":
     "Clauseo यह टिप्पणी फिर से नहीं खोल सका। फिर से प्रयास करें।",
+  // Accept all while the changes are filtered to one person: that person's only
+  "Accept all {n} from {name}": "{name} के सभी {n} स्वीकार करें",
+  "Clauseo couldn't undo that. Try again.": "Clauseo इसे पूर्ववत नहीं कर सका। फिर से प्रयास करें।",
 } satisfies Hindi<string>;

@@ -137,7 +137,7 @@ test("comments: without the host's controls the threads are read only; with them
     (what: string) =>
     (...args: string[]) => {
       calls.push(`${what} ${args.join(" | ")}`);
-      return refuse ? Promise.reject(new Error("locked")) : Promise.resolve();
+      return refuse ? Promise.reject(new Error("locked")) : Promise.resolve("done" as const);
     };
   await mount(bytes, {
     comments: {
@@ -165,7 +165,12 @@ test("comments: without the host's controls the threads are read only; with them
   // the resolved thread unfolds on a press, and offers Reopen
   await act(async () => $("[data-testid=wv-fold]")!.click());
   await act(async () => $("[data-testid=wv-reopen]")!.click());
-  expect(calls).toEqual(["resolve 10", "reply 10 | Checked: the receipts match.", "reopen 12"]);
+  // each write names the document on screen: the version it was loaded with
+  expect(calls).toEqual([
+    "resolve 10 | 1",
+    "reply 10 | Checked: the receipts match. | 1",
+    "reopen 12 | 1",
+  ]);
   // the host refuses: a sentence under the thread
   refuse = true;
   await act(async () => $("[data-testid=wv-resolve]")!.click());

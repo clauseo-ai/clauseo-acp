@@ -1122,6 +1122,11 @@
   .wv-well:focus-within {
     box-shadow: 0 0 0 1.5px var(--primary);
   }
+  .wv-well-undo {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 4px;
+  }
   .wv-well-note {
     margin-top: 5px;
     color: var(--muted);

@@ -88,6 +88,7 @@ export function WordLane({
   onReject,
   now,
   acts = null,
+  drawn,
 }: {
   doc: Doc;
   compact: boolean;
@@ -112,6 +113,8 @@ export function WordLane({
   now: number;
   /** The threads' controls, where the host can write them. */
   acts?: WordCommentProps | null;
+  /** The identity of the document on screen, sent with every write. */
+  drawn?: string | undefined;
 }) {
   const { lang } = useDisplay();
   // the resolved threads unfolded by a press
@@ -255,6 +258,7 @@ export function WordLane({
                 author={c.author || dw(lang, "Unknown author")}
                 done={c.done}
                 acts={acts}
+                {...(drawn !== undefined && { drawn })}
               />
             )}
             {c.done && !compact && (

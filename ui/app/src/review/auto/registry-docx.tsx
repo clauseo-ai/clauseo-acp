@@ -70,6 +70,8 @@ const ENTRIES: Entry[] = [
   ["Clauseo couldn't resolve this comment. Try again.", { comments: "fail", press: "resolve" }],
   ["Clauseo couldn't reopen this comment. Try again.", { comments: "fail", press: "reopen" }],
   ["Word will offer to repair this file when it opens it.", { make: repairing }],
+  ["Accept all {n} from {name}", { press: "only" }],
+  ["Clauseo couldn't undo that. Try again.", { comments: "fail", press: "undo" }],
 ].map(([key, state], i) => ({
   id: `DOCX-${String(i + 1).padStart(2, "0")}`,
   words: docxWords(key as Parameters<typeof docxWords>[0]),
