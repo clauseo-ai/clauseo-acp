@@ -2,7 +2,10 @@
 //! `PreviewChats` answered off the actor, the previews kept under a token for
 //! [`PREVIEW_LASTS_MS`], and `ImportChats` sent to the matter's own thread (`chats.rs`), where a
 //! turn that starts later waits its `before-turn` checkpoint behind the writes, so that
-//! checkpoint records the documents as the lawyer's own change.
+//! checkpoint records the documents as the lawyer's own change. The import holds the matter's
+//! writer from its send until the thread answers, whatever the answer (`turn::hold_for_import`):
+//! a relocate, an undo, a restore, a bring-in, another import and `ForgetMatter` are refused
+//! meanwhile, so none joins the matter's thread on the actor while the import runs.
 //!
 //! An export is read only at a path the desktop admitted (one its picker returned this run); an
 //! app's files only under the folders the desktop configured (`HostConfig::with_other_apps`).
@@ -15,8 +18,8 @@ use std::time::Duration;
 use clauseo_chat_import::local::session_files;
 use clauseo_chat_import::{App, Flow};
 use clauseo_protocol::{
-    CHATS_SHOWN_MAX, ChatApp, ChatPick, ChatPreview, ChatRow, ChatsFrom, ChatsMatter, ChatsRefusal,
-    CommandId, CommandOutcome, ErrorCode, ImportChats, OtherAppsFound, QueryResult, Timestamp,
+    ChatApp, ChatPick, ChatPreview, ChatsFrom, ChatsMatter, ChatsRefusal, CommandId,
+    CommandOutcome, ErrorCode, ImportChats, OtherAppsFound, QueryResult,
 };
 use futures::task::LocalSpawnExt as _;
 
@@ -28,6 +31,8 @@ use crate::chats::{ChatSource, ChatsJob, refusal};
 use crate::config::other_apps::AppFolders;
 use crate::error::Error;
 use crate::matter_worker::{MatterJob, MatterReply};
+
+mod rows;
 
 /// How long a preview's token lasts.
 pub(crate) const PREVIEW_LASTS_MS: i64 = 30 * 60 * 1000;
@@ -127,9 +132,12 @@ pub(super) fn other_apps(actor: &Actor, reply: Reply<QueryResult>) {
         };
         if let Some(folders) = folders {
             let count = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
-            found.codex_chats = count(session_files(App::Codex, &folders.codex).0.len());
-            found.claude_code_chats =
-                count(session_files(App::ClaudeCode, &folders.claude).0.len());
+            let chats = |app, folder: &Path| {
+                let (files, more) = session_files(app, folder, &|_| false);
+                count(files.len().saturating_add(more))
+            };
+            found.codex_chats = chats(App::Codex, &folders.codex);
+            found.claude_code_chats = chats(App::ClaudeCode, &folders.claude);
             let skills = super::settings::add_skills::app_skills;
             found.codex_skills = count(skills(&folders, clauseo_protocol::SkillApp::Codex).len());
             found.claude_code_skills =
@@ -141,8 +149,8 @@ pub(super) fn other_apps(actor: &Actor, reply: Reply<QueryResult>) {
 
 /// `PreviewChats`: reads the source off the actor and lists its chats under a token.
 pub(super) fn preview(actor: &mut Actor, from: ChatsFrom, reply: Reply<QueryResult>) {
-    let source = match source_of(actor.wiring.other_apps.as_deref(), from) {
-        Ok(source) => source,
+    let wanted = match wanted(actor.wiring.other_apps.as_deref(), from) {
+        Ok(wanted) => wanted,
         Err(error) => {
             let _gone = reply.send(Err(error));
             return;
@@ -160,14 +168,23 @@ pub(super) fn preview(actor: &mut Actor, from: ChatsFrom, reply: Reply<QueryResu
     let into = chats_matter(matter_folders(actor), &[]);
     let into_folder = into.map(|m| PathBuf::from(&m.folder));
     spawn(actor, reply, READ_JOB, move || {
-        let answer = list(source, into_folder.as_deref(), &kept, token, at);
+        let added = added_in(into_folder.as_deref());
+        let answer = list(wanted, &added, &kept, token, at);
         Ok(QueryResult::ChatPreview(answer))
     });
 }
 
-/// Where `from` reads: an export at its path, or the app's session files (none listed when the
+/// What a preview reads, before any disk is touched.
+enum Wanted {
+    /// An export at its path.
+    Export(PathBuf),
+    /// An app's session files under its folder.
+    App { app: App, folder: PathBuf },
+}
+
+/// Where `from` reads: an export at its path, or the app's session files (`None` when the
 /// desktop configured no folders).
-fn source_of(folders: Option<&AppFolders>, from: ChatsFrom) -> Result<Option<ChatSource>, Error> {
+fn wanted(folders: Option<&AppFolders>, from: ChatsFrom) -> Result<Option<Wanted>, Error> {
     match from {
         ChatsFrom::Export(path) => {
             let path = PathBuf::from(path);
@@ -177,7 +194,7 @@ fn source_of(folders: Option<&AppFolders>, from: ChatsFrom) -> Result<Option<Cha
                     "an export path is absolute",
                 ));
             }
-            Ok(Some(ChatSource::Export(path)))
+            Ok(Some(Wanted::Export(path)))
         }
         ChatsFrom::App(ChatApp::Chatgpt | ChatApp::Claude) => Err(Error::refused(
             ErrorCode::CommandInvalid,
@@ -193,47 +210,53 @@ fn source_of(folders: Option<&AppFolders>, from: ChatsFrom) -> Result<Option<Cha
             } else {
                 folders.claude.clone()
             };
-            let (files, _more) = session_files(app, &folder);
-            Ok(Some(ChatSource::App { app, folder, files }))
+            Ok(Some(Wanted::App { app, folder }))
         }
     }
 }
 
-/// The preview's answer: every chat read, newest first, marked when the matter `into` holds
-/// it; kept under `token` unless none.
+/// The keys the matter `into` holds; none when it is unknown or its record does not read (the
+/// import itself refuses such a record).
+fn added_in(into: Option<&Path>) -> HashSet<String> {
+    match into.map(clauseo_matters::added_keys) {
+        Some(Ok(keys)) => keys.into_iter().collect(),
+        Some(Err(error)) => {
+            tracing::warn!(
+                error = %crate::log_file::Cause(&error),
+                "the matter's record of chats brought over does not read"
+            );
+            HashSet::new()
+        }
+        None => HashSet::new(),
+    }
+}
+
+/// The preview's answer: the chats read, at most [`clauseo_protocol::CHATS_SHOWN_MAX`] ([`rows::Rows`]), marked
+/// when the matter holds them; kept under `token` unless none. An app's session files are
+/// listed with those not brought over first, and the files past the most one preview reads
+/// are counted in `more`.
 fn list(
-    source: Option<ChatSource>,
-    into: Option<&Path>,
+    wanted: Option<Wanted>,
+    added: &HashSet<String>,
     kept: &ChatPreviews,
     token: String,
     at: i64,
 ) -> ChatPreview {
-    let Some(source) = source else {
-        return ChatPreview::Refused {
-            why: ChatsRefusal::NothingFound,
-        };
-    };
-    let added: HashSet<String> = match into.map(clauseo_matters::added_keys) {
-        Some(Ok(keys)) => keys.into_iter().collect(),
-        Some(Err(error)) => {
-            // The import itself refuses such a record; the list marks nothing meanwhile.
-            tracing::warn!(error = %crate::log_file::Cause(&error), "the matter's record of chats brought over does not read");
-            HashSet::new()
+    let (source, unread) = match wanted {
+        None => {
+            return ChatPreview::Refused {
+                why: ChatsRefusal::NothingFound,
+            };
         }
-        None => HashSet::new(),
+        Some(Wanted::Export(path)) => (ChatSource::Export(path), 0),
+        Some(Wanted::App { app, folder }) => {
+            let (files, more) = session_files(app, &folder, &|key| added.contains(key));
+            (ChatSource::App { app, folder, files }, more)
+        }
     };
-    let mut rows: Vec<ChatRow> = Vec::new();
+    let mut rows = rows::Rows::new();
     let read = source.read(&mut |chat| {
-        let key = chat.key();
-        let started = chat.created_ms.or(chat.updated_ms);
-        rows.push(ChatRow {
-            imported: added.contains(&key),
-            key,
-            app: wire_app(chat.app),
-            title: chat.title,
-            started: started.and_then(|ms| Timestamp::new(ms).ok()),
-            messages: u32::try_from(chat.messages.len()).unwrap_or(u32::MAX),
-        });
+        rows.add(chat, &|key| added.contains(key));
         Flow::Go
     });
     let report = match read {
@@ -245,23 +268,19 @@ fn list(
             };
         }
     };
+    let (rows, more, long) = rows.finish();
     if rows.is_empty() {
         return ChatPreview::Refused {
             why: ChatsRefusal::NothingFound,
         };
     }
-    rows.sort_by_key(|row| std::cmp::Reverse(row.started));
-    let mut seen = HashSet::new();
-    rows.retain(|row| seen.insert(row.key.clone()));
-    let more = rows.len().saturating_sub(CHATS_SHOWN_MAX);
-    rows.truncate(CHATS_SHOWN_MAX);
     let keys = rows.iter().map(|row| row.key.clone()).collect();
     kept.keep(token.clone(), Pending { source, keys, at });
-    let left_out = report.empty + report.too_big + report.unknown;
+    let left_out = report.empty + report.too_big + report.unknown + long;
     ChatPreview::Found {
         token,
         chats: rows,
-        more: u32::try_from(more).unwrap_or(u32::MAX),
+        more: u32::try_from(more.saturating_add(unread)).unwrap_or(u32::MAX),
         left_out: u32::try_from(left_out).unwrap_or(u32::MAX),
     }
 }
@@ -295,7 +314,7 @@ fn send(actor: &mut Actor, command: CommandId, import: ImportChats) -> Result<()
     if super::turn::writer_busy(actor, import.matter) {
         return Err(Error::refused(
             ErrorCode::MatterTurnRunning,
-            "a turn, an undo or a restore runs or waits in this matter",
+            "a turn, an undo, a restore or another import runs or waits in this matter",
         ));
     }
     let now = actor.now().wall.as_millis();
@@ -323,11 +342,14 @@ fn send(actor: &mut Actor, command: CommandId, import: ImportChats) -> Result<()
         .matter_worker(import.matter)?
         .send(job, MatterTag::ImportChats(command))?;
     actor.work.matter_jobs += 1;
+    // Held until the matter's thread answers, whatever it answers (`imported`).
+    super::turn::hold_for_import(actor, import.matter, command);
     Ok(())
 }
 
 /// The matter's thread answered `command`'s import.
 pub(super) fn imported(actor: &mut Actor, command: CommandId, reply: MatterReply) {
+    super::turn::release_import(actor, command);
     let result = if let MatterReply::ChatsImported(result) = reply {
         result.map(CommandOutcome::ChatsImported)
     } else {

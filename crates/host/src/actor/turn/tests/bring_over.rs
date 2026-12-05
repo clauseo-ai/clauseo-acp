@@ -288,3 +288,148 @@ fn an_apps_skills_preview_lists_its_own_and_never_codexs_built_ins() {
     assert_eq!(names, ["notice-reply"]);
     assert_eq!(preview.from.text, "~/.agents/skills");
 }
+
+/// An export of three Claude chats, `c3` the newest.
+fn three_chats(rig: &Rig) -> ChatsFrom {
+    let chat = |id: &str, day: u32| {
+        json!({"uuid": id, "name": format!("Chat {id}"),
+            "created_at": format!("2025-03-0{day}T10:00:00Z"),
+            "chat_messages": [{"sender": "human", "text": format!("About {id}"), "content": []}]})
+    };
+    let list = json!([chat("c1", 1), chat("c2", 2), chat("c3", 3)]).to_string();
+    let path = rig.root().join("Downloads").join("three.zip");
+    put(&path, &zip_of(&[("conversations.json", list.as_bytes())]));
+    ChatsFrom::Export(path.to_str().unwrap().to_owned())
+}
+
+#[test]
+fn a_second_preview_lists_the_chats_not_brought_over_first() {
+    let mut rig = Rig::start("bring-over-second", "");
+    let from = three_chats(&rig);
+    let ChatPreview::Found {
+        token, chats: rows, ..
+    } = chats(&mut rig, from.clone())
+    else {
+        panic!("nothing found");
+    };
+    let keys: Vec<&str> = rows.iter().map(|r| r.key.as_str()).collect();
+    assert_eq!(keys, ["claude:c3", "claude:c2", "claude:c1"]);
+    // the newest is brought over
+    import(
+        &mut rig,
+        900,
+        &token,
+        ChatPick::Keys(vec!["claude:c3".to_owned()]),
+    )
+    .unwrap();
+    let ChatPreview::Found { chats: rows, .. } = chats(&mut rig, from) else {
+        panic!("nothing found");
+    };
+    let listed: Vec<(&str, bool)> = rows.iter().map(|r| (r.key.as_str(), r.imported)).collect();
+    assert_eq!(
+        listed,
+        [
+            ("claude:c2", false),
+            ("claude:c1", false),
+            ("claude:c3", true)
+        ]
+    );
+}
+
+#[test]
+fn an_import_holds_the_matters_writer_until_its_thread_answers() {
+    use crate::actor::input::{Input, MatterTag};
+    use clauseo_protocol::{CommandEnvelope, FolderRefId, MatterKind};
+
+    let mut rig = Rig::start("bring-over-hold", "");
+    let matter = rig.matter();
+    let from = three_chats(&rig);
+    let ChatPreview::Found { token, .. } = chats(&mut rig, from) else {
+        panic!("nothing found");
+    };
+    let (reply, mut answer) = oneshot::channel();
+    let command = CommandEnvelope {
+        command_id: super::rig::command_id(900),
+        command: HostCommand::ImportChats(ImportChats {
+            token: token.clone(),
+            pick: ChatPick::All,
+            matter,
+        }),
+    };
+    rig.actor.on_request(Request::Dispatch { command, reply });
+    // The barrier: the matter's thread has written and answered; the answer waits here.
+    rig.hold_next("the import's answer", |_, input| {
+        matches!(
+            input,
+            Input::Matter {
+                tag: MatterTag::ImportChats(_),
+                ..
+            }
+        )
+    });
+    // ForgetMatter is refused (the rig's Scratch matter is a folder matter for it).
+    let set_kind = |rig: &mut Rig, kind| {
+        if let Some(entry) = rig.actor.matters.get_mut(&matter) {
+            entry.row.kind = kind;
+        }
+    };
+    set_kind(&mut rig, MatterKind::Folder);
+    let forget = rig.dispatch(901, HostCommand::ForgetMatter { matter });
+    set_kind(&mut rig, MatterKind::Scratch);
+    assert_eq!(forget.unwrap_err().code(), ErrorCode::MatterTurnRunning);
+    assert!(rig.actor.matters.contains_key(&matter), "still listed");
+    // So are a relocate and a second import.
+    let now = rig.actor.now().wall;
+    let folder: FolderRefId = rig.actor.ids.mint(now).unwrap();
+    rig.actor
+        .folders
+        .insert(folder, rig.root().join("elsewhere"));
+    let relocate = rig.dispatch(902, HostCommand::RelocateMatter { matter, folder });
+    assert_eq!(relocate.unwrap_err().code(), ErrorCode::MatterTurnRunning);
+    let again = import(&mut rig, 903, &token, ChatPick::All);
+    assert_eq!(again.unwrap_err().code(), ErrorCode::MatterTurnRunning);
+
+    // The answer arrives: the import is done and the writer free again.
+    rig.release_held();
+    rig.run_until("the import's answer", |actor| actor.work.commits == 0);
+    let done = answer.try_recv().unwrap().unwrap().unwrap();
+    assert!(matches!(done, CommandOutcome::ChatsImported(_)), "{done:?}");
+    assert!(!crate::actor::turn::writer_busy(&rig.actor, matter));
+    let again = import(&mut rig, 904, &token, ChatPick::All).unwrap();
+    assert_eq!(
+        again,
+        CommandOutcome::ChatsImported(ChatsImported {
+            written: 0,
+            already: 3
+        })
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn an_apps_linked_skills_folder_is_never_read() {
+    let mut rig = Rig::start("bring-over-skill-links", "");
+    let home = home(&mut rig);
+    // Claude Code's `skills` and `~/.agents/skills` become links to a folder elsewhere that
+    // holds a skill of its own.
+    let elsewhere = rig.root().join("elsewhere");
+    put(
+        &elsewhere.join("outside-skill/SKILL.md"),
+        b"---\nname: outside-skill\ndescription: Not the app's.\n---\n",
+    );
+    for root in [".claude/skills", ".agents/skills"] {
+        crate::write::remove_dir_all(&home.join(root)).unwrap();
+        crate::write::symlink(&elsewhere, &home.join(root)).unwrap();
+    }
+    let QueryResult::OtherApps(found) = ask(&mut rig, HostQuery::OtherApps).unwrap() else {
+        panic!("not other apps");
+    };
+    assert_eq!((found.codex_skills, found.claude_code_skills), (0, 0));
+    let none = ask(
+        &mut rig,
+        HostQuery::PreviewSkill {
+            from: SkillFrom::App(SkillApp::ClaudeCode),
+        },
+    );
+    assert_eq!(none.unwrap_err().code(), ErrorCode::SkillNotFound);
+}

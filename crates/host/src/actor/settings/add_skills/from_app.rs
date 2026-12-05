@@ -7,7 +7,11 @@
 //! - Codex: `~/.agents/skills/<skill>` and `<codex>/skills/<skill>`; Codex's own built-in skills
 //!   (`.system`, hidden) are not the lawyer's and stay.
 //!
-//! A skill is a folder holding a `SKILL.md`; links and hidden names are never followed. Each is
+//! A skill is a folder holding a `SKILL.md`; links and hidden names are never followed: each
+//! root above (`skills`, `skills/synced`, `plugins/cache`, `~/.agents/skills`) and each folder
+//! on its way must be a folder of its own below the app's folder's canonical path, and a skill's
+//! folder is checked again just before it is read (a link swapped in on its way since is
+//! caught then; one swapped in during the read itself is `added::read_source`'s). Each is
 //! read as a folder added here is (`added::read_source`: no link, no hard link, the per-skill
 //! caps), and its files are copied into the preview's own folder, so the skills shown are the
 //! bytes added, whatever the app does to its folder meanwhile. A skill that does not read, or
@@ -31,22 +35,23 @@ pub(in crate::actor) fn app_skills(folders: &AppFolders, app: SkillApp) -> Vec<P
     let mut roots: Vec<PathBuf> = Vec::new();
     match app {
         SkillApp::ClaudeCode => {
-            let skills = folders.claude.join("skills");
-            roots.push(skills.join("synced"));
-            roots.insert(0, skills);
-            let cache = folders.claude.join("plugins").join("cache");
-            for market in dirs(&cache) {
-                for plugin in dirs(&market) {
-                    let mut versions = dirs(&plugin);
-                    versions.sort();
-                    versions.reverse();
-                    roots.extend(versions.into_iter().map(|v| v.join("skills")));
+            roots.extend(checked(&folders.claude, &["skills"]));
+            roots.extend(checked(&folders.claude, &["skills", "synced"]));
+            if let Some(cache) = checked(&folders.claude, &["plugins", "cache"]) {
+                for market in dirs(&cache) {
+                    for plugin in dirs(&market) {
+                        let mut versions = dirs(&plugin);
+                        versions.sort();
+                        versions.reverse();
+                        let skills = versions.into_iter().map(|v| v.join("skills"));
+                        roots.extend(skills.filter(|root| is_plain_dir(root)));
+                    }
                 }
             }
         }
         SkillApp::Codex => {
-            roots.push(folders.home.join(".agents").join("skills"));
-            roots.push(folders.codex.join("skills"));
+            roots.extend(checked(&folders.home, &[".agents", "skills"]));
+            roots.extend(checked(&folders.codex, &["skills"]));
         }
     }
     let mut found: Vec<PathBuf> = Vec::new();
@@ -65,6 +70,40 @@ pub(in crate::actor) fn app_skills(folders: &AppFolders, app: SkillApp) -> Vec<P
     found
 }
 
+/// The folder `parts` below the app's folder `base` (its canonical path: a link to the app's
+/// folder itself is followed), when every part is a folder of its own and no link (on
+/// Windows, no reparse point either).
+fn checked(base: &Path, parts: &[&str]) -> Option<PathBuf> {
+    let mut path = dunce::canonicalize(base).ok()?;
+    for part in parts {
+        path.push(part);
+        if !is_plain_dir(&path) {
+            return None;
+        }
+    }
+    Some(path)
+}
+
+/// Whether `path` is a folder by its own metadata: no link, no reparse point.
+fn is_plain_dir(path: &Path) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|meta| {
+        #[cfg(windows)]
+        let reparse = {
+            use std::os::windows::fs::MetadataExt as _;
+            meta.file_attributes() & 0x400 != 0
+        };
+        #[cfg(not(windows))]
+        let reparse = false;
+        meta.is_dir() && !meta.file_type().is_symlink() && !reparse
+    })
+}
+
+/// Whether the folder `folder`, found by [`app_skills`] below a canonical path, still is
+/// itself: no folder on its way was swapped for a link since.
+fn still_in_place(folder: &Path) -> bool {
+    is_plain_dir(folder) && dunce::canonicalize(folder).is_ok_and(|real| real == folder)
+}
+
 /// The folders in `dir`, by name, hidden names and links left out.
 fn dirs(dir: &Path) -> Vec<PathBuf> {
     let Ok(entries) = std::fs::read_dir(dir) else {
@@ -75,6 +114,7 @@ fn dirs(dir: &Path) -> Vec<PathBuf> {
         .filter(|entry| entry.file_type().is_ok_and(|t| t.is_dir()))
         .filter(|entry| !entry.file_name().to_string_lossy().starts_with('.'))
         .map(|entry| entry.path())
+        .filter(|path| is_plain_dir(path))
         .collect();
     out.sort();
     out
@@ -98,6 +138,9 @@ pub(super) fn stage_app(
         else {
             continue;
         };
+        if !still_in_place(&folder) {
+            continue;
+        }
         let Ok(source) = added::read_source(&folder) else {
             continue;
         };

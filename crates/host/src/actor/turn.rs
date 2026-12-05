@@ -101,7 +101,8 @@ pub(crate) use state::{busy, keeps_loaded, keeps_matter_loaded, running_turn, tu
 use timer::TimerKind;
 pub(crate) use timer::{TurnTimer, timer};
 pub(crate) use writer::{
-    hold_for_relocate, matter_busy, release_relocate, stop_agents, writer_busy,
+    hold_for_import, hold_for_relocate, matter_busy, release_import, release_relocate, stop_agents,
+    writer_busy,
 };
 
 /// How long a cancelled turn waits for the agent's answer before the host stops the agent.
@@ -191,6 +192,11 @@ pub(crate) struct MatterTurns {
     repairs: reconcile::Repairs,
     /// A restore R8 has done, until the commit logging it returns `Ok` or its retry returns.
     restore: Option<Box<restore::RestoreLog>>,
+    /// The `ImportChats` writing into the matter, from its send to the matter's thread until
+    /// that thread's answer, whatever it is (`bring_over.rs`). Turns still run beside it (their
+    /// checkpoints wait behind its writes on the matter's thread); a relocate, an undo, a
+    /// restore, a bring-in, another import and a forget are refused.
+    importing: Option<clauseo_protocol::CommandId>,
 }
 
 /// What holds a matter alone.

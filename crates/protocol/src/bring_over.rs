@@ -18,8 +18,8 @@ pub const CHATS_SHOWN_MAX: usize = 20_000;
 /// The most keys one `ImportChats` names.
 const PICK_MAX: usize = CHATS_SHOWN_MAX;
 
-/// The most bytes of a key or a token.
-const KEY_MAX: usize = 300;
+/// The most bytes of a chat's key or a preview's token.
+pub const CHAT_KEY_MAX: usize = 300;
 
 /// An app whose old chats can be brought over.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
@@ -101,16 +101,19 @@ pub struct ChatsMatter {
 #[serde(rename_all = "snake_case")]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub enum ChatPreview {
-    /// The chats found, newest first, under a token `ImportChats` names (it lasts 30 minutes).
+    /// The chats found, under a token `ImportChats` names (it lasts 30 minutes): those not
+    /// brought over into the matter yet first, then the newest, so a second preview after an
+    /// import lists the chats the first left out.
     Found {
         /// The preview's token.
         token: String,
         /// At most [`CHATS_SHOWN_MAX`] chats.
         chats: Vec<ChatRow>,
-        /// Chats past [`CHATS_SHOWN_MAX`], not listed.
+        /// Chats past [`CHATS_SHOWN_MAX`], not listed; with an app's chats, also its session
+        /// files past the most one preview reads.
         more: u32,
-        /// Chats left out: too big to read, in a shape Clauseo does not know, or with no
-        /// words left once tools' traffic is dropped.
+        /// Chats left out: too big to read, in a shape Clauseo does not know, with no words
+        /// left once tools' traffic is dropped, or with an id too long to name.
         left_out: u32,
     },
     /// Nothing to list, and why.
@@ -197,14 +200,17 @@ impl ImportChats {
                 rule,
             })
         };
-        if self.token.is_empty() || self.token.len() > KEY_MAX {
+        if self.token.is_empty() || self.token.len() > CHAT_KEY_MAX {
             return bad("the token is 1 to 300 bytes");
         }
         if let ChatPick::Keys(keys) = &self.pick {
             if keys.is_empty() || keys.len() > PICK_MAX {
                 return bad("keys names 1 to 20000 chats");
             }
-            if keys.iter().any(|key| key.is_empty() || key.len() > KEY_MAX) {
+            if keys
+                .iter()
+                .any(|key| key.is_empty() || key.len() > CHAT_KEY_MAX)
+            {
                 return bad("each key is 1 to 300 bytes");
             }
         }
@@ -239,7 +245,7 @@ mod tests {
         assert!(import("t", ChatPick::All).check().is_ok());
         assert!(import("", ChatPick::All).check().is_err());
         assert!(import("t", ChatPick::Keys(Vec::new())).check().is_err());
-        let long = "k".repeat(KEY_MAX + 1);
+        let long = "k".repeat(CHAT_KEY_MAX + 1);
         assert!(import("t", ChatPick::Keys(vec![long])).check().is_err());
         let json = r#"{"token":"t","pick":{"keys":["chatgpt:1"]},"matter":"0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b"}"#;
         let parsed: ImportChats = serde_json::from_str(json).unwrap();

@@ -153,6 +153,10 @@ fn take_writer(actor: &mut Actor, matter: MatterId) -> Result<(), Error> {
         Some(Holder::Relocate) => "the matter's folder is being located; wait for it",
         // An undo is worded as a turn, as it was when one writer ran at a time.
         Some(Holder::Thread(_)) => TURN_RUNNING,
+        // Chats brought over write in the matter: a restore waits for them.
+        None if turns.importing.is_some() => {
+            "chats are being brought over into this matter; wait for it"
+        }
         // A turn whose end is not durable yet is still running, for a restore.
         None if !turns.running.is_empty() || closing => TURN_RUNNING,
         None if turns.queue.is_empty() => {

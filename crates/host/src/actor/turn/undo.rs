@@ -64,7 +64,7 @@ pub(super) fn undo_step(
         .turns;
     // Turns of other threads change the matter while they run, and one that ended is not done
     // with it until its card is logged: the step's files may be theirs.
-    if busy || turns.holder.is_some() || !turns.running.is_empty() {
+    if busy || turns.holder.is_some() || turns.importing.is_some() || !turns.running.is_empty() {
         return Err(Error::refused(
             ErrorCode::MatterTurnRunning,
             "a turn is running in this matter; wait for it or cancel it",

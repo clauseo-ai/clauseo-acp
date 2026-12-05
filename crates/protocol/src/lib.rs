@@ -178,7 +178,7 @@ mod session;
 mod settings;
 mod setup;
 mod skill_add;
-pub use bring_over::CHATS_SHOWN_MAX;
+pub use bring_over::{CHAT_KEY_MAX, CHATS_SHOWN_MAX};
 pub use skill_add::{BODY_MAX, WRITTEN_NAME_MAX, WRITTEN_STEPS_MAX, WRITTEN_WHEN_MAX};
 mod skill_packs;
 mod stream;
