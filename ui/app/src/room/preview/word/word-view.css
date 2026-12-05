@@ -466,9 +466,11 @@
   .wp > .wm::after {
     content: "\200b";
   }
+  /* clipped by clip-path, not overflow: an inline-block whose overflow is hidden sits on its bottom edge, not on the
+     line's baseline, and stood every tabbed line a descent taller than Word's (in WebKit, overflow: clip too) */
   .wt {
     display: inline-block;
-    overflow: hidden;
+    clip-path: inset(0);
     white-space: pre;
     width: 3em;
     text-indent: 0;

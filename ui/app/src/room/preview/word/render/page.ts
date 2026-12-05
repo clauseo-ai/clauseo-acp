@@ -6,7 +6,7 @@ import type { Doc } from "@clauseo/components/docx/model.ts";
 import { buildBlock, repara, restyle, type Env } from "./build.ts";
 import { Joins } from "./joins.ts";
 import { geometry, panelOf, placeAnchored, type Panel } from "./panels.ts";
-import { numberPages } from "./pagination.ts";
+import { numberPages, stackPages } from "./pagination.ts";
 import { layoutTabs } from "./tabs.ts";
 
 export type View = "changes" | "final" | "original";
@@ -330,13 +330,18 @@ export class Page {
       if (last === undefined || y - last > 4) marks.push(y);
     }
     this.#markTops = marks;
+    // the number on each: counted from the marks where Word's own last layout put one at every page's start; else,
+    // in a file Word never laid out, from where the pages fall by stacking the lines (pagination.ts)
+    const rendered = this.#sheet.querySelector(".wpm[data-kind='rendered']") !== null;
+    const starts =
+      rendered || marks.length === 0 ? null : stackPages(this.#panels, z, sheetTop).starts;
     this.#marks.replaceChildren(
       ...marks.map((y, i) => {
         const m = document.createElement("div");
         m.className = "wv-mark";
         m.style.setProperty("top", `${Math.round(y - 6)}px`);
         const n = document.createElement("span");
-        n.append(String(i + 2));
+        n.append(String(starts === null ? i + 2 : 1 + starts.filter((s) => s <= y + 2).length));
         m.append(n);
         return m;
       }),
