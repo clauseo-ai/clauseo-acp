@@ -41,7 +41,8 @@ export function WordPage() {
   }, []);
   useEffect(() => {
     const make = SAMPLES[name];
-    if (make !== undefined) void make().then(setBytes);
+    if (make !== undefined)
+      void make().then(setBytes, (e: unknown) => console.error(`sample ${name}`, e));
   }, [name]);
   const decide = (what: "accept" | "reject") => (ids: readonly number[]) => {
     console.info(`${what} ${ids.join(",")}`);

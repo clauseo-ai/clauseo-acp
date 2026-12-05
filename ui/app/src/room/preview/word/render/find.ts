@@ -4,9 +4,9 @@
 // window lacks the API the hit in hand is selected instead.
 
 const HIDDEN: Readonly<Record<string, string>> = {
-  changes: ".wv-marks, .wn, sup.wnr, .wobj-kind, .wobj-open",
+  changes: ".wv-marks, .wn, sup.wnr, .wobj-kind, .wobj-open, rt",
   final:
-    ".wv-marks, .wobj-kind, .wobj-open, .r-del, .r-mf, .wp[data-gone='final'], tr.r-row-del, [data-off].r-del, [data-off].r-mf",
+    ".wv-marks, .wobj-kind, .wobj-open, rt, .r-del, .r-mf, .wp[data-gone='final'], tr.r-row-del, [data-off].r-del, [data-off].r-mf",
   original:
     ".wv-marks, .wobj-kind, .wobj-open, .r-ins, .r-mt, .wp[data-gone='original'], tr.r-row-ins",
 };

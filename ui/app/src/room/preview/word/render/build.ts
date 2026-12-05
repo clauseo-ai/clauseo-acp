@@ -30,6 +30,8 @@ export type Env = {
   wid: (change: number) => number;
   /** The words the page itself writes, in the display's language. */
   say: PageWords;
+  /** Text's width in px in a CSS font, for words at a character scale; 0 where the window can't measure. */
+  measure: (font: string, text: string) => number;
   /** Opens the file in Word, from a chart's or diagram's placeholder; null where the host offers none. */
   openInWord: (() => void) | null;
 };
@@ -94,15 +96,33 @@ function runCss(f: RunFmt, env: Env): Map<string, string> {
   m.set("letter-spacing", f.sp !== undefined ? `${f.sp}px` : "normal");
   m.set("display", f.hide ? "none" : "inline");
   if (f.rtl) m.set("direction", "rtl");
-  if (f.outline) m.set("-webkit-text-stroke", "0.6px currentcolor");
-  if (f.shadow) m.set("text-shadow", "1px 1px 0 rgba(0,0,0,.35)");
+  // Word's effects, as near as type on a white page allows: outline hollow, a shadow below and right, emboss raised
+  // (light above, shade below), engrave pressed in (the other way round); the words keep their colour so they stay
+  // readable, where Word's emboss turns them white
+  if (f.outline) {
+    m.set("-webkit-text-stroke", "0.7px currentcolor");
+    m.set("-webkit-text-fill-color", "#ffffff");
+  }
+  const shadows: string[] = [];
+  if (f.shadow) shadows.push("1.5px 1.5px 0 rgba(0,0,0,.3)");
+  if (f.emboss) shadows.push("-1px -1px 0 rgba(255,255,255,.9)", "1px 1px 0 rgba(0,0,0,.35)");
+  if (f.imprint) shadows.push("1px 1px 0 rgba(255,255,255,.9)", "-1px -1px 0 rgba(0,0,0,.35)");
+  if (shadows.length > 0) m.set("text-shadow", shadows.join(", "));
+  if (f.em !== undefined) {
+    m.set(
+      "text-emphasis-style",
+      f.em === "comma" ? "filled sesame" : f.em === "circle" ? "open circle" : "filled dot",
+    );
+    m.set("text-emphasis-position", f.em === "underDot" ? "under right" : "over right");
+  }
   return m;
 }
 
 const cache = new WeakMap<Env, Map<string, Css>>();
 
-/** What a paragraph leaves to its runs: decorations and a run's background never sit on the paragraph, since a run
- * inside can't take an ancestor's underline away. Their values with nothing set. */
+/** What a paragraph leaves to its runs: decorations, a run's background and Word's text effects never sit on the
+ * paragraph, since a run inside can't take an ancestor's underline away, and a shadow or outline would pass down to
+ * every run. Their values with nothing set. */
 const RUN_ONLY: ReadonlyMap<string, string> = new Map([
   ["text-decoration-line", "none"],
   ["text-decoration-style", "solid"],
@@ -110,6 +130,11 @@ const RUN_ONLY: ReadonlyMap<string, string> = new Map([
   ["text-decoration-color", "currentcolor"],
   ["background-color", "transparent"],
   ["display", "inline"],
+  ["text-shadow", "none"],
+  ["-webkit-text-stroke", "0"],
+  ["-webkit-text-fill-color", "currentcolor"],
+  ["text-emphasis-style", "none"],
+  ["text-emphasis-position", "over right"],
 ]);
 
 /** The CSS that turns look `base` into look `f`: the properties that differ, so a run sets only what it changes. */
@@ -206,11 +231,34 @@ function wordsOf(text: string, f: number, env: Env, bullet = false): string {
   return ff !== undefined && isSymbolFont(ff) ? symbolText(text, ff, env.fonts.has, bullet) : text;
 }
 
+/** Words at a character scale (w:w): each word drawn narrower or wider in place, the space it takes made to match,
+ * so the line breaks near where Word's does; the spaces between stay words, so the line can still break there. */
+function scaled(span: HTMLElement, words: string, k: number, f: number, env: Env): void {
+  const css = runCss(env.doc.fmts[f] ?? {}, env);
+  const font = `${css.get("font-style") ?? "normal"} ${css.get("font-weight") ?? "400"} ${css.get("font-size") ?? "13.333px"} ${css.get("font-family") ?? "serif"}`;
+  for (const piece of words.split(/(\s+)/)) {
+    if (piece === "") continue;
+    if (/^\s+$/.test(piece)) {
+      span.append(piece);
+      continue;
+    }
+    const w = document.createElement("span");
+    w.className = "wsc";
+    w.style.setProperty("transform", `scaleX(${k})`);
+    const natural = env.measure(font, piece);
+    if (natural > 0) w.style.setProperty("margin-right", `${((k - 1) * natural).toFixed(2)}px`);
+    w.append(piece);
+    span.append(w);
+  }
+}
+
 function textEl(x: Extract<Inline, { k: "t" | "ph" }>, base: number, env: Env): Node {
   const css = diff(env, base, x.f);
   const words = wordsOf(x.x, x.f, env);
+  const scale = env.doc.fmts[x.f]?.w;
   const plain =
     css.length === 0 &&
+    scale === undefined &&
     x.k === "t" &&
     x.cm === undefined &&
     x.link === undefined &&
@@ -218,7 +266,8 @@ function textEl(x: Extract<Inline, { k: "t" | "ph" }>, base: number, env: Env): 
   if (plain) return document.createTextNode(words);
   const span = document.createElement("span");
   apply(span, css);
-  span.append(words);
+  if (scale !== undefined && scale !== 100) scaled(span, words, scale / 100, x.f, env);
+  else span.append(words);
   if (x.k === "ph") span.className = "wph";
   else {
     if (x.cm !== undefined)
@@ -330,6 +379,27 @@ function inlineEl(x: Inline, base: number, env: Env): Node | null {
     }
     case "obj":
       return objectEl(x, env);
+    case "ruby": {
+      // the base as the paragraph's own runs (a changed one in its change's mark), the ruby's words over it
+      const r = document.createElement("ruby");
+      r.dataset["align"] = x.align;
+      for (const b of x.base) {
+        const node = inlineEl(b, base, env);
+        if (node === null) continue;
+        const rev = "rev" in b ? b.rev : undefined;
+        if (rev === undefined) r.append(node);
+        else {
+          const w = revWrap(rev, env);
+          w.append(node);
+          r.append(w);
+        }
+      }
+      const rt = document.createElement("rt");
+      apply(rt, diff(env, base, x.f));
+      rt.append(x.text);
+      r.append(rt);
+      return r;
+    }
   }
 }
 

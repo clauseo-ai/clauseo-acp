@@ -99,6 +99,7 @@ export function renumber(blocks: Block[], index: Map<number, number>): void {
     if ("rev" in x) fix(x.rev);
     if (x.k === "t" && x.fc !== undefined) x.fc = index.get(x.fc) ?? -1;
     if (x.k === "box") renumber(x.blocks, index);
+    if (x.k === "ruby") for (const b of x.base) inline(b);
   };
   for (const b of blocks) {
     if (b.k === "p") {

@@ -117,6 +117,7 @@ function fitOf(desk: HTMLElement, doc: Doc, lane: boolean): { zoom: number; widt
   return { zoom: READABLE, width: Math.floor(room / READABLE) };
 }
 let installed: ((family: string) => boolean) | null = null;
+let measure: ((font: string, text: string) => number) | null = null;
 
 export function WordView(props: WordViewProps) {
   const { lang } = useDisplay();
@@ -203,6 +204,7 @@ export function WordView(props: WordViewProps) {
             open: rdt(lang, "Open in Word"),
           },
           openInWord: props.onOpenInWord,
+          measure: (measure ??= canvasMeasure()),
         };
         const key = JSON.stringify([...people]);
         const reuse = key === inkKey.current;

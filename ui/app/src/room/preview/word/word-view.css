@@ -529,6 +529,27 @@
     border: 1px solid #c9c3b8;
     white-space: normal;
   }
+  /* a word at a character scale: drawn narrower or wider in place (render/build.ts sets its scale and room) */
+  .wsc {
+    display: inline-block;
+    transform-origin: 0 50%;
+    text-indent: 0;
+  }
+  /* ruby: its words over its base, small, as Word sets them */
+  .wv-sheet rt {
+    font-size: 50%;
+    line-height: 1;
+    text-indent: 0;
+  }
+  .wv-sheet ruby {
+    ruby-align: center;
+  }
+  .wv-sheet ruby[data-align="spread"] {
+    ruby-align: space-around;
+  }
+  .wv-sheet ruby[data-align="start"] {
+    ruby-align: start;
+  }
   /* a column break: on to the next column where the section is drawn in columns; nothing more where a long section
      is drawn as one column (render/panels.ts) */
   .wv-sbody[data-cols]:not([data-cols="one"]) .wpm[data-kind="column"] {

@@ -37,6 +37,10 @@ export type RunFmt = {
   outline?: boolean;
   shadow?: boolean;
   emboss?: boolean;
+  /** Engraved (w:imprint): pressed into the page, the opposite of emboss. */
+  imprint?: boolean;
+  /** An East Asian emphasis mark over (or, underDot, under) each character. */
+  em?: "dot" | "comma" | "circle" | "underDot";
 };
 
 /** One side of a border: CSS width (px), style and colour. */
@@ -141,6 +145,16 @@ export type Inline =
   | { k: "box"; blocks: Block[]; w: number | null; h?: number; fl?: Float }
   /** A bookmark, which an internal link can go to. */
   | { k: "bm"; name: string }
+  /** Ruby: small words (a reading, a gloss) set over their base. */
+  | {
+      k: "ruby";
+      base: Inline[];
+      text: string;
+      f: number;
+      /** How the ruby's words sit over the base: centred, or spread (Word's distribute) */
+      align: "center" | "spread" | "start" | "end";
+      rev?: Rev;
+    }
   /** Something that cannot be drawn exactly, shown as words in place: an equation's text, a field's result. */
   | { k: "ph"; x: string; f: number; rev?: Rev }
   /** A chart or a SmartArt diagram that Word draws itself and the file holds no picture of: a placeholder of its

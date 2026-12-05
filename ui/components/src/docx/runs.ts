@@ -448,8 +448,32 @@ function run(p: Para, r: El, ctx: Ctx): void {
         break;
       }
       case "w:ruby": {
-        ctx.degraded.add("ruby text");
+        // the base's runs as the paragraph's own, gathered apart; the ruby's words over them in their own look
+        const out = p.out;
+        p.out = [];
         inline(p, child(c, "w:rubyBase")?.c ?? [], ctx);
+        const base = p.out;
+        p.out = out;
+        const rt = child(c, "w:rt");
+        const words = kids(rt, "w:r")
+          .flatMap((r) => kids(r, "w:t").map(textOf))
+          .join("");
+        const first = kids(rt, "w:r")[0];
+        const look = runFmt(
+          mergeRun(p.rp, child(first, "w:rPr"), ctx.styles.theme),
+          ctx.styles.theme,
+        );
+        const ra = child(child(c, "w:rubyPr"), "w:rubyAlign")?.a["w:val"] ?? "center";
+        const align =
+          ra === "distributeLetter" || ra === "distributeSpace"
+            ? "spread"
+            : ra === "left"
+              ? "start"
+              : ra === "right"
+                ? "end"
+                : "center";
+        if (base.length > 0 || words !== "")
+          push(p, { k: "ruby", base, text: withoutControls(words), f: ctx.fmt(look), align }, ctx);
         break;
       }
       case "mc:AlternateContent": {

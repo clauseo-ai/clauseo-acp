@@ -111,8 +111,36 @@ export function tableLooks(): Promise<Uint8Array> {
   );
 }
 
+/** Word's character effects: words scaled narrower and wider, ruby over its base, outline, shadow, emboss, engrave,
+ * emphasis dots. */
+export function effects(): Promise<Uint8Array> {
+  const run = (t: string, rPr: string) => r(t, rPr);
+  const ruby = `<w:r><w:ruby><w:rubyPr><w:rubyAlign w:val="center"/><w:hps w:val="11"/><w:hpsRaise w:val="20"/><w:hpsBaseText w:val="22"/><w:lid w:val="en-GB"/></w:rubyPr><w:rt><w:r><w:rPr><w:sz w:val="11"/></w:rPr><w:t>a suit pending</w:t></w:r></w:rt><w:rubyBase><w:r><w:rPr><w:i/></w:rPr><w:t>lis pendens</w:t></w:r></w:rubyBase></w:ruby></w:r>`;
+  const body = [
+    p(run("Scaled to 70 per cent: the Schedule of Payments", '<w:w w:val="70"/>')),
+    p(run("Scaled to 150 per cent: NOTICE", '<w:w w:val="150"/>')),
+    p(`${run("The doctrine of ", "")}${ruby}${run(" binds a buyer.", "")}`),
+    p(
+      [
+        run("Outline", "<w:outline/>"),
+        run(", ", ""),
+        run("shadow", "<w:shadow/>"),
+        run(", ", ""),
+        run("emboss", "<w:emboss/>"),
+        run(", ", ""),
+        run("engrave", "<w:imprint/>"),
+        run(", and ", ""),
+        run("emphasis", '<w:em w:val="dot"/>'),
+        run(".", ""),
+      ].join(""),
+    ),
+  ].join("");
+  return docx(base(body));
+}
+
 export const THIRD: Readonly<Record<string, () => Promise<Uint8Array>>> = {
   objects,
   smartArt,
   tableLooks,
+  effects,
 };

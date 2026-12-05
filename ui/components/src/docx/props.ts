@@ -59,6 +59,8 @@ export type RP = {
   outline?: boolean | undefined;
   shadow?: boolean | undefined;
   emboss?: boolean | undefined;
+  imprint?: boolean | undefined;
+  em?: string | undefined;
   rStyle?: string | undefined;
 };
 
@@ -244,8 +246,13 @@ export function mergeRun(base: RP, rPr: El | undefined, theme: Theme, toggle = f
         r.shadow = set(r.shadow, p);
         break;
       case "w:emboss":
-      case "w:imprint":
         r.emboss = set(r.emboss, p);
+        break;
+      case "w:imprint":
+        r.imprint = set(r.imprint, p);
+        break;
+      case "w:em":
+        r.em = p.a["w:val"];
         break;
       default:
         break;
@@ -300,6 +307,8 @@ export function runFmt(r: RP, theme: Theme): RunFmt {
   if (r.outline) f.outline = true;
   if (r.shadow) f.shadow = true;
   if (r.emboss) f.emboss = true;
+  else if (r.imprint) f.imprint = true;
+  if (r.em === "dot" || r.em === "comma" || r.em === "circle" || r.em === "underDot") f.em = r.em;
   return f;
 }
 

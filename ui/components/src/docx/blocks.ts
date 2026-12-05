@@ -248,7 +248,12 @@ function table(el: El, ctx: Ctx): Table {
   const bandOf = (name: string) =>
     Math.min(
       Math.max(
-        Number(layers.map((l) => val(l, name)).findLast((v) => v !== undefined) ?? "1") || 1,
+        Number(
+          layers
+            .map((l) => val(l, name))
+            .filter((v) => v !== undefined)
+            .pop() ?? "1",
+        ) || 1,
         1,
       ),
       50,

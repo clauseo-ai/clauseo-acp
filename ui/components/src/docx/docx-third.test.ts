@@ -4,7 +4,7 @@ import { parseDocx } from "./docx.ts";
 import type { Block, Inline, Para } from "./model.ts";
 import { formatNumber } from "./numfmt.ts";
 import { docx, para } from "./samples-build.ts";
-import { tableLooks } from "./samples-third.ts";
+import { effects, tableLooks } from "./samples-third.ts";
 
 const paras = (blocks: readonly Block[]): Para[] =>
   blocks.flatMap((b) =>
@@ -182,4 +182,28 @@ test("a header cell in the first column stays bold: a table style's conditions s
     return x?.k === "t" ? (doc.fmts[x.f]?.b ?? false) : null;
   };
   expect([bold(0, 0), bold(3, 0), bold(3, 2)]).toEqual([true, true, true]);
+});
+
+test("character effects are read: scale, ruby over its base, outline, shadow, emboss, engrave apart, emphasis dots", async () => {
+  const doc = await parseDocx(await effects());
+  const ps = paras(doc.body);
+  const look = (i: number, words: string) => {
+    const x = ps[i]?.r.find((y) => y.k === "t" && y.x.includes(words));
+    return x?.k === "t" ? doc.fmts[x.f] : undefined;
+  };
+  expect([look(0, "Scaled")?.w, look(1, "NOTICE")?.w]).toEqual([70, 150]);
+  const ruby = ps[2]?.r.find((x) => x.k === "ruby");
+  expect(
+    ruby?.k === "ruby" && [ruby.text, ruby.base.map((b) => (b.k === "t" ? b.x : "")).join("")],
+  ).toEqual(["a suit pending", "lis pendens"]);
+  expect(ruby?.k === "ruby" && doc.fmts[ruby.f]?.sz).toBeCloseTo(7.33, 1);
+  expect([
+    look(3, "Outline")?.outline,
+    look(3, "shadow")?.shadow,
+    look(3, "emboss")?.emboss,
+    look(3, "engrave")?.imprint,
+    look(3, "engrave")?.emboss,
+    look(3, "emphasis")?.em,
+  ]).toEqual([true, true, true, true, undefined, "dot"]);
+  expect(doc.degraded).not.toContain("ruby text");
 });
