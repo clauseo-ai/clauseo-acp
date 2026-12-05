@@ -242,6 +242,7 @@ fn codex_sessions_keep_what_the_lawyer_saw_with_codex_names() {
     let mut text = String::new();
     text += &line(
         &json!({"timestamp": "2025-05-07T17:24:21.123Z", "type": "session_meta",
+        // unix-paths-ok: a cwd inside a session line, read as text, never a path
         "payload": {"id": id, "timestamp": "2025-05-07T17:24:21.123Z", "cwd": "/Users/ana/m"}}),
     );
     text += &line(
@@ -346,18 +347,21 @@ fn claude_code_sessions_drop_tools_helpers_and_its_own_prompts() {
 
 #[test]
 fn app_folders_follow_their_overrides_and_never_a_relative_one() {
-    let home = std::path::Path::new("/home/ana");
-    let set = |value: &'static str| move |key: &str| (key == "CODEX_HOME").then(|| value.into());
+    let tmp = std::path::Path::new(env!("CARGO_TARGET_TMPDIR"));
+    let home = tmp.join("home");
+    let codex = tmp.join("codex-data");
+    let set =
+        |value: std::ffi::OsString| move |key: &str| (key == "CODEX_HOME").then(|| value.clone());
     assert_eq!(
-        app_folder(App::Codex, home, &set("/data/codex")),
-        std::path::Path::new("/data/codex")
+        app_folder(App::Codex, &home, &set(codex.clone().into())),
+        codex
     );
     assert_eq!(
-        app_folder(App::Codex, home, &set("rel")),
+        app_folder(App::Codex, &home, &set("rel".into())),
         home.join(".codex")
     );
     assert_eq!(
-        app_folder(App::ClaudeCode, home, &|_| None),
+        app_folder(App::ClaudeCode, &home, &|_| None),
         home.join(".claude")
     );
 }

@@ -227,7 +227,8 @@ pub enum HostQuery {
     OtherApps,
     /// List the chats of a data export or an app's files (`bring_over.rs`), read off the host
     /// thread, one chat at a time. Answered `QueryResult::ChatPreview`; `command.invalid` for an
-    /// export path `pick_skill` did not return. JSON: `{"preview_chats": {"from": {"app": "codex"}}}`.
+    /// export path `pick_skill` did not return.
+    /// JSON: `{"preview_chats": {"from": {"app": "codex"}}}`.
     PreviewChats {
         /// Where to read.
         from: ChatsFrom,

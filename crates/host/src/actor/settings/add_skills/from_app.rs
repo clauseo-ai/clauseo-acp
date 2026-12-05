@@ -2,7 +2,8 @@
 //! 0066), in the folders the desktop configured (`HostConfig::with_other_apps`):
 //!
 //! - Claude Code: `<claude>/skills/<skill>`, `<claude>/skills/synced/<skill>` (skills synced
-//!   from claude.ai) and its plugins' `<claude>/plugins/cache/<market>/<plugin>/<version>/skills/<skill>`.
+//!   from claude.ai) and its plugins'
+//!   `<claude>/plugins/cache/<market>/<plugin>/<version>/skills/<skill>`.
 //! - Codex: `~/.agents/skills/<skill>` and `<codex>/skills/<skill>`; Codex's own built-in skills
 //!   (`.system`, hidden) are not the lawyer's and stay.
 //!

@@ -69,7 +69,7 @@ pub(crate) enum SettingsSection {
     /// The Web and views section: web search, the browser, interactive views and the unsafe
     /// sites the lawyer let through.
     Web,
-    /// Bring over from other apps: tools, skills and old chats from ChatGPT, Claude, Claude
+    /// Bring over from other apps: tools, skills and old chats from `ChatGPT`, Claude, Claude
     /// Code and Codex (decision record 0066); Home's card opens it.
     BringOver,
 }
