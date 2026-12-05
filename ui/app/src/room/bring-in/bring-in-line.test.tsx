@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 // The bring-in line (bring-in-line.tsx): empty and silent while idle; the offer's button asks the model; a done line
 // says what came in and each kind a folder left out, with a close; a part-failed copy names what came in; the hint and
-// the drop zone hold no button.
+// the drop zone hold no button; a copy held while the matter is busy offers Try again, pressable once it is free; a drop
+// made while the picker was open says to drop again.
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, test } from "vitest";
@@ -25,6 +26,9 @@ async function mount(view: BringInView, presses: string[] = []): Promise<HTMLEle
     },
     dismiss: () => {
       presses.push("dismiss");
+    },
+    retry: async () => {
+      presses.push("retry");
     },
   };
   await act(async () => root.render(<BringInLine model={model} />));
@@ -101,4 +105,27 @@ test("the hint and the drop zone hold no button", async () => {
     expect(el.querySelectorAll("button")).toHaveLength(0);
     expect(el.textContent).not.toBe("");
   }
+});
+
+test("a held copy says why and offers Try again, held until the matter is free", async () => {
+  const presses: string[] = [];
+  const busy = await mount({ kind: "held", free: false }, presses);
+  expect(busy.textContent).toContain(
+    "Clauseo is working in this matter. Bring these in once it's done.",
+  );
+  const held = busy.querySelector<HTMLButtonElement>('[data-testid="bring-in-retry"]');
+  expect(held?.textContent).toBe("Try again");
+  expect(held?.disabled).toBe(true);
+  document.body.replaceChildren();
+  const free = await mount({ kind: "held", free: true }, presses);
+  const retry = free.querySelector<HTMLButtonElement>('[data-testid="bring-in-retry"]');
+  expect(retry?.disabled).toBe(false);
+  await act(async () => retry?.click());
+  expect(presses).toEqual(["retry"]);
+  expect(free.querySelector('[data-testid="bring-in-dismiss"]')).not.toBeNull();
+});
+
+test("a drop made while the picker was open says to drop again once it is closed", async () => {
+  const el = await mount({ kind: "picker_open" });
+  expect(el.textContent).toContain("Close the file picker first, then drop your files again.");
 });

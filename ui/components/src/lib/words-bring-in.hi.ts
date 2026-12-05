@@ -19,6 +19,10 @@ export const HI = {
   "Drop up to 20 at a time.": "एक बार में 20 तक छोड़ें।",
   // Attach files: more picked than one bring-in takes. Hindi later
   "Attach up to 20 files at a time.": null,
+  // a copy held while the matter is busy, its retry, and a drop made while the picker was open. Hindi later
+  "Clauseo is working in this matter. Bring these in once it's done.": null,
+  "Try again": null,
+  "Close the file picker first, then drop your files again.": null,
   // while it works
   "Checking…": "जाँच हो रही है…",
   "Bringing it in…": "लाया जा रहा है…",

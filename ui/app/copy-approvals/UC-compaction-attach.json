@@ -13,6 +13,20 @@
     "at": "2026-12-05",
     "by": "Claude, for Rohan's review (0.1.1 compaction and Attach files, 2026-12-05)"
   },
+  "BRING-28": {
+    "en": "Clauseo is working in this matter. Bring these in once it's done.",
+    "hi": null,
+    "status": "provisional",
+    "at": "2026-12-05",
+    "by": "Claude, for Rohan's review (0.1.1 compaction and Attach files review fixes, 2026-12-05)"
+  },
+  "BRING-29": {
+    "en": "Try again",
+    "hi": null,
+    "status": "provisional",
+    "at": "2026-12-05",
+    "by": "Claude, for Rohan's review (0.1.1 compaction and Attach files review fixes, 2026-12-05)"
+  },
   "BRING-37": {
     "en": "Attach files to “{matter}”",
     "hi": "“{matter}” में फ़ाइलें जोड़ें",
@@ -32,6 +46,13 @@
     "hi_status": "provisional",
     "hi_at": "2026-12-05",
     "hi_by": "Claude, for Rohan's review (0.1.1 compaction and Attach files, 2026-12-05)"
+  },
+  "BRING-39": {
+    "en": "Close the file picker first, then drop your files again.",
+    "hi": null,
+    "status": "provisional",
+    "at": "2026-12-05",
+    "by": "Claude, for Rohan's review (0.1.1 compaction and Attach files review fixes, 2026-12-05)"
   },
   "CHIPS-01": {
     "en": "Document, {name}",

@@ -1,7 +1,8 @@
 // The room's line over the composer for bringing a file or folder from elsewhere on the computer into the open matter
 // (room/bring-in/bring-in-line.tsx, words-bring-in.ts): each string in the line as it shows, from a fixed view, at the
 // composer's measure. Ids BRING-nn, apart from the UC run's numbers, so a branch adding UC ids beside this one never
-// clashes; BRING-30 on are the native confirm's (registry-uc-bring-in-confirm.tsx).
+// clashes; BRING-30 to BRING-38 are the native confirm's and the picker's (registry-uc-bring-in-confirm.tsx), and
+// BRING-39 on the line's again.
 import { bi, type BringInKey } from "@clauseo/components/lib/words-bring-in.ts";
 import type { Entry } from "../entry.ts";
 import type { WordsRef } from "../words.ts";
@@ -71,6 +72,14 @@ const UC_BRING_IN: Entry[] = [
   e("BRING-06", "Open a matter first, then drop files on it.", { kind: "no_matter" }),
   e("BRING-07", "Drop up to 20 at a time.", { kind: "too_many", via: "drop" }),
   e("BRING-27", "Attach up to 20 files at a time.", { kind: "too_many", via: "attach" }),
+  e("BRING-28", "Clauseo is working in this matter. Bring these in once it's done.", {
+    kind: "held",
+    free: false,
+  }),
+  e("BRING-29", "Try again", { kind: "held", free: true }),
+  e("BRING-39", "Close the file picker first, then drop your files again.", {
+    kind: "picker_open",
+  }),
   e("BRING-08", "Checking…", { kind: "checking" }),
   e("BRING-09", "Bringing it in…", { kind: "bringing" }),
   e("BRING-10", "Brought in “{name}”. The original stays where it was.", {

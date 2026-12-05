@@ -8,7 +8,10 @@
 // lawyer chose there, and copies it with no second confirm (decision record 0067); a closed picker changes nothing. A
 // typed path's copy takes its place in the field, by its name in the matter; a drop's and an attachment's copies go at
 // the field's end as `@` tokens, as the `@` menu's picks do, each paper found by its path in the matter's list (a
-// folder, or a paper the list doesn't name yet, by its quoted name).
+// folder, or a paper the list doesn't name yet, by its quoted name). A copy the host refuses because the matter is busy
+// (an answer, an undo or a restore runs or waits in it: `matter.turn_running`) is held, its preview's token still the
+// host's, and the line offers Try again, which waits until the matter is free; a drop while the picker is open says to
+// drop again once it is closed.
 import type { ErrorCode } from "@clauseo/components/lib/words-errors.ts";
 import { internalError, toHostError, type HostTransport } from "../../transport/host-transport.ts";
 import type { MentionItem } from "@clauseo/components/clauseo/composer.tsx";
@@ -19,8 +22,15 @@ import type {
   BringInRefusal,
   HostQuery,
   MatterId,
+  MatterStatus,
 } from "../../transport/protocol.ts";
 import { pathsIn, namesComputerPlace, type Candidate, type FoundPath } from "./paths.ts";
+
+/** Whether a matter in `status` is busy for a copy: a turn starting, running, waiting for the matter or waiting on the
+ * lawyer, as the host's check before a copy counts them (an undo or a restore it says only by refusing). A host that
+ * gives no status says nothing. */
+export const matterBusy = (status: MatterStatus | undefined): boolean =>
+  status === "working" || status === "needs_permission" || status === "needs_answer";
 
 /** The most paths one drop brings in: the preview's own limit. */
 export const DROP_MAX = 20;
@@ -55,6 +65,10 @@ export type BringInView =
   | { kind: "partial"; placed: readonly string[]; of: number; refused: readonly Refused[] }
   /** Nothing could come in. */
   | { kind: "refused"; refused: readonly Refused[] }
+  /** The copy waits for the matter to be free (an answer, an undo or a restore in it): Try again once `free`. */
+  | { kind: "held"; free: boolean }
+  /** Files dropped while the native picker was open, which brought nothing in. */
+  | { kind: "picker_open" }
   /** The copy failed or the preview went stale, by the host's code. */
   | { kind: "failed"; code: ErrorCode };
 
@@ -82,7 +96,10 @@ export type PapersOf = (
 type Transport = Pick<HostTransport, "query" | "dispatch">;
 
 /** What the line reads of the model: its view, and its two presses. */
-export type BringInLineModel = Pick<BringIn, "view" | "subscribe" | "dismiss" | "bringTyped">;
+export type BringInLineModel = Pick<
+  BringIn,
+  "view" | "subscribe" | "dismiss" | "bringTyped" | "retry"
+>;
 
 /** A model that shows `view` and does nothing, for the copy review's states. */
 export const fixedModel = (view: BringInView): BringInLineModel => ({
@@ -90,7 +107,11 @@ export const fixedModel = (view: BringInView): BringInLineModel => ({
   subscribe: () => () => {},
   dismiss: () => {},
   bringTyped: async () => {},
+  retry: async () => {},
 });
+
+/** What a copy's names go on to, once it is in: the field's words. */
+type Then = (names: readonly string[]) => Promise<void> | void;
 
 /** A name as the field and the line give it: in curly quotes. */
 export const quoted = (name: string): string => `“${name}”`;
@@ -104,6 +125,12 @@ export class BringIn {
   #found: FoundPath | null = null;
   #dragging = false;
   #busy = false;
+  /** The native picker is open. */
+  #picking = false;
+  /** Whether the open matter is busy (an answer runs or waits in it), as the room last said. */
+  #matterBusy = false;
+  /** A copy refused while the matter was busy: its preview, kept for Try again. */
+  #held: { matter: MatterId; preview: BringInPreview; named: Then } | null = null;
   #listeners = new Set<() => void>();
   #matter: MatterId | null = null;
 
@@ -116,6 +143,13 @@ export class BringIn {
   /** The open matter, which copies go into; null with none open. */
   setMatter(matter: MatterId | null): void {
     this.#matter = matter;
+  }
+
+  /** Whether the open matter is busy: a held copy's Try again waits until it is free. */
+  setMatterBusy(busy: boolean): void {
+    if (busy === this.#matterBusy) return;
+    this.#matterBusy = busy;
+    if (this.#base.kind === "held") this.#settle({ kind: "held", free: !busy });
   }
 
   /** The drop zone while files are over the window, else the line under it. */
@@ -165,14 +199,25 @@ export class BringIn {
       k === "refused" ||
       k === "failed" ||
       k === "no_matter" ||
-      k === "too_many"
+      k === "too_many" ||
+      k === "held" ||
+      k === "picker_open"
     );
   }
 
   /** The line's close: back to what the words ask for. */
   dismiss = (): void => {
     if (this.#busy) return;
+    this.#held = null;
     this.#settle(this.#typed);
+  };
+
+  /** Try again on a held copy, once the matter is free: the same preview, so nothing is chosen or asked twice. */
+  retry = async (): Promise<void> => {
+    const held = this.#held;
+    if (held === null || this.#busy || this.#matterBusy) return;
+    this.#held = null;
+    await this.#run(() => this.#bring(held.matter, held.preview, held.named));
   };
 
   /** Files dragged over the window, or away again: the drop zone stands over the line, which comes back after. */
@@ -203,8 +248,7 @@ export class BringIn {
         return this.#settle({ kind: "refused", refused: [{ name: item.name, why }] });
       // the preview of every candidate holds them all: this one alone is what comes in
       const one = await preview(this.transport, matter, [chosen.path]);
-      const done = await this.#bring(matter, one);
-      if (done !== null) this.#replace(before, chosen, done.names[0]);
+      await this.#bring(matter, one, (names) => this.#replace(before, chosen, names[0]));
     });
   };
 
@@ -212,13 +256,15 @@ export class BringIn {
   dropped = async (paths: readonly string[]): Promise<void> => {
     this.dragging(false);
     const matter = this.#matter;
+    // the picker holds the one action: the drop brings nothing in, and the line says so
+    if (this.#picking) return this.#settle({ kind: "picker_open" });
     if (this.#busy) return;
     if (matter === null) return this.#settle({ kind: "no_matter" });
     if (paths.length === 0) return this.#settle();
     if (paths.length > DROP_MAX) return this.#settle({ kind: "too_many", via: "drop" });
     await this.#run(async () => {
-      const done = await this.#bring(matter, await preview(this.transport, matter, paths));
-      if (done !== null) await this.#name(matter, done.names);
+      const p = await preview(this.transport, matter, paths);
+      await this.#bring(matter, p, (names) => this.#name(matter, names));
     });
   };
 
@@ -229,6 +275,8 @@ export class BringIn {
     if (this.#busy) return;
     if (matter === null) return this.#settle({ kind: "no_matter" });
     this.#busy = true;
+    this.#picking = true;
+    this.#held = null;
     let picked: BringInPicked;
     try {
       picked = await pick(this.transport, matter);
@@ -239,14 +287,12 @@ export class BringIn {
       return;
     } finally {
       this.#busy = false;
+      this.#picking = false;
     }
     if (picked === "cancelled") return;
     if ("too_many" in picked) return this.#settle({ kind: "too_many", via: "attach" });
     const chosen = picked.picked;
-    await this.#run(async () => {
-      const done = await this.#bring(matter, chosen);
-      if (done !== null) await this.#name(matter, done.names);
-    });
+    await this.#run(() => this.#bring(matter, chosen, (names) => this.#name(matter, names)));
   };
 
   /** The copies `names` (paths in the matter folder) at the field's end: each paper the matter's list holds as an `@`
@@ -268,6 +314,8 @@ export class BringIn {
   /** Runs `work` as the one action at a time, a host refusal showing as its code. */
   async #run(work: () => Promise<void>): Promise<void> {
     this.#busy = true;
+    // a new action takes the line: a copy held before it is let go
+    this.#held = null;
     this.#settle({ kind: "checking" });
     try {
       await work();
@@ -280,9 +328,10 @@ export class BringIn {
     }
   }
 
-  /** Brings in what `p` found ready, showing the line for it; the names in the matter, or null when none came in. A
-   * copy that failed part way names what came in before it (the host's `files`), so a retry is no blind one. */
-  async #bring(matter: MatterId, p: BringInPreview): Promise<{ names: readonly string[] } | null> {
+  /** Brings in what `p` found ready, showing the line for it, then gives `then` the names in the matter, if any came
+   * in. A copy that failed part way names what came in before it (the host's `files`), so a retry is no blind one. One
+   * refused while the matter is busy is held for Try again: the host checks that before it takes the token. */
+  async #bring(matter: MatterId, p: BringInPreview, then: Then): Promise<void> {
     const refused: Refused[] = [];
     const names: string[] = [];
     const leftOut = { ...NONE_LEFT_OUT };
@@ -299,7 +348,7 @@ export class BringIn {
     }
     if (p.token === undefined || names.length === 0) {
       this.#settle({ kind: "refused", refused });
-      return null;
+      return;
     }
     this.#settle({ kind: "bringing" });
     try {
@@ -309,13 +358,19 @@ export class BringIn {
       });
     } catch (error) {
       const failed = toHostError(error);
+      if (failed.code === "matter.turn_running") {
+        this.#held = { matter, preview: p, named: then };
+        this.#settle({ kind: "held", free: !this.#matterBusy });
+        return;
+      }
       const placed = failed.code === "matter.bring_in_failed" ? (failed.files ?? []) : [];
       if (placed.length === 0) throw error;
       this.#settle({ kind: "partial", placed, of: names.length, refused });
-      return { names: placed };
+      await then(placed);
+      return;
     }
     this.#settle({ kind: "done", names, leftOut, refused });
-    return { names };
+    await then(names);
   }
 
   /** The candidate's run of the field's words, as the copy's name in the matter; when the words changed since the

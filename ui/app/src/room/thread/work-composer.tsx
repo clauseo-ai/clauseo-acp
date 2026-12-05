@@ -104,6 +104,7 @@ export function WorkComposer({
   mentions,
   disabled,
   busy,
+  matterBusy = false,
   doing = null,
   condensing = false,
   asks = null,
@@ -144,6 +145,8 @@ export function WorkComposer({
   /** No matter is open. */
   disabled: boolean;
   busy: boolean;
+  /** An answer, this conversation's or another's, runs or waits in the open matter: no copy comes in until it ends. */
+  matterBusy?: boolean;
   /** What the running step is doing ("Reading Lease.pdf."), said in place of "Answering."; null for none. */
   doing?: string | null;
   /** The agent is condensing the conversation with no turn running (Claude does between turns): the working line
@@ -209,6 +212,8 @@ export function WorkComposer({
     field,
     draftKey === null ? "" : (drafts.get(draftKey)?.typed ?? ""),
   );
+  // a copy held while the matter was busy waits for it to be free (bring-in.ts)
+  useEffect(() => bringIn?.setMatterBusy(busy || matterBusy), [bringIn, busy, matterBusy]);
   // the words an Ask sent while nothing ran, until the host answers; and the stopped question held for that answer,
   // its turn stopped before the answer cleared the field (the refill below)
   const asking = useRef<string | null>(null);
@@ -509,9 +514,9 @@ export function WorkComposer({
       commands={commands}
       mentions={mentions}
       // Attach files: the native picker, with a matter open to take the copies; none on Home, where nothing is open;
-      // held while an answer runs, as the host takes no copy into a matter then
+      // held while an answer runs in the matter, any conversation's, as the host takes no copy into a matter then
       {...(bringIn !== null && matter !== null && !gated
-        ? { onAttach: () => void bringIn.attach(), attachDisabled: busy }
+        ? { onAttach: () => void bringIn.attach(), attachDisabled: busy || matterBusy }
         : {})}
       working={line?.state ?? holdLine(hold)}
       {...(gated ? { gate: hold?.gate } : {})}

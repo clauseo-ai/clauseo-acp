@@ -1,7 +1,9 @@
 // The line over the composer's field for bringing a file or folder from elsewhere on the computer into the open matter
 // (bring-in.ts): the offer for a path in the field, with its button; the hint for a place named with no path; the drop
 // zone while files are dragged over the window; Checking… and Bringing it in…; then what came in, what a folder left
-// out and what couldn't come in, what came in before a copy failed part way, or the host's refusal, each with a close. A polite live region, so each change is
+// out and what couldn't come in, what came in before a copy failed part way, or the host's refusal, each with a close;
+// a copy held while the matter is busy, with Try again once it is free; a drop made while the picker was open. A polite
+// live region, so each change is
 // read once. Nothing here copies: the button asks the host, and the desktop's own confirm asks the lawyer.
 import { useSyncExternalStore } from "react";
 import { Button } from "@clauseo/components/ui/button.tsx";
@@ -123,6 +125,29 @@ export function BringInLine({ model }: { model: BringInLineModel }) {
       break;
     case "failed":
       body = lines([errorWords(lang, view.code)]);
+      break;
+    case "held":
+      body = (
+        <>
+          {lines(
+            [bi(lang, "Clauseo is working in this matter. Bring these in once it's done.")],
+            false,
+          )}
+          <Button
+            kind="tone"
+            size="small"
+            disabled={!view.free}
+            onClick={() => void model.retry()}
+            data-testid="bring-in-retry"
+          >
+            <span className="deva-nudge">{bi(lang, "Try again")}</span>
+          </Button>
+          {close}
+        </>
+      );
+      break;
+    case "picker_open":
+      body = lines([bi(lang, "Close the file picker first, then drop your files again.")]);
       break;
   }
   return (

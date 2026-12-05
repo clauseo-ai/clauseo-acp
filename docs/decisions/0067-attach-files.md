@@ -45,6 +45,12 @@ a window, so a dialog is a seam the desktop fills (as `BringInConfirm` is).
   list (`list_papers`), as a pick from the `@` menu is, and goes as that paper's `@` token with
   its File block; a folder, or a copy the list doesn't name yet, goes by its quoted name. A
   drop's copies are named the same way. A closed picker changes nothing.
+- **A busy matter.** The host copies nothing while a turn, an undo or a restore runs or waits in
+  the matter (`matter.turn_running`), and checks that before it takes the token. So the
+  paperclip is held while any conversation in the matter answers or waits on the lawyer (the
+  matter's status); a pick refused because the matter got busy while the picker was open keeps
+  its token, and the line over the field offers Try again once the matter is free. A drop made
+  while the picker is open brings nothing in and says to drop again.
 
 ## Consequences
 

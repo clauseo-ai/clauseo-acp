@@ -20,6 +20,7 @@ import type {
   AgentSummary,
   AvailableCommand,
   MatterId,
+  MatterStatus,
   MatterSummary,
   ThreadId,
 } from "../../transport/protocol.ts";
@@ -46,6 +47,7 @@ import { paperMentions } from "./paper-mentions.ts";
 import { WorkComposer } from "./work-composer.tsx";
 import { useTaskFill } from "./task-fill.ts";
 import { ArchivedLine } from "../archived.tsx";
+import { matterBusy } from "../bring-in/bring-in.ts";
 import { FolderSupportContext, MatterFolderContext, notedFolder } from "../folder-support.ts";
 import { locatable, useLocateFolder } from "../act-refusals.ts";
 import { LocateButton } from "../locate-button.tsx";
@@ -116,7 +118,8 @@ export function Work({
   onSwitch,
 }: {
   transport: HostTransport;
-  matter: MatterSummary | null;
+  /** The open matter; its status, where the host gives one, says whether a copy can come in now. */
+  matter: (MatterSummary & { status?: MatterStatus }) | null;
   /** The room's composer drafts (room.tsx keeps them above Work's key). */
   drafts: Drafts;
   /** The room's held plans, by thread (held-agent.ts; room.tsx keeps them above Work's key, as the drafts). */
@@ -393,6 +396,7 @@ export function Work({
           disabled={matter === null}
           matter={matterId}
           busy={busy}
+          matterBusy={matterBusy(matter?.status)}
           doing={doing}
           condensing={condensing}
           asks={asks}
