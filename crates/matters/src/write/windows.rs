@@ -1,8 +1,8 @@
 //! Windows: `SetFileAttributesW` for [`super::hide_dir`], `ReplaceFileW` for a rewrite of a
-//! lawyer's file ([`super::Staged::rename`]), `MoveFileExW` for a new document's name, and, through a handle only, a temp file's identity
-//! (`GetFileInformationByHandle`), and its DACL (`SetSecurityInfo`), attributes and deletion
-//! (`SetFileInformationByHandle`) when its ACL refuses its removal ([`super::temps`]): the
-//! Win32 calls that change a file here.
+//! lawyer's file ([`super::Staged::rename`]), `MoveFileExW` for a new document's name, and,
+//! through a handle only, a temp file's identity (`GetFileInformationByHandle`), and its DACL
+//! (`SetSecurityInfo`), attributes and deletion (`SetFileInformationByHandle`) when its ACL
+//! refuses its removal ([`super::temps`]): the Win32 calls that change a file here.
 #![expect(
     unsafe_code,
     reason = "FFI to SetFileAttributesW, ReplaceFileW, MoveFileExW, and the handle calls for a temp file"

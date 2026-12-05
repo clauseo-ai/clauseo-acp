@@ -231,10 +231,10 @@ fn added_in(into: Option<&Path>) -> HashSet<String> {
     }
 }
 
-/// The preview's answer: the chats read, at most [`clauseo_protocol::CHATS_SHOWN_MAX`] ([`rows::Rows`]), marked
-/// when the matter holds them; kept under `token` unless none. An app's session files are
-/// listed with those not brought over first, and the files past the most one preview reads
-/// are counted in `more`.
+/// The preview's answer: the chats read, at most [`clauseo_protocol::CHATS_SHOWN_MAX`]
+/// ([`rows::Rows`]), marked when the matter holds them; kept under `token` unless none. An
+/// app's session files are listed with those not brought over first, and the files past the
+/// most one preview reads are counted in `more`.
 fn list(
     wanted: Option<Wanted>,
     added: &HashSet<String>,

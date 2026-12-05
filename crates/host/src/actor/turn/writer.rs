@@ -84,8 +84,9 @@ pub(crate) fn release_import(actor: &mut Actor, command: CommandId) {
 }
 
 /// Whether anything runs in `matter` that `ForgetMatter` must wait for: turns run in it, an
-/// undo, restore, relocate or import of chats holds it or turns wait for it, or one of its threads has a turn not
-/// yet ended (one still launching runs later) or an undo whose log is not durable.
+/// undo, restore, relocate or import of chats holds it or turns wait for it, or one of its
+/// threads has a turn not yet ended (one still launching runs later) or an undo whose log is not
+/// durable.
 pub(crate) fn matter_busy(actor: &Actor, matter: MatterId) -> bool {
     let writer = actor.matters.get(&matter).is_some_and(|entry| {
         entry.turns.holder.is_some()
