@@ -83,8 +83,11 @@ export function useKeep(o: {
   arrived: number;
   onView: (v: View) => void;
   onZoom: (to: number | "fit") => void;
+  /** A press asked where to open (word-props.ts's openAt): it wins over the kept view and scroll. */
+  asked: boolean;
 }) {
   const start = useRef(keptOf(o.kept));
+  const askedAtMount = useRef(o.asked);
   const report = useRef(o.onKeep);
   report.current = o.onKeep;
   const place = useRef<Kept | null>(null);
@@ -136,9 +139,11 @@ export function useKeep(o: {
     const k = start.current;
     if (o.arrived !== 1 || k === null) return;
     start.current = null;
+    if (k.z !== null) o.onZoom(k.z);
+    // a new press (Tracked changes, an answer's words) took the view where it asked: the kept place yields to it
+    if (askedAtMount.current) return;
     taking.current = true;
     if (k.v !== o.view) o.onView(k.v);
-    if (k.z !== null) o.onZoom(k.z);
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         const d = o.desk.current;

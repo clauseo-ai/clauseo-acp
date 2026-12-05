@@ -29,6 +29,7 @@ import type { WordViewProps } from "./word-props.ts";
 import { onPage } from "./keys.ts";
 import { drawnIds } from "./render/drawn.ts";
 import { useDecide } from "./use-decide.ts";
+import { useInHand } from "./use-in-hand.ts";
 import { useKeep } from "./use-keep.ts";
 import { useMarks } from "./use-marks.ts";
 import {
@@ -75,7 +76,8 @@ export function WordView(props: WordViewProps) {
   const [only, setOnly] = useState<string | null>(null);
   const [zoom, setZoom] = useState({ now: 1, fit: true });
   const [active, setActive] = useState(-1);
-  const activeId = useRef<number | null>(null);
+  // the change in hand, as it was when taken: found again after a reload by its ids, author, kind and words
+  const activeId = useRef<Change | null>(null);
   const [said, setSaid] = useState<Said>(null);
   const [note, setNote] = useState<number | null>(null);
   const [pop, setPop] = usePop(root, sheet);
@@ -238,7 +240,7 @@ export function WordView(props: WordViewProps) {
   const go = (d: Doc, at: NonNullable<WordViewProps["openAt"]>) => {
     if ("change" in at) {
       if (d.changes.length > 0) {
-        activeId.current = d.changes[0]!.ids[0] ?? null;
+        activeId.current = d.changes[0] ?? null;
         setActive(0);
         page.current?.setView("changes");
         setViewState("changes");
@@ -277,21 +279,7 @@ export function WordView(props: WordViewProps) {
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [props.openAt]);
 
-  // after a reload, the change in hand is the same change if it is still there, else the one now in its place
-  useEffect(() => {
-    if (doc === null) return;
-    const id = activeId.current;
-    if (id === null) {
-      // the first change is in hand from the start, ringed but not scrolled to
-      if (steps.length > 0) setActive((a) => (a < 0 ? 0 : a));
-      return;
-    }
-    const at = steps.findIndex((s) => s.c.ids.includes(id));
-    if (at >= 0) setActive(at);
-    else if (steps.length === 0) setActive(-1);
-    else setActive((a) => Math.min(Math.max(a, 0), steps.length - 1));
-    setSaid((s) => (s === null ? null : { ...s, left: steps.length }));
-  }, [doc, steps]);
+  useInHand({ doc, steps, was: activeId, said, setActive, setSaid });
 
   // ---------- the page's width: fit by default, the lawyer's zoom when expanded ----------
   useLayoutEffect(() => {
@@ -345,6 +333,7 @@ export function WordView(props: WordViewProps) {
     arrived,
     onView,
     onZoom,
+    asked: props.openAt != null,
   });
   useEffect(() => {
     const s = sheet.current;
@@ -388,16 +377,17 @@ export function WordView(props: WordViewProps) {
     if (s === undefined) return;
     setSaid(null);
     setActive(next);
-    activeId.current = s.c.ids[0] ?? null;
+    activeId.current = s.c;
     reveal(s.c, true);
   };
   useEffect(() => {
-    if (view !== "changes") {
+    // nothing in hand, or another view: no ring anywhere, a kept element's included
+    if (view !== "changes" || inHand === null) {
       for (const el of sheet.current?.querySelectorAll(".wv-ring") ?? [])
         el.classList.remove("wv-ring");
       return;
     }
-    if (inHand !== null) reveal(inHand.c, false);
+    reveal(inHand.c, false);
   }, [inHand, view, doc]);
 
   // ---------- the margin lane's places, after every layout ----------
@@ -501,7 +491,7 @@ export function WordView(props: WordViewProps) {
     if (at < 0 || at === active) return at >= 0;
     setSaid(null);
     setActive(at);
-    activeId.current = steps[at]!.c.ids[0] ?? null;
+    activeId.current = steps[at]!.c;
     return true;
   };
   // pointing at a change for a moment takes it in hand too; a pointer passing over the text moves nothing

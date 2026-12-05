@@ -261,6 +261,18 @@ test("kept: the place the view reports comes back when it mounts again: its view
   }
 });
 
+test("kept: a new press wins over the kept place: put away in Final, then Tracked changes pressed, it opens in Changes", async () => {
+  const undo = laidOut(() => true);
+  try {
+    const kept = { v: "final", z: 1.3, y: 400 };
+    await mount(await notice(), { kept, openAt: { change: "first" } });
+    expect($(".wv")?.dataset["view"]).toBe("changes");
+    expect($("[data-testid=wv-review]")).not.toBeNull();
+  } finally {
+    undo();
+  }
+});
+
 test("kept: a view put away and hidden never reports itself at the top, before it goes or as it goes", async () => {
   let shown = true;
   const undo = laidOut(() => shown);

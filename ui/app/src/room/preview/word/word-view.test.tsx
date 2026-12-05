@@ -535,3 +535,27 @@ test("a reply's words stay unless the tab says it was written; Undo takes back t
   await press($("[data-testid=wv-thread-undo]"));
   expect(undone).toBe(1);
 });
+
+test("after a reload the change in hand is the same change, even renumbered; never another that took its id", async () => {
+  const file = (a: number, b: number, bWords: string, bWho = "Asha") =>
+    docx({
+      body:
+        p(r("One ") + ins(a, "Asha", r("first"))) +
+        p(r("Two ") + ins(b, bWho, r(bWords))) +
+        p(r("Three ") + ins(a + 50, "Asha", r("third"))),
+    });
+  let bytes = await file(1, 2, "second");
+  const { rerender } = await mount(() => Promise.resolve(bytes.slice().buffer));
+  await key("ArrowDown");
+  expect($("[data-testid=wv-review-said]")?.textContent).toBe("Change 2 of 3");
+  // Word saved the file and numbered every id again: still the second change
+  bytes = await file(11, 12, "second");
+  await rerender("v2");
+  expect($("[data-testid=wv-review-said]")?.textContent).toBe("Change 2 of 3");
+  expect($(".wv-ring")?.textContent).toBe("second");
+  // another person's change now holds its id, and the second is gone: nothing in hand, Accept waits for a press
+  bytes = await file(11, 12, "other words", "Ben");
+  await rerender("v3");
+  expect(($("[data-testid=wv-accept]") as HTMLButtonElement).disabled).toBe(true);
+  expect($(".wv-ring")).toBeNull();
+});
