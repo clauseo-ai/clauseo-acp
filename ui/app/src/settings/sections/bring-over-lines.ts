@@ -18,6 +18,7 @@ export const count = (
 /** Why nothing is listed, in the page's words. */
 export function troubleLine(lang: Lang, trouble: ChatsTrouble, export_: boolean): string {
   if (trouble.k === "expired") return bo(lang, "This list is out of date.");
+  if (trouble.k === "picker") return bo(lang, "Clauseo couldn't open the file picker.");
   if (trouble.k === "failed") {
     return trouble.code === "internal" || trouble.code.startsWith("transport.")
       ? bo(lang, "Clauseo couldn't bring those chats over, so nothing was changed.")
@@ -30,7 +31,7 @@ export function troubleLine(lang: Lang, trouble: ChatsTrouble, export_: boolean)
     damaged:
       "That file didn't open. It may not have finished downloading: download it again from the email, then choose it here.",
     unsafe:
-      "Clauseo didn't open that zip, because some names in it point outside it. Download it again from the email.",
+      "Clauseo didn't open that zip, because some of what's in it isn't safe to read. Download it again from the email.",
     too_big: "That file is larger than Clauseo can read.",
     unknown_shape:
       "Clauseo doesn't recognise the chats in that file. Choose the zip from ChatGPT's or Claude's email.",

@@ -17,35 +17,48 @@ import type { HostTransport } from "../../transport/host-transport.ts";
 /** How many rows the list draws at once; the rest are reached by searching. */
 export const ROWS_SHOWN = 200;
 
-/** What `other_apps` answered, read again after an import; null until the first answer. */
+/** What `other_apps` answered: loading until the first answer, failed when it did not answer (never zero chats). */
+export type OtherApps = { k: "loading" } | { k: "found"; found: OtherAppsFound } | { k: "failed" };
+
+/** What `other_apps` answered, read again after an import and on Try again. A read again after one that answered keeps
+ * the last answer shown until the new one comes; a failed read again keeps it too. */
 export function useOtherApps(transport: HostTransport): {
-  found: OtherAppsFound | null;
+  apps: OtherApps;
   reload: () => void;
+  /** After a failed look: looking again, said as such. */
+  retry: () => void;
 } {
-  const [found, setFound] = useState<OtherAppsFound | null>(null);
+  const [apps, setApps] = useState<OtherApps>({ k: "loading" });
   const asked = useRef(0);
   const reload = useCallback(() => {
     const n = (asked.current += 1);
     transport.query("other_apps").then(
-      (answer) => n === asked.current && setFound(answer.other_apps ?? EMPTY),
-      () => n === asked.current && setFound(EMPTY),
+      (answer) => {
+        if (n !== asked.current) return;
+        const found = answer.other_apps;
+        setApps((was) =>
+          found !== undefined ? { k: "found", found } : was.k === "found" ? was : { k: "failed" },
+        );
+      },
+      () => {
+        if (n === asked.current) setApps((was) => (was.k === "found" ? was : { k: "failed" }));
+      },
     );
   }, [transport]);
   useEffect(reload, [reload]);
-  return { found, reload };
+  const retry = useCallback(() => {
+    setApps({ k: "loading" });
+    reload();
+  }, [reload]);
+  return { apps, reload, retry };
 }
 
-const EMPTY: OtherAppsFound = {
-  codex_chats: 0,
-  claude_code_chats: 0,
-  codex_skills: 0,
-  claude_code_skills: 0,
-};
-
-/** Why the list is not shown: the host's refusal, a list too old, or a failure of another kind (its code). */
+/** Why the list is not shown: the host's refusal, a list too old, the export picker that did not open, or a failure
+ * of another kind (its code). */
 export type ChatsTrouble =
   | { k: "refused"; why: ChatsRefusal }
   | { k: "expired" }
+  | { k: "picker" }
   | { k: "failed"; code: string };
 
 /** Where the chats' flow is. */
@@ -61,7 +74,8 @@ export type ChatsPhase =
       more: number;
       leftOut: number;
     }
-  | { k: "trouble"; from: ChatsFrom; trouble: ChatsTrouble }
+  /** `from` is null when nothing was read: the export picker did not open. */
+  | { k: "trouble"; from: ChatsFrom | null; trouble: ChatsTrouble }
   | { k: "done"; written: number; already: number; matter: string };
 
 /** The app a source reads, for its row: an app's own, or null for an export (ChatGPT's or Claude's). */
@@ -95,8 +109,9 @@ export type ChatsFlow = {
   tickAll: (on: boolean) => void;
   /** Reads a source: an app's chats, or an export at a picked path. */
   read: (from: ChatsFrom) => void;
-  /** The native export picker, then its read. */
-  chooseExport: () => void;
+  /** The native export picker, then its read; `answered` runs when the picker gave a file or failed (the phase changes
+   * then). A cancelled picker leaves the phase as it was. */
+  chooseExport: (answered?: () => void) => void;
   /** Writes the picked chats into `into` (a matter), or a new "Imported chats" matter in `folder` (the default
    * location when null), named `name`. */
   bring: (
@@ -228,11 +243,19 @@ export function useChats(transport: HostTransport, imported: () => void): ChatsF
         return next;
       }),
     read: (from) => !busy && read(from),
-    chooseExport: () => {
+    chooseExport: (answered) => {
       if (busy || transport.pickExport === undefined) return;
       void transport.pickExport().then(
-        (path) => path !== null && read({ export: path }),
-        () => {},
+        (path) => {
+          if (path === null) return;
+          answered?.();
+          read({ export: path });
+        },
+        () => {
+          asked.current += 1;
+          answered?.();
+          setPhase({ k: "trouble", from: null, trouble: { k: "picker" } });
+        },
       );
     },
     bring,

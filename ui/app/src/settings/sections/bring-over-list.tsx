@@ -11,7 +11,7 @@ import { Checkbox } from "@clauseo/components/ui/checkbox.tsx";
 import { textControl } from "@clauseo/components/ui/recipes-controls.ts";
 import { useId } from "react";
 import type { ChatRow } from "../../transport/bindings.ts";
-import { ROWS_SHOWN, type ChatsFlow } from "./bring-over-model.ts";
+import { appOf, ROWS_SHOWN, type ChatsFlow } from "./bring-over-model.ts";
 import { count } from "./bring-over-lines.ts";
 
 const WHEN = new Intl.DateTimeFormat(undefined, {
@@ -134,13 +134,13 @@ export function ChatList({
         </p>
       )}
       {phase.more > 0 && (
-        <p className="bo-aside">
+        <p className="bo-aside" data-testid="bo-more">
           {bo(
             lang,
-            "{n} more than one list holds. Bring these over, then choose the zip again for the rest.",
-            {
-              n: phase.more.toLocaleString(),
-            },
+            appOf(phase.from) === null
+              ? "{n} more than one list holds. Bring these over, then choose the zip again for the rest."
+              : "{n} more than one list holds. Bring these over, then look at them again for the rest.",
+            { n: phase.more.toLocaleString() },
           )}
         </p>
       )}

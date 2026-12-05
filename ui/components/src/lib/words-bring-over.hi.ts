@@ -61,6 +61,7 @@ export const HI = {
   "Showing {shown} of {n}. Search to find the others.": null,
   "{n} left out: too large to read, or with nothing said in them.": null,
   "{n} more than one list holds. Bring these over, then choose the zip again for the rest.": null,
+  "{n} more than one list holds. Bring these over, then look at them again for the rest.": null,
   "All of these are in {matter} already.": null,
   "Bring over 1 chat": null,
   "Bring over {n} chats": null,
@@ -77,7 +78,7 @@ export const HI = {
   "No chats were found on this computer.": null,
   "That file didn't open. It may not have finished downloading: download it again from the email, then choose it here.":
     null,
-  "Clauseo didn't open that zip, because some names in it point outside it. Download it again from the email.":
+  "Clauseo didn't open that zip, because some of what's in it isn't safe to read. Download it again from the email.":
     null,
   "That file is larger than Clauseo can read.": null,
   "Clauseo doesn't recognise the chats in that file. Choose the zip from ChatGPT's or Claude's email.":
@@ -85,6 +86,11 @@ export const HI = {
   "This list is out of date.": null,
   "Look again": null,
   "Clauseo couldn't bring those chats over, so nothing was changed.": null,
+  "Clauseo couldn't open the file picker.": null,
+  "Try again": null,
+  // while the page looks, and when it could not
+  "Looking for other apps on this computer…": null,
+  "Clauseo couldn't look for other apps on this computer.": null,
   // Skills
   "Skills from Claude Code and Codex are copied here once you've seen them.": null,
   "1 skill on this computer": null,

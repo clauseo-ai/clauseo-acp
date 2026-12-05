@@ -2,7 +2,8 @@
 // Settings › Bring over from other apps over the real settings window and FakeTransport (bring-over-fake.ts), one test
 // a behaviour: what's found on this computer, the steps to an export, an export listed with search and select all,
 // chats brought over into a new matter and then marked, a bad zip's line, an app's chats, an app's skills previewed,
-// tools from another app, and no section without the export picker.
+// tools from another app, no section without the export picker, the looking and failed states, a cancelled or failed
+// picker, and the line for chats past one list.
 import { act } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 import { stubFonts } from "../../room/thread/testing.ts";
@@ -110,11 +111,67 @@ test("a zip cut short, one with no chats, and an expired list each say what to d
   expect(rig.text("bo-trouble")).toContain("This list is out of date.Look again");
 });
 
-test("Cancel in the export picker reads nothing", async () => {
+test("Cancel in the export picker reads nothing, and leaves a list already shown where it was", async () => {
   rig = await mount(new FakeBringOver(), { exportPath: null });
   await rig.press("bo-choose-chatgpt");
   expect(rig.q('[data-testid="bo-list"]')).toBeNull();
   expect(rig.q('[data-testid="bo-reading"]')).toBeNull();
+  await rig.press("bo-look-codex");
+  const listed = rig.titles();
+  expect(listed.length).toBeGreaterThan(0);
+  await rig.press("bo-choose-claude");
+  expect(rig.titles()).toEqual(listed);
+  expect(rig.q('[data-testid="bo-trouble"]')).toBeNull();
+});
+
+test("an export picker that fails says so in plain words, with Try again", async () => {
+  let opens = 0;
+  rig = await mount(new FakeBringOver(), {
+    exportPath: () => {
+      opens += 1;
+      if (opens === 1) throw new Error("the dialog failed");
+      return "/Users/r/Downloads/chatgpt-export.zip";
+    },
+  });
+  await rig.press("bo-choose-chatgpt");
+  expect(rig.text("bo-trouble")).toBe("Clauseo couldn't open the file picker.Try again");
+  await rig.press("bo-picker-again");
+  expect(rig.text("bo-count")).toBe("6 chats found");
+});
+
+test("the page says it is looking until other apps are found, and a failed look is no zero but Try again", async () => {
+  const looking = new FakeBringOver();
+  looking.holdOtherApps = true;
+  rig = await mount(looking);
+  const status = rig.q('[data-testid="bo-looking"]');
+  expect(status?.getAttribute("role")).toBe("status");
+  expect(status?.textContent).toBe("Looking for other apps on this computer…");
+  await rig.unmount();
+  const failing = new FakeBringOver();
+  failing.failOtherApps = 1;
+  rig = await mount(failing);
+  expect(rig.q('[data-testid="bo-count-codex"]')).toBeNull();
+  const failed = rig.q('[data-testid="bo-look-failed"]');
+  expect(failed?.getAttribute("role")).toBe("alert");
+  expect(failed?.textContent).toBe(
+    "Clauseo couldn't look for other apps on this computer.Try again",
+  );
+  await rig.press("bo-look-again");
+  expect(rig.text("bo-count-codex")).toBe("2 chats on this computer");
+});
+
+test("more chats than one list holds: an export says choose the zip again, an app says look again", async () => {
+  const host = new FakeBringOver();
+  host.more = 1240;
+  rig = await mount(host);
+  await rig.press("bo-choose-chatgpt");
+  expect(rig.text("bo-more")).toBe(
+    "1,240 more than one list holds. Bring these over, then choose the zip again for the rest.",
+  );
+  await rig.press("bo-look-codex");
+  expect(rig.text("bo-more")).toBe(
+    "1,240 more than one list holds. Bring these over, then look at them again for the rest.",
+  );
 });
 
 test("an app's skills preview where they were found, and tools from another app come over by its import", async () => {

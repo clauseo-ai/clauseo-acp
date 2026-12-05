@@ -51,14 +51,24 @@ export function ChatsPanel({
       </div>
     );
   if (phase.k === "trouble") {
-    const fromExport = appOf(phase.from) === null;
-    const again = phase.trouble.k === "expired";
+    const from = phase.from;
+    const fromExport = from === null || appOf(from) === null;
     return (
       <div className="bo-panel bo-trouble" role="alert" data-testid="bo-trouble">
         <p>{say(troubleLine(lang, phase.trouble, fromExport))}</p>
-        {again && (
-          <Button kind="tone" size="small" onClick={() => flow.read(phase.from)}>
+        {phase.trouble.k === "expired" && from !== null && (
+          <Button kind="tone" size="small" onClick={() => flow.read(from)}>
             {bo(lang, "Look again")}
+          </Button>
+        )}
+        {phase.trouble.k === "picker" && (
+          <Button
+            kind="tone"
+            size="small"
+            data-testid="bo-picker-again"
+            onClick={() => flow.chooseExport()}
+          >
+            {bo(lang, "Try again")}
           </Button>
         )}
       </div>
@@ -110,10 +120,8 @@ export function OldChats({
             })
           : bo(lang, "A new matter, Imported chats, in the folder you chose");
   const busy = flow.phase.k === "reading" || flow.phase.k === "importing";
-  const choose = (app: ExportApp) => {
-    setActive(app);
-    flow.chooseExport();
-  };
+  // the row moves only once the picker answers: a cancelled one leaves the panel where it was
+  const choose = (app: ExportApp) => flow.chooseExport(() => setActive(app));
   const look = (app: "claude_code" | "codex") => {
     setActive(app);
     flow.read({ app });

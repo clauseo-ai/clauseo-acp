@@ -18,7 +18,7 @@ export type Rig = Awaited<ReturnType<typeof mount>>;
 export async function mount(
   host = new FakeBringOver(),
   {
-    exportPath = "/Users/r/Downloads/chatgpt-export.zip" as string | null,
+    exportPath = "/Users/r/Downloads/chatgpt-export.zip" as string | null | (() => string | null),
     folder = null as PickedFolder | null,
     imports = {} as FakeImports,
   } = {},
@@ -38,7 +38,7 @@ export async function mount(
     },
     dispatch: async (envelope) => (await host.dispatch(envelope)) ?? "done",
     pickSkill: () => "/Users/r/Downloads/lease-review.zip",
-    pickExport: () => exportPath,
+    pickExport: () => (typeof exportPath === "function" ? exportPath() : exportPath),
     pickChatsFolder: () => folder,
   });
   provideTools(

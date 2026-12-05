@@ -95,6 +95,12 @@ export class FakeBringOver {
   refuseNext: string | null = null;
   /** Whether a preview never answers (the reading state). */
   hold = false;
+  /** How many `other_apps` reads fail before one answers. */
+  failOtherApps = 0;
+  /** Whether `other_apps` never answers (the looking state). */
+  holdOtherApps = false;
+  /** The chats a preview counts past what it lists. */
+  more = 0;
 
   constructor(found: OtherAppsFound = FOUND) {
     this.found = { ...found };
@@ -111,11 +117,18 @@ export class FakeBringOver {
     const rows = this.chats.get(name);
     if (rows === undefined) return { chat_preview: { refused: { why: "nothing_found" } } };
     const chats = rows.map((row) => ({ ...row, imported: this.imported.has(row.key) }));
-    return { chat_preview: { found: { token: `t-${name}`, chats, more: 0, left_out: 1 } } };
+    return { chat_preview: { found: { token: `t-${name}`, chats, more: this.more, left_out: 1 } } };
   }
 
   query = async (query: HostQuery): Promise<QueryResult | null> => {
-    if (query === "other_apps") return { other_apps: { ...this.found } };
+    if (query === "other_apps") {
+      if (this.holdOtherApps) return new Promise(() => {});
+      if (this.failOtherApps > 0) {
+        this.failOtherApps -= 1;
+        throw new Error("other_apps failed");
+      }
+      return { other_apps: { ...this.found } };
+    }
     if (
       typeof query === "object" &&
       "preview_chats" in query &&

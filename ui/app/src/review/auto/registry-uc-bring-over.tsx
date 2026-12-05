@@ -11,6 +11,7 @@ import { ChatsPanel, OldChats } from "../../settings/sections/bring-over-chats.t
 import { ExportGuide } from "../../settings/sections/bring-over-guide.tsx";
 import type { ChatsPhase } from "../../settings/sections/bring-over-model.ts";
 import { BringSkills, ClaudeSkillSteps } from "../../settings/sections/bring-over-skills.tsx";
+import { BringOverLookFailed, BringOverLooking } from "../../settings/sections/bring-over.tsx";
 import { BringTools } from "../../settings/sections/bring-over-tools.tsx";
 import type { ChatsFrom } from "../../transport/protocol.ts";
 import { found, heldFlow, listed, transportOf } from "./bring-over-states.ts";
@@ -281,7 +282,7 @@ const UC_BRING_OVER: Entry[] = [
   ),
   e(
     "OVER-62",
-    "Clauseo didn't open that zip, because some names in it point outside it. Download it again from the email.",
+    "Clauseo didn't open that zip, because some of what's in it isn't safe to read. Download it again from the email.",
     panel({ k: "trouble", from: EXPORT, trouble: { k: "refused", why: "unsafe" } }),
   ),
   e(
@@ -347,6 +348,28 @@ const UC_BRING_OVER: Entry[] = [
     "OVER-86",
     "Coming from ChatGPT or Claude? Bring over your old chats, skills and tools.",
     home(),
+  ),
+  e(
+    "OVER-87",
+    "{n} more than one list holds. Bring these over, then look at them again for the rest.",
+    panel({
+      k: "list",
+      from: { app: "codex" },
+      token: "t",
+      chats: listed(0),
+      more: 1240,
+      leftOut: 0,
+    }),
+  ),
+  e(
+    "OVER-88",
+    "Clauseo couldn't open the file picker.",
+    panel({ k: "trouble", from: null, trouble: { k: "picker" } }),
+  ),
+  e("OVER-89", "Try again", panel({ k: "trouble", from: null, trouble: { k: "picker" } })),
+  e("OVER-90", "Looking for other apps on this computer…", () => pane(<BringOverLooking />)),
+  e("OVER-91", "Clauseo couldn't look for other apps on this computer.", () =>
+    pane(<BringOverLookFailed onRetry={() => {}} />),
   ),
 ];
 export default UC_BRING_OVER;
