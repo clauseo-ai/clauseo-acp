@@ -237,7 +237,7 @@ PickedFolder | null, HostError>(__TAURI_INVOKE("pick_skill", { files, what })),
  */
 "web" | 
 /**
- *  Bring over from other apps: tools, skills and old chats from ChatGPT, Claude, Claude
+ *  Bring over from other apps: tools, skills and old chats from `ChatGPT`, Claude, Claude
  *  Code and Codex (decision record 0066); Home's card opens it.
  */
 "bring_over" | null) => typedError<null, HostError>(__TAURI_INVOKE("open_settings", { section })),
@@ -4486,7 +4486,8 @@ export type HostQuery =
 /**
  *  List the chats of a data export or an app's files (`bring_over.rs`), read off the host
  *  thread, one chat at a time. Answered `QueryResult::ChatPreview`; `command.invalid` for an
- *  export path `pick_skill` did not return. JSON: `{"preview_chats": {"from": {"app": "codex"}}}`.
+ *  export path `pick_skill` did not return.
+ *  JSON: `{"preview_chats": {"from": {"app": "codex"}}}`.
  */
 ({ preview_chats: {
 	/**  Where to read. */
@@ -7934,7 +7935,7 @@ export type SettingsSection =
  */
 "web" | 
 /**
- *  Bring over from other apps: tools, skills and old chats from ChatGPT, Claude, Claude
+ *  Bring over from other apps: tools, skills and old chats from `ChatGPT`, Claude, Claude
  *  Code and Codex (decision record 0066); Home's card opens it.
  */
 "bring_over";

@@ -1585,7 +1585,8 @@ expression: counts_schema()
         "prompt.handoff_too_long",
         "matter.bring_in_stale",
         "matter.bring_in_failed",
-        "matter.bring_in_declined"
+        "matter.bring_in_declined",
+        "chats.preview_expired"
       ],
       "type": "string"
     },
