@@ -189,6 +189,16 @@ converted document. From there they can call any IPC command the page can reach.
   state and frames from memory and takes one checked ask per request; the page's titles,
   addresses and dialog text are shown as text. The lawyer's input reaches the browser only
   through the guard's checks, and only while the lawyer holds the browser
+- `built`: Document previews ([0068](decisions/0068-document-previews.md)) read a paper's bytes over
+  the `clauseo-paper` scheme (`clauseo-paper:`, Windows `https://clauseo-paper.localhost`),
+  which adds no command or permission and answers only the `main` webview with the app's exact
+  `Origin`, as `clauseo-browser` does. A paper is named by the file ref the host issued, never a
+  path; the file must still be inside its matter's folder (resolved, symlinks followed), that
+  folder still the matter's, and a PDF or a Word document; every refusal of that kind is the
+  same empty 404. The app's CSP names the scheme in `connect-src` only. pdf.js parses the file in
+  a module worker of the app's origin, started through the Trusted Types policy, with no eval and
+  no WebAssembly, and fetches nothing itself; a link in a PDF to the web goes through
+  `open_external`'s confirm, as an answer's link does
 - `designed`: Markdown renders without raw HTML; DOMPurify only on the few HTML-string paths
 
 ## Agents

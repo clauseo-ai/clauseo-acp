@@ -66,6 +66,7 @@ the same thing. Lawyer-facing words are marked (UI).
 | Skill | A packaged instruction set in Agent Skills format (`SKILL.md`). | recipe, macro |
 | Workspace | Only Anthropic's API workspace, as named in limit reasons (`LimitStopReason::WorkspaceCredits`, `WorkspaceSpendCap`); those logged names stay. Never a matter. | |
 | Principal | Who made a call; only `LocalDesktop` today. | user (for this) |
+| Preview (UI) | A paper of the matter shown inside Clauseo as a tab of the documents pane, or over the whole window: a PDF today (`ui/app/src/room/preview/`, decision record 0068), its bytes read over `clauseo-paper` by its file ref. | viewer, document view |
 | Blank app | The empty Tauri shell, kept as the control for memory and start-up budgets. | hello world |
 | Interactive view (UI) | A page the agent wrote and showed with `show_view`, sealed in the thread at its own height, beside in the documents pane or expanded; each `show_view` of the same path is its next version (`InteractiveViewEntry`, `DomainEvent::InteractiveViewShown`). "View" for short in the UI. | artifact, widget, canvas, interactive answer |
 | Lite mode | Reduced rendering for remote sessions, software rendering or reduced motion. | low-power mode |
