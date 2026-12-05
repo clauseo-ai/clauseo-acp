@@ -118,15 +118,18 @@ export function useRoomLayout({
     if (over) {
       if (paneOpen && holds("pane")) papersToggle.current?.focus();
       if (!paneOpen) {
-        // one panel over the work at a time, and the focus goes into it: it comes last in the page's order
+        // one panel over the work at a time, and the focus goes into it: it comes last in the page's order. With tabs,
+        // to the tab in front, so the tabs' activate-on-focus never turns the pane back to the first (a document
+        // opened from the conversation stays in front)
         setRailOpen(false);
         if (versions.open) versions.close();
-        requestAnimationFrame(() =>
-          document
-            .getElementById(room.id("pane"))
-            ?.querySelector<HTMLElement>("button, a[href], input, [tabindex='0']")
-            ?.focus(),
-        );
+        requestAnimationFrame(() => {
+          const pane = document.getElementById(room.id("pane"));
+          (
+            pane?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]') ??
+            pane?.querySelector<HTMLElement>("button, a[href], input, [tabindex='0']")
+          )?.focus();
+        });
       }
       setPaneOpen(!paneOpen);
       return;

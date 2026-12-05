@@ -62,7 +62,7 @@ import { railWaits } from "./triage.ts";
 import { LivePlan } from "./limits/live-plan.tsx";
 import { Matters } from "./matters.ts";
 import { settingsOpener } from "./open.ts";
-import { useAnswerHost, useTransportStandIns } from "./room-hosts.ts";
+import { useRoomHosts, useTransportStandIns } from "./room-hosts.ts";
 import { useRoomLayout } from "./room-layout.ts";
 import { usePaperLinks } from "./paper-links.ts";
 import { useMatterMoves, usePapers } from "./use-papers.ts";
@@ -83,7 +83,8 @@ import { MatterBlockedLine } from "./matter-blocked.tsx";
 import { PermissionsBand } from "./permissions-band.tsx";
 import type { StandIns } from "./versions/stand-ins.ts";
 import { useVersions } from "./versions/use-versions.ts";
-import { useWordOpeners, WordOpenContext } from "./word/open-in-word.ts";
+import { WordOpenContext } from "./word/open-in-word.ts";
+import { useRoomDocPane } from "./preview/room-docs.ts";
 import { FolderPlaceContext } from "./folder-place.ts";
 import { PaperWall } from "./paper-wall.tsx";
 import { RoomPane } from "./room-pane.tsx";
@@ -239,13 +240,9 @@ function RoomFrame({
   const moved = useMatterMoves(store, matters.next.papers, open?.matter ?? null);
   const listed = usePapers(matters.next.papers, matters.next.app, open?.matter ?? null, moved);
   const papers = listed?.papers ?? null;
-  const answers = useAnswerHost(
-    transport,
-    open?.matter ?? null,
-    listed,
-    matters.refusals,
-    matters.next.papers,
-  );
+  // the answers' host and the papers' openers; a paper with a preview opens as a tab (preview/, decision record 0068)
+  const hosts = useRoomHosts(transport, open?.matter ?? null, listed, matters, w.lang);
+  const { answers, word } = hosts;
   const paperLinks = usePaperLinks(open?.matter ?? null, listed, open?.folder_display || null);
   // the open matter's refused open (an answer's paper, Find's), on the composer's line; Locate
   // folder for its folder
@@ -253,7 +250,6 @@ function RoomFrame({
   const refused = useSyncExternalStore(refusals.subscribe, refusals.view, refusals.view);
   const opened = open === null ? undefined : refused.get(open.matter);
   const locate = open === null ? null : () => void matters.locate(open.matter, locating.track);
-  const word = useWordOpeners(transport, listed, w.lang);
   const ownStandIns = useTransportStandIns(transport);
   const sac = useSacNote(transport);
   const { platform } = useDisplay();
@@ -290,6 +286,8 @@ function RoomFrame({
   // the open conversation's browser (browser/, decision record 0065): a tab of the same pane
   const browser = useRoomBrowser(transport, talks.thread, helperPane, pane.tab);
   const papersToggle = { ...layout.papers, testId: "wall-toggle", waits: browser.waits };
+  // the documents open as tabs of the same pane (preview/room-docs.ts)
+  const docPane = useRoomDocPane(hosts, browser.tab, helperPane.setTab, layout.papers);
   // the folded rail closes, and focus goes back to the sidebar's toggle, which opened it
   const fold = layout.fold;
   // a matter made or opened from New matter folds the rail, and the dialog's focus goes back to the sidebar's toggle if
@@ -656,7 +654,7 @@ function RoomFrame({
               className="room-pane"
               id={room.id("pane")}
               ref={nodes.slot("pane")}
-              data-pane-tab={browser.tab}
+              data-pane-tab={docPane.kind}
               {...layout.paneKeys}
             >
               {place === "wall" && notice}
@@ -668,7 +666,6 @@ function RoomFrame({
                       : papers.papers.length + cloudOnlyCount(papers)
                   }
                   shown={helperPane.shown}
-                  tab={browser.tab}
                   onTab={helperPane.setTab}
                   onClose={helperPane.close}
                   slot={helperPane.setSlot}
@@ -677,6 +674,7 @@ function RoomFrame({
                   onCloseView={() => views.closeAndReturn()}
                   browser={browser.panel === null ? null : <RoomBrowserTab browser={browser} />}
                   browserWaits={browser.waits}
+                  {...docPane.pane}
                   papers={
                     papers === null || listed === null ? null : wallEmpty(papers) ? (
                       <EmptyPapers body={false} />

@@ -18,7 +18,7 @@ import { late } from "@clauseo/components/lib/late.ts";
 import type { HostTransport } from "../../transport/host-transport.ts";
 import type { FileRefId, MatterId } from "../../transport/protocol.ts";
 import { mt } from "@clauseo/components/lib/words-matters.ts";
-import { refusalOf, type ListedPapers } from "../open.ts";
+import { refusalOf, type ListedPapers, type PreviewPress } from "../open.ts";
 import { isDocx, isWordFile } from "./lock.ts";
 
 /** How a press went: the refusal's code, or null when it opened, the lawyer declined, or an open of the same file was
@@ -87,6 +87,7 @@ export function useWordOpeners(
   transport: HostTransport,
   listed: ListedPapers,
   lang: Lang,
+  preview: PreviewPress | null = null,
 ): WordOpen {
   const [rdt, setRdt] = useState<Rdt | null>(null);
   // the files whose open_file is on its way: a second press waits for the first
@@ -109,7 +110,9 @@ export function useWordOpeners(
     if (listed === null) return NONE;
     const { matter } = listed;
     const onReveal = () => refusalOf("reveal", transport.reveal({ matter }));
-    const openOf = (file: FileRefId) => async (): Promise<WordOpened> => {
+    const openOf = (file: FileRefId, path: string) => async (): Promise<WordOpened> => {
+      // a paper with a preview opens as a tab of the pane (preview/which.ts); the rest with their program
+      if (preview?.(file, path) === true) return NOT_SENT;
       if (opening.has(file)) return NOT_SENT;
       opening.add(file);
       try {
@@ -139,10 +142,15 @@ export function useWordOpeners(
           onReveal,
           // the second press only for a .docx the host found tracked changes or comments in
           ...(isDocx(p.path) && p.tracked === true ? { changes } : {}),
-          onOpen: openOf(p.file),
+          onOpen: openOf(p.file, p.path),
         });
       } else if (isOpenable(p.path)) {
-        others.set(p.path, { label: openIt, protectedLine: "", onReveal, onOpen: openOf(p.file) });
+        others.set(p.path, {
+          label: openIt,
+          protectedLine: "",
+          onReveal,
+          onOpen: openOf(p.file, p.path),
+        });
       }
     }
     return {
@@ -152,5 +160,5 @@ export function useWordOpeners(
       revealPaper: (file) => refusalOf("reveal", transport.reveal({ paper: file })),
       listed: (path) => listed.papers.papers.some((p) => p.path === path),
     };
-  }, [transport, listed, rdt, lang, opening]);
+  }, [transport, listed, rdt, lang, opening, preview]);
 }

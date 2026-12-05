@@ -11,18 +11,32 @@
 // view: no tabs, and the papers' panel no tab panel. Each tab keeps where the pane stood scrolled in it, the helper's by
 // its entry and the view's by its name; a tab closed keeps no place. The helper's close gives the focus to the papers,
 // or with none listed to the helper's line it came from; the view's close gives it back to its Open beside (beside.ts).
+// Documents open as tabs of their own after these (preview/doc-tabs.ts, decision record 0068): each its type's icon,
+// its name cut in the middle and a close a pointer presses; the head's close closes the one in front. A tab in the
+// live set keeps its view on the page while another is in front; Documents stays at the row's start as it scrolls.
 import { useRoom } from "@clauseo/components/clauseo/room-scope.ts";
 import { Heading } from "@clauseo/components/clauseo/heading.tsx";
 import { IconBrowser, IconCross, IconDocuments } from "@clauseo/components/icons/icons.tsx";
+import { fileToneOf, fileTypeIcon } from "@clauseo/components/icons/file-type.ts";
+import { chipLabel } from "@clauseo/components/clauseo/composer-papers.ts";
+import { pw } from "@clauseo/components/lib/words-preview.ts";
 import { useDisplay } from "@clauseo/components/lib/display.ts";
 import { rt } from "@clauseo/components/lib/words-room.ts";
 import { bw } from "@clauseo/components/lib/words-browser.ts";
 import { Button } from "@clauseo/components/ui/button.tsx";
 import { Tabs, TabsList, TabsPanel, type TabOption } from "@clauseo/components/ui/tabs.tsx";
 import { Tooltip } from "@clauseo/components/ui/tooltip.tsx";
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { createElement, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import type { EntryId } from "../transport/protocol.ts";
 import type { HelperShown, PaneTab } from "./thread/helper-pane.ts";
+
+/** A document's tab as the pane shows it. */
+export type DocShown = {
+  readonly file: string;
+  readonly name: string;
+  readonly live: boolean;
+  readonly panel: ReactNode;
+};
 
 export function RoomPane({
   count,
@@ -37,6 +51,8 @@ export function RoomPane({
   onCloseView = () => {},
   browser = null,
   browserWaits = false,
+  docs = [],
+  onCloseDoc = () => {},
 }: {
   /** How many papers the head counts; null while they are not listed. */
   count: number | null;
@@ -59,13 +75,18 @@ export function RoomPane({
   browser?: ReactNode;
   /** The browser waits on the lawyer: its tab carries the court-yellow dot. */
   browserWaits?: boolean;
+  /** The documents open as tabs (preview/doc-tabs.ts), in their order: each its file ref, name, whether its view stays
+   * drawn out of the front, and its panel (preview/doc-tab.tsx). */
+  docs?: readonly DocShown[];
+  onCloseDoc?: (file: string) => void;
 }) {
   const { lang } = useDisplay();
   const { id, nodes } = useRoom();
   const papersWord = rt(lang, "Documents");
   // alone: no helper, no view and no browser, so no tabs
   const hasBrowser = browser !== null && browser !== undefined;
-  const alone = shown === null && view === null && !hasBrowser;
+  const alone = shown === null && view === null && !hasBrowser && docs.length === 0;
+  const docInFront = tab.startsWith("doc:") ? docs.find((d) => `doc:${d.file}` === tab) : undefined;
   const papersPanel = useRef<HTMLDivElement>(null);
   // the helper's close was pressed, for this helper: once the helper is gone, the focus goes to the papers or, with
   // none listed, back to the helper's line in the answer, never to the page's body
@@ -91,7 +112,9 @@ export function RoomPane({
         ? `view:${view.name}`
         : tab === "browser" && hasBrowser
           ? "browser"
-          : "papers";
+          : docInFront !== undefined
+            ? tab
+            : "papers";
   const scrolled = useRef(new Map<string, number>());
   const inFront = useRef(front);
   useEffect(() => {
@@ -104,13 +127,29 @@ export function RoomPane({
   useLayoutEffect(() => {
     // a tab closed keeps no place: opened again, it starts at its top
     for (const k of scrolled.current.keys())
-      if ((k.startsWith("helper:") && shown === null) || (k.startsWith("view:") && view === null))
+      if (
+        (k.startsWith("helper:") && shown === null) ||
+        (k.startsWith("view:") && view === null) ||
+        (k.startsWith("doc:") && !docs.some((d) => `doc:${d.file}` === k))
+      )
         scrolled.current.delete(k);
+    // a document's tab brought to the front stands in view in its row, however many are open; Documents brings the
+    // row back to its start
+    const row = nodes.get("pane")?.querySelector<HTMLElement>(".pane-tab-docs");
+    if (row) {
+      const shown = row.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+      const pinned = row.querySelector<HTMLElement>('[role="tab"]')?.offsetWidth ?? 0;
+      if (!front.startsWith("doc:") || shown === null) row.scrollLeft = 0;
+      else if (shown.offsetLeft - pinned < row.scrollLeft)
+        row.scrollLeft = shown.offsetLeft - pinned;
+      else if (shown.offsetLeft + shown.offsetWidth > row.scrollLeft + row.clientWidth)
+        row.scrollLeft = shown.offsetLeft + shown.offsetWidth - row.clientWidth;
+    }
     if (inFront.current === front) return;
     inFront.current = front;
     const pane = nodes.get("pane");
     if (pane !== null) pane.scrollTop = scrolled.current.get(front) ?? 0;
-  }, [front, shown, view, nodes]);
+  }, [front, shown, view, docs, nodes]);
   // nothing listed, no helper and no view: the pane keeps its bare surface
   if (alone && count === null && papers == null) return null;
   const tabs: TabOption<PaneTab>[] = [
@@ -140,19 +179,54 @@ export function RoomPane({
           }
         : {}),
     });
+  for (const d of docs) {
+    tabs.push({
+      value: `doc:${d.file}`,
+      label: chipLabel(d.name),
+      icon: (
+        <span className="pane-doc-icon" data-tone={fileToneOf(d.name)} aria-hidden="true">
+          {createElement(fileTypeIcon(d.name), { size: 16 })}
+        </span>
+      ),
+      // a pointer's close; the keyboard's is the head's close, for the tab in front
+      mark: (
+        // oxlint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events
+        <span
+          className="pane-doc-close"
+          aria-hidden="true"
+          data-testid="doc-tab-close"
+          onPointerDown={(e) => e.preventDefault()}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            onCloseDoc(d.file);
+          }}
+        >
+          <IconCross size={12} />
+        </span>
+      ),
+    });
+  }
   // what the close closes: the tab in front, or, with the papers in front, the one other tab there is; the browser's
   // tab has none
-  const closes: "helper" | "view" | null =
-    tab === "browser"
-      ? null
-      : tab !== "papers"
-        ? tab
-        : shown === null && view !== null
-          ? "view"
-          : view === null && shown !== null
-            ? "helper"
-            : null;
-  const closeWords = rt(lang, closes === "view" ? "Close the view" : "Close the helper");
+  const closes: "helper" | "view" | "doc" | null =
+    docInFront !== undefined
+      ? "doc"
+      : tab === "browser" || tab.startsWith("doc:")
+        ? null
+        : tab !== "papers"
+          ? (tab as "helper" | "view")
+          : docs.length > 0
+            ? null
+            : shown === null && view !== null
+              ? "view"
+              : view === null && shown !== null
+                ? "helper"
+                : null;
+  const closeWords =
+    closes === "doc" && docInFront !== undefined
+      ? pw(lang, "Close {name}", { name: docInFront.name })
+      : rt(lang, closes === "view" ? "Close the view" : "Close the helper");
   return (
     <Tabs
       className="pane-tabs"
@@ -171,18 +245,24 @@ export function RoomPane({
             <>
               <TabsList<PaneTab>
                 label={
-                  shown === null && view === null
-                    ? bw(lang, "Documents and the browser")
-                    : rt(
-                        lang,
-                        shown === null
-                          ? "Documents and the view"
-                          : view === null
-                            ? "Documents and the helper"
-                            : "Documents, the helper and the view",
-                      )
+                  docs.length > 0
+                    ? pw(lang, "Documents and open files")
+                    : shown === null && view === null
+                      ? bw(lang, "Documents and the browser")
+                      : rt(
+                          lang,
+                          shown === null
+                            ? "Documents and the view"
+                            : view === null
+                              ? "Documents and the helper"
+                              : "Documents, the helper and the view",
+                        )
                 }
-                className="pane-tab-list flex-nowrap"
+                className={
+                  docs.length > 0
+                    ? "pane-tab-list pane-tab-docs flex-nowrap"
+                    : "pane-tab-list flex-nowrap"
+                }
                 tabs={tabs}
               />
               {closes !== null && (
@@ -193,8 +273,16 @@ export function RoomPane({
                     shape="icon"
                     className="pane-close"
                     aria-label={closeWords}
-                    data-testid={closes === "view" ? "view-close" : "helper-close"}
+                    data-testid={
+                      closes === "doc"
+                        ? "doc-close"
+                        : closes === "view"
+                          ? "view-close"
+                          : "helper-close"
+                    }
                     onClick={() => {
+                      if (closes === "doc" && docInFront !== undefined)
+                        return onCloseDoc(docInFront.file);
                       if (closes === "view") return onCloseView();
                       closing.current = shown?.id ?? null;
                       onClose();
@@ -231,6 +319,16 @@ export function RoomPane({
           {browser}
         </TabsPanel>
       )}
+      {docs.map((d) => (
+        <TabsPanel
+          key={d.file}
+          value={`doc:${d.file}`}
+          className="pane-panel pane-doc"
+          keepMounted={d.live}
+        >
+          {d.panel}
+        </TabsPanel>
+      ))}
     </Tabs>
   );
 }

@@ -1,0 +1,100 @@
+/* A document's tab in the right-hand pane (doc-tab.tsx, room-pane.tsx): a wide tab, as the browser's and a view's
+   are, so the pane widens while it is in front and the conversation's column stays centred in the work; the panel
+   fills the pane's height, and the view scrolls inside it, never the pane. */
+@reference "../../styles/system.css";
+
+@layer components {
+  .room-window:not([data-wall="hidden"]):has(.room-pane[data-pane-tab="doc"]) {
+    --pane-w: var(--pane-w-view);
+    --gutter-start: max(var(--thread-pad), calc((var(--work-w) - var(--measure)) / 2));
+    --gutter-end: max(
+      var(--thread-pad),
+      calc(var(--work-w) - var(--measure) - var(--gutter-start))
+    );
+  }
+  .room-pane[data-pane-tab="doc"] {
+    overflow: hidden;
+  }
+  .room-pane[data-pane-tab="doc"] > .pane-tabs {
+    flex: 1 1 auto;
+  }
+  .pane-panel.pane-doc:not([hidden]) {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .dt {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  /* the view's chunk on its way: a white page where the first page will stand */
+  .dt-blank {
+    margin: calc(var(--size-control-small) + var(--s5)) var(--s3) 0;
+    aspect-ratio: 210 / 297;
+    background: #fff;
+    box-shadow: var(--raised);
+  }
+
+  /* the tabs: many documents scroll sideways in their row; each its type's icon, its name cut in the middle, and a
+     close a pointer presses (the keyboard closes the tab in front with the head's close) */
+  .pane-tab-list.pane-tab-docs {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .pane-tab-list.pane-tab-docs > [role="tab"] {
+    flex: none;
+    max-width: 11rem;
+  }
+  /* Documents stays at the row's start however far the documents' tabs scroll under it */
+  .pane-tab-list.pane-tab-docs > [role="tab"]:first-of-type {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+  }
+  .pane-tab-list.pane-tab-docs > [role="tab"]:first-of-type[aria-selected="false"] {
+    background: var(--ground);
+  }
+  .pane-tab-list.pane-tab-docs > [role="tab"] > span:not([class*="pane-doc"]) {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pane-doc-icon {
+    flex: none;
+  }
+  .pane-doc-icon[data-tone="word"] {
+    color: var(--file-word);
+  }
+  .pane-doc-icon[data-tone="pdf"] {
+    color: var(--file-pdf);
+  }
+  .pane-doc-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    margin-left: var(--s0-5);
+    margin-right: calc(-1 * var(--s1));
+    border-radius: 4px;
+    color: var(--quiet);
+    @apply is-hover:bg-ground-press;
+  }
+
+  /* a narrow window, the pane over the work: a document takes the wide panel, as the browser does */
+  @variant pane-over {
+    .room-pane[data-pane-tab="doc"] {
+      width: min(var(--pane-over-w-wide), calc(var(--view-w) - 2 * var(--s3)));
+      overflow: hidden;
+      display: flex;
+    }
+  }
+  /* one column (a phone's width): the pane follows the work, so a document stands at a fixed height */
+  @variant max-mid {
+    .room-pane[data-pane-tab="doc"] .dt {
+      height: 80vh;
+    }
+  }
+}

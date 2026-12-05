@@ -4,6 +4,7 @@
 // nothing. A paper's refused open stands in the room's ActRefusals (act-refusals.ts), which the
 // composer's line says; a link's other refusals only go to the console.
 import type { MarkdownHost } from "@clauseo/components/markdown/host.ts";
+import type { PaperPoint } from "@clauseo/components/markdown/paper-point.ts";
 import { toHostError, type HostTransport } from "../transport/host-transport.ts";
 import type { MatterId, SettingsSection } from "../transport/protocol.ts";
 import type { ActRefusals } from "./act-refusals.ts";
@@ -61,20 +62,24 @@ export class AnswerHost implements MarkdownHost {
   readonly #matter: MatterId | null;
   readonly #refusals: ActRefusals | null;
   readonly #papers: PapersHost | null;
+  readonly #preview: PreviewPress | null;
   #listed: ListedPapers = null;
 
   /** `refusals`: where a paper's refused open stands; left out, it only goes to the console. `papers`: H8's list, for a
-   * relative link the listed papers don't hold. */
+   * relative link the listed papers don't hold. `preview`: opens a paper with a preview as a tab of the pane
+   * (preview/which.ts), at the place the link points to; a paper with none opens with its program as before. */
   constructor(
     transport: HostTransport,
     matter: MatterId | null,
     refusals: ActRefusals | null = null,
     papers: PapersHost | null = null,
+    preview: PreviewPress | null = null,
   ) {
     this.#transport = transport;
     this.#matter = matter;
     this.#refusals = refusals;
     this.#papers = papers;
+    this.#preview = preview;
   }
 
   /** The papers the wall listed now. */
@@ -94,42 +99,47 @@ export class AnswerHost implements MarkdownHost {
     const { papers } = listed.papers;
     const paper = papers.find((p) => p.file === id) ?? papers.find((p) => p.path === id);
     if (paper === undefined) return;
-    this.#open(this.#matter, paper.file);
+    this.#open(this.#matter, paper.file, paper.path);
   }
 
-  openPath(path: string): void {
+  openPath(path: string, at?: PaperPoint): void {
     const matter = this.#matter;
     if (matter === null) return;
     const listed = this.#listed;
     const known = listed?.matter === matter ? fileAt(listed.papers, path) : undefined;
     if (known !== undefined) {
-      this.#open(matter, known);
+      this.#open(matter, known, path, at);
       return;
     }
     // the list may predate the paper: a fresh one decides
     const fresh = this.#papers?.listPapers(matter) ?? Promise.resolve(null);
     void fresh.then(
-      (papers) => this.#openOrGone(matter, papers === null ? undefined : fileAt(papers, path)),
+      (papers) =>
+        this.#openOrGone(matter, papers === null ? undefined : fileAt(papers, path), path, at),
       (error: unknown) => {
         console.warn(`list_papers failed: ${JSON.stringify(error)}`);
-        this.#openOrGone(matter, undefined);
+        this.#openOrGone(matter, undefined, path, at);
       },
     );
   }
 
-  #openOrGone(matter: MatterId, file: string | undefined): void {
-    if (file !== undefined) this.#open(matter, file);
+  #openOrGone(matter: MatterId, file: string | undefined, path: string, at?: PaperPoint): void {
+    if (file !== undefined) this.#open(matter, file, path, at);
     else if (this.#refusals !== null) this.#refusals.refuse("open", matter, PAPER_GONE);
     else console.warn(`open_file: ${PAPER_GONE}`);
   }
 
-  #open(matter: MatterId, file: string): void {
+  #open(matter: MatterId, file: string, path: string, at?: PaperPoint): void {
+    if (this.#preview?.(file, path, at) === true) return;
     const opened = this.#transport.openFile(file);
     void (this.#refusals === null
       ? quietly("open_file", opened)
       : this.#refusals.track("open", matter, opened));
   }
 }
+
+/** Opens a paper's preview as a tab of the pane, at `at` (preview/doc-tabs.ts); false for a paper with none. */
+export type PreviewPress = (file: string, path: string, at?: PaperPoint) => boolean;
 
 /** The file ref of the paper at a matter-relative path, or undefined. */
 const fileAt = (papers: Papers, path: string): string | undefined =>

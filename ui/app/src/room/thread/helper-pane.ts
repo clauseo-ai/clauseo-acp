@@ -31,7 +31,7 @@ export type HelperShown = {
 
 /** The pane's tabs: the papers, the helper shown, the interactive view put beside (views/beside.ts), or the agent's
  * browser while it runs (browser/browser-pane.tsx). */
-export type PaneTab = "papers" | "helper" | "view" | "browser";
+export type PaneTab = "papers" | "helper" | "view" | "browser" | `doc:${string}`;
 
 export type HelperPane = {
   readonly shown: HelperShown | null;

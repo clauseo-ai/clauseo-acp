@@ -1,0 +1,123 @@
+// The room's documents (decision record 0068), apart from room.tsx: the press every paper's open goes through (the
+// Documents list, a change note, an answer's link), the tabs it opens (doc-tabs.ts) and their panels (doc-tab.tsx),
+// and what a tab does outside itself: Open with the file's program, a link to the web through the answers' host.
+//
+// The press is made before the pane's tab state exists, so it is one stable function for the room's life that reaches
+// the tabs once they do (usePreviewPress). Ask about this is not wired yet: the composer's quote of a document comes
+// when the Word view joins (the view then offers Copy alone).
+import { useDisplay } from "@clauseo/components/lib/display.ts";
+import { createElement, useCallback, useEffect, useMemo, useRef } from "react";
+import type { HostTransport } from "../../transport/host-transport.ts";
+import {
+  PaperError,
+  paperOrigin,
+  schemePaperBytes,
+  type PaperBytes,
+} from "../../transport/paper-bytes.ts";
+import { quietly, type PreviewPress } from "../open.ts";
+import type { RoomHosts } from "../room-hosts.ts";
+import type { DocShown } from "../room-pane.tsx";
+import type { PaneTab } from "../thread/helper-pane.ts";
+import { DocTabPanel, type DocTabActs } from "./doc-tab.tsx";
+import { fileOfTab, useRoomDocs, versionOf, type DocTab, type RoomDocs } from "./doc-tabs.ts";
+
+/** The press, stable for the room's life, and where the tabs bind to it. */
+export type PreviewPressOf = {
+  readonly press: PreviewPress;
+  readonly bind: (to: PreviewPress) => void;
+};
+
+export function usePreviewPress(): PreviewPressOf {
+  const target = useRef<PreviewPress>(() => false);
+  const press = useCallback<PreviewPress>((file, path, at) => target.current(file, path, at), []);
+  const bind = useCallback((to: PreviewPress) => {
+    target.current = to;
+  }, []);
+  return useMemo(() => ({ press, bind }), [press, bind]);
+}
+
+/** Papers that read as gone: a transport with no way to a paper's bytes. */
+const NO_BYTES: PaperBytes = () => {
+  const gone = () => Promise.reject(new PaperError("gone"));
+  return { head: gone, range: gone, whole: gone };
+};
+
+/** How this room reads papers: the desktop's address, or the transport's own (the probe's fake). */
+function usePaperBytes(transport: HostTransport): PaperBytes {
+  const { platform } = useDisplay();
+  return useMemo(
+    () =>
+      transport.kind === "tauri"
+        ? schemePaperBytes(paperOrigin(platform))
+        : (transport.paperBytes ?? NO_BYTES),
+    [transport, platform],
+  );
+}
+
+export type RoomDocPane = {
+  readonly docs: RoomDocs;
+  /** The pane's `data-pane-tab`: "doc" for any document's tab. */
+  readonly kind: string;
+  /** RoomPane's props for the documents: the tab in front, the tabs as it shows them, and their close. */
+  readonly pane: {
+    readonly tab: PaneTab;
+    readonly docs: readonly DocShown[];
+    readonly onCloseDoc: (file: string) => void;
+  };
+};
+
+/** The documents' tabs for the room's hosts (room-hosts.ts): `tab` the pane's tab in front and `setTab` its setter,
+ * `papers` the papers' toggle, which shows the pane where it is hidden. */
+export function useRoomDocPane(
+  hosts: RoomHosts,
+  tab: PaneTab,
+  setTab: (tab: PaneTab) => void,
+  papers: { readonly shown: boolean; readonly onToggle: () => void },
+): RoomDocPane {
+  const pane = useMemo(() => ({ tab, setTab }), [tab, setTab]);
+  const { transport, matter, listed, answers, refusals, bind } = hosts;
+  const reveal = () => {
+    if (!papers.shown) papers.onToggle();
+  };
+  const docs = useRoomDocs(matter, pane, reveal);
+  const { preview } = docs;
+  useEffect(() => bind(preview), [bind, preview]);
+  const bytes = usePaperBytes(transport);
+  const { setExpanded, kept, keep } = docs;
+  const acts = useMemo<DocTabActs>(
+    () => ({
+      bytes,
+      onOpenOutside: (tab: DocTab) => {
+        const opened = transport.openFile(tab.file);
+        void (matter === null
+          ? quietly("open_file", opened)
+          : refusals.track("open", matter, opened));
+      },
+      onLinkOut: (url, shown) => answers.openExternal(url, shown),
+      setExpanded,
+      kept,
+      keep,
+    }),
+    [bytes, transport, matter, refusals, answers, setExpanded, kept, keep],
+  );
+  const shown = useMemo(
+    () =>
+      docs.tabs.map((tab) => ({
+        file: tab.file,
+        name: tab.name,
+        live: docs.live.has(tab.file),
+        panel: createElement(DocTabPanel, {
+          tab,
+          version: versionOf(listed, tab.file),
+          expanded: docs.expanded === tab.file,
+          acts,
+        }),
+      })),
+    [docs.tabs, docs.live, docs.expanded, listed, acts],
+  );
+  return {
+    docs,
+    kind: fileOfTab(docs.tab) === null ? docs.tab : "doc",
+    pane: { tab: docs.tab, docs: shown, onCloseDoc: docs.close },
+  };
+}
