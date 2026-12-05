@@ -102,6 +102,10 @@ export type RoomDocs = {
   /** Each tab's kept place, by file, for its view to start from. */
   readonly kept: (file: string) => unknown;
   readonly keep: (file: string, place: unknown) => void;
+  /** The last press (its `at.n`) each tab's view was given, by file: a view mounted again after it was put away is
+   * not sent back to a place it already went to (it starts at its kept place). */
+  readonly gone: (file: string) => number;
+  readonly went: (file: string, n: number) => void;
   /** The pane's tab in front, with a document's only while its tab is open. */
   readonly tab: PaneTab;
   /** The pane's tab pressed: in front, and a document's the most recent (fronted). */
@@ -150,8 +154,11 @@ export function useRoomDocs(
       if (matter === null) return;
       const now = all.get(matter) ?? EMPTY;
       const { held: after, next } = closed(now, file);
-      setAll((m) => new Map(m).set(matter, after));
+      // the tab that comes to the front in its place is the most recent, as a press would make it
+      const front = pane.tab === docTab(file) && next !== null ? fronted(after, next) : after;
+      setAll((m) => new Map(m).set(matter, front));
       places.current.delete(file);
+      given.current.delete(file);
       setExpandedOf((e) => (e?.file === file ? null : e));
       if (pane.tab === docTab(file)) setTab(next === null ? "papers" : docTab(next));
     },
@@ -184,6 +191,11 @@ export function useRoomDocs(
     [matter],
   );
   const kept = useCallback((file: string) => places.current.get(file) ?? null, []);
+  const given = useRef(new Map<string, number>());
+  const gone = useCallback((file: string) => given.current.get(file) ?? 0, []);
+  const went = useCallback((file: string, n: number) => {
+    given.current.set(file, Math.max(n, given.current.get(file) ?? 0));
+  }, []);
   const keep = useCallback((file: string, place: unknown) => {
     places.current.set(file, place);
   }, []);
@@ -198,6 +210,8 @@ export function useRoomDocs(
     setExpanded,
     kept,
     keep,
+    gone,
+    went,
     tab,
     show,
   };

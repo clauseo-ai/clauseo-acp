@@ -74,28 +74,42 @@ export class MarkLayer {
     this.#label = label;
   }
 
-  /** Shows `marks`, `hand` in hand; with `go`, brings it into view. Answers whether the one in hand was found. */
-  async set(marks: readonly AnswerMark[], hand: number, go: boolean): Promise<boolean> {
+  /** Shows `marks`, `hand` in hand; with `go`, brings it into view. Answers whether the one in hand's words stand
+   * on its page ("found"), do not ("missing": the caller marks it as a find would), or whether a later `set` or
+   * `clear` took over before it was known ("superseded": the caller does nothing, the later one decides). */
+  async set(
+    marks: readonly AnswerMark[],
+    hand: number,
+    go: boolean,
+  ): Promise<"found" | "missing" | "superseded"> {
     const asked = ++this.#asked;
     this.#marks = marks;
     this.#hand = hand;
     this.#pages = new Map();
+    let handFound = false;
     for (const mark of marks) {
+      // a page the link names counts only where its words stand on it; with none named, the first that holds them
       const page = mark.page ?? (await this.#find(mark.words));
-      if (asked !== this.#asked) return false;
-      if (page !== null) this.#pages.set(mark.n, page);
+      const there =
+        page !== null &&
+        (mark.page === undefined ||
+          loose(await this.#stage.textOf(page)).includes(loose(mark.words)));
+      if (asked !== this.#asked) return "superseded";
+      if (page !== null && there) this.#pages.set(mark.n, page);
+      if (mark.n === hand) handFound = there;
     }
-    const page = this.#pages.get(hand);
     for (let p = 1; p <= this.#stage.pages; p++) {
       const box = this.#stage.pageBox(p);
       if (box !== null) this.drawn(p, box);
     }
-    if (!go || page === undefined) return page !== undefined;
+    const page = this.#pages.get(hand);
+    if (page === undefined || !handFound) return "missing";
+    if (!go) return "found";
     this.#bring = true;
     this.#stage.goToPage(page);
     const box = this.#stage.pageBox(page);
     if (box !== null) this.drawn(page, box);
-    return true;
+    return "found";
   }
 
   /** The first page whose words hold `words`, or null. */

@@ -101,3 +101,55 @@ test("in a sent question the quote's chip and a paper's chip each open the docum
 test("a window with no composer takes no quote, and words that can't be quoted go nowhere", () => {
   expect(askQuote(new FakeTransport(), { path: "a.pdf", words: "x" })).toBe(false);
 });
+
+test("Ask about this is offered only while a composer can take the words", async () => {
+  const { createRoot } = await import("react-dom/client");
+  const { useCanQuote, useQuoteSink } = await import("./ask-quote.ts");
+  const transport = new FakeTransport();
+  const seen: boolean[] = [];
+  function Offer() {
+    seen.push(useCanQuote(transport));
+    return null;
+  }
+  function Composer({ archived = false }: { archived?: boolean }) {
+    useQuoteSink(transport, { current: null }, !archived);
+    return null;
+  }
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  // an archived conversation has no composer: nothing to take a quote
+  await act(async () =>
+    root.render(
+      <>
+        <Offer />
+        <Composer archived />
+      </>,
+    ),
+  );
+  expect(seen.at(-1)).toBe(false);
+  await act(async () =>
+    root.render(
+      <>
+        <Offer />
+        <Composer />
+      </>,
+    ),
+  );
+  expect(seen.at(-1)).toBe(true);
+  await act(async () => root.render(<Offer />));
+  expect(seen.at(-1)).toBe(false);
+  await act(async () => root.unmount());
+});
+
+test("a quote copied whole and pasted into the composer is its chip again, not editable words", async () => {
+  h = await mountRoom({ next: next() });
+  h.deliver([reset([])]);
+  await h.settle();
+  const text = 'From page 6 of "Leases/Lease deed.pdf":\n> not less than';
+  const e = new Event("paste", { bubbles: true, cancelable: true });
+  Object.defineProperty(e, "clipboardData", { value: { getData: () => text } });
+  await act(async () => void field().dispatchEvent(e));
+  expect(document.querySelector('[data-testid="quote-chip"]')).not.toBeNull();
+  expect(field().value).toBe("");
+});

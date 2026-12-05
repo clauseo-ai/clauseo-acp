@@ -80,7 +80,7 @@ export default function WordTab(props: DocViewProps) {
   // marks bring their own place (the one in hand), so its words are not asked for twice
   const openAt = useMemo(
     () =>
-      at === null || (at.marks !== undefined && at.marks.length > 0)
+      at === null || at.again === true || (at.marks !== undefined && at.marks.length > 0)
         ? null
         : at.change === "first"
           ? { change: "first" as const }
@@ -142,7 +142,7 @@ export default function WordTab(props: DocViewProps) {
         onOpenLink={(url, label) => onLinkOut(url, label ?? "")}
         onDrawn={setDrawn}
         marks={marks}
-        hand={at?.hand ?? null}
+        hand={at?.again === true ? null : (at?.hand ?? null)}
         {...(at?.onMark === undefined ? {} : { onMark: at.onMark })}
         kept={props.kept}
         onKeep={props.onKeep}

@@ -22,7 +22,10 @@ export type OpenAt = {
   readonly change?: "first";
   readonly marks?: readonly AnswerMark[];
   readonly hand?: number;
-  readonly onMark?: (n: number) => void;
+  readonly onMark?: (n: number) => boolean | void;
+  /** The view already went there once and now mounts again (a tab put away and brought back): it starts at its kept
+   * place and shows the press's marks without going to them. */
+  readonly again?: boolean;
 };
 
 /** Words the lawyer chose in a document, for Ask about this: the words, and the page they stand on where the view

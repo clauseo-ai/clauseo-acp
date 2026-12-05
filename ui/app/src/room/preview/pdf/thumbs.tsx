@@ -29,24 +29,32 @@ function Thumb({
     const paint = canvas.current;
     if (el === null || paint === null) return;
     let drawn = false;
+    // gone (collapsed, the file closed): a page that arrives late draws nothing
+    let gone = false;
     let cancel: (() => void) | null = null;
     const draw = () => {
       if (drawn) return;
       drawn = true;
-      void document.getPage(n).then((page) => {
-        const base = page.getViewport({ scale: 1 });
-        const ratio = globalThis.devicePixelRatio || 1;
-        const viewport = page.getViewport({ scale: (WIDTH / base.width) * ratio });
-        paint.width = Math.round(viewport.width);
-        paint.height = Math.round(viewport.height);
-        paint.style.setProperty("--ratio", `${base.width / base.height}`);
-        const task = page.render({ canvas: paint, viewport });
-        cancel = () => task.cancel();
-        task.promise.catch(() => {});
-      });
+      void document.getPage(n).then(
+        (page) => {
+          if (gone) return;
+          const base = page.getViewport({ scale: 1 });
+          const ratio = globalThis.devicePixelRatio || 1;
+          const viewport = page.getViewport({ scale: (WIDTH / base.width) * ratio });
+          paint.width = Math.round(viewport.width);
+          paint.height = Math.round(viewport.height);
+          paint.style.setProperty("--ratio", `${base.width / base.height}`);
+          const task = page.render({ canvas: paint, viewport });
+          cancel = () => task.cancel();
+          task.promise.catch(() => {});
+        },
+        // a page that can't be read (the file closed under it) leaves its box blank
+        () => {},
+      );
     };
     const unwatch = watch(el, draw);
     return () => {
+      gone = true;
       unwatch();
       cancel?.();
     };

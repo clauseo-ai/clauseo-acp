@@ -13,6 +13,7 @@ import {
   PDFLinkService,
   PDFViewer,
 } from "pdfjs-dist/web/pdf_viewer.mjs";
+import { wordsUnder } from "./link-words.ts";
 import { looselyHas, nextZoom } from "./match.ts";
 import { PixelsPerInch, type PDFDocumentProxy, type PDFPageProxy } from "pdfjs-dist";
 
@@ -79,6 +80,8 @@ export class Stage {
   readonly #sized: ResizeObserver;
   #document: PDFDocumentProxy | null = null;
   #query = "";
+  /** The latest mark asked for: an earlier one still reading its page's words gives way to it. */
+  #marking = 0;
   /** Fit width: the widest page fills the box. pdf.js's own "page-width" fits the page in view, so a wider page
    * further on would spill sideways. */
   #fit = true;
@@ -146,28 +149,34 @@ export class Stage {
         if (href.startsWith("#") || href === "") return;
         event.preventDefault();
         event.stopPropagation();
-        if (OUTWARD.test(href)) events.linkOut(link.href, link.textContent ?? "");
+        if (OUTWARD.test(href)) events.linkOut(link.href, wordsUnder(link));
       },
       { capture: true, signal: this.#off.signal },
     );
   }
 
-  /** Shows `document`, at `place` when given (else the first page at fit width), and sizes every page's box. */
-  show(document: PDFDocumentProxy, place: Place | null): Promise<void> {
+  /** Shows `document`, at `place` when given (else the first page at fit width). Resolves once the zoom is set for
+   * good and the place stands: the pages up to the place sized, the widest of them fitting the box. The box should
+   * stay out of sight until then. The rest of the pages are sized after, never changing the zoom: a wider page found
+   * later scrolls sideways rather than move what the reader sees. Rejects when the first pages can't be read. */
+  async show(document: PDFDocumentProxy, place: Place | null): Promise<void> {
     this.#document = document;
     const viewer = this.#viewer;
     viewer.setDocument(document);
     (viewer.linkService as PDFLinkService).setDocument(document, null);
-    return viewer.firstPagePromise.then((first: PDFPageProxy) => {
-      if (this.#document !== document) return;
-      this.#widest = first.getViewport({ scale: 1 }).width;
-      this.#setZoom(place?.zoom ?? FIT_WIDTH);
-      this.#anchor = place;
-      if (place !== null) this.go(place);
-      this.#sizePages(place?.page ?? 1).catch((error: unknown) =>
-        console.warn(`the PDF's page sizes did not read: ${String(error)}`),
-      );
-    });
+    const first = (await viewer.firstPagePromise) as PDFPageProxy;
+    if (this.#document !== document) return;
+    this.#widest = first.getViewport({ scale: 1 }).width;
+    this.#anchor = place;
+    const upTo = Math.min(Math.max(1, place?.page ?? 1), document.numPages);
+    await this.#sizePages(document, 1, upTo, true);
+    if (this.#document !== document) return;
+    this.#setZoom(place?.zoom ?? FIT_WIDTH);
+    if (place !== null) this.go(place);
+    this.#anchor = null;
+    void this.#sizeRest(document, upTo).catch((error: unknown) =>
+      console.warn(`the PDF's page sizes did not read: ${String(error)}`),
+    );
   }
 
   /** Sets the zoom from a place's: fit width, or a scale. */
@@ -198,44 +207,38 @@ export class Stage {
     if (keep !== null) this.#goWithin(keep);
   }
 
-  /** Each page's box at its own size, the first `upTo` before the rest, keeping the screen's place as boxes above it
-   * change. */
-  async #sizePages(upTo: number): Promise<void> {
-    const document = this.#document;
-    if (document === null) return;
+  /** Pages `from` to `to` (1-based) at their own size, keeping the screen's place as boxes above it change; with
+   * `widen`, the widest of them counts for fit width. */
+  async #sizePages(
+    document: PDFDocumentProxy,
+    from: number,
+    to: number,
+    widen: boolean,
+  ): Promise<void> {
     const viewer = this.#viewer;
-    const count = document.numPages;
-    const order = [
-      ...Array.from({ length: Math.min(upTo, count) }, (_, i) => i + 1),
-      ...Array.from({ length: Math.max(0, count - upTo) }, (_, i) => upTo + i + 1),
-    ];
-    const first = order.slice(0, upTo);
-    const sized = async (numbers: number[]) => {
-      const pages = await Promise.all(numbers.map((n) => document.getPage(n)));
+    const numbers = Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
+    const pages = await Promise.all(numbers.map((n) => document.getPage(n)));
+    if (this.#document !== document) return;
+    const keep = this.#anchor ?? this.place();
+    let moved = false;
+    for (const page of pages) {
+      if (widen) this.#widest = Math.max(this.#widest, page.getViewport({ scale: 1 }).width);
+      const view = viewer.getPageView(page.pageNumber - 1) as
+        | { pdfPage?: unknown; setPdfPage: (p: unknown) => void }
+        | undefined;
+      if (view === undefined || view.pdfPage) continue;
+      view.setPdfPage(page);
+      moved = true;
+    }
+    if (moved && keep !== null && this.#anchor === null) this.go(keep);
+  }
+
+  /** The pages after `upTo`, in batches after the first drawing, so the first page never waits on them. */
+  async #sizeRest(document: PDFDocumentProxy, upTo: number): Promise<void> {
+    await this.#viewer.onePageRendered;
+    for (let from = upTo + 1; from <= document.numPages; from += 100) {
       if (this.#document !== document) return;
-      const keep = this.#anchor ?? this.place();
-      let moved = false;
-      const widest = this.#widest;
-      for (const page of pages) {
-        this.#widest = Math.max(this.#widest, page.getViewport({ scale: 1 }).width);
-        const view = viewer.getPageView(page.pageNumber - 1) as
-          | { pdfPage?: unknown; setPdfPage: (p: unknown) => void }
-          | undefined;
-        if (view === undefined || view.pdfPage) continue;
-        view.setPdfPage(page);
-        moved = true;
-      }
-      if (this.#widest !== widest) this.#applyFit();
-      if (moved && keep !== null) this.go(keep);
-    };
-    await sized(first);
-    this.#anchor = null;
-    // the rest in batches, after the first drawing, so the first page never waits on them
-    await viewer.onePageRendered;
-    const rest = order.slice(upTo);
-    for (let i = 0; i < rest.length; i += 100) {
-      if (this.#document !== document) return;
-      await sized(rest.slice(i, i + 100));
+      await this.#sizePages(document, from, Math.min(from + 99, document.numPages), false);
     }
   }
 
@@ -282,8 +285,9 @@ export class Stage {
     return this.#viewer.pagesCount;
   }
 
-  /** Goes to page `n`, its top. */
+  /** Goes to page `n`, its top; an answer's passage still being looked for on another page gives way. */
   goToPage(n: number): void {
+    this.#marking += 1;
     const place = this.place();
     if (place === null) return;
     this.go({ ...place, page: n, down: 0 });
@@ -323,6 +327,7 @@ export class Stage {
 
   /** Finds `query` from the page in view: every hit marked, the next (or with `previous`, the one before) in hand. */
   find(query: string, again: boolean, previous = false): void {
+    this.#marking += 1;
     this.#query = query;
     delete this.box.dataset["marking"];
     this.#bus.dispatch("find", {
@@ -350,8 +355,11 @@ export class Stage {
     const document = this.#document;
     if (document === null || n < 1 || n > document.numPages) return false;
     this.goToPage(n);
+    const asked = ++this.#marking;
     const page = await document.getPage(n);
     const content = await page.getTextContent();
+    // a later press, or the lawyer's own find, took over while the page's words were read
+    if (asked !== this.#marking || this.#document !== document) return false;
     const text = content.items.map((item) => ("str" in item ? item.str : "")).join(" ");
     if (!looselyHas(text, words)) return false;
     // the answer's words, in the relied tone (pdf.css), until a find of the lawyer's own

@@ -140,6 +140,17 @@ export function RoomPane({
         );
     (papersPanel.current ?? line())?.focus();
   }, [shown, nodes]);
+  // a document's tab closed from the head: once it is gone, the focus goes to what came to the front (the papers, or
+  // the next document's panel), never to the page's body
+  const closedDoc = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    const gone = closedDoc.current;
+    if (gone === null || docs.some((d) => d.file === gone)) return;
+    closedDoc.current = null;
+    const pane = nodes.get("pane");
+    const panel = pane?.querySelector<HTMLElement>('[role="tabpanel"]:not([hidden])');
+    (panel ?? papersPanel.current)?.focus();
+  }, [docs, nodes]);
   // what stands in front: the papers, the helper shown by its entry, or the view by its name; each keeps where the
   // pane stood scrolled in it
   const front =
@@ -311,8 +322,10 @@ export function RoomPane({
                           : "helper-close"
                     }
                     onClick={() => {
-                      if (closes === "doc" && docInFront !== undefined)
+                      if (closes === "doc" && docInFront !== undefined) {
+                        closedDoc.current = docInFront.file;
                         return onCloseDoc(docInFront.file);
+                      }
                       if (closes === "view") return onCloseView();
                       closing.current = shown?.id ?? null;
                       onClose();

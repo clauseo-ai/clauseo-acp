@@ -18,9 +18,15 @@ test("a quote goes as plain text and reads back as it was", () => {
   });
 });
 
-test("no words, or a path with a quote mark, is no quote; other text is none", () => {
+test("a path with a quote mark or a backslash goes and comes back whole", () => {
+  const named = { path: 'Drafts\\The "final" deed.pdf', page: 2, words: "the deposit" };
+  const text = quoteText(named) ?? "";
+  expect(text).toBe('From page 2 of "Drafts\\\\The \\"final\\" deed.pdf":\n> the deposit');
+  expect(quoteOf(text)).toEqual(named);
+});
+
+test("no words is no quote; other text is none", () => {
   expect(quoteText({ path: "a.pdf", words: "  \n " })).toBeNull();
-  expect(quoteText({ path: 'The "final" deed.pdf', words: "x" })).toBeNull();
   expect(quoteOf('From "a.pdf":\nno marker')).toBeNull();
   expect(quoteOf('From "a.pdf":\n> x\nmore')).toBeNull();
 });

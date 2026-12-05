@@ -78,6 +78,8 @@ export function PdfState({
       setExpanded: noop,
       kept: () => null,
       keep: noop,
+      gone: () => 0,
+      went: noop,
     }),
     [bytes],
   );

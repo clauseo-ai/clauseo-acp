@@ -8,6 +8,7 @@
 import { useDisplay } from "@clauseo/components/lib/display.ts";
 import { createElement, useCallback, useEffect, useMemo, useRef } from "react";
 import type { HostTransport } from "../../transport/host-transport.ts";
+import type { MatterId, ThreadId } from "../../transport/protocol.ts";
 import {
   PaperError,
   paperOrigin,
@@ -18,7 +19,7 @@ import { quietly, type PreviewPress } from "../open.ts";
 import type { RoomHosts } from "../room-hosts.ts";
 import type { DocShown } from "../room-pane.tsx";
 import type { PaneTab } from "../thread/helper-pane.ts";
-import { askQuote } from "./ask-quote.ts";
+import { askQuote, useCanQuote } from "./ask-quote.ts";
 import { DocTabPanel, type DocTabActs } from "./doc-tab.tsx";
 import { fileOfTab, useRoomDocs, versionOf, type DocTab, type RoomDocs } from "./doc-tabs.ts";
 import type { Quote } from "./view.ts";
@@ -73,6 +74,9 @@ export type RoomDocPane = {
   };
 };
 
+/** How many frames a mark's way back waits for its answer to be drawn after opening its conversation (about 4 s). */
+const BACK_FRAMES = 240;
+
 /** The documents' tabs for the room's hosts (room-hosts.ts): `tab` the pane's tab in front and `setTab` its setter,
  * `papers` the papers' toggle, which shows the pane where it is hidden. */
 export function useRoomDocPane(
@@ -84,8 +88,19 @@ export function useRoomDocPane(
     /** Closes the papers' panel where it stands over the work (a narrow window); false elsewhere. */
     readonly closePane: () => boolean;
   },
+  /** The open conversation, and how to open another of the matter's: a mark's number goes back to its answer's
+   * conversation when another is open by then. */
+  talk: {
+    readonly thread: ThreadId | null;
+    readonly conversations: { openThread: (matter: MatterId, thread: ThreadId) => void };
+  },
 ): RoomDocPane {
   const { papers, closePane } = layout;
+  const { conversations } = talk;
+  const thread = useRef(talk.thread);
+  useEffect(() => {
+    thread.current = talk.thread;
+  });
   const pane = useMemo(() => ({ tab, setTab }), [tab, setTab]);
   const { transport, matter, listed, answers, refusals, bind } = hosts;
   const reveal = () => {
@@ -106,6 +121,9 @@ export function useRoomDocPane(
       bind((file, path, at, into) => {
         if (transport.kind !== "tauri" && transport.paperBytes === undefined) return false;
         const back = at?.onMark;
+        // the conversation the press was made in: a number pressed after another was opened opens it again first
+        const from = thread.current;
+        const where = into ?? matter;
         const shown =
           back === undefined
             ? at
@@ -113,15 +131,24 @@ export function useRoomDocPane(
                 ...at,
                 onMark: (n: number) => {
                   backToWork();
-                  back(n);
+                  if (back(n) === true || from === null || where === null) return;
+                  conversations.openThread(where, from);
+                  // its answer comes on the page once the conversation is drawn: tried each frame, for a few seconds
+                  let tries = 0;
+                  const again = () => {
+                    if (back(n) === true || ++tries > BACK_FRAMES) return;
+                    requestAnimationFrame(again);
+                  };
+                  requestAnimationFrame(again);
                 },
               };
         return preview(file, path, shown, into);
       }),
-    [bind, preview, transport, backToWork],
+    [bind, preview, transport, backToWork, conversations, matter],
   );
   const bytes = usePaperBytes(transport);
-  const { kept, keep } = docs;
+  const canQuote = useCanQuote(transport);
+  const { kept, keep, gone, went } = docs;
   const acts = useMemo<DocTabActs>(
     () => ({
       bytes,
@@ -136,17 +163,38 @@ export function useRoomDocPane(
         ? {}
         : {
             host: { transport, matter },
-            onAsk: (tab: DocTab, quote: Quote) => {
-              backToWork();
-              const page = quote.page === undefined ? {} : { page: quote.page };
-              askQuote(transport, { path: tab.path, words: quote.text, ...page });
-            },
+            // offered only while a composer can take the words (one does: a quote is made of any file's path), out of the
+            // reading size and the panel first, so the field takes the focus last
+            ...(canQuote
+              ? {
+                  onAsk: (tab: DocTab, quote: Quote) => {
+                    backToWork();
+                    const page = quote.page === undefined ? {} : { page: quote.page };
+                    askQuote(transport, { path: tab.path, words: quote.text, ...page });
+                  },
+                }
+              : {}),
           }),
       setExpanded,
       kept,
       keep,
+      gone,
+      went,
     }),
-    [bytes, transport, matter, refusals, answers, setExpanded, kept, keep, backToWork],
+    [
+      bytes,
+      transport,
+      matter,
+      refusals,
+      answers,
+      setExpanded,
+      kept,
+      keep,
+      gone,
+      went,
+      backToWork,
+      canQuote,
+    ],
   );
   const shown = useMemo(
     () =>

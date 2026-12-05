@@ -1,6 +1,7 @@
 // The composer's long pastes as they meet its field (composer.tsx): a paste of PASTE_CHIP_MIN units or more made a
 // chip, over selected words too; Cmd/Ctrl+Z taking a chip step back; and the chips a Draft sets, keeping those already
 // in their place. The chips' list and steps are usePasteChips's (paste-chips-state.ts).
+import { quoteOf } from "./quote-text.ts";
 import type { ClipboardEvent, KeyboardEvent } from "react";
 import {
   chipOf,
@@ -36,7 +37,8 @@ export function pasteLong(
   changed: () => void,
 ): void {
   const text = e.clipboardData.getData("text/plain");
-  if (text.length < PASTE_CHIP_MIN) return;
+  // a quote copied whole (quote-text.ts) is its chip again, whatever its length
+  if (text.length < PASTE_CHIP_MIN && quoteOf(text) === null) return;
   e.preventDefault();
   const a = e.currentTarget;
   const was = a.value;

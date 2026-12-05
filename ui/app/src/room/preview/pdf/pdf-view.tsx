@@ -33,6 +33,8 @@ type Status =
 const AGAIN_MS = 400;
 /** How many times a changed file is read again before the view says it can't show it. */
 const TRIES = 5;
+/** The longest a changed file's new drawing waits for the page it stands at before it takes the old one's place. */
+const SWAP_MS = 5000;
 
 /** A place kept by the tab, when it is one. */
 const placeOf = (kept: unknown): Place | null => {
@@ -79,6 +81,8 @@ export default function PdfView(props: DocViewProps) {
   const [query, setQuery] = useState("");
   const [found, setFound] = useState<Found | null>(null);
   const [scan, setScan] = useState(false);
+  // the find's words, for a reload to find again
+  const findWords = useRef("");
   const field = useRef<HTMLInputElement>(null);
   const password = useRef<((given: string | null) => void) | null>(null);
   const tries = useRef(0);
@@ -118,73 +122,98 @@ export default function PdfView(props: DocViewProps) {
       if (failure === "changed" && tries.current < TRIES) {
         tries.current++;
         window.setTimeout(() => live && setAttempt((n) => n + 1), AGAIN_MS);
-      } else if (shown === null || stage.current === null) {
-        setStatus({ kind: "failed", failure });
+        return;
       }
+      // the file is gone, damaged or unreadable now: the pages of what it was are not left readable as if current
+      const old = stage.current;
+      if (old !== null) {
+        stage.current = null;
+        retire(old);
+        setScroller(null);
+        setDocument(null);
+      }
+      setStatus({ kind: "failed", failure });
     };
     const now = openPdf(reader, ask, failed);
     let next: Stage | null = null;
+    // the page the new drawing stands at, drawn: what the swap waits for
+    let want = 0;
     let drawnOnce = () => {};
     const drawn = new Promise<void>((resolve) => {
       drawnOnce = resolve;
     });
-    void now.document.then(
-      async (doc) => {
+    const opened = async (doc: PDFDocumentProxy) => {
+      if (!live) return;
+      // out of sight until its zoom and place stand, so nothing moves after it is first seen
+      box.style.visibility = "hidden";
+      desk.current?.prepend(box);
+      let frame = 0;
+      next = new Stage(box, {
+        page: (page, pages) => {
+          setBar((b) => ({ ...b, page, pages }));
+        },
+        zoom: (percent, fit) => setBar((b) => ({ ...b, percent, fit })),
+        found: setFound,
+        drawn: (page) => {
+          if (page === want) drawnOnce();
+        },
+        text: (page, pageBox) => {
+          if (next !== null) layers.current.get(next)?.drawn(page, pageBox);
+        },
+        linkOut: (url, shown) => latest.current.onLinkOut(url, shown),
+      });
+      box.addEventListener(
+        "scroll",
+        () => {
+          cancelAnimationFrame(frame);
+          frame = requestAnimationFrame(keep);
+        },
+        { passive: true },
+      );
+      openings.current.set(next, now);
+      const layer = new MarkLayer(
+        next,
+        (n) => latest.current.onMark?.(n),
+        (n) => pw(latest.current.lang, "Back to the answer, passage {n}", { n: String(n) }),
+      );
+      layers.current.set(next, layer);
+      next.setReading(expandedNow.current);
+      const at = shown?.place() ?? place.current;
+      want = at?.page ?? 1;
+      await next.show(doc, at);
+      if (!live) return;
+      box.style.visibility = "";
+      if (shown !== null) {
+        // the new drawing stands behind the old until the page it stands at has drawn, then takes its place, at
+        // where the reader is by then (scrolled, or a link pressed, while it drew)
+        await Promise.race([new Promise((r) => window.setTimeout(r, SWAP_MS)), drawn]);
         if (!live) return;
-        desk.current?.prepend(box);
-        let frame = 0;
-        next = new Stage(box, {
-          page: (page, pages) => {
-            setBar((b) => ({ ...b, page, pages }));
-          },
-          zoom: (percent, fit) => setBar((b) => ({ ...b, percent, fit })),
-          found: setFound,
-          drawn: () => drawnOnce(),
-          text: (page, pageBox) => {
-            if (next !== null) layers.current.get(next)?.drawn(page, pageBox);
-          },
-          linkOut: (url, shown) => latest.current.onLinkOut(url, shown),
-        });
-        box.addEventListener(
-          "scroll",
-          () => {
-            cancelAnimationFrame(frame);
-            frame = requestAnimationFrame(keep);
-          },
-          { passive: true },
-        );
-        openings.current.set(next, now);
-        const layer = new MarkLayer(
-          next,
-          (n) => latest.current.onMark?.(n),
-          (n) => pw(latest.current.lang, "Back to the answer, passage {n}", { n: String(n) }),
-        );
-        layers.current.set(next, layer);
-        next.setReading(expandedNow.current);
-        const at = shown?.place() ?? place.current;
-        await next.show(doc, at);
-        if (!live) return;
-        if (shown !== null) {
-          // the new drawing stands behind the old until its page has drawn, then takes its place
-          await Promise.race([new Promise((r) => window.setTimeout(r, 1500)), drawn]);
-          if (!live) return;
-          delete box.dataset["behind"];
-          retire(shown);
-        }
-        stage.current = next;
-        // the answer's marks, on the file as it is now
-        if (marks.current !== null) void layer.set(marks.current.marks, marks.current.hand, false);
-        tries.current = 0;
-        setScroller(box);
-        setDocument(doc);
-        setBar((b) => ({ ...b, ready: true, pages: doc.numPages, page: next?.page ?? 1 }));
-        setStatus({ kind: "open" });
-      },
-      (error: unknown) => {
-        if (!live) return;
-        failed(error);
-      },
-    );
+        const latest = shown.place();
+        if (latest !== null) next.go(latest);
+        delete box.dataset["behind"];
+        retire(shown);
+        // what Find showed was the old file's: its count goes, its words are found again in this one
+        setScan(false);
+        setFound(null);
+        const asked = next.query || findWords.current;
+        if (asked.trim() !== "") next.find(asked, false);
+      }
+      stage.current = next;
+      // the answer's marks, on the file as it is now
+      if (marks.current !== null) void layer.set(marks.current.marks, marks.current.hand, false);
+      tries.current = 0;
+      setScroller(box);
+      setDocument(doc);
+      setBar((b) => ({ ...b, ready: true, pages: doc.numPages, page: next?.page ?? 1 }));
+      setStatus({ kind: "open" });
+    };
+    void now.document.then(opened).catch((error: unknown) => {
+      if (!live) return;
+      // a document that opened but whose first pages did not read: its stage goes, and the failure is said
+      if (next !== null && next !== stage.current) retire(next);
+      next = null;
+      failed(error);
+    });
     return () => {
       live = false;
       // a reading that never took the screen goes; the one on the screen stays until the next has drawn
@@ -203,10 +232,13 @@ export default function PdfView(props: DocViewProps) {
     [keep, retire],
   );
 
-  // over the whole window the automatic zoom opens a page at reading size; back in the pane, at its width
+  // over the whole window the automatic zoom opens a page at reading size; back in the pane, at its width. The focus
+  // goes into the pages either way: the button pressed to get here is gone, and Escape must reach the view
   useEffect(() => {
+    const changed = expandedNow.current !== expanded;
     expandedNow.current = expanded;
     stage.current?.setReading(expanded);
+    if (changed) stage.current?.box.focus({ preventScroll: true });
   }, [expanded]);
 
   // the place a press asked for, once the document stands; each press once
@@ -222,20 +254,29 @@ export default function PdfView(props: DocViewProps) {
     if (at.marks !== undefined && at.hand !== undefined && layer !== undefined) {
       marks.current = { marks: at.marks, hand: at.hand };
       const { page, words } = at;
+      // mounted again after being put away: the marks drawn, the reader left at the kept place
+      if (at.again === true) {
+        void layer.set(at.marks, at.hand, false);
+        return;
+      }
       void layer.set(at.marks, at.hand, true).then((found) => {
-        if (!found && page !== undefined && words !== undefined) void s.mark(page, words);
+        // a later press took over: it goes where it asks; a passage not on its page is marked as a find would
+        if (found === "missing" && page !== undefined && words !== undefined)
+          void s.mark(page, words);
+        else if (found === "missing" && page !== undefined) s.goToPage(page);
       });
       return;
     }
     marks.current = null;
     layer?.clear();
-    if (at.page === undefined) return;
+    if (at.page === undefined || at.again === true) return;
     if (at.words === undefined || at.words.trim() === "") s.goToPage(at.page);
     else void s.mark(at.page, at.words);
   }, [at, document]);
 
   // find: each change of the words finds from the page in view; an empty find marks nothing
   const seek = (words: string) => {
+    findWords.current = words;
     setQuery(words);
     const s = stage.current;
     if (s === null) return;

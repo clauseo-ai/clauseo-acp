@@ -124,7 +124,9 @@ function Question({
   const render =
     drawn.size === 0 && !runs.some((run) => "quote" in run)
       ? undefined
-      : (shown: string) => <AskedText text={shown} content={entry.content} />;
+      : (shown: string) => (
+          <AskedText text={shown} content={entry.content} whole={shown === text} />
+        );
   const lined = (i: number) => !drawn.has(i) || folded;
   return (
     <div data-testid="message-user" data-entry-id={id}>

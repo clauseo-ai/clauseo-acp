@@ -126,3 +126,12 @@ test("quotes from a document at the question's head are each its chip; one insid
   expect(askedRuns(`${word}\nand more`, []).runs).toEqual([{ text: `${word}\nand more` }]);
   expect(askedRuns("", []).runs).toEqual([{ text: "" }]);
 });
+
+test("a quote the fold cut short is words, not a chip that would open a cut passage", () => {
+  const quote = 'From page 6 of "Lease deed.pdf":\n> not less than two mon';
+  expect(askedRuns(quote, [], null, false).runs).toEqual([{ text: quote }]);
+  // shown whole, it is the chip
+  expect(askedRuns(quote, [], null, true).runs).toEqual([
+    { quote: { path: "Lease deed.pdf", page: 6, words: "not less than two mon" } },
+  ]);
+});

@@ -14,10 +14,20 @@ import type { ContentBlock } from "../../transport/protocol.ts";
 import { useMatterFolder } from "../folder-support.ts";
 import { askedRuns } from "./asked-papers.ts";
 
-export function AskedText({ text, content }: { text: string; content: readonly ContentBlock[] }) {
+/** `text` is the question's words as drawn; `whole` false when the fold cut them short, so a quote reaching the cut
+ * is shown as words, never as a chip that would open a cut passage. */
+export function AskedText({
+  text,
+  content,
+  whole = true,
+}: {
+  text: string;
+  content: readonly ContentBlock[];
+  whole?: boolean;
+}) {
   const w = useThreadWords();
   const host = use(MarkdownHostContext);
-  const { runs } = askedRuns(text, content, useMatterFolder());
+  const { runs } = askedRuns(text, content, useMatterFolder(), whole);
   return (
     <>
       {runs.map((run, i) => {

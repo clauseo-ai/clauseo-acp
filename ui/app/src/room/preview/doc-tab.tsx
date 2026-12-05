@@ -1,7 +1,7 @@
 // A document's tab panel in the right-hand pane (decision record 0068): the view its type takes (which.ts), loaded as
 // its own chunk on the first open, given the tab's plain props (view.ts). Until the chunk is in, the panel draws a
 // blank page where the first page will stand, so the tab shows its place in the frame it opens in.
-import { lazy, Suspense, useMemo } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import type { PaperBytes } from "../../transport/paper-bytes.ts";
 import type { HostTransport } from "../../transport/host-transport.ts";
 import type { MatterId } from "../../transport/protocol.ts";
@@ -34,6 +34,8 @@ export type DocTabActs = {
   readonly setExpanded: (file: string | null) => void;
   readonly kept: (file: string) => unknown;
   readonly keep: (file: string, place: unknown) => void;
+  readonly gone: (file: string) => number;
+  readonly went: (file: string, n: number) => void;
 };
 
 export function DocTabPanel({
@@ -53,6 +55,16 @@ export function DocTabPanel({
   const { bytes } = acts;
   const reader = useMemo(() => bytes(file), [bytes, file]);
   const { onAsk, host } = acts;
+  // a press the view was already given before it was put away and mounted again: its marks, not its going there
+  const [given] = useState(() => acts.gone(file));
+  const at = useMemo(
+    () => (tab.at !== null && tab.at.n <= given ? { ...tab.at, again: true } : tab.at),
+    [tab.at, given],
+  );
+  const { went } = acts;
+  useEffect(() => {
+    if (tab.at !== null) went(file, tab.at.n);
+  }, [tab.at, file, went]);
   return (
     <div className="dt" data-testid="doc-tab" data-file={file}>
       <Suspense fallback={<div className="dt-blank" aria-hidden="true" />}>
@@ -65,7 +77,7 @@ export function DocTabPanel({
           onExpand={() => acts.setExpanded(file)}
           onCollapse={() => acts.setExpanded(null)}
           onOpenOutside={() => acts.onOpenOutside(tab)}
-          at={tab.at}
+          at={at}
           kept={acts.kept(file)}
           onKeep={(place) => acts.keep(file, place)}
           onLinkOut={acts.onLinkOut}

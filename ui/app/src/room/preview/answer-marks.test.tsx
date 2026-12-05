@@ -77,9 +77,12 @@ test("a press brings the answer's passages in the paper, numbered once each, the
   // number 1 goes back to its first sentence's link
   const scrolled = vi.fn();
   first!.scrollIntoView = scrolled;
-  at?.onMark?.(1);
+  expect(at?.onMark?.(1)).toBe(true);
   expect(scrolled).toHaveBeenCalledWith({ block: "center" });
   expect(document.activeElement).toBe(first);
+  // another conversation open: the answer is off the page, and the way back says so, for the room to open it again
+  first!.closest("[data-entry-id]")?.remove();
+  expect(at?.onMark?.(1)).toBe(false);
   expect(other).toBeDefined();
 });
 

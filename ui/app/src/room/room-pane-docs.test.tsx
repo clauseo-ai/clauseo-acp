@@ -122,3 +122,13 @@ test("a row that holds every tab shows no menu of them", async () => {
   const el = await mount("doc:a");
   expect(el.querySelector('[data-testid="doc-menu"]')).toBeNull();
 });
+
+test("closing the document in front from the head leaves the focus in the pane, not on the page's body", async () => {
+  const el = await mount("doc:b");
+  const close = el.querySelector<HTMLButtonElement>('[data-testid="doc-close"]');
+  close?.focus();
+  await act(async () => close?.click());
+  expect(closedFiles).toEqual(["b"]);
+  expect(document.activeElement).not.toBe(document.body);
+  expect(el.contains(document.activeElement)).toBe(true);
+});

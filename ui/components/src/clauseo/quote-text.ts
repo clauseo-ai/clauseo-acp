@@ -7,19 +7,29 @@
 /** A quote: the document's path in the matter, the page the words stand on where it has pages, and the words. */
 export type QuoteText = { readonly path: string; readonly page?: number; readonly words: string };
 
-/** The head and its lines, as made below; a path holds no `"` or line break. */
-const FORM = /^From (?:page ([1-9]\d{0,5}) of )?"([^"\n]+)":\n(> [^\n]*(?:\n> [^\n]*)*)/u;
+/** The head and its lines, as made below: the path a JSON string (a `"` or `\\` in a file's name escaped). */
+const FORM = /^From (?:page ([1-9]\d{0,5}) of )?("(?:[^"\\\n]|\\.)+"):\n(> [^\n]*(?:\n> [^\n]*)*)/u;
 
-/** `quote` as the text it goes as; null for a path that can't stand in the head or for no words. */
+/** `quote` as the text it goes as; null for no words, or a path with a line break, which no file's name holds. */
 export function quoteText(quote: QuoteText): string | null {
   const words = quote.words.trim();
-  if (words === "" || /["\n]/u.test(quote.path)) return null;
+  if (words === "" || /[\n\r]/u.test(quote.path)) return null;
   const page = quote.page === undefined ? "" : `page ${quote.page} of `;
   const lines = words
     .split(/\r\n|\r|\n/u)
     .map((line) => `> ${line}`)
     .join("\n");
-  return `From ${page}"${quote.path}":\n${lines}`;
+  return `From ${page}${JSON.stringify(quote.path)}:\n${lines}`;
+}
+
+/** The path a head's JSON string holds, or null when it does not read as one. */
+function pathOf(quoted: string): string | null {
+  try {
+    const path: unknown = JSON.parse(quoted);
+    return typeof path === "string" && path !== "" ? path : null;
+  } catch {
+    return null;
+  }
 }
 
 /** The quote `text` opens with, its words as they were, and the length of its text; null when it opens with none. */
@@ -31,8 +41,10 @@ export function quoteAt(text: string): { quote: QuoteText; length: number } | nu
     .map((line) => line.slice(2))
     .join("\n");
   const page = m[1] === undefined ? undefined : Number(m[1]);
+  const path = pathOf(m[2] ?? "");
+  if (path === null) return null;
   return {
-    quote: { path: m[2] ?? "", ...(page === undefined ? {} : { page }), words },
+    quote: { path, ...(page === undefined ? {} : { page }), words },
     length: m[0].length,
   };
 }

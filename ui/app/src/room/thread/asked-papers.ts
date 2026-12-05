@@ -20,14 +20,15 @@ export type AskedRun =
 
 /** The quotes at the head of `text`, each followed by the gap the composer puts between chips or by the end, and
  * where the words after them start. */
-function headQuotes(text: string): { quotes: AskedRun[]; from: number } {
+function headQuotes(text: string, whole: boolean): { quotes: AskedRun[]; from: number } {
   const quotes: AskedRun[] = [];
   let from = 0;
   for (;;) {
     const at = quoteAt(text.slice(from));
     if (at === null) break;
     const end = from + at.length;
-    if (end !== text.length && !text.startsWith(CHIP_GAP, end)) break;
+    // the end of words cut short for the fold is not the end of the quote: what reaches it is not taken as whole
+    if (end === text.length ? !whole : !text.startsWith(CHIP_GAP, end)) break;
     quotes.push({ quote: at.quote });
     from = Math.min(text.length, end + CHIP_GAP.length);
   }
@@ -78,6 +79,7 @@ export function askedRuns(
   text: string,
   content: readonly ContentBlock[],
   folder: string | null = null,
+  whole = true,
 ): { runs: AskedRun[]; drawn: ReadonlySet<number> } {
   const links = content.flatMap((block, i) =>
     block.resource_link === undefined
@@ -91,7 +93,7 @@ export function askedRuns(
         ],
   );
   const drawn = new Set<number>();
-  const head = headQuotes(text);
+  const head = headQuotes(text, whole);
   const runs: AskedRun[] = head.quotes;
   let from = head.from;
   if (links.length === 0 || !text.includes("@", from)) {

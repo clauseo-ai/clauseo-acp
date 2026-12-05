@@ -161,7 +161,8 @@ export function Work({
   // a task Home's cards put in (task-fill.ts)
   useTaskFill(transport, field);
   // words a document's preview asks about (preview/ask-quote.ts)
-  useQuoteSink(transport, field);
+  // (none for an archived conversation, which has no composer)
+  useQuoteSink(transport, field, !archived);
   useEffect(() => {
     if (focus !== null) field.current?.focus();
   }, [focus]);

@@ -13,7 +13,8 @@ const MARKED_MS = 1600;
 export type AnswerMarks = {
   readonly marks: readonly AnswerMark[];
   readonly hand: number;
-  readonly onMark: (n: number) => void;
+  /** Goes back to passage `n`'s sentence; false when its answer is not on the page (another conversation is open). */
+  readonly onMark: (n: number) => boolean;
 };
 
 /** The answer's links into `path`, each with its passage's number (0 for a link with no words), and the passages. */
@@ -62,14 +63,15 @@ export function answerMarks(from: HTMLElement, path: string): AnswerMarks | null
     hand,
     onMark: (n) => {
       const now = doc.querySelector(`[data-entry-id="${CSS.escape(id)}"]`);
-      if (now === null) return;
+      if (now === null) return false;
       const back = [...numbered(now, path).links].find(([, k]) => k === n)?.[0];
-      if (back === undefined) return;
+      if (back === undefined) return false;
       back.scrollIntoView({ block: "center" });
       back.focus({ preventScroll: true });
       // the sentence's link takes the relied tone a moment, so the eye finds it (thread.css)
       back.dataset["marked"] = "";
       window.setTimeout(() => delete back.dataset["marked"], MARKED_MS);
+      return true;
     },
   };
 }
