@@ -235,6 +235,7 @@ async function read(bytes: Uint8Array): Promise<Doc> {
     noteParts: { foot: notesOf(footEl, "w:footnote"), end: notesOf(endEl, "w:endnote") },
     notes,
     noteCount: { foot: 0, end: 0 },
+    contextual: new WeakSet(),
     numRefs: new Map(),
     autoSpacing:
       child(child(settingsEl, "w:compat"), "w:doNotUseHTMLParagraphAutoSpacing") === undefined,

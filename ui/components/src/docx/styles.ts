@@ -3,6 +3,13 @@
 import { mergePara, mergeRun, type PP, type RP, type Theme } from "./props.ts";
 import { child, kids, val, type El } from "./xml.ts";
 
+/** Word's Normal template's paragraph, for a file with no styles part. */
+const NORMAL_TEMPLATE: El = {
+  n: "w:pPr",
+  a: {},
+  c: [{ n: "w:spacing", a: { "w:after": "160", "w:line": "278", "w:lineRule": "auto" }, c: [] }],
+};
+
 type Style = {
   type: string;
   basedOn?: string;
@@ -41,10 +48,16 @@ export class Styles {
   constructor(styles: El | undefined, theme: Theme) {
     this.theme = theme;
     const defaults = child(styles, "w:docDefaults");
-    // with no defaults, Word reads a file as Times New Roman at 10 pt
-    const base: RP = { ascii: "Times New Roman", sz: 10, szCs: 10 };
+    // with no defaults, Word reads a file as Times New Roman at 10 pt; with no styles part at all, it takes its own
+    // Normal template's: 12 pt, 8 pt after each paragraph, lines 278/240 apart (Word for Mac, 2026)
+    const none = styles === undefined;
+    const base: RP = { ascii: "Times New Roman", sz: none ? 12 : 10, szCs: none ? 12 : 10 };
     this.defaultRun = mergeRun(base, child(child(defaults, "w:rPrDefault"), "w:rPr"), theme);
-    this.defaultPara = mergePara({}, child(child(defaults, "w:pPrDefault"), "w:pPr"), theme);
+    this.defaultPara = mergePara(
+      {},
+      none ? NORMAL_TEMPLATE : child(child(defaults, "w:pPrDefault"), "w:pPr"),
+      theme,
+    );
     let para: string | undefined;
     let table: string | undefined;
     let char: string | undefined;

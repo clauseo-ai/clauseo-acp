@@ -161,7 +161,40 @@ export type FontMap = {
   line: (ff: string | undefined) => number;
   /** Whether this computer has a font, for a symbol font's private-use characters (render/symbols.ts). */
   has: (family: string) => boolean;
+  /** The weight a face's name carries ("Helvetica Light": 300), where the face is drawn as its family at that
+   * weight; undefined for any other. */
+  weight: (ff: string | undefined) => number | undefined;
 };
+
+const WEIGHTS: Readonly<Record<string, number>> = {
+  thin: 100,
+  hairline: 100,
+  extralight: 200,
+  ultralight: 200,
+  light: 300,
+  book: 400,
+  regular: 400,
+  medium: 500,
+  semibold: 600,
+  demibold: 600,
+  demi: 600,
+  bold: 700,
+  extrabold: 800,
+  ultrabold: 800,
+  heavy: 900,
+  black: 900,
+};
+
+/** A face named by its weight split into its family and the weight: "Helvetica Light" is Helvetica at 300. */
+export function byWeight(name: string): { family: string; weight: number } | null {
+  const m =
+    /^(.+?)[\s-]+(thin|hairline|extra ?light|ultra ?light|light|book|regular|medium|semi ?bold|demi ?bold|demi|bold|extra ?bold|ultra ?bold|heavy|black)$/i.exec(
+      name.trim(),
+    );
+  if (m === null) return null;
+  const weight = WEIGHTS[m[2]!.toLowerCase().replace(" ", "")];
+  return weight === undefined ? null : { family: m[1]!, weight };
+}
 
 const quote = (f: string) => `"${f.replace(/["\\]/g, "")}"`;
 
@@ -265,6 +298,7 @@ export async function loadCarried(stacks: readonly string[]): Promise<void> {
 /** The families for one file, decided once: every face it names is looked up before the page is drawn. */
 export function fontMap(installed: (family: string) => boolean): FontMap {
   const chosen = new Map<string, string>();
+  const weights = new Map<string, number>();
   const pick = (name: string): string => {
     const key = name.toLowerCase();
     const hit = chosen.get(key);
@@ -278,8 +312,12 @@ export function fontMap(installed: (family: string) => boolean): FontMap {
     }
     const face = FACES[key];
     const kind = face?.kind ?? kindOf(name);
+    const split = byWeight(name);
     if (installed(name)) out = quote(name);
-    else {
+    else if (split !== null && installed(split.family)) {
+      out = quote(split.family);
+      weights.set(key, split.weight);
+    } else {
       const width = face?.width ?? (kind === "mono" ? 49.8 : kind === "serif" ? 35 : 37);
       const stand = STAND_INS[kind]
         .filter((f) => installed(f))
@@ -308,6 +346,11 @@ export function fontMap(installed: (family: string) => boolean): FontMap {
       return s;
     },
     has: (family) => installed(family),
+    weight: (ff) => {
+      if (ff === undefined) return undefined;
+      pick(ff);
+      return weights.get(ff.toLowerCase());
+    },
     line: (ff) => FACES[(ff ?? "times new roman").toLowerCase()]?.line ?? 1.17,
   };
 }

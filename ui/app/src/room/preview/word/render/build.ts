@@ -63,7 +63,9 @@ function runCss(f: RunFmt, env: Env): Map<string, string> {
   m.set("font-family", env.fonts.stack(f.ff, f.ffcs));
   const sz = f.sz ?? 13.333;
   m.set("font-size", `${f.va === undefined ? sz : sz * 0.65}px`);
-  m.set("font-weight", f.b ? "700" : "400");
+  // a face named by its weight ("Helvetica Light") drawn as its family at that weight, bold over it
+  const named = env.fonts.weight(f.ff);
+  m.set("font-weight", f.b ? String(Math.max(700, named ?? 0)) : String(named ?? 400));
   m.set("font-style", f.i ? "italic" : "normal");
   const lines: string[] = [];
   if (f.u !== undefined) lines.push("underline");

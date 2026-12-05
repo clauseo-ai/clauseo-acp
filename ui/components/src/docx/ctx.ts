@@ -38,6 +38,8 @@ export type Ctx = {
   /** The label of the note being walked, for its own w:footnoteRef. */
   noteLabel?: string | undefined;
   /** Each numbered paragraph's list level now and before a tracked change to its properties (null: none). */
+  /** Paragraphs whose spacing gives way next to one of the same style (w:contextualSpacing, from any level). */
+  contextual: WeakSet<Para>;
   numRefs: Map<
     Para,
     {

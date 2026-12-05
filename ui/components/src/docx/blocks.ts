@@ -58,6 +58,7 @@ function paragraph(el: El, ctx: Ctx, layer: CellLayer | null): Para {
   const markPr = child(pPr, "w:rPr");
   const markRp = mergeRun(baseRp, markPr, theme);
   const para: Para = { k: "p", pf: ctx.pfmt(paraFmt(pp, rf, ctx.autoSpacing)), r: [] };
+  if (pp.contextual === true) ctx.contextual.add(para);
   const mf = ctx.fmt(runFmt(markRp, theme));
   if (mf !== rf) para.mf = mf;
   const state: State = {
@@ -411,16 +412,13 @@ export function walk(
           ctx.blocks++;
           const p = paragraph(c, ctx, layer);
           const style = val(child(c, "w:pPr"), "w:pStyle");
-          // contextual spacing: no space between two paragraphs of the same style
-          if (
-            prev !== undefined &&
-            style === prevStyle &&
-            child(child(c, "w:pPr"), "w:contextualSpacing") !== undefined
-          ) {
+          // contextual spacing (set on the paragraph or its style): between two paragraphs of the same style, the
+          // one that has it drops its own space on that side
+          if (prev !== undefined && style === prevStyle) {
             const a = ctx.pfmtOf(prev.pf);
             const b = ctx.pfmtOf(p.pf);
-            if (a.mb) prev.pf = ctx.pfmt({ ...a, mb: 0 });
-            if (b.mt) p.pf = ctx.pfmt({ ...b, mt: 0 });
+            if (a.mb && ctx.contextual.has(prev)) prev.pf = ctx.pfmt({ ...a, mb: 0 });
+            if (b.mt && ctx.contextual.has(p)) p.pf = ctx.pfmt({ ...b, mt: 0 });
           }
           out.push(p);
           prev = p;

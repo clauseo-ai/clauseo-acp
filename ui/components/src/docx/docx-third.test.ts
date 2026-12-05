@@ -121,3 +121,28 @@ test("a SmartArt diagram stands as its placeholder, with each of its nodes' word
   ]);
   expect(doc.degraded).toContain("SmartArt");
 });
+
+test("a file with no styles part reads as Word's Normal template: 12 pt, 8 pt after, lines 278/240 apart", async () => {
+  const doc = await parseDocx(await docx({ body: `${para("Supply agreement")}${para("")}` }));
+  const [p] = paras(doc.body);
+  const pf = doc.pfmts[p!.pf]!;
+  expect([Math.round((pf.mb ?? 0) * 100) / 100, pf.lh]).toEqual([10.67, 278 / 240]);
+  expect(doc.fmts[pf.rf]?.sz).toBe(16);
+});
+
+test("contextual spacing set by a style closes the gap between list items, and only between the same style", async () => {
+  const styles = `${STYLES}<w:style w:type="paragraph" w:styleId="ListNumber"><w:name w:val="List Number"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="120" w:after="200"/><w:contextualSpacing/></w:pPr></w:style>`;
+  const li = (t: string) => para(t, '<w:pStyle w:val="ListNumber"/>');
+  const doc = await parseDocx(
+    await docx({
+      body: `${para("What I want:")}${li("One")}${li("Two")}${li("Three")}${para("After.")}`,
+      styles,
+    }),
+  );
+  const ps = paras(doc.body).map((p) => doc.pfmts[p.pf]!);
+  expect(ps.slice(1, 4).map((f) => [Math.round(f.mt ?? 0), Math.round(f.mb ?? 0)])).toEqual([
+    [8, 0],
+    [0, 0],
+    [0, 13],
+  ]);
+});
