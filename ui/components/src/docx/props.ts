@@ -138,9 +138,16 @@ const HIGHLIGHT: Readonly<Record<string, string>> = {
 };
 
 /** `base` with the run properties of `rPr` laid over it. */
-export function mergeRun(base: RP, rPr: El | undefined, theme: Theme): RP {
+export function mergeRun(base: RP, rPr: El | undefined, theme: Theme, toggle = false): RP {
   if (rPr === undefined) return base;
   const r: RP = { ...base };
+  // a toggle property set on in a style flips what the levels below it gave (ECMA-376 17.7.3): Strong in a bold
+  // heading is not bold. Off in a style changes nothing; direct formatting sets it outright.
+  const set = (now: boolean | undefined, el: El): boolean | undefined => {
+    const v = on(el);
+    if (!toggle) return v;
+    return v ? !(now ?? false) : now;
+  };
   for (const p of rPr.c) {
     if (typeof p === "string") continue;
     switch (p.n) {
@@ -169,16 +176,16 @@ export function mergeRun(base: RP, rPr: El | undefined, theme: Theme): RP {
         r.szCs = Number(p.a["w:val"]) / 2;
         break;
       case "w:b":
-        r.b = on(p);
+        r.b = set(r.b, p);
         break;
       case "w:i":
-        r.i = on(p);
+        r.i = set(r.i, p);
         break;
       case "w:bCs":
-        r.bCs = on(p);
+        r.bCs = set(r.bCs, p);
         break;
       case "w:iCs":
-        r.iCs = on(p);
+        r.iCs = set(r.iCs, p);
         break;
       case "w:u": {
         r.u = p.a["w:val"] ?? "single";
@@ -187,16 +194,16 @@ export function mergeRun(base: RP, rPr: El | undefined, theme: Theme): RP {
         break;
       }
       case "w:strike":
-        r.strike = on(p);
+        r.strike = set(r.strike, p);
         break;
       case "w:dstrike":
-        r.dstrike = on(p);
+        r.dstrike = set(r.dstrike, p);
         break;
       case "w:caps":
-        r.caps = on(p);
+        r.caps = set(r.caps, p);
         break;
       case "w:smallCaps":
-        r.smallCaps = on(p);
+        r.smallCaps = set(r.smallCaps, p);
         break;
       case "w:color": {
         const c = themed(theme, p) ?? hex(p.a["w:val"]);
@@ -225,20 +232,20 @@ export function mergeRun(base: RP, rPr: El | undefined, theme: Theme): RP {
         r.csFlag = on(p);
         break;
       case "w:vanish":
-        r.vanish = on(p);
+        r.vanish = set(r.vanish, p);
         break;
       case "w:w":
         r.w = Number(p.a["w:val"]);
         break;
       case "w:outline":
-        r.outline = on(p);
+        r.outline = set(r.outline, p);
         break;
       case "w:shadow":
-        r.shadow = on(p);
+        r.shadow = set(r.shadow, p);
         break;
       case "w:emboss":
       case "w:imprint":
-        r.emboss = on(p);
+        r.emboss = set(r.emboss, p);
         break;
       default:
         break;

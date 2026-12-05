@@ -74,6 +74,21 @@ export type ParaFmt = {
   keepNext?: boolean;
 };
 
+/** Where a floating picture or text box stands, px, and how text wraps round it: floated to a side, on a line of
+ * its own (block), or out of the text's flow behind or in front of it. Offsets are from the column (or margin,
+ * page) and from the anchor's paragraph (or line, margin, page); an alignment, where given, stands instead. */
+export type Float = {
+  wrap: "left" | "right" | "block" | "behind" | "front";
+  x: number;
+  y: number;
+  xFrom: "column" | "margin" | "page" | "char";
+  yFrom: "para" | "line" | "margin" | "page";
+  hAlign?: "left" | "center" | "right";
+  vAlign?: "top" | "center" | "bottom";
+  /** Space kept round it: top, right, bottom, left. */
+  dist: [number, number, number, number];
+};
+
 /** A tracked change as the text carries it: its kind and the change's index in Doc.changes. */
 export type Rev = { t: "ins" | "del" | "mf" | "mt"; c: number };
 
@@ -106,13 +121,23 @@ export type Inline =
   | { k: "br"; type: "line" | "page" | "column"; rev?: Rev }
   /** Where Word last broke the page when it laid the file out (w:lastRenderedPageBreak). */
   | { k: "pm" }
-  | { k: "img"; src: string | null; w: number; h: number; alt: string; rev?: Rev }
+  | {
+      k: "img";
+      src: string | null;
+      w: number;
+      h: number;
+      alt: string;
+      rev?: Rev;
+      /** The crop: left, top, right and bottom, as fractions of the whole picture. */
+      crop?: [number, number, number, number];
+      fl?: Float;
+    }
   /** A footnote or endnote's mark, linking to Doc.notes[n]. */
   | { k: "note"; n: number; label: string; f: number; rev?: Rev }
   /** A comment's mark (the place a comment with no range stands). */
   | { k: "cref"; cm: number }
   /** A text box or shape's text, drawn as a framed block where it is anchored. */
-  | { k: "box"; blocks: Block[]; w: number | null }
+  | { k: "box"; blocks: Block[]; w: number | null; h?: number; fl?: Float }
   /** A bookmark, which an internal link can go to. */
   | { k: "bm"; name: string }
   /** Something that cannot be drawn exactly, shown as words in place: an equation's text, a chart, an object. */
@@ -132,6 +157,8 @@ export type Para = {
   pageBefore?: boolean;
   /** Hidden in a view: every bit of it is inserted (Original) or deleted (Final), mark included. */
   gone?: "final" | "original";
+  /** Its mark alone was deleted (it joins the next paragraph in Final) or inserted (it joins it in Original). */
+  join?: "final" | "original";
   /** The changes in it, for the margin bar. */
   ch?: number[];
   /** A formatting change on the paragraph itself (pPrChange), and the look it had before. */
@@ -167,6 +194,8 @@ export type Table = {
   rtl?: boolean;
   fixed?: boolean;
   ch?: number[];
+  /** A page starts here (a new section's first block). */
+  pageBefore?: boolean;
 };
 
 export type Block = Para | Table;
@@ -198,23 +227,41 @@ export type Comment = {
 
 export type Note = { kind: "foot" | "end"; label: string; blocks: Block[] };
 
-/** The first section's page: width and margins, px, and whether it reads right to left; `tab` is the file's default
- * tab stop, px. */
+/** A section's page: width and margins, px; how far its header and footer stand from the page's edge; whether it
+ * reads right to left; `tab` is the file's default tab stop, px. */
 export type Page = {
   w: number;
   ml: number;
   mr: number;
   mt: number;
   mb: number;
+  hd: number;
+  fd: number;
   rtl: boolean;
   tab: number;
 };
 
-export type Doc = {
+/** A section of the body: its page from where it starts, its columns, and the header drawn at its start and the
+ * footer at its end, where they change (null: the one in place goes on). */
+export type Section = {
   page: Page;
-  body: Block[];
+  /** Its body blocks, `from` to `to` (exclusive). */
+  from: number;
+  to: number;
+  cols: number;
+  gap: number;
+  sep: boolean;
+  /** It starts on the same page as the section before (w:type continuous). */
+  continuous: boolean;
   header: Block[] | null;
   footer: Block[] | null;
+};
+
+export type Doc = {
+  /** The first section's page. */
+  page: Page;
+  body: Block[];
+  sections: Section[];
   notes: Note[];
   comments: Comment[];
   changes: Change[];

@@ -8,6 +8,7 @@ import { table, type Ctx, type Rel } from "./ctx.ts";
 import type { Block, Comment, Doc, Note, ParaFmt, ParseFailure, RunFmt } from "./model.ts";
 import { Counter, Numbering } from "./numbering.ts";
 import { mergeRun, runFmt, tw } from "./props.ts";
+import { pageOf, readSections } from "./sections.ts";
 import { readTheme, Styles } from "./styles.ts";
 import { Zip, ZipError } from "./zip.ts";
 import { child, decode, kids, parseXml, val, XmlError, type El } from "./xml.ts";
@@ -206,32 +207,21 @@ async function read(bytes: Uint8Array): Promise<Doc> {
     fmt: table(fmts),
     pfmt: table(pfmts),
     pfmtOf: (i) => pfmts[i] ?? { rf: 0 },
+    fmtOf: (i) => fmts[i] ?? {},
     walkBlocks: (els, c) => walk(els, c),
   };
   const bodyEl = child(document, "w:body");
-  const body = walk(bodyEl?.c ?? [], ctx);
-  // the first section's page: the first paragraph's sectPr, or the body's own
-  const sect = findFirstSection(bodyEl) ?? child(bodyEl, "w:sectPr");
-  const pgSz = child(sect, "w:pgSz");
-  const pgMar = child(sect, "w:pgMar");
-  const clamp = (v: number | undefined, lo: number, hi: number, d: number) =>
-    v === undefined || !Number.isFinite(v) ? d : Math.min(Math.max(v, lo), hi);
-  const page = {
-    w: clamp(tw(pgSz?.a["w:w"]), 200, 3000, 816),
-    ml: clamp(tw(pgMar?.a["w:left"]), 0, 600, 96),
-    mr: clamp(tw(pgMar?.a["w:right"]), 0, 600, 96),
-    mt: clamp(tw(pgMar?.a["w:top"]), 0, 600, 96),
-    mb: clamp(tw(pgMar?.a["w:bottom"]), 0, 600, 96),
-    rtl: child(sect, "w:bidi") !== undefined,
-    tab: clamp(tw(val(settingsEl, "w:defaultTabStop")), 8, 400, 48),
-  };
-  const story = async (type: "header" | "footer"): Promise<Block[] | null> => {
-    const ref = kids(sect, `w:${type}Reference`).find(
-      (r) => (r.a["w:type"] ?? "default") === "default",
-    );
-    const rel = ref === undefined ? undefined : rels.get(ref.a["r:id"] ?? "");
+  const ends: { at: number; sect: El }[] = [];
+  const body = walk(bodyEl?.c ?? [], ctx, null, ends);
+  const tab = Math.min(Math.max(tw(val(settingsEl, "w:defaultTabStop")) ?? 48, 8), 400);
+  // each header and footer part is walked once, with its own relationships, however many sections name it
+  const stories = new Map<string, Block[]>();
+  const story = async (rid: string): Promise<{ part: string; blocks: Block[] } | null> => {
+    const rel = rels.get(rid);
     if (rel === undefined || rel.external) return null;
     const part = partOf(dir, rel.target);
+    const known = stories.get(part);
+    if (known !== undefined) return { part, blocks: known };
     const el = await xml(zip, part);
     if (el === undefined) return null;
     const saved = { rels: ctx.rels, dir: ctx.dir };
@@ -242,10 +232,16 @@ async function read(bytes: Uint8Array): Promise<Doc> {
     changes.place = null;
     ctx.rels = saved.rels;
     ctx.dir = saved.dir;
-    return blocks.length === 0 ? null : blocks;
+    stories.set(part, blocks);
+    return { part, blocks };
   };
-  const header = await story("header");
-  const footer = await story("footer");
+  const sections = await readSections(ends, child(bodyEl, "w:sectPr"), body.length, tab, story);
+  const page = sections[0]?.page ?? pageOf(undefined, tab);
+  // a section that starts a new page (any but a continuous one) marks the page break where its first block stands
+  for (const s of sections.slice(1)) {
+    const first = body[s.from];
+    if (!s.continuous && first !== undefined) first.pageBefore = true;
+  }
   // comments' own text, then their threads and whether each is resolved
   changes.place = "comment";
   const paraOwner = new Map<string, number>();
@@ -270,14 +266,23 @@ async function read(bytes: Uint8Array): Promise<Doc> {
   const final = new Counter(numbering);
   const original = new Counter(numbering);
   for (const [para, ref] of ctx.numRefs) {
-    const level = numbering.level(ref.numId, ref.ilvl);
+    const shown = ref.now ?? ref.before;
+    const level = shown === null ? undefined : numbering.level(shown.numId, shown.ilvl);
     if (level === undefined) continue;
-    const f = para.gone === "final" ? null : final.next(ref.numId, ref.ilvl);
-    const o = para.gone === "original" ? null : original.next(ref.numId, ref.ilvl);
+    // a paragraph that joins the next in a view takes the next one's number there, and is not counted
+    const f =
+      para.gone === "final" || para.join === "final" || ref.now === null
+        ? null
+        : final.next(ref.now.numId, ref.now.ilvl);
+    const o =
+      para.gone === "original" || para.join === "original" || ref.before === null
+        ? null
+        : original.next(ref.before.numId, ref.before.ilvl);
     const rf = runFmt(mergeRun(ref.mark, undefined, theme), theme);
     if (rf.ff !== undefined) ctx.fonts.add(rf.ff);
     para.num = {
-      text: { c: f ?? o, f, o },
+      // Changes numbers as Final does, but a paragraph going away keeps its number there, struck with it
+      text: { c: para.gone === "final" || para.join === "final" ? o : f, f, o },
       rf: ctx.fmt(rf),
       suff: level.suff,
       ...(level.jc && { jc: level.jc }),
@@ -311,15 +316,13 @@ async function read(bytes: Uint8Array): Promise<Doc> {
   const hashes = body.map((b) => hash(JSON.stringify(b, looks)));
   const { list, index } = changes.finish();
   renumber(body, index);
-  if (header) renumber(header, index);
-  if (footer) renumber(footer, index);
+  for (const blocks of stories.values()) renumber(blocks, index);
   for (const n of notes) renumber(n.blocks, index);
   for (const c of comments) renumber(c.blocks, index);
   return {
     page,
     body,
-    header,
-    footer,
+    sections,
     notes,
     comments,
     changes: list,
@@ -329,12 +332,4 @@ async function read(bytes: Uint8Array): Promise<Doc> {
     fonts: [...ctx.fonts].slice(0, 200),
     degraded: [...degraded],
   };
-}
-
-function findFirstSection(body: El | undefined): El | undefined {
-  for (const p of kids(body, "w:p")) {
-    const s = child(child(p, "w:pPr"), "w:sectPr");
-    if (s !== undefined) return s;
-  }
-  return undefined;
 }

@@ -16,31 +16,44 @@ import {
   type RP,
 } from "./props.ts";
 import { chooseAlternate, inline, type Para as State } from "./runs.ts";
+import type { Layer } from "./styles.ts";
 import { child, kids, val, type El } from "./xml.ts";
 
 const MARK = ["w:ins", "w:del", "w:moveFrom", "w:moveTo"] as const;
 const MARK_T = { "w:ins": "ins", "w:del": "del", "w:moveFrom": "mf", "w:moveTo": "mt" } as const;
 
-/** Table-style layers a cell's paragraphs take: run and paragraph properties, outermost first. */
-type CellLayer = { rPr: El[]; pPr: El[] };
+type CellLayer = Layer;
+
+/** A list level as a paragraph's properties name it, or null where it has none. */
+function listOf(pp: PP, ctx: Ctx): { numId: string; ilvl: number } | null {
+  const numId = pp.numId;
+  if (numId === undefined || numId === "0") return null;
+  const ilvl = Math.min(Math.max(pp.ilvl ?? 0, 0), 8);
+  return ctx.numbering.level(numId, ilvl) === undefined ? null : { numId, ilvl };
+}
+
+/** A paragraph's own properties over its style, with its list level's indents between them, as Word layers them. */
+function layered(
+  base: PP,
+  pPr: El | undefined,
+  ctx: Ctx,
+): { pp: PP; list: { numId: string; ilvl: number } | null } {
+  const theme = ctx.styles.theme;
+  const merged = mergePara(base, pPr, theme);
+  const list = listOf(merged, ctx);
+  const level = list === null ? undefined : ctx.numbering.level(list.numId, list.ilvl);
+  const pp =
+    level?.pPr === undefined ? merged : mergePara(mergePara(base, level.pPr, theme), pPr, theme);
+  return { pp, list };
+}
 
 function paragraph(el: El, ctx: Ctx, layer: CellLayer | null): Para {
   const pPr = child(el, "w:pPr");
   const theme = ctx.styles.theme;
   const pStyle = val(pPr, "w:pStyle");
-  const base = ctx.styles.para(pStyle);
-  let baseRp: RP = base.rp;
-  let basePp: PP = base.pp;
-  if (layer !== null) {
-    for (const r of layer.rPr) baseRp = mergeRun(baseRp, r, theme);
-    for (const q of layer.pPr) basePp = mergePara(basePp, q, theme);
-  }
-  const merged = mergePara(basePp, pPr, theme);
-  const numId = merged.numId;
-  const ilvl = Math.min(Math.max(merged.ilvl ?? 0, 0), 8);
-  const level = numId === undefined || numId === "0" ? undefined : ctx.numbering.level(numId, ilvl);
-  const pp =
-    level?.pPr === undefined ? merged : mergePara(mergePara(basePp, level.pPr, theme), pPr, theme);
+  const base = ctx.styles.para(pStyle, layer);
+  const baseRp: RP = base.rp;
+  const { pp, list } = layered(base.pp, pPr, ctx);
   const rf = ctx.fmt(runFmt(baseRp, theme));
   const markPr = child(pPr, "w:rPr");
   const markRp = mergeRun(baseRp, markPr, theme);
@@ -69,18 +82,23 @@ function paragraph(el: El, ctx: Ctx, layer: CellLayer | null): Para {
   }
   const markChange = child(markPr, "w:rPrChange");
   if (markChange !== undefined) state.ids.add(ctx.changes.rev("ins", markChange.a, "format").c);
+  // before a tracked change to the paragraph's own properties: its look, and its list, as Original draws them
+  let before = list;
   const pChange = child(pPr, "w:pPrChange");
   if (pChange !== undefined) {
     const rev = ctx.changes.rev("ins", pChange.a, "format");
     para.pc = rev.c;
     state.ids.add(rev.c);
     const old = child(pChange, "w:pPr");
-    const oldBase = ctx.styles.para(val(old, "w:pStyle") ?? pStyle);
-    para.pfw = ctx.pfmt(paraFmt(mergePara(oldBase.pp, old, theme), rf, ctx.autoSpacing));
+    const oldBase = ctx.styles.para(val(old, "w:pStyle") ?? pStyle, layer);
+    const was = layered(oldBase.pp, old, ctx);
+    before = was.list;
+    para.pfw = ctx.pfmt(paraFmt(was.pp, rf, ctx.autoSpacing));
   }
   if (pp.pageBreakBefore) para.pageBefore = true;
   inline(state, el.c, ctx);
-  // a paragraph inserted or deleted whole is one change, its mark's and its runs' ids together, as the host lists it
+  // a paragraph inserted or deleted whole is one change, its mark's and its runs' ids together, as the host lists it;
+  // a mark alone deleted joins the paragraph to the next in Final, a mark alone inserted joins it in Original
   const mark = para.mark;
   if (mark !== undefined) {
     const deleted = mark.t === "del" || mark.t === "mf";
@@ -90,13 +108,15 @@ function paragraph(el: El, ctx: Ctx, layer: CellLayer | null): Para {
     } else if (!deleted && state.ins === state.content) {
       ctx.changes.join([mark.c, ...state.insIds]);
       para.gone = "original";
-    }
+    } else para.join = deleted ? "final" : "original";
   }
   if (state.ids.size > 0) para.ch = [...state.ids];
-  if (numId !== undefined && numId !== "0" && level !== undefined)
+  const shown = list ?? before;
+  const level = shown === null ? undefined : ctx.numbering.level(shown.numId, shown.ilvl);
+  if (shown !== null && level !== undefined)
     ctx.numRefs.set(para, {
-      numId,
-      ilvl,
+      now: list,
+      before,
       mark: level.rPr === undefined ? markRp : mergeRun(markRp, level.rPr, theme),
     });
   return para;
@@ -373,9 +393,10 @@ export function walk(
   els: readonly (El | string)[],
   ctx: Ctx,
   layer: CellLayer | null = null,
+  /** The body's section ends, where the body is walked: each paragraph that ends a section, and its w:sectPr. */
+  ends: { at: number; sect: El }[] | null = null,
 ): Block[] {
   const out: Block[] = [];
-  let pageNext = false;
   let prevStyle: string | undefined;
   let prev: Para | undefined;
   const visit = (list: readonly (El | string)[]) => {
@@ -389,8 +410,6 @@ export function walk(
         case "w:p": {
           ctx.blocks++;
           const p = paragraph(c, ctx, layer);
-          if (pageNext) p.pageBefore = true;
-          pageNext = false;
           const style = val(child(c, "w:pPr"), "w:pStyle");
           // contextual spacing: no space between two paragraphs of the same style
           if (
@@ -408,8 +427,7 @@ export function walk(
           prevStyle = style;
           const sect = child(child(c, "w:pPr"), "w:sectPr");
           if (sect !== undefined) {
-            const type = val(sect, "w:type");
-            if (type !== "continuous" && type !== "nextColumn") pageNext = true;
+            ends?.push({ at: out.length - 1, sect });
             const change = child(sect, "w:sectPrChange");
             if (change !== undefined)
               (p.ch ??= []).push(ctx.changes.rev("ins", change.a, "format").c);

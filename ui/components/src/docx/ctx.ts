@@ -34,7 +34,15 @@ export type Ctx = {
   noteCount: { foot: number; end: number };
   /** The label of the note being walked, for its own w:footnoteRef. */
   noteLabel?: string | undefined;
-  numRefs: Map<Para, { numId: string; ilvl: number; mark: RP }>;
+  /** Each numbered paragraph's list level now and before a tracked change to its properties (null: none). */
+  numRefs: Map<
+    Para,
+    {
+      now: { numId: string; ilvl: number } | null;
+      before: { numId: string; ilvl: number } | null;
+      mark: RP;
+    }
+  >;
   autoSpacing: boolean;
   degraded: Set<string>;
   blocks: number;
@@ -43,6 +51,7 @@ export type Ctx = {
   fmt: (f: RunFmt) => number;
   pfmt: (f: ParaFmt) => number;
   pfmtOf: (i: number) => ParaFmt;
+  fmtOf: (i: number) => RunFmt;
   /** The paragraph walker, so inline content (a text box, a note) can walk blocks without a cycle of imports. */
   walkBlocks: (els: readonly (El | string)[], ctx: Ctx) => import("./model.ts").Block[];
 };

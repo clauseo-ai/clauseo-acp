@@ -4,8 +4,8 @@
 // walk; a picture the file links to outside itself is never fetched and stands as its words.
 import type { Ctx } from "./ctx.ts";
 import { partOf } from "./ctx.ts";
-import type { Inline, Rev } from "./model.ts";
-import { bulletOf } from "./numbering.ts";
+import { cropOf, floatOf, vmlFloat } from "./anchor.ts";
+import type { Float, Inline, Rev } from "./model.ts";
 import { mergeRun, runFmt, type RP } from "./props.ts";
 import { child, kids, textOf, type El } from "./xml.ts";
 
@@ -128,6 +128,9 @@ function extentOf(el: El | undefined): [number, number] {
   ];
 }
 
+/** How a drawing stands: a float, a crop. */
+type Place = { fl?: Float; crop?: [number, number, number, number] };
+
 function image(
   p: Para,
   ctx: Ctx,
@@ -135,39 +138,43 @@ function image(
   w: number,
   h: number,
   alt: string,
+  at: Place = {},
 ): void {
   const rel = rid === undefined ? undefined : ctx.rels.get(rid);
-  const img: Extract<Inline, { k: "img" }> = { k: "img", src: null, w, h, alt };
+  const img: Extract<Inline, { k: "img" }> = { k: "img", src: null, w, h, alt, ...at };
   if (rel !== undefined && !rel.external)
     ctx.images.push({ img, part: partOf(ctx.dir, rel.target) });
   else if (rel?.external) ctx.degraded.add("linked picture");
   push(p, img, ctx);
 }
 
-function graphic(p: Para, el: El, ctx: Ctx, w: number, h: number, alt: string): void {
+function graphic(p: Para, el: El, ctx: Ctx, w: number, h: number, alt: string, fl?: Float): void {
+  const at = fl === undefined ? {} : { fl };
   for (const c of kids(el)) {
     switch (c.n) {
       case "pic:pic": {
-        const blip = child(child(c, "pic:blipFill"), "a:blip");
+        const fill = child(c, "pic:blipFill");
+        const blip = child(fill, "a:blip");
         const embed = blip?.a["r:embed"];
         if (embed === undefined && blip?.a["r:link"] !== undefined)
           ctx.degraded.add("linked picture");
-        image(p, ctx, embed, w, h, alt);
+        const crop = cropOf(fill);
+        image(p, ctx, embed, w, h, alt, crop === undefined ? at : { ...at, crop });
         break;
       }
       case "wps:wsp": {
         const box = child(child(c, "wps:txbx"), "w:txbxContent");
-        if (box !== undefined) textBox(p, box, ctx, w);
+        if (box !== undefined) textBox(p, box, ctx, w, h, fl);
         break;
       }
       case "wpg:wgp":
       case "wpg:grpSp":
       case "a:graphicData":
-        graphic(p, c, ctx, w, h, alt);
+        graphic(p, c, ctx, w, h, alt, fl);
         break;
       case "mc:AlternateContent": {
         const pick = chooseAlternate(c);
-        if (pick !== undefined) graphic(p, pick, ctx, w, h, alt);
+        if (pick !== undefined) graphic(p, pick, ctx, w, h, alt, fl);
         break;
       }
       default:
@@ -187,23 +194,34 @@ function placeholder(p: Para, ctx: Ctx, x: string): void {
   push(p, { k: "ph", x, f: ctx.fmt(runFmt(p.rp, ctx.styles.theme)) }, ctx);
 }
 
-function textBox(p: Para, content: El, ctx: Ctx, w: number | null): void {
+function textBox(
+  p: Para,
+  content: El,
+  ctx: Ctx,
+  w: number | null,
+  h?: number,
+  fl?: Float | null,
+): void {
   if (ctx.depth >= 12) return;
   ctx.depth++;
   const blocks = ctx.walkBlocks(content.c, ctx);
   ctx.depth--;
-  push(p, { k: "box", blocks, w }, ctx);
+  push(
+    p,
+    { k: "box", blocks, w, ...(h !== undefined && h > 0 && { h }), ...(fl != null && { fl }) },
+    ctx,
+  );
 }
 
 function drawing(p: Para, el: El, ctx: Ctx): void {
   for (const d of kids(el)) {
     if (d.n !== "wp:inline" && d.n !== "wp:anchor") continue;
-    if (d.n === "wp:anchor") ctx.degraded.add("floating picture or shape");
     const [w, h] = extentOf(child(d, "wp:extent"));
     const doc = child(d, "wp:docPr");
     const alt = (doc?.a["descr"] ?? doc?.a["title"] ?? "").slice(0, 300);
     const g = child(d, "a:graphic");
-    if (g !== undefined) graphic(p, g, ctx, w, h, alt);
+    if (g !== undefined)
+      graphic(p, g, ctx, w, h, alt, d.n === "wp:anchor" ? floatOf(d, w) : undefined);
   }
 }
 
@@ -224,10 +242,12 @@ function vml(p: Para, el: El, ctx: Ctx): void {
   for (const s of kids(el)) {
     if (s.n === "v:shape" || s.n === "v:rect" || s.n === "v:roundrect") {
       const [w, h] = vmlSize(s.a["style"]);
+      const fl = vmlFloat(s.a["style"]);
       const data = child(s, "v:imagedata");
-      if (data !== undefined) image(p, ctx, data.a["r:id"], w, h, data.a["o:title"] ?? "");
+      if (data !== undefined)
+        image(p, ctx, data.a["r:id"], w, h, data.a["o:title"] ?? "", fl === null ? {} : { fl });
       const box = child(child(s, "v:textbox"), "w:txbxContent");
-      if (box !== undefined) textBox(p, box, ctx, w || null);
+      if (box !== undefined) textBox(p, box, ctx, w || null, h, fl);
     } else if (s.n === "v:group") vml(p, s, ctx);
   }
 }
@@ -368,9 +388,15 @@ function run(p: Para, r: El, ctx: Ctx): void {
         text(p, "­", f, ctx, extra);
         break;
       case "w:sym": {
-        const code = Number.parseInt(c.a["w:char"] ?? "", 16);
+        // the character in its own font, as the file has it; the page draws it in that font where the computer
+        // has it, and maps it only where it does not (render/symbols.ts)
+        const raw = Number.parseInt(c.a["w:char"] ?? "", 16);
+        const code = raw > 0 && raw < 0x100 ? raw + 0xf000 : raw;
+        const font = c.a["w:font"];
         if (Number.isFinite(code) && code > 0 && code < 0x110000) {
-          text(p, bulletOf(String.fromCodePoint(code)), f, ctx, extra);
+          const sf = font === undefined ? f : ctx.fmt({ ...ctx.fmtOf(f), ff: font });
+          if (font !== undefined) ctx.fonts.add(font);
+          text(p, String.fromCodePoint(code), sf, ctx, extra);
         }
         break;
       }

@@ -15,6 +15,9 @@ type Style = {
   cond: Map<string, { pPr?: El; rPr?: El; tcPr?: El }>;
 };
 
+/** A table style's run and paragraph properties for a cell's paragraphs, outermost first. */
+export type Layer = { rPr: El[]; pPr: El[] };
+
 export type TableStyle = {
   tblPr: El[];
   tcPr: El[];
@@ -92,23 +95,42 @@ export class Styles {
   }
 
   /** A paragraph style's paragraph and run properties over the defaults. */
-  para(id: string | undefined): { pp: PP; rp: RP } {
-    const key = id ?? this.defaultParaStyle ?? "";
+  /** A paragraph style's paragraph and run properties over the defaults and, in a table cell, over the table
+   * style's (`layer`): Word puts the table style below the paragraph style. Toggle properties flip down the chain. */
+  para(id: string | undefined, layer: Layer | null = null): { pp: PP; rp: RP } {
+    const sid = id ?? this.defaultParaStyle ?? "";
+    const key =
+      layer === null
+        ? sid
+        : `${sid}\u0000${layer.rPr.map(this.#idOf).join(",")}\u0000${layer.pPr.map(this.#idOf).join(",")}`;
     const cached = this.#paraCache.get(key);
     if (cached !== undefined) return cached;
     let pp = this.defaultPara;
     let rp = this.defaultRun;
-    const chain = this.#chain(key === "" ? undefined : key);
+    for (const el of layer?.pPr ?? []) pp = mergePara(pp, el, this.theme);
+    for (const el of layer?.rPr ?? []) rp = mergeRun(rp, el, this.theme, true);
+    const chain = this.#chain(sid === "" ? undefined : sid);
     // a missing style falls back to the default paragraph style, as Word does
     const use = chain.length === 0 && id !== undefined ? this.#chain(this.defaultParaStyle) : chain;
     for (const s of use) {
       pp = mergePara(pp, s.pPr, this.theme);
-      rp = mergeRun(rp, s.rPr, this.theme);
+      rp = mergeRun(rp, s.rPr, this.theme, true);
     }
     const out = { pp, rp };
-    this.#paraCache.set(key, out);
+    if (this.#paraCache.size < 20_000) this.#paraCache.set(key, out);
     return out;
   }
+
+  readonly #ids = new WeakMap<El, number>();
+  #next = 0;
+  #idOf = (el: El): number => {
+    let id = this.#ids.get(el);
+    if (id === undefined) {
+      id = ++this.#next;
+      this.#ids.set(el, id);
+    }
+    return id;
+  };
 
   /** `base` with a character style's run properties laid over it. */
   run(base: RP, id: string | undefined, baseKey: string): RP {
@@ -119,7 +141,7 @@ export class Styles {
     if (cached !== undefined) return cached;
     let rp = base;
     for (const s of this.#chain(sid))
-      if (s.type === "character") rp = mergeRun(rp, s.rPr, this.theme);
+      if (s.type === "character") rp = mergeRun(rp, s.rPr, this.theme, true);
     this.#runCache.set(key, rp);
     return rp;
   }

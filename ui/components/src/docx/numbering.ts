@@ -96,27 +96,6 @@ export function formatNumber(n: number, fmt: string): string {
   }
 }
 
-/** Private-use bullets from the Symbol and Wingdings fonts, as the characters they draw. */
-const BULLETS: Readonly<Record<string, string>> = {
-  "": "•",
-  "": "▪",
-  "": "➢",
-  "": "✓",
-  "": "❖",
-  "": "□",
-  "": "o",
-  "": "➔",
-  "": "⇨",
-  "": "-",
-  "": "●",
-  "": "■",
-  "": "❑",
-  "": "®",
-};
-
-export const bulletOf = (text: string): string =>
-  text.replace(/[\uF000-\uF0FF]/g, (c) => BULLETS[c] ?? "•");
-
 function readLevel(el: El): Level {
   const jc = val(el, "w:lvlJc");
   const suff = val(el, "w:suff");
@@ -236,7 +215,8 @@ export class Counter {
       if (deeper?.restart === -1) continue;
       counts.delete(d);
     }
-    if (level.fmt === "bullet") return bulletOf(level.text);
+    // a bullet is kept as the file has it, in the level's font: the page decides how to draw it
+    if (level.fmt === "bullet") return level.text;
     return level.text.replace(/%([1-9])/g, (_m, d: string) => {
       const i = Number(d) - 1;
       const l = this.#n.level(numId, i);
