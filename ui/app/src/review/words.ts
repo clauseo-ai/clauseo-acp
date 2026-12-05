@@ -190,7 +190,7 @@ export const previewWords = (key: PreviewKey): WordsRef => ({
   later: previewSay.hi[key] === null,
 });
 
-/** A string of the judgment reader and Word's lines (words-reader.ts), such as Open in Word. */
+/** A string of the Word preview (words-docx.ts): its bar, Find, the review bar and its lines. */
 export const docxWords = (key: DocxKey): WordsRef => ({
   file: "lib/words-docx.ts",
   key,
@@ -198,6 +198,7 @@ export const docxWords = (key: DocxKey): WordsRef => ({
   later: dw.hi[key] === null,
 });
 
+/** A string of the judgment reader and Word's lines (words-reader.ts), such as Open in Word. */
 export const readerWords = (key: ReaderKey): WordsRef => ({
   file: "lib/words-reader.ts",
   key,

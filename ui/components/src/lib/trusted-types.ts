@@ -4,8 +4,9 @@
 // never leaves this module.
 //
 // It has one rule, createScriptURL, for starting a Worker: it accepts exactly our workers' own URLs, the code-colouring
-// worker's and the PDF preview's, pdf.js's parser (Vite's `?worker&url`: the built /assets/*.js in production, the
-// served source in development, so one rule holds in both), resolved against the page and on the page's own scheme and host. Everything else is refused: any
+// worker's, the PDF preview's (pdf.js's parser) and the Word preview's reader (Vite's `?worker&url`: the built
+// /assets/*.js in production, the served source in development, so one rule holds in both), resolved against the page
+// and on the page's own scheme and host. Everything else is refused: any
 // other path on our origin, blob:, data:, javascript:, any other origin. A new worker adds its URL to SCRIPTS.
 //
 // No createHTML and no createScript: nothing in the app turns a string into HTML or code (ui/app/src/csp.test.ts).
