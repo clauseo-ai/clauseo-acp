@@ -1,9 +1,9 @@
-//! `DecideRevisions` and `WriteComment`, the actor's side, as a restore's: the matter's writer is taken as
-//! `RestoreVersion` takes it (`matter.turn_running` while a turn, an undo or a restore holds
-//! it, or turns wait), the edit and the write run on the matter's thread
-//! (`crate::revisions`), and one commit of the matter's stream logs the outside edits, if any,
-//! and the `revisions` checkpoint, through the restore's [`RestoreLog`] and its one retry. The
-//! writer passes on once that commit returns.
+//! `DecideRevisions` and `WriteComment`, the actor's side, as a restore's: the matter's writer is
+//! taken as `RestoreVersion` takes it (`matter.turn_running` while a turn, an undo or a restore
+//! holds it, or turns wait), the edit and the write run on the matter's thread
+//! (`crate::revisions`), and one commit of the matter's stream logs the outside edits, if any, and
+//! the `revisions` or `comments` checkpoint, through the restore's [`RestoreLog`] and its one
+//! retry. The writer passes on once that commit returns.
 //!
 //! No next-prompt note: the restore's note tells the agent files went back to an earlier
 //! version, which a decision is not. No usage count: the counts have no feature for it.

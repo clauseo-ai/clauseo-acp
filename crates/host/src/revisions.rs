@@ -1,6 +1,7 @@
-//! Tracked changes and comments in a matter's Word file, the matter thread's side: `ListRevisions`,
-//! `DecideRevisions` and `WriteComment` run here as one [`RevisionsJob`] each, so the actor never waits on stetdoc
-//! and a decision holds the matter (and the host's writer) for its whole length.
+//! Tracked changes and comments in a matter's Word file, the matter thread's side:
+//! `ListRevisions`, `DecideRevisions` and `WriteComment` run here as one [`RevisionsJob`] each,
+//! so the actor never waits on stetdoc and a decision holds the matter (and the host's writer)
+//! for its whole length.
 //!
 //! stetdoc only ever works on private copies in `<data>/revisions/<matter id>/`, never in the
 //! matter folder: the file is read once into `read.docx` (hashed: the [`DocVersion`]), stetdoc

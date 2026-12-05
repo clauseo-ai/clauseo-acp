@@ -83,10 +83,10 @@ pub struct CheckpointRecorded {
 
 impl CheckpointRecorded {
     /// A checkpoint taken for `kind`. Fails with [`Error::Format`] on a combination that means
-    /// nothing: an `Import`, `Restore`, `Revisions` or `Comments` checkpoint that names a thread or a turn; a
-    /// `BeforeTurn`, `AfterTurn` or `Undo` checkpoint missing either; any checkpoint that names
-    /// a turn without its thread. An `OutsideEdits` checkpoint names the thread and step of the
-    /// undo it came before, or nothing before a restore or a revisions decision.
+    /// nothing: an `Import`, `Restore`, `Revisions` or `Comments` checkpoint that names a thread or
+    /// a turn; a `BeforeTurn`, `AfterTurn` or `Undo` checkpoint missing either; any checkpoint that
+    /// names a turn without its thread. An `OutsideEdits` checkpoint names the thread and step of
+    /// the undo it came before, or nothing before a restore or a revisions decision.
     pub fn new(
         checkpoint: CheckpointId,
         kind: CheckpointKind,

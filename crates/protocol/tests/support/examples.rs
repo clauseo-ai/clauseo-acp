@@ -207,12 +207,6 @@ pub fn later_variants() -> Vec<DomainEvent> {
             detail: Some("the guard hook has no program".to_owned()),
         }
         .into(),
-        CheckpointRecorded::new(checkpoint_id(18), CheckpointKind::Revisions, None, None)
-            .unwrap()
-            .into(),
-        CheckpointRecorded::new(checkpoint_id(19), CheckpointKind::Comments, None, None)
-            .unwrap()
-            .into(),
         interactive_view_shown(2, ViewChecked::NotChecked).into(),
         // Never a turn's failure in practice (the updater's code); here for the corpus.
         TurnFailed {
@@ -223,6 +217,7 @@ pub fn later_variants() -> Vec<DomainEvent> {
         .into(),
     ]
     .into_iter()
+    .chain(word_checkpoints())
     .chain(later::failures_then_case_law())
     .chain(setup::turns())
     .chain(later::notices())
@@ -233,6 +228,19 @@ pub fn later_variants() -> Vec<DomainEvent> {
     .chain(later::unsent())
     .chain(later::switches().into_iter().chain(later::bring_in()))
     .collect()
+}
+
+/// The checkpoints a decision of a Word file's tracked changes and a comment written take.
+fn word_checkpoints() -> Vec<DomainEvent> {
+    [CheckpointKind::Revisions, CheckpointKind::Comments]
+        .into_iter()
+        .zip(18..)
+        .map(|(kind, n)| {
+            CheckpointRecorded::new(checkpoint_id(n), kind, None, None)
+                .unwrap()
+                .into()
+        })
+        .collect()
 }
 
 /// One example of every known event kind, in `DomainEvent::KINDS` order.
