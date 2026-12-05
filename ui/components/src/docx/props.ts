@@ -361,12 +361,10 @@ export function side(el: El | undefined, theme: Theme): Side | undefined {
   const v = el.a["w:val"] ?? "none";
   if (v === "nil" || v === "none") return undefined;
   const sz = Number(el.a["w:sz"] ?? "4");
-  const w = Math.max(
-    1,
-    Math.round(
-      ((Number.isFinite(sz) ? sz : 4) / 8) * PT * (v === "double" || v === "triple" ? 3 : 1),
-    ),
-  );
+  // eighths of a point, a quarter point at the least, as Word draws them: a hairline stays a hairline where whole
+  // pixels would stand every table row a little taller than Word's
+  const eighths = Math.max(Number.isFinite(sz) ? sz : 4, 2);
+  const w = Math.round((eighths / 8) * PT * (v === "double" || v === "triple" ? 3 : 1) * 100) / 100;
   const color = themed(theme, el) ?? hex(el.a["w:color"]) ?? "#000000";
   const out: Side = { w: Math.min(w, 24), s: BORDER[v] ?? "solid", c: color };
   const space = Number(el.a["w:space"]);

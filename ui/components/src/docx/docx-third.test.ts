@@ -299,3 +299,13 @@ test("where a space after meets a space before, the larger stands between the pa
   // in points: 24 after 6 before, 6 after 24 before, nothing after 18 before
   expect(gaps).toEqual([24, 24, 18]);
 });
+
+test("a border is as thin as Word draws it: eighths of a point, a quarter point at the least", async () => {
+  const cell = (sz: number) =>
+    `<w:tc><w:tcPr><w:tcBorders><w:top w:val="single" w:sz="${sz}" w:color="000000"/></w:tcBorders></w:tcPr>${para("x")}</w:tc>`;
+  const doc = await parseDocx(
+    await docx({ body: `<w:tbl><w:tr>${cell(1)}${cell(4)}${cell(12)}</w:tr></w:tbl>` }),
+  );
+  const t = doc.body[0];
+  expect(t?.k === "tbl" && t.rows[0]?.cells.map((c) => c.bd?.t?.w)).toEqual([0.33, 0.67, 2]);
+});
