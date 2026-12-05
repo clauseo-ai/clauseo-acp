@@ -1,7 +1,9 @@
-// A comment thread written from the Word preview (comments.ts) over FakeTransport: each act is one write_comment naming
-// the comment by Word's id and the version the list was read from, then the list is read again; Word holding the file
-// opens the lock's dialog, another refusal stands by its code, and nothing is sent before a list is read or for an id
-// that is not Word's.
+// A comment thread written from the Word preview (comments.ts) over FakeTransport. Each act names the comment by Word's
+// id and the version of the bytes the preview drew it from (never the list's, which may be a newer file's), and answers
+// what it came to: written, never sent, cancelled at the lock, or a rejection with the host's refusal. Word holding the
+// file leaves the act waiting on the lock's dialog: Cancel answers "cancelled" (the reply's words stay), Try again sends
+// it with the same version (a file changed meanwhile is refused, not written), and a Try again refused for another
+// reason closes the dialog and rejects. The latest write is undone with the bytes the host said it left.
 import { expect, test } from "vitest";
 import { MATTER } from "../../testing/stream-script.ts";
 import { FakeTransport } from "../../transport/fake-transport.ts";
@@ -19,12 +21,12 @@ function rig(answer: (command: CommandEnvelope["command"]) => CommandOutcome) {
       return {
         revisions: {
           path: PATH,
-          version: `v${reads}`,
+          version: `list-${reads}`,
           revisions: [],
           truncated: false,
           total: 0,
-        } as unknown as RevisionList,
-      };
+        },
+      } as unknown as { revisions: RevisionList };
     },
     dispatch: (command) => answer(command.command),
   });
@@ -36,71 +38,126 @@ function rig(answer: (command: CommandEnvelope["command"]) => CommandOutcome) {
       .only("dispatch")
       .map((c) => c.command.command.write_comment)
       .filter((w) => w !== undefined);
-  return { transport, revisions, comments, sent, reads: () => reads };
+  return { transport, revisions, comments, sent };
 }
 
 const written: CommandOutcome = {
-  comment_written: { before: "cp-before", checkpoint: "cp-after" },
+  comment_written: { before: "cp-before", checkpoint: "cp-after", left: "drawn-after" },
 };
 
-test("a reply, a resolve and a reopen each name the comment by Word's id and the list's version, then read it again", async () => {
+test("each act names the version of the bytes on screen, not the list's, and answers done", async () => {
   const r = rig(() => written);
   await r.revisions.read();
-  await r.comments.reply("7", "Agreed: two months.");
-  await r.comments.resolve("3");
-  await r.comments.reopen("3");
+  // the list has read a newer file than the one drawn: the write still names the drawn one's bytes
+  expect(await r.comments.reply("7", "Agreed: two months.", "drawn-v1")).toBe("done");
+  expect(await r.comments.resolve("3", "drawn-v1")).toBe("done");
+  expect(await r.comments.reopen("3", "drawn-v1")).toBe("done");
   expect(r.sent()).toEqual([
     {
       matter: MATTER,
       path: PATH,
-      version: "v2",
+      version: "drawn-v1",
       comment: 7,
       act: { reply: { text: "Agreed: two months." } },
     },
-    { matter: MATTER, path: PATH, version: "v3", comment: 3, act: "resolve" },
-    { matter: MATTER, path: PATH, version: "v4", comment: 3, act: "reopen" },
+    { matter: MATTER, path: PATH, version: "drawn-v1", comment: 3, act: "resolve" },
+    { matter: MATTER, path: PATH, version: "drawn-v1", comment: 3, act: "reopen" },
   ]);
-  expect(r.comments.view()).toEqual({
-    busy: false,
-    held: false,
-    refused: null,
+  expect(r.comments.view().last).toEqual({
+    id: "3",
+    act: "reopen",
     before: "cp-before",
+    left: "drawn-after",
   });
 });
 
-test("Word holding the file opens the lock's dialog, whose Try again sends the act again; another refusal rejects", async () => {
+test("with no drawn version, or an id that is not Word's, nothing is sent and the act says so", async () => {
+  const r = rig(() => written);
+  expect(await r.comments.resolve("7", null)).toBe("not-sent");
+  expect(await r.comments.resolve("c7", "drawn-v1")).toBe("not-sent");
+  expect(await r.comments.resolve("-1", "drawn-v1")).toBe("not-sent");
+  expect(r.sent()).toEqual([]);
+});
+
+test("Word holding the file: the act waits; Cancel answers cancelled and nothing more is sent", async () => {
+  const r = rig(() => {
+    throw { code: "matter.file_locked", message: "held", retryable: false };
+  });
+  let answered: string | null = null;
+  const reply = r.comments.reply("7", "Agreed.", "drawn-v1").then((o) => (answered = o));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(r.comments.view().held).toBe(true);
+  // the dialog is open: the act has not answered, so the reply's words stay in its field
+  expect(answered).toBeNull();
+  r.comments.closeLock();
+  await reply;
+  expect(answered).toBe("cancelled");
+  expect(r.comments.view().held).toBe(false);
+  expect(r.sent()).toHaveLength(1);
+});
+
+test("Try again sends the same version, even after a newer list; a refusal then closes the dialog and rejects", async () => {
   let code = "matter.file_locked";
   const r = rig(() => {
     throw { code, message: "refused", retryable: false };
   });
+  const reply = r.comments.reply("7", "Agreed.", "drawn-v1");
+  await new Promise((resolve) => setTimeout(resolve, 0));
   await r.revisions.read();
-  await r.comments.resolve("7");
-  expect(r.comments.view().held).toBe(true);
-  await r.comments.again();
-  expect(r.sent().map((w) => [w.comment, w.act])).toEqual([
-    [7, "resolve"],
-    [7, "resolve"],
-  ]);
-  r.comments.closeLock();
-  expect(r.comments.view().held).toBe(false);
-  // nothing waits once the dialog is cancelled
-  await r.comments.again();
-  expect(r.sent()).toHaveLength(2);
+  // the file was replaced while the dialog stood: the retry names the bytes the reply was written against
   code = "word.revisions_stale";
-  await expect(r.comments.resolve("7")).rejects.toMatchObject({ code: "word.revisions_stale" });
-  expect(r.comments.view()).toMatchObject({
-    held: false,
-    refused: "word.revisions_stale",
-    busy: false,
-  });
+  await r.comments.again();
+  await expect(reply).rejects.toMatchObject({ code: "word.revisions_stale" });
+  expect(r.sent().map((w) => w.version)).toEqual(["drawn-v1", "drawn-v1"]);
+  expect(r.comments.view()).toMatchObject({ held: false, refused: "word.revisions_stale" });
 });
 
-test("nothing is sent before the list is read, nor for an id that is not Word's", async () => {
-  const r = rig(() => written);
-  await r.comments.resolve("7");
-  expect(r.sent()).toEqual([]);
-  await r.revisions.read();
-  await r.comments.resolve("c7");
-  await r.comments.resolve("-1");
-  expect(r.sent()).toEqual([]);
+test("Try again that is written answers the waiting act done", async () => {
+  let locked = true;
+  const r = rig(() => {
+    if (locked) throw { code: "matter.file_locked", message: "held", retryable: false };
+    return written;
+  });
+  const reply = r.comments.reply("7", "Agreed.", "drawn-v1");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  locked = false;
+  await r.comments.again();
+  expect(await reply).toBe("done");
+});
+
+test("any other refusal rejects with its code", async () => {
+  const r = rig(() => {
+    throw { code: "command.invalid", message: "no such comment", retryable: false };
+  });
+  await expect(r.comments.resolve("7", "drawn-v1")).rejects.toMatchObject({
+    code: "command.invalid",
+  });
+  expect(r.comments.view().refused).toBe("command.invalid");
+});
+
+test("the latest write is undone with the bytes it left; one with no version kept after it has no Undo", async () => {
+  let checkpoint: string | undefined = "cp-after";
+  const r = rig((command) =>
+    command.undo_word_edit === undefined
+      ? {
+          comment_written: {
+            before: "cp-before",
+            left: "drawn-after",
+            ...(checkpoint === undefined ? {} : { checkpoint }),
+          },
+        }
+      : { version_restored: { checkpoint: "cp-undone" } },
+  );
+  await r.comments.resolve("7", "drawn-v1");
+  expect(await r.comments.undo()).toBe("done");
+  expect(
+    r.transport
+      .only("dispatch")
+      .map((c) => c.command.command.undo_word_edit)
+      .filter(Boolean),
+  ).toEqual([{ matter: MATTER, path: PATH, before: "cp-before", left: "drawn-after" }]);
+  checkpoint = undefined;
+  await r.comments.resolve("7", "drawn-v1");
+  expect(r.comments.view()).toMatchObject({ last: null, unversioned: true });
+  expect(await r.comments.undo()).toBe("not-sent");
 });

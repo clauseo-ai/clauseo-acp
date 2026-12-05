@@ -94,7 +94,7 @@ type World = {
   list: (n: number) => RevisionList;
   /** decide_revisions' answer; the nth decision's checkpoints by default. */
   decide?: (d: DecideRevisions, n: number) => CommandOutcome;
-  /** restore_version's refusal, if any. */
+  /** undo_word_edit's refusal, if any. */
   restore?: () => void;
 };
 
@@ -116,11 +116,16 @@ async function mount(world: World, script: Script = {}): Promise<Harness> {
         decisions += 1;
         return (
           world.decide?.(command.decide_revisions, decisions) ?? {
-            revisions_decided: { before: `before-${decisions}`, checkpoint: `cp-${decisions}` },
+            revisions_decided: {
+              before: `before-${decisions}`,
+              checkpoint: `cp-${decisions}`,
+              // the bytes the decision wrote: the version the next list reads
+              left: world.list(lists + 1).version,
+            },
           }
         );
       }
-      if (command.restore_version !== undefined) {
+      if (command.undo_word_edit !== undefined) {
         world.restore?.();
         return { version_restored: { checkpoint: "cp-restored" } };
       }
@@ -285,8 +290,9 @@ test("Undo restores the file from the checkpoint before the latest decision, rea
   expect(h.all("word-changes-decided")).toHaveLength(1);
   expect(h.one("word-changes-decided")?.textContent).toMatch(/^Rejected \d/);
   await press(h.one("word-changes-undo"));
-  expect(h.sent("restore_version")).toEqual([
-    { matter: MATTER, checkpoint: "before-2", scope: { files: { paths: [REPLY] } } },
+  // only while the file is still what the decision left: the host checks
+  expect(h.sent("undo_word_edit")).toEqual([
+    { matter: MATTER, path: REPLY, before: "before-2", left: "v1" },
   ]);
   expect(listed()).toHaveLength(4);
   expect(h.one("word-changes-decided")).toBeNull();
@@ -337,7 +343,8 @@ test("Undo goes once a read finds the file changed after the decision; a read of
           ? listOf(FIRST.slice(1), "v2")
           : listOf(FIRST.slice(2), "v3"),
     decide: (_d, n) => {
-      if (n === 1) return { revisions_decided: { before: "before-1", checkpoint: "cp-1" } };
+      if (n === 1)
+        return { revisions_decided: { before: "before-1", checkpoint: "cp-1", left: "v2" } };
       throw refusal("word.edit_failed");
     },
   });
@@ -397,7 +404,7 @@ test("a file Word holds opens the lock's dialog; Try again sends the same decisi
     list: () => listOf(FIRST),
     decide: (_d, n) => {
       if (locked) throw refusal("matter.file_locked", [REPLY]);
-      return { revisions_decided: { before: `before-${n}`, checkpoint: `cp-${n}` } };
+      return { revisions_decided: { before: `before-${n}`, checkpoint: `cp-${n}`, left: "v1" } };
     },
   });
   await openChanges();
@@ -518,7 +525,7 @@ test("a failed edit says so with Try again, which sends the decision again as a 
     list: () => listOf(FIRST),
     decide: (_d, n) => {
       if (fails) throw refusal("word.edit_failed");
-      return { revisions_decided: { before: `before-${n}`, checkpoint: `cp-${n}` } };
+      return { revisions_decided: { before: `before-${n}`, checkpoint: `cp-${n}`, left: "v1" } };
     },
   });
   await openChanges();

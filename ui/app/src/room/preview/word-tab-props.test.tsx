@@ -1,15 +1,18 @@
 // @vitest-environment happy-dom
 // What the Word tab (word-tab.tsx) hands the Word view (word/word-props.ts), the view stood in for: an answer's marks,
-// the one in hand and the way back; the kept place; the comment threads' writes to the host (write_comment by the
-// thread's first w:id), refused writes rejected for the view to say; and a refused decision as its sentence with
-// Try again.
+// the one in hand and the way back; the kept place; and every write naming the exact bytes on screen. Each load's
+// bytes are hashed as the host hashes a file; a decision or a comment write carries the hash of the load the view says
+// it drew (onDrawn), never the list's version, so a list read from a newer file while the old one is on screen cannot
+// lend its version to ids drawn from the old; the host's grouping of ids reaches the view only while it was read from
+// those bytes; a write named from a load the tab never hashed is not sent.
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, test, vi } from "vitest";
 import { MATTER } from "../../testing/stream-script.ts";
 import { FakeTransport } from "../../transport/fake-transport.ts";
 import type { PaperReader } from "../../transport/paper-bytes.ts";
-import type { CommandOutcome } from "../../transport/protocol.ts";
+import type { CommandOutcome, QueryResult } from "../../transport/protocol.ts";
+import { versionOfBytes } from "./doc-version.ts";
 import type { DocViewProps, OpenAt } from "./view.ts";
 import type { WordViewProps } from "./word/word-props.ts";
 
@@ -28,18 +31,34 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-const never = () => new Promise<never>(() => {});
-const READER: PaperReader = { head: never, range: never, whole: never };
+const BYTES = new TextEncoder().encode("PK the reply as drawn");
 
-function mount(answer: (command: Record<string, unknown>) => CommandOutcome, at: OpenAt | null) {
+function mount(
+  answer: (command: Record<string, unknown>) => CommandOutcome,
+  at: OpenAt | null,
+  listed = "newer",
+) {
+  const reader: PaperReader = {
+    head: () => new Promise<never>(() => {}),
+    range: () => new Promise<never>(() => {}),
+    whole: async () => ({ bytes: BYTES, tag: "t" }) as never,
+  };
+  let list = listed;
   const transport = new FakeTransport({
-    query: () => ({
-      revisions: { path: "Reply.docx", version: "v1", revisions: [], truncated: false, total: 1 },
-    }),
+    query: () =>
+      ({
+        revisions: {
+          path: "Reply.docx",
+          version: list,
+          revisions: [{ ids: [4, 5] }],
+          truncated: false,
+          total: 1,
+        },
+      }) as unknown as QueryResult,
     dispatch: (command) => answer(command.command as Record<string, unknown>),
   });
   const props: DocViewProps = {
-    reader: READER,
+    reader,
     version: "a",
     name: "Reply.docx",
     path: "Reply.docx",
@@ -56,12 +75,26 @@ function mount(answer: (command: Record<string, unknown>) => CommandOutcome, at:
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);
-  return { transport, root, render: () => act(async () => root.render(<WordTab {...props} />)) };
+  return {
+    transport,
+    root,
+    relist: (to: string) => (list = to),
+    render: () => act(async () => root.render(<WordTab {...props} />)),
+    // the view loads the bytes, then says they are drawn
+    draw: async () => {
+      await act(async () => void (await seen.props!.load(new AbortController().signal)));
+      await act(async () => seen.props!.onDrawn?.("a"));
+    },
+  };
 }
+
+const decided: CommandOutcome = {
+  revisions_decided: { before: "cp1", checkpoint: "cp2", left: "after" },
+} as CommandOutcome;
 
 test("an answer's marks, the one in hand and the way back, and the kept place reach the view", async () => {
   const onMark = vi.fn();
-  const m = mount(() => ({ comment_written: { before: "cp1" } }) as unknown as CommandOutcome, {
+  const m = mount(() => decided, {
     n: 1,
     words: "two months",
     hand: 2,
@@ -78,7 +111,6 @@ test("an answer's marks, the one in hand and the way back, and the kept place re
     { n: 2, words: "two months" },
   ]);
   expect(p.hand).toBe(2);
-  // the marks bring their own place: the words are not asked for twice
   expect(p.openAt).toBeNull();
   p.onMark?.(1);
   expect(onMark).toHaveBeenCalledWith(1);
@@ -86,36 +118,77 @@ test("an answer's marks, the one in hand and the way back, and the kept place re
   await act(async () => m.root.unmount());
 });
 
-test("a thread's reply goes to the host by its first w:id; a refused one rejects for the view to say", async () => {
+test("a decision names the hash of the bytes drawn, even when the list has read a newer file", async () => {
+  const m = mount(() => decided, null, "newer");
+  await m.render();
+  await m.draw();
+  const drawn = await versionOfBytes(BYTES);
+  // the list is another file's: its grouping does not reach the view
+  expect(seen.props!.revisions).toBeNull();
+  let outcome: unknown;
+  await act(async () => {
+    outcome = await seen.props!.review!.accept([4], "a");
+  });
+  expect(outcome).toBe("done");
+  const sent = m.transport.only("dispatch").map((c) => c.command.command.decide_revisions);
+  expect(sent).toEqual([
+    { matter: MATTER, path: "Reply.docx", version: drawn, ids: [4], decision: "accept" },
+  ]);
+  await act(async () => m.root.unmount());
+});
+
+test("the host's grouping reaches the view while it was read from the bytes drawn", async () => {
+  const drawn = await versionOfBytes(BYTES);
+  const m = mount(() => decided, null, drawn);
+  await m.render();
+  await m.draw();
+  expect(seen.props!.revisions).toEqual([[4, 5]]);
+  await act(async () => m.root.unmount());
+});
+
+test("a write named from a load the tab never hashed is not sent, and says so", async () => {
+  const m = mount(() => decided, null);
+  await m.render();
+  let decision: unknown;
+  let reply: unknown;
+  await act(async () => {
+    decision = await seen.props!.review!.acceptAll("never-loaded");
+    reply = await seen.props!.comments!.reply("11", "Agreed.", "never-loaded");
+  });
+  expect([decision, reply]).toEqual(["not-sent", "not-sent"]);
+  expect(m.transport.only("dispatch")).toEqual([]);
+  await act(async () => m.root.unmount());
+});
+
+test("a comment write names the drawn bytes too; a refused one rejects for the view to say", async () => {
   let refuse = false;
   const m = mount((command) => {
     if (refuse) throw { code: "command.invalid", message: "no such comment", retryable: false };
-    if ("write_comment" in command) return { comment_written: { before: "cp1" } } as CommandOutcome;
-    throw { code: "word.revisions_stale", message: "stale", retryable: false };
+    if ("write_comment" in command)
+      return {
+        comment_written: { before: "cp1", checkpoint: "cp2", left: "after" },
+      } as CommandOutcome;
+    throw { code: "internal", message: "unexpected", retryable: false };
   }, null);
   await m.render();
-  await act(async () => {});
-  await act(async () => seen.props!.comments!.reply("11", "Agreed."));
+  await m.draw();
+  const drawn = await versionOfBytes(BYTES);
+  await act(async () => void (await seen.props!.comments!.reply("11", "Agreed.", "a")));
   const sent = m.transport.only("dispatch").map((c) => c.command.command.write_comment);
   expect(sent).toEqual([
     {
       matter: MATTER,
       path: "Reply.docx",
-      version: "v1",
+      version: drawn,
       comment: 11,
       act: { reply: { text: "Agreed." } },
     },
   ]);
   refuse = true;
   await act(async () => {
-    await expect(seen.props!.comments!.resolve("11")).rejects.toMatchObject({
+    await expect(seen.props!.comments!.resolve("11", "a")).rejects.toMatchObject({
       code: "command.invalid",
     });
   });
-  // a refused decision: the bar says the host's sentence
-  refuse = false;
-  await act(async () => seen.props!.review!.acceptAll());
-  await act(async () => {});
-  expect(seen.props!.review!.refused?.sentence).toMatch(/\S/u);
   await act(async () => m.root.unmount());
 });

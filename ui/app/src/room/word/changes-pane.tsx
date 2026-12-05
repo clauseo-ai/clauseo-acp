@@ -80,8 +80,9 @@ export function ChangesPane({
         }
         line={line}
         onBack={onBack}
-        onDecide={(ids, decision) => revisions.decide(ids, decision)}
-        onDecideAll={(decision) => revisions.decideAll(decision)}
+        // the panel shows the list itself: its ids are the list's, of the list's version
+        onDecide={(ids, decision) => void revisions.decide(ids, decision, s.list?.version ?? null)}
+        onDecideAll={(decision) => void revisions.decideAll(decision, s.list?.version ?? null)}
         onUndo={() => void revisions.undo()}
         onRetry={() => revisions.again()}
       />

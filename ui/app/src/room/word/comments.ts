@@ -1,16 +1,30 @@
 // A Word file's comment threads written from its preview (decision record 0068): a reply under the lawyer's name, a
 // resolve or a reopen, each `write_comment` naming the comment by Word's id (`w:id`, the id the preview reads) and the
-// version of the file the tracked changes' list was read from (revisions.ts), so a write made from an old view of the
-// file is refused (`word.revisions_stale`) rather than landing on a thread that moved. After each write the list is
-// read again, and the preview's version changes with the file. A file Word holds asks for the lock's dialog, as a
-// decision does, and the lock's Try again sends the same act again; any other refusal rejects the act's promise, which
-// the view says as a sentence under the thread. Not a component: the Word tab binds it to the view's `comments` prop.
+// version of the exact bytes the preview drew that id from (the hash of the document on screen), so the host refuses
+// (`word.revisions_stale`) a write whose comment belongs to other bytes, whatever list was read since. Every act
+// answers what it came to (revisions.ts's Outcome), never a quiet success: "done" once written; "not-sent" when there
+// was nothing to name it by or a write was on its way; a refusal rejects, for the preview to say under the thread. A
+// file Word holds opens the lock's dialog and the act waits on it: Try again sends it again with the same version, so a
+// file changed meanwhile is refused, not written; Cancel answers "cancelled"; a Try again refused for another reason
+// closes the dialog and rejects. The latest write can be undone (`undo_word_edit`) while the file is still what it
+// left. After each write the list is read again. Not a component: the Word tab binds it to the view's `comments`.
 import { toHostError, type HostTransport } from "../../transport/host-transport.ts";
-import type { CheckpointId, MatterId } from "../../transport/protocol.ts";
-import type { Revisions } from "./revisions.ts";
+import type { CheckpointId, DocVersion, HostError, MatterId } from "../../transport/protocol.ts";
+import type { Outcome, Revisions } from "./revisions.ts";
 
 /** The lock's code, as the decision's path names it. */
 const LOCKED = "matter.file_locked";
+
+type Act = "resolve" | "reopen" | { reply: { text: string } };
+
+/** The latest write Undo takes back: its thread, what it was, its `before`, and the bytes it left, as the host
+ * answered them. */
+export type Written = {
+  id: string;
+  act: "reply" | "resolve" | "reopen";
+  before: CheckpointId;
+  left: DocVersion;
+};
 
 export type CommentsView = {
   /** A write is on its way. */
@@ -19,17 +33,35 @@ export type CommentsView = {
   held: boolean;
   /** The last write's refusal, by its code, while it stands. */
   refused: string | null;
-  /** The checkpoint holding the file before the last write: Undo restores it. */
-  before: CheckpointId | null;
+  /** The latest write, while Undo can take it back. */
+  last: Written | null;
+  /** The latest write went in but no version was kept after it: Versions won't list it, nothing undoes it. */
+  unversioned: boolean;
 };
 
-type Act = "resolve" | "reopen" | { reply: { text: string } };
+const START: CommentsView = {
+  busy: false,
+  held: false,
+  refused: null,
+  last: null,
+  unversioned: false,
+};
 
-const START: CommentsView = { busy: false, held: false, refused: null, before: null };
+/** A write the lock held back, and its caller's answer. */
+type Waiting = {
+  id: string;
+  act: Act;
+  version: DocVersion;
+  resolve: (outcome: Outcome) => void;
+  reject: (error: HostError) => void;
+};
+
+const actName = (act: Act): Written["act"] => (typeof act === "string" ? act : "reply");
 
 export class CommentWrites {
   #view: CommentsView = START;
   #listeners = new Set<() => void>();
+  #waiting: Waiting | null = null;
   readonly #transport: HostTransport;
   readonly #matter: MatterId;
   readonly #path: string;
@@ -54,41 +86,57 @@ export class CommentWrites {
     for (const listener of this.#listeners) listener();
   }
 
-  /** The act Word held the file against, for the lock dialog's Try again. */
-  #waiting: { id: string; act: Act } | null = null;
-
-  reply(id: string, text: string): Promise<void> {
-    return this.#write(id, { reply: { text } });
+  /** A reply to comment `id`, named from the bytes `version` (the document on screen's hash; null: none known). */
+  reply(id: string, text: string, version: DocVersion | null): Promise<Outcome> {
+    return this.#write(id, { reply: { text } }, version);
   }
 
-  resolve(id: string): Promise<void> {
-    return this.#write(id, "resolve");
+  resolve(id: string, version: DocVersion | null): Promise<Outcome> {
+    return this.#write(id, "resolve", version);
   }
 
-  reopen(id: string): Promise<void> {
-    return this.#write(id, "reopen");
+  reopen(id: string, version: DocVersion | null): Promise<Outcome> {
+    return this.#write(id, "reopen", version);
   }
 
-  /** The lock dialog's Cancel. */
+  /** The lock dialog's Cancel: the write held back comes to nothing. */
   closeLock(): void {
+    const waiting = this.#waiting;
     this.#waiting = null;
     this.#set({ held: false });
+    waiting?.resolve("cancelled");
   }
 
-  /** The lock dialog's Try again: the act Word held the file against, sent again. */
-  again(): Promise<void> {
+  /** The lock dialog's Try again: the write Word held the file against, sent again with the version it was named
+   * from, so a file changed meanwhile is refused. Its answer goes to the act that first asked. */
+  async again(): Promise<void> {
     const waiting = this.#waiting;
-    if (waiting === null) return Promise.resolve();
-    return this.#write(waiting.id, waiting.act);
+    if (waiting === null || this.#view.busy) return;
+    try {
+      const outcome = await this.#send(waiting.id, waiting.act, waiting.version);
+      if (outcome === "held") return;
+      this.#waiting = null;
+      waiting.resolve(outcome);
+    } catch (error) {
+      this.#waiting = null;
+      waiting.reject(toHostError(error));
+    }
   }
 
-  /** Writes `act`; rejects with the host's refusal (by its code) unless Word held the file. */
-  async #write(id: string, act: Act): Promise<void> {
-    const list = this.#revisions.view().list;
+  async #write(id: string, act: Act, version: DocVersion | null): Promise<Outcome> {
     const comment = Number(id);
-    if (this.#view.busy || list === null || !Number.isSafeInteger(comment) || comment < 0) return;
+    if (this.#view.busy || this.#waiting !== null || version === null) return "not-sent";
+    if (!Number.isSafeInteger(comment) || comment < 0 || String(comment) !== id) return "not-sent";
+    const outcome = await this.#send(id, act, version);
+    if (outcome !== "held") return outcome;
+    return new Promise<Outcome>((resolve, reject) => {
+      this.#waiting = { id, act, version, resolve, reject };
+    });
+  }
+
+  /** One `write_comment`; "held" when Word holds the file (the dialog opens); throws the host's other refusals. */
+  async #send(id: string, act: Act, version: DocVersion): Promise<Outcome | "held"> {
     this.#set({ busy: true, refused: null });
-    let refusal: unknown = null;
     try {
       const outcome = await this.#transport.dispatch({
         command_id: crypto.randomUUID(),
@@ -96,30 +144,67 @@ export class CommentWrites {
           write_comment: {
             matter: this.#matter,
             path: this.#path,
-            version: list.version,
-            comment,
+            version,
+            comment: Number(id),
             act,
           },
         },
       });
-      if (typeof outcome === "object" && outcome.comment_written !== undefined) {
-        this.#waiting = null;
-        this.#set({ held: false, before: outcome.comment_written.before });
-      }
+      if (typeof outcome !== "object" || outcome.comment_written === undefined)
+        throw {
+          code: "internal",
+          message: "write_comment answered something else",
+          retryable: false,
+        };
+      const { before, checkpoint, left } = outcome.comment_written;
+      const unversioned = checkpoint == null;
+      this.#set({
+        held: false,
+        unversioned,
+        last: unversioned ? null : { id, act: actName(act), before, left },
+      });
+      return "done";
     } catch (error) {
       const refused = toHostError(error);
       if (refused.code === LOCKED) {
-        this.#waiting = { id, act };
         this.#set({ held: true });
-      } else {
-        this.#set({ refused: refused.code });
-        refusal = refused;
+        return "held";
       }
+      this.#set({ held: false, refused: refused.code });
+      throw refused;
     } finally {
       this.#set({ busy: false });
-      // the file as it is now: its new version for the next write
+      // the file as it is now
       await this.#revisions.read();
     }
-    if (refusal !== null) throw refusal;
+  }
+
+  /** Takes the latest write back, only while the file is still what it left (the host refuses otherwise). */
+  async undo(): Promise<Outcome> {
+    const last = this.#view.last;
+    if (last === null || this.#view.busy) return "not-sent";
+    this.#set({ busy: true, refused: null });
+    try {
+      await this.#transport.dispatch({
+        command_id: crypto.randomUUID(),
+        command: {
+          undo_word_edit: {
+            matter: this.#matter,
+            path: this.#path,
+            before: last.before,
+            left: last.left,
+          },
+        },
+      });
+      this.#set({ last: null });
+      return "done";
+    } catch (error) {
+      const refused = toHostError(error);
+      this.#set({ refused: refused.code });
+      throw refused;
+    } finally {
+      this.#set({ busy: false });
+      await this.#revisions.read();
+    }
   }
 }

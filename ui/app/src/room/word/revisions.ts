@@ -77,6 +77,9 @@ function seen(last: Decided, version: DocVersion): Decided | null {
 }
 
 const LOCKED = "matter.file_locked";
+/** The code whose words say a write went in but no version of it was kept (Versions won't list it, nothing undoes
+ * it): the matter's checkpoint failure's. */
+export const UNVERSIONED = "matter.checkpoint_failed";
 const EDIT_FAILED = "word.edit_failed";
 
 type Refused = Pick<HostError, "code" | "files" | "refusal" | "write_failure">;
@@ -103,12 +106,20 @@ export async function listRevisions(
   return answer.revisions;
 }
 
+/** What a write came to (the Word view's WordOutcome): written; refused by the host (its line says why); cancelled at
+ * the lock's dialog; or never sent (no version to name, nothing to name, or one already on its way). */
+export type Outcome = "done" | "refused" | "cancelled" | "not-sent";
+
 /** One panel's tracked changes: its file's list, its sends and what they came back with. */
 export class Revisions {
   #view: RevisionsView = START;
   #listeners = new Set<() => void>();
   // a closed panel's answers change nothing; StrictMode's second mount opens it again
   #open = false;
+  /** The latest read asked for: an earlier read that answers after it changes nothing. */
+  #reads = 0;
+  /** The outcome a decision Word held the file against waits on, until Try again or Cancel. */
+  #waiting: ((outcome: Outcome) => void) | null = null;
 
   private readonly transport: HostTransport;
   private readonly matter: MatterId;
@@ -142,10 +153,12 @@ export class Revisions {
     for (const listener of this.#listeners) listener();
   }
 
-  /** Reads the list again; a refusal leaves no list and its code. */
+  /** Reads the list again; a refusal leaves no list and its code. Of reads that overlap, the latest asked wins. */
   async read(): Promise<void> {
+    const asked = ++this.#reads;
     try {
       const list = await listRevisions(this.transport, this.matter, this.path);
+      if (asked !== this.#reads) return;
       const { last } = this.#view;
       this.#set({
         list,
@@ -154,41 +167,56 @@ export class Revisions {
         last: last === null ? null : seen(last, list.version),
       });
     } catch (error) {
+      if (asked !== this.#reads) return;
       this.#set({ list: null, unread: toHostError(error).code });
     }
   }
 
-  /** Accepts or rejects these changes of the list in view. */
-  decide(ids: readonly number[], decision: RevisionDecision): void {
-    const { list, sending } = this.#view;
-    if (list === null || sending || ids.length === 0) return;
-    void this.#send({ ids, all: false, decision, version: list.version });
+  /** Accepts or rejects these changes, named from the file's bytes `version` (the hash of the document on screen, or
+   * the list's own where the list is what is shown): the host refuses them when the file is not those bytes. Any
+   * number of ids: the host gives stetdoc a bounded number an edit. */
+  decide(
+    ids: readonly number[],
+    decision: RevisionDecision,
+    version: DocVersion | null,
+  ): Promise<Outcome> {
+    if (version === null || ids.length === 0 || this.#view.sending)
+      return Promise.resolve("not-sent");
+    return this.#send({ ids, all: false, decision, version });
   }
 
-  /** Accept all or Reject all: every change of the file at the version in view, in one decision, so one Undo takes
-   * it back; the host reads them from that version, the ones past the list's cut too. */
-  decideAll(decision: RevisionDecision): void {
-    const { list, sending } = this.#view;
-    if (list === null || sending || list.total === 0) return;
-    void this.#send({ ids: [], all: true, decision, version: list.version });
+  /** Accept all or Reject all: every change of the file at `version`, in one decision, so one Undo takes it back; the
+   * host reads them from those bytes, the ones past the list's cut too. */
+  decideAll(decision: RevisionDecision, version: DocVersion | null): Promise<Outcome> {
+    if (version === null || this.#view.sending) return Promise.resolve("not-sent");
+    return this.#send({ ids: [], all: true, decision, version });
   }
 
-  /** The failed edit's Try again, or the lock dialog's: the same decision, as a new command. */
+  /** The failed edit's Try again, or the lock dialog's: the same decision, with the same version, as a new command. */
   again(): void {
     const decision = this.#view.locked ?? this.#view.refused?.again ?? null;
     if (decision !== null) void this.#send(decision);
   }
 
-  /** The lock dialog's Cancel: nothing else changes. */
+  /** The lock dialog's Cancel: the decision held back comes to nothing. */
   closeLock(): void {
     this.#set({ locked: null });
+    this.#settle("cancelled");
   }
 
-  async #send(d: Decision): Promise<void> {
-    if (this.#view.sending) return;
+  /** Answers the decision waiting on the lock, if one is. */
+  #settle(outcome: Outcome): void {
+    const waiting = this.#waiting;
+    this.#waiting = null;
+    waiting?.(outcome);
+  }
+
+  async #send(d: Decision): Promise<Outcome> {
+    if (this.#view.sending) return "not-sent";
     this.#set({ sending: true, refused: null });
+    let outcome: Outcome = "refused";
     try {
-      const outcome = await this.transport.dispatch({
+      const answer = await this.transport.dispatch({
         command_id: crypto.randomUUID(),
         command: {
           decide_revisions: {
@@ -201,51 +229,70 @@ export class Revisions {
           },
         },
       });
-      if (typeof outcome !== "object" || outcome.revisions_decided === undefined)
+      if (typeof answer !== "object" || answer.revisions_decided === undefined)
         throw internalError("decide_revisions answered something else");
-      const { before } = outcome.revisions_decided;
-      this.#set({
-        locked: null,
-        last: { before, decision: d.decision, at: Date.now(), version: null },
-      });
+      const { before, checkpoint, left } = answer.revisions_decided;
+      // written, but with no version kept after it: Versions won't list it and the line says it can't be undone
+      this.#set(
+        checkpoint == null
+          ? { locked: null, last: null, refused: { code: UNVERSIONED, again: null } }
+          : { locked: null, last: { before, decision: d.decision, at: Date.now(), version: left } },
+      );
+      outcome = "done";
       await this.read();
     } catch (error) {
       const refused = refusedOf(toHostError(error));
       const { code } = refused;
-      if (code === LOCKED) this.#set({ locked: d, lockAct: d.decision });
-      else
-        this.#set({
-          locked: null,
-          refused: { ...refused, again: code === EDIT_FAILED ? d : null },
-        });
+      if (code === LOCKED) {
+        this.#set({ locked: d, lockAct: d.decision });
+        // the first press's outcome waits on the dialog: Try again's own, or Cancel's; a Try again that meets the
+        // lock again leaves it waiting
+        const held =
+          this.#waiting === null
+            ? new Promise<Outcome>((resolve) => {
+                this.#waiting = resolve;
+              })
+            : Promise.resolve<Outcome>("not-sent");
+        this.#set({ sending: false });
+        await this.read();
+        return held;
+      }
+      this.#set({
+        locked: null,
+        refused: { ...refused, again: code === EDIT_FAILED ? d : null },
+      });
       // whatever refused it, the panel shows the list as the file is now
       await this.read();
     } finally {
       this.#set({ sending: false });
     }
+    this.#settle(outcome);
+    return outcome;
   }
 
-  /** Takes the latest decision back: the file as it was just before it, then the list again. */
-  async undo(): Promise<void> {
+  /** Takes the latest decision back: the file as it was just before it, only while the file is still what the
+   * decision left (the host refuses otherwise, and writes nothing); then the list again. */
+  async undo(): Promise<Outcome> {
     const { last, sending } = this.#view;
-    if (last === null || sending) return;
+    if (last === null || sending) return "not-sent";
+    // what the decision left, as the host answered it: an Undo of a file changed since is refused there
+    const left = last.version;
+    if (left === null) return "not-sent";
     this.#set({ sending: true, refused: null });
     try {
       await this.transport.dispatch({
         command_id: crypto.randomUUID(),
         command: {
-          restore_version: {
-            matter: this.matter,
-            checkpoint: last.before,
-            scope: { files: { paths: [this.path] } },
-          },
+          undo_word_edit: { matter: this.matter, path: this.path, before: last.before, left },
         },
       });
       this.#set({ last: null });
       await this.read();
+      return "done";
     } catch (error) {
       this.#set({ refused: { ...refusedOf(toHostError(error)), again: null } });
       await this.read();
+      return "refused";
     } finally {
       this.#set({ sending: false });
     }

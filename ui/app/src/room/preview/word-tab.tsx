@@ -1,15 +1,23 @@
 // The Word view in a document tab (decision record 0068): the Word preview (word/word-view.tsx) bound to the tab's
-// plain props (view.ts). Its bytes come whole from `clauseo-paper`; its tracked changes are decided through the path
-// that exists, the host's revisions (room/word/revisions.ts), with the Word lock's dialog and Undo; Clauseo's own
-// changes carry its author name. Loaded as its own chunk with the view and its sheet (doc-tab.tsx).
+// plain props (view.ts). Its bytes come whole from `clauseo-paper`; its tracked changes are decided, and its comment
+// threads written, through the host (room/word/revisions.ts, comments.ts), with the Word lock's dialog and Undo;
+// Clauseo's own changes carry its author name. Loaded as its own chunk with the view and its sheet (doc-tab.tsx).
+//
+// Every write names the exact bytes its ids were drawn from: each load's bytes are hashed as the host hashes a file
+// (SHA-256, the host's DocVersion), the view says which load is on screen (onDrawn), and a write carries that load's
+// hash. The host refuses (`word.revisions_stale`) a write when the file is not those bytes, so a change or a comment
+// named from the document on screen never lands on a newer file's. The host's grouping of change ids goes to the view
+// only while it was read from those same bytes.
 import { WordLockDialog } from "@clauseo/components/clauseo/draft-review.tsx";
 import { useDisplay } from "@clauseo/components/lib/display.ts";
 import { errorWordsOf } from "@clauseo/components/lib/words-errors.ts";
 import { rdt } from "@clauseo/components/lib/words-reader.ts";
-import { CommentWrites, type CommentsView } from "../word/comments.ts";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Revisions, type RevisionsView } from "../word/revisions.ts";
+import type { DocVersion } from "../../transport/protocol.ts";
+import { CommentWrites, type CommentsView } from "../word/comments.ts";
+import { Revisions, UNVERSIONED, type RevisionsView } from "../word/revisions.ts";
 import { CLAUSEO_AUTHOR } from "./author.ts";
+import { versionOfBytes } from "./doc-version.ts";
 import type { DocViewProps } from "./view.ts";
 import { WordView, type WordReviewProps } from "./word/word-chunk.ts";
 
@@ -21,13 +29,12 @@ const none = () => NO_REVISIONS;
 
 export default function WordTab(props: DocViewProps) {
   const { reader, at, onAsk, onLinkOut } = props;
-  // one list of the file's changes per tab, read when the tab opens, after every decision and whenever the file
-  // changes on disk, so a decision names the version the lawyer is looking at
   const { host, path } = props;
   const [revisions] = useState<Revisions | null>(() =>
     host === undefined ? null : new Revisions(host.transport, host.matter, path),
   );
   useEffect(() => revisions?.start(), [revisions]);
+  // the list is read again whenever the file changes on disk
   const readFor = useRef(props.version);
   useEffect(() => {
     if (revisions === null || readFor.current === props.version) return;
@@ -39,7 +46,6 @@ export default function WordTab(props: DocViewProps) {
     revisions?.view ?? none,
     revisions?.view ?? none,
   );
-  // the comment threads' writes, through the same list's version (room/word/comments.ts)
   const [writes] = useState<CommentWrites | null>(() =>
     host === undefined || revisions === null
       ? null
@@ -51,15 +57,25 @@ export default function WordTab(props: DocViewProps) {
     writes?.view ?? noComments,
   );
   const { lang } = useDisplay();
+  // each load's bytes by their version string (the tab's `version` the load was made for), hashed
+  const [hashes] = useState(() => new Map<string, DocVersion>());
+  const { version } = props;
   const load = useMemo(
     () => async (signal: AbortSignal) => {
+      const loading = version;
       const { bytes } = await reader.whole();
+      signal.throwIfAborted();
+      hashes.set(loading, await versionOfBytes(bytes));
       signal.throwIfAborted();
       // a copy of exactly the file's bytes, as the view's reader takes an ArrayBuffer
       return bytes.slice().buffer;
     },
-    [reader],
+    [reader, version, hashes],
   );
+  // the load on screen, as the view tells it once drawn
+  const [drawn, setDrawn] = useState<string | null>(null);
+  const hashOf = (v: string): DocVersion | null => hashes.get(v) ?? null;
+  const drawnHash = drawn === null ? null : hashOf(drawn);
   // each press's place once: a new press (its n) is a new object, the same press keeps its identity; an answer's
   // marks bring their own place (the one in hand), so its words are not asked for twice
   const openAt = useMemo(
@@ -73,29 +89,40 @@ export default function WordTab(props: DocViewProps) {
             : null,
     [at],
   );
+  // the host's refusal of the last decision, or what the last comment write came to that the bar should say
+  const refused =
+    s?.refused ??
+    (c?.unversioned === true ? { code: UNVERSIONED } : c?.refused ? { code: c.refused } : null);
+  const again = s?.refused?.again ?? null;
   const review: WordReviewProps | null =
     revisions === null || s === null
       ? null
       : {
-          accept: (ids) => revisions.decide(ids, "accept"),
-          reject: (ids) => revisions.decide(ids, "reject"),
-          acceptAll: () => revisions.decideAll("accept"),
+          accept: (ids, from) => revisions.decide(ids, "accept", hashOf(from)),
+          reject: (ids, from) => revisions.decide(ids, "reject", hashOf(from)),
+          acceptAll: (from) => revisions.decideAll("accept", hashOf(from)),
           undo: () => void revisions.undo(),
           decided: s.last?.decision ?? null,
           busy: s.sending,
           held: s.locked !== null,
           // the host's refusal as a sentence, with Try again where the same decision can go again
           refused:
-            s.refused === null
+            refused === null
               ? null
               : {
-                  sentence: errorWordsOf(lang, s.refused),
-                  ...(s.refused.again === null
+                  sentence: errorWordsOf(lang, refused),
+                  ...(again === null
                     ? {}
                     : { way: { label: rdt(lang, "Try again"), onPress: () => revisions.again() } }),
                 },
         };
   const marks = useMemo(() => at?.marks?.map((m) => ({ n: m.n, words: m.words })) ?? [], [at]);
+  // the host's grouping of change ids, only while it was read from the bytes on screen
+  const grouped =
+    s?.list !== null && s?.list !== undefined && drawnHash !== null && s.list.version === drawnHash
+      ? s.list.revisions.map((r) => r.ids)
+      : null;
+  const last = c?.last ?? null;
   return (
     <>
       <WordView
@@ -107,11 +134,13 @@ export default function WordTab(props: DocViewProps) {
         onCollapse={props.onCollapse}
         onOpenInWord={props.onOpenOutside}
         openAt={openAt}
-        revisions={s?.list?.revisions.map((r) => r.ids) ?? null}
+        revisions={grouped}
         review={review}
         clauseoAuthor={CLAUSEO_AUTHOR}
         onAsk={(words) => onAsk?.({ text: words })}
-        onOpenLink={(url) => onLinkOut(url, url)}
+        // the words on the link as the lawyer sees them; none known, the address alone, which always asks
+        onOpenLink={(url, label) => onLinkOut(url, label ?? "")}
+        onDrawn={setDrawn}
         marks={marks}
         hand={at?.hand ?? null}
         {...(at?.onMark === undefined ? {} : { onMark: at.onMark })}
@@ -121,9 +150,11 @@ export default function WordTab(props: DocViewProps) {
           writes === null || c === null
             ? null
             : {
-                reply: (id, text) => writes.reply(id, text),
-                resolve: (id) => writes.resolve(id),
-                reopen: (id) => writes.reopen(id),
+                reply: (id, text, from) => writes.reply(id, text, hashOf(from)),
+                resolve: (id, from) => writes.resolve(id, hashOf(from)),
+                reopen: (id, from) => writes.reopen(id, hashOf(from)),
+                undoable: last === null ? null : { id: last.id, act: last.act },
+                undo: () => writes.undo(),
                 busy: c.busy,
                 held: c.held,
               }
@@ -144,7 +175,7 @@ export default function WordTab(props: DocViewProps) {
           open={c.held}
           act="comment"
           onClose={() => writes.closeLock()}
-          onTryAgain={() => void writes.again().catch(() => {})}
+          onTryAgain={() => void writes.again()}
         />
       )}
     </>
