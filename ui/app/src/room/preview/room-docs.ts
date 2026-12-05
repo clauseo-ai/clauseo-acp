@@ -68,6 +68,8 @@ export type RoomDocPane = {
     readonly tab: PaneTab;
     readonly docs: readonly DocShown[];
     readonly onCloseDoc: (file: string) => void;
+    /** The pane's tab pressed: a document's counts as the most recent in front (doc-tabs.ts's show). */
+    readonly onTab: (tab: PaneTab) => void;
   };
 };
 
@@ -164,6 +166,6 @@ export function useRoomDocPane(
   return {
     docs,
     kind: fileOfTab(docs.tab) === null ? docs.tab : "doc",
-    pane: { tab: docs.tab, docs: shown, onCloseDoc: docs.close },
+    pane: { tab: docs.tab, docs: shown, onCloseDoc: docs.close, onTab: docs.show },
   };
 }

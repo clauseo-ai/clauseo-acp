@@ -667,7 +667,6 @@ function RoomFrame({
                       : papers.papers.length + cloudOnlyCount(papers)
                   }
                   shown={helperPane.shown}
-                  onTab={helperPane.setTab}
                   onClose={helperPane.close}
                   slot={helperPane.setSlot}
                   view={beside === null ? null : { title: beside.entry.title, name: beside.name }}

@@ -65,6 +65,14 @@ export function closed(held: Held, file: string): { held: Held; next: string | n
   return { held: { tabs, recent: held.recent.filter((f) => f !== file) }, next };
 }
 
+/** `held` with `file`, already open, now in front: first in the order the views stay drawn by, so a tab brought up
+ * by its press in the row or the overflow menu counts as one a paper's press opened. `held` itself when it is
+ * already first or has no such tab. Pure. */
+export function fronted(held: Held, file: string): Held {
+  if (held.recent[0] === file || !held.tabs.some((t) => t.file === file)) return held;
+  return { tabs: held.tabs, recent: [file, ...held.recent.filter((f) => f !== file)] };
+}
+
 /** The files whose views stay drawn: the LIVE most recently in front. */
 export const liveOf = (held: Held): ReadonlySet<string> => new Set(held.recent.slice(0, LIVE));
 
@@ -96,6 +104,8 @@ export type RoomDocs = {
   readonly keep: (file: string, place: unknown) => void;
   /** The pane's tab in front, with a document's only while its tab is open. */
   readonly tab: PaneTab;
+  /** The pane's tab pressed: in front, and a document's the most recent (fronted). */
+  readonly show: (tab: PaneTab) => void;
 };
 
 /** The room's documents for `matter`. `pane` is the pane's tab in front and its setter; `reveal` shows the pane where
@@ -149,6 +159,20 @@ export function useRoomDocs(
   );
   const asked = fileOfTab(pane.tab);
   const front = asked !== null && held.tabs.some((t) => t.file === asked) ? asked : null;
+  // the pane's tab pressed (in the row, or the overflow menu): a document's becomes the most recent in front
+  const show = useCallback(
+    (to: PaneTab) => {
+      const file = fileOfTab(to);
+      if (file !== null && matter !== null)
+        setAll((now) => {
+          const was = now.get(matter);
+          const after = was === undefined ? was : fronted(was, file);
+          return after === was || after === undefined ? now : new Map(now).set(matter, after);
+        });
+      setTab(to);
+    },
+    [matter, setTab],
+  );
   const tab: PaneTab = asked !== null && front === null ? "papers" : pane.tab;
   const expanded =
     expandedOf !== null && expandedOf.matter === matter && expandedOf.file === front
@@ -175,5 +199,6 @@ export function useRoomDocs(
     kept,
     keep,
     tab,
+    show,
   };
 }

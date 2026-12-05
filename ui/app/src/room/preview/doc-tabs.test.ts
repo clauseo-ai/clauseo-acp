@@ -4,6 +4,7 @@
 import { describe, expect, test } from "vitest";
 import type { ListedPapers } from "../open.ts";
 import {
+  fronted,
   closed,
   docTab,
   fileOfTab,
@@ -67,6 +68,16 @@ test(`only the ${LIVE} most recently in front stay drawn`, () => {
   let held = opened(EMPTY, tab("a"));
   for (const f of ["b", "c", "d"]) held = opened(held, tab(f));
   expect([...liveOf(held)].sort()).toEqual(["b", "c", "d"]);
+});
+
+test("a tab brought to the front by its press, not a paper's, is the most recent and stays drawn", () => {
+  let held = opened(EMPTY, tab("a"));
+  for (const f of ["b", "c", "d"]) held = opened(held, tab(f));
+  // "a" is out of the drawn three; its tab pressed in the row brings it back in, and "b" goes out
+  held = fronted(held, "a");
+  expect([...liveOf(held)].sort()).toEqual(["a", "c", "d"]);
+  expect(fronted(held, "a")).toBe(held);
+  expect(fronted(held, "z")).toBe(held);
 });
 
 test("a pane tab names its file", () => {
