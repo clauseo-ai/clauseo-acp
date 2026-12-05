@@ -178,7 +178,9 @@ export function OldChats({
           </Button>
         )}
       </PlateRow>
-      {folderFailed && chooseFolder !== null && <FolderPickerFailed onRetry={chooseFolder} />}
+      {folderFailed && into === null && chooseFolder !== null && (
+        <FolderPickerFailed onRetry={chooseFolder} busy={busy} />
+      )}
       {(["chatgpt", "claude"] as const).map((app) => (
         <Fragment key={app}>
           <PlateRow className="bo-row">
@@ -252,14 +254,21 @@ export function OldChats({
   );
 }
 
-/** The folder picker for a new matter's place did not open: said beside the destination, with Try again. */
-export function FolderPickerFailed({ onRetry }: { onRetry: () => void }) {
+/** The folder picker for a new matter's place did not open: said beside the destination, with Try again, which waits
+ * while chats are read or brought over, as Change folder does. */
+export function FolderPickerFailed({ onRetry, busy }: { onRetry: () => void; busy: boolean }) {
   const { lang } = useDisplay();
   return (
     <PlateRow className="bo-row">
       <div className="bo-panel bo-trouble" role="alert" data-testid="bo-folder-failed">
         <p>{bo(lang, "Clauseo couldn't open the folder picker.")}</p>
-        <Button kind="tone" size="small" data-testid="bo-folder-again" onClick={onRetry}>
+        <Button
+          kind="tone"
+          size="small"
+          data-testid="bo-folder-again"
+          disabled={busy}
+          onClick={onRetry}
+        >
           {bo(lang, "Try again")}
         </Button>
       </div>

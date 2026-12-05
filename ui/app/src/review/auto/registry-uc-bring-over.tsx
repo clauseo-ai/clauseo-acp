@@ -376,7 +376,7 @@ const UC_BRING_OVER: Entry[] = [
     pane(<BringOverLookFailed onRetry={() => {}} />),
   ),
   e("OVER-92", "Clauseo couldn't open the folder picker.", () =>
-    pane(<FolderPickerFailed onRetry={() => {}} />),
+    pane(<FolderPickerFailed onRetry={() => {}} busy={false} />),
   ),
 ];
 export default UC_BRING_OVER;

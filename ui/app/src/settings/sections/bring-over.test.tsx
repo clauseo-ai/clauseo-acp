@@ -218,3 +218,20 @@ test("a folder picker that fails says so beside the destination, with Try again;
   await rig.press("bo-change-folder");
   expect(rig.text("bo-where-line")).toBe("A new matter, Imported chats, in Documents/Cases");
 });
+
+test("the folder picker's Try again waits while chats are read, as Change folder does", async () => {
+  const host = new FakeBringOver();
+  rig = await mount(host, {
+    folder: () => {
+      throw new Error("the dialog failed");
+    },
+  });
+  await rig.press("bo-change-folder");
+  expect(rig.q('[data-testid="bo-folder-failed"]')).not.toBeNull();
+  host.hold = true;
+  await rig.press("bo-look-codex");
+  expect(rig.q('[data-testid="bo-reading"]')).not.toBeNull();
+  const again = rig.q('[data-testid="bo-folder-again"]') as HTMLButtonElement;
+  const change = rig.q('[data-testid="bo-change-folder"]') as HTMLButtonElement;
+  expect([again.disabled, change.disabled]).toEqual([true, true]);
+});
