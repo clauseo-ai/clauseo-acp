@@ -9,6 +9,8 @@ import { toHostError, type HostTransport } from "../transport/host-transport.ts"
 import type { MatterId, SettingsSection } from "../transport/protocol.ts";
 import type { ActRefusals } from "./act-refusals.ts";
 import type { Papers, PapersHost } from "./host-next.ts";
+import { answerMarks } from "./preview/answer-marks.ts";
+import type { OpenAt } from "./preview/view.ts";
 
 /** Runs an open or show call and gives its refusal's code: null when it went through or the lawyer declined the
  * confirm; any other refusal also goes to the console. For a caller with a place to say why, such as the change note. */
@@ -102,9 +104,12 @@ export class AnswerHost implements MarkdownHost {
     this.#open(this.#matter, paper.file, paper.path);
   }
 
-  openPath(path: string, at?: PaperPoint): void {
+  openPath(path: string, point?: PaperPoint, from?: HTMLElement): void {
     const matter = this.#matter;
     if (matter === null) return;
+    // a link in an answer brings the answer's other links into the paper as its marks (preview/answer-marks.ts)
+    const marks = from === undefined ? null : answerMarks(from, path);
+    const at: Place | undefined = marks === null ? point : { ...point, ...marks };
     const listed = this.#listed;
     const known = listed?.matter === matter ? fileAt(listed.papers, path) : undefined;
     if (known !== undefined) {
@@ -123,13 +128,13 @@ export class AnswerHost implements MarkdownHost {
     );
   }
 
-  #openOrGone(matter: MatterId, file: string | undefined, path: string, at?: PaperPoint): void {
+  #openOrGone(matter: MatterId, file: string | undefined, path: string, at?: Place): void {
     if (file !== undefined) this.#open(matter, file, path, at);
     else if (this.#refusals !== null) this.#refusals.refuse("open", matter, PAPER_GONE);
     else console.warn(`open_file: ${PAPER_GONE}`);
   }
 
-  #open(matter: MatterId, file: string, path: string, at?: PaperPoint): void {
+  #open(matter: MatterId, file: string, path: string, at?: Place): void {
     if (this.#preview?.(file, path, at) === true) return;
     const opened = this.#transport.openFile(file);
     void (this.#refusals === null
@@ -140,12 +145,10 @@ export class AnswerHost implements MarkdownHost {
 
 /** Opens a paper's preview as a tab of the pane, at `at` (preview/doc-tabs.ts), among `matter`'s tabs when named (a
  * paper Find found in a matter it is opening), else the open matter's; false for a paper with none. */
-export type PreviewPress = (
-  file: string,
-  path: string,
-  at?: PaperPoint & { readonly change?: "first" },
-  matter?: MatterId,
-) => boolean;
+export type PreviewPress = (file: string, path: string, at?: Place, matter?: MatterId) => boolean;
+
+/** Where a press asks a paper's preview to open (preview/view.ts's OpenAt, before its press count). */
+type Place = Omit<OpenAt, "n">;
 
 /** The file ref of the paper at a matter-relative path, or undefined. */
 const fileAt = (papers: Papers, path: string): string | undefined =>

@@ -12,8 +12,9 @@ export type MarkdownHost = {
   openReference(kind: "citation" | "paper", id: string): void;
   /** Open the paper on the wall a file link names (PaperLinksContext), by its matter-relative path, at the place its
    * fragment points to when it names one (paper-point.ts); the host says so when the matter's folder no longer holds
-   * it. */
-  openPath(path: string, at?: PaperPoint): void;
+   * it. `from` is the link pressed, when a link was: the answer it stands in holds the other links into the paper
+   * (each a `data-paper` link, link.tsx). */
+  openPath(path: string, at?: PaperPoint, from?: HTMLElement): void;
 };
 
 const NO_HOST: MarkdownHost = {

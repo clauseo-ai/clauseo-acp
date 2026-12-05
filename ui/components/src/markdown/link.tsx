@@ -244,11 +244,11 @@ export function Link({ href, id, children, text, ...rest }: LinkProps) {
     return <span data-clauseo="link-text">{children}</span>;
   // a file link may point inside its file: a page, the words to mark (paper-point.ts)
   const at = path === undefined || href === undefined ? undefined : paperPointOf(href);
-  const openPaper = (p: string) => (at === undefined ? host.openPath(p) : host.openPath(p, at));
+  const openPaper = (p: string, from: HTMLElement) => host.openPath(p, at, from);
   const open = (event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
     if (path !== undefined) {
-      openPaper(path);
+      openPaper(path, event.currentTarget);
       return;
     }
     if (!url) return;
@@ -277,10 +277,14 @@ export function Link({ href, id, children, text, ...rest }: LinkProps) {
         : {
             role: "link",
             tabIndex: 0,
+            // the paper and its place, read by the host from a pressed link's answer (MarkdownHost.openPath)
+            "data-paper": path,
+            "data-page": at?.page,
+            "data-words": at?.words,
             onKeyDown: (event: KeyboardEvent<HTMLAnchorElement>) => {
               if (event.key !== "Enter") return;
               event.preventDefault();
-              openPaper(path);
+              openPaper(path, event.currentTarget);
             },
           })}
     >

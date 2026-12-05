@@ -115,4 +115,12 @@ ENTRIES.push(
     render: () => <Pasted text={QUOTE} focus />,
   },
 );
+// an answer's two passages in the lease, numbered, the second in hand: its number is the way back to the answer
+ENTRIES.push({
+  id: "PDF-38",
+  words: previewWords("Back to the answer, passage {n}"),
+  screen: SCREEN,
+  ...pane,
+  render: () => <PdfState marked />,
+});
 export default ENTRIES;

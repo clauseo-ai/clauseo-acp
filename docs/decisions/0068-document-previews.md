@@ -4,9 +4,8 @@
 
 A lawyer's papers opened outside Clauseo: a press on a PDF or a Word document started the
 computer's program for it (decision record 0026), so reading a clause the answer named meant
-leaving the conversation, finding the page and coming back. The previews show a matter's PDFs (and,
-when the Word view joins, its Word documents) inside the room, beside the conversation, at the
-place the answer points to.
+leaving the conversation, finding the page and coming back. The previews show a matter's PDFs and
+Word documents inside the room, beside the conversation, at the place the answer points to.
 
 What forced the shape:
 
@@ -126,17 +125,67 @@ A file link's fragment may name a page and words: `Lease%20deed.pdf#page=6&text=
 The grammar is tolerant: `page=`, `p=` or a bare `page6`; `text=`, `search=`, `quote=`, `words=`
 or `highlight=`; a text fragment's `:~:text=` start; parts joined by `&` or `;`. The PDF opens at
 the page and marks the words when that page holds them (quotes, dashes, line breaks and a
-line-end hyphen compared loosely); otherwise at the page, or the top, with nothing marked. Clauseo's
-legal instructions ask the agent for that form (`crates/profile/assets/instructions/legal.md`).
+line-end hyphen compared loosely); otherwise at the page, or the top, with nothing marked. A Word
+document takes the words alone (`Reply.docx#text=two%20months`). Clauseo's legal instructions ask
+the agent for that form, for both (`crates/profile/assets/instructions/legal.md`).
+
+### Marks from an answer (`ui/app/src/room/preview/answer-marks.ts`, `pdf/marks.ts`)
+
+Pressing an answer's link into a paper brings every link that answer (its row, by entry id) makes
+into the same paper: each passage numbered once, in the order the answer first links it, the
+pressed link's in hand. A link with no words is no passage. The answer's links carry their paper
+and place as `data-paper`, `data-page` and `data-words` (`markdown/link.tsx`), and
+`MarkdownHost.openPath` takes the link pressed. The PDF view draws the passages over the page in
+its own layer, never in the file: the relied tone, lighter for those not in hand, the one in hand
+full with the relied line, each with its number when there are two or more. A passage is found in
+the page's text layer loosely, character by character so each kept character knows its node; one
+the layer can't find falls back to the find's single mark. A number pressed goes back to the
+answer's first link to that passage, scrolled to the middle and focused; pressing a sentence's link
+holds its passage in hand. The Word view takes the same list (`marks`, the one in hand, `onMark`)
+when its third round lands; until then it goes to the pressed link's words.
+
+### Ask about this (`ui/app/src/room/preview/ask-quote.ts`, `components/src/clauseo/quote-text.ts`)
+
+Words chosen in a preview go into the open conversation's composer as a quote: plain text, one
+home for its form, `From page 6 of "Leases/Lease deed.pdf":` (a Word file's head has no page) and
+each line of the words after `> `. The composer holds it as one of its paste chips, drawn as the
+quote's chip (the file's icon, its name, the page and the words on one line), so the field and its
+keystroke path are untouched; it goes after what the field holds, the field takes the focus, and
+nothing is sent. A sent question draws the quotes at its head as the same chip, and a stopped
+question given back to the field brings them back as chips. Pressing a quote's chip in a sent
+question opens the document at its words; pressing a paper's chip opens its preview, as an
+answer's link does. The agent reads only the text.
+
+### Word documents (`ui/app/src/room/preview/word-tab.tsx`)
+
+`which.ts` lists `.docx` beside `.pdf`. The Word view (its own folder, `preview/word/`, and the
+reader in `components/src/docx/`) is bound by the tab: the whole file from the reader, the version,
+Expand and the way back, Open in Word, links out, Ask about this, and the tracked changes through
+the path that exists (`room/word/revisions.ts`): Accept, Reject, Accept all and Undo, the Word
+lock's dialog, and Clauseo's own changes named by `CLAUSEO_AUTHOR` (the profile's default author).
+The wall's Tracked changes and the change note open the preview at the first change; a window with
+no way to a paper's bytes opens papers with their programs, as before.
+
+### Comment threads (`HostCommand::WriteComment`, `crates/host/src/revisions/comment.rs`)
+
+A reply, a resolve or a reopen of a Word file's comment thread goes as a decision of tracked
+changes does: one stetdoc edit of a private copy, the copy's version checked first
+(`word.revisions_stale`), then that the file holds the comment (`command.invalid`), then that Word
+does not hold the file (`matter.file_locked`), and the file written between an outside-edits
+checkpoint and a `comments` one, which Undo restores from. A comment is named by Word's own id
+(`w:id`), which stetdoc names `c<id>`. A reply is under the lawyer's name as the profile gives
+stetdoc. The window's writer is `room/word/comments.ts`; the Word view binds it through its
+`comments` prop when its third round lands.
 
 ### A view's props (`ui/app/src/room/preview/view.ts`)
 
 A view is a lazily loaded component with plain props, nothing from the room's contexts: `reader`
 (the paper's head, ranges and whole file), `version`, `name`, `path`, `expanded`, `onExpand`,
 `onCollapse`, `onOpenOutside`, `at` (a page, words, or a .docx's first change), `kept` and
-`onKeep` (its own place, kept by the tab), `onLinkOut`, `onAsk` (optional), and `revisions` (a
-.docx's `Revisions`, the path that exists). The Word view joins with one line in `which.ts` and
-one in `doc-tab.tsx`'s views.
+`onKeep` (its own place, kept by the tab), `onLinkOut`, `onAsk` (optional), and `host` (the
+transport and the matter, from which a .docx's tab reads and decides its tracked changes). `at`
+also carries an answer's marks. A view joins with one line in `which.ts` and one in
+`doc-tab.tsx`'s views.
 
 ## Consequences
 
@@ -152,8 +201,8 @@ one in `doc-tab.tsx`'s views.
 - Limits: ICC-calibrated colour is not applied; PDF forms show their stored appearance and are not
   fillable; scripts in a PDF never run. A document with one landscape page among portrait ones fits
   the landscape page's width at fit width, so the portrait pages stand narrower than they would
-  alone. A paper chip in a sent question does not open a preview yet (its chips belong to the
-  composer's work in progress); the join adds it.
+  alone. A Word document's headers and footers stand at its sections' starts and ends, not repeated
+  on each page.
 - A later change must keep: papers named by file ref, never a path; the scheme to the main
   window's origin; pdf.js fetching nothing and evaluating nothing; one switch point for which papers
   preview.

@@ -8,6 +8,8 @@
 // in once its page has drawn, at the same place. A password is asked in the pane; a failure is said with a way on.
 import { useDisplay } from "@clauseo/components/lib/display.ts";
 import { pw } from "@clauseo/components/lib/words-preview.ts";
+import type { AnswerMark } from "../view.ts";
+import { MarkLayer } from "./marks.ts";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { DocViewProps } from "../view.ts";
@@ -51,7 +53,12 @@ export default function PdfView(props: DocViewProps) {
   const stage = useRef<Stage | null>(null);
   // each stage's opening, destroyed with it: the document and its worker's copy go with the drawing
   const openings = useRef(new Map<Stage, Opening>());
+  // each stage's layer of an answer's marks (marks.ts), and the marks the last answer's press brought
+  const layers = useRef(new Map<Stage, MarkLayer>());
+  const marks = useRef<{ marks: readonly AnswerMark[]; hand: number } | null>(null);
   const retire = useCallback((s: Stage) => {
+    layers.current.get(s)?.clear();
+    layers.current.delete(s);
     s.destroy();
     openings.current.get(s)?.destroy();
     openings.current.delete(s);
@@ -79,9 +86,9 @@ export default function PdfView(props: DocViewProps) {
   const expandedNow = useRef(expanded);
 
   // the latest callbacks, read by the stage's events without opening the file again
-  const latest = useRef({ onKeep, onLinkOut });
+  const latest = useRef({ onKeep, onLinkOut, lang, onMark: props.at?.onMark });
   useEffect(() => {
-    latest.current = { onKeep, onLinkOut };
+    latest.current = { onKeep, onLinkOut, lang, onMark: props.at?.onMark ?? latest.current.onMark };
   });
 
   // the place, kept as the reader moves (one frame at a most), for the tab and for a reload
@@ -133,6 +140,9 @@ export default function PdfView(props: DocViewProps) {
           zoom: (percent, fit) => setBar((b) => ({ ...b, percent, fit })),
           found: setFound,
           drawn: () => drawnOnce(),
+          text: (page, pageBox) => {
+            if (next !== null) layers.current.get(next)?.drawn(page, pageBox);
+          },
           linkOut: (url, shown) => latest.current.onLinkOut(url, shown),
         });
         box.addEventListener(
@@ -144,6 +154,12 @@ export default function PdfView(props: DocViewProps) {
           { passive: true },
         );
         openings.current.set(next, now);
+        const layer = new MarkLayer(
+          next,
+          (n) => latest.current.onMark?.(n),
+          (n) => pw(latest.current.lang, "Back to the answer, passage {n}", { n: String(n) }),
+        );
+        layers.current.set(next, layer);
         next.setReading(expandedNow.current);
         const at = shown?.place() ?? place.current;
         await next.show(doc, at);
@@ -156,6 +172,8 @@ export default function PdfView(props: DocViewProps) {
           retire(shown);
         }
         stage.current = next;
+        // the answer's marks, on the file as it is now
+        if (marks.current !== null) void layer.set(marks.current.marks, marks.current.hand, false);
         tries.current = 0;
         setScroller(box);
         setDocument(doc);
@@ -198,6 +216,19 @@ export default function PdfView(props: DocViewProps) {
     const s = stage.current;
     if (at === null || document === null || s === null || went.current === at.n) return;
     went.current = at.n;
+    const layer = layers.current.get(s);
+    // an answer's link: every passage it links here, the pressed one in hand; one the layer can't find is marked
+    // as a find would
+    if (at.marks !== undefined && at.hand !== undefined && layer !== undefined) {
+      marks.current = { marks: at.marks, hand: at.hand };
+      const { page, words } = at;
+      void layer.set(at.marks, at.hand, true).then((found) => {
+        if (!found && page !== undefined && words !== undefined) void s.mark(page, words);
+      });
+      return;
+    }
+    marks.current = null;
+    layer?.clear();
     if (at.page === undefined) return;
     if (at.words === undefined || at.words.trim() === "") s.goToPage(at.page);
     else void s.mark(at.page, at.words);

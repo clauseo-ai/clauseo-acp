@@ -25,6 +25,22 @@ const TAB: DocTab = {
   at: null,
 };
 
+/** The tab as an answer's link opens it: two passages it links on page 1, the second in hand (pdf/marks.ts). */
+const MARKED: DocTab = {
+  ...TAB,
+  at: {
+    n: 1,
+    page: 1,
+    words: "not less than two months' notice",
+    hand: 2,
+    marks: [
+      { n: 1, page: 1, words: "shall not assign or underlet" },
+      { n: 2, page: 1, words: "not less than two months' notice" },
+    ],
+    onMark: noop,
+  },
+};
+
 /** A reader that never answers: the view stays opening. */
 const WAITING: PaperReader = {
   head: () => new Promise(noop),
@@ -37,10 +53,13 @@ export function PdfState({
   expanded = false,
   press,
   opening = false,
+  marked = false,
 }: {
   expanded?: boolean;
   press?: PdfPress;
   opening?: boolean;
+  /** Opened from an answer's two links into it: its numbered marks. */
+  marked?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const bytes = useMemo(
@@ -82,7 +101,7 @@ export function PdfState({
   }, [press]);
   return (
     <div ref={box} className="flex h-[640px] flex-col">
-      <DocTabPanel tab={TAB} version="sample" expanded={expanded} acts={acts} />
+      <DocTabPanel tab={marked ? MARKED : TAB} version="sample" expanded={expanded} acts={acts} />
     </div>
   );
 }

@@ -303,3 +303,44 @@
 .pv-scroll .textLayer ::selection {
   background: oklch(70% 0.09 250 / 0.35);
 }
+/* an answer's marks (marks.ts): every passage the answer links, in the relied tone, lighter; the one whose link was
+   pressed full, with the relied line under it. Each numbered when there are two or more, its number a button back to
+   the answer's sentence. Under the drawn words, as the find's tints are; only the numbers take a press. */
+.pv-marks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.pv-mark {
+  position: absolute;
+  mix-blend-mode: multiply;
+  background: oklch(90.84% 0.0162 82.79 / 0.5);
+}
+.pv-mark[data-hand] {
+  background: oklch(90.84% 0.0162 82.79);
+  box-shadow: 0 1.5px 0 oklch(46.33% 0.0162 78.15);
+}
+.pv-mark-n {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  translate: calc(-100% - 6px) -1px;
+  border-radius: 9px;
+  font: 600 11px/1 var(--font-num);
+  font-variant-numeric: tabular-nums;
+  color: oklch(46.33% 0.0162 78.15);
+  background: oklch(90.84% 0.0162 82.79);
+  pointer-events: auto;
+  cursor: default;
+}
+.pv-mark-n[data-hand] {
+  color: #fff;
+  background: oklch(46.33% 0.0162 78.15);
+}
+.pv-mark-n:focus-visible {
+  outline: 2px solid oklch(45% 0.11 250);
+  outline-offset: 1px;
+}

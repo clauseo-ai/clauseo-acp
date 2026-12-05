@@ -43,6 +43,8 @@ export type StageEvents = {
   readonly found: (found: Found) => void;
   /** A page finished drawing. */
   readonly drawn: (page: number) => void;
+  /** A page's text layer finished drawing in its box (an answer's marks are drawn on it, marks.ts). */
+  readonly text: (page: number, box: HTMLElement) => void;
   readonly linkOut: (url: string, shown: string) => void;
 };
 
@@ -123,6 +125,9 @@ export class Stage {
       events.zoom(Math.round(e.scale * 100), this.#fit && !this.#reading),
     );
     bus.on("pagerendered", (e: { pageNumber: number }) => events.drawn(e.pageNumber));
+    bus.on("textlayerrendered", (e: { pageNumber: number; source: { div: HTMLElement } }) =>
+      events.text(e.pageNumber, e.source.div),
+    );
     const counted = (e: { state?: number; matchesCount: { current: number; total: number } }) =>
       events.found({
         state: e.state === undefined ? "found" : (STATES[e.state] ?? "found"),
@@ -362,6 +367,19 @@ export class Stage {
       matchDiacritics: false,
     });
     return true;
+  }
+
+  /** Page `n`'s box, while the viewer holds it. */
+  pageBox(n: number): HTMLElement | null {
+    return this.#viewer.getPageView(n - 1)?.div ?? null;
+  }
+
+  /** Page `n`'s words, its items joined by a space, as a find reads them. */
+  async textOf(n: number): Promise<string> {
+    const document = this.#document;
+    if (document === null || n < 1 || n > document.numPages) return "";
+    const content = await (await document.getPage(n)).getTextContent();
+    return content.items.map((item) => ("str" in item ? item.str : "")).join(" ");
   }
 
   /** Whether any page holds words a find can reach (a scan holds none), read page by page until one does. */

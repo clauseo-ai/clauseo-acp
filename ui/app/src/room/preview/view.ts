@@ -7,13 +7,22 @@ import type { PaperReader } from "../../transport/paper-bytes.ts";
 import type { HostTransport } from "../../transport/host-transport.ts";
 import type { MatterId } from "../../transport/protocol.ts";
 
+/** One passage an answer links in a document: its number among that answer's links into it (1 on), the page its
+ * link names (a PDF's), and its words. */
+export type AnswerMark = { readonly n: number; readonly page?: number; readonly words: string };
+
 /** Where a press asked the document to open: a page (1-based), the words to mark there, or a .docx's first tracked
- * change in the Changes view. `n` changes with each press, so the same place asked twice goes there twice. */
+ * change in the Changes view. A link in an answer also brings every passage that answer links in the document
+ * (`marks`), the pressed link's in hand (`hand`), and the way back to each one's sentence in the answer (`onMark`).
+ * `n` changes with each press, so the same place asked twice goes there twice. */
 export type OpenAt = {
   readonly n: number;
   readonly page?: number;
   readonly words?: string;
   readonly change?: "first";
+  readonly marks?: readonly AnswerMark[];
+  readonly hand?: number;
+  readonly onMark?: (n: number) => void;
 };
 
 /** Words the lawyer chose in a document, for Ask about this: the words, and the page they stand on where the view

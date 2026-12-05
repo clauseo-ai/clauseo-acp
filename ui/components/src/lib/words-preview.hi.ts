@@ -45,4 +45,6 @@ export const HI = {
   // words chosen in a document
   "Ask about this": "इसके बारे में पूछें",
   Copy: "कॉपी करें",
+  // a numbered passage an answer links, drawn over the document: its number goes back to the answer's sentence
+  "Back to the answer, passage {n}": "उत्तर पर वापस, अंश {n}",
 } satisfies Hindi<string>;

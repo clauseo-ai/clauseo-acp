@@ -257,5 +257,12 @@
     "status": "provisional",
     "at": "2026-12-06",
     "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+  },
+  "PDF-38": {
+    "en": "Back to the answer, passage {n}",
+    "hi": "उत्तर पर वापस, अंश {n}",
+    "status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   }
 }
