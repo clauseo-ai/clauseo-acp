@@ -218,3 +218,18 @@ test("a × pressed on a draw behind the words takes away its chip where it stand
   expect(field().value).toBe("see  ");
   expect(handle.current?.mentioned()).toEqual([]);
 });
+
+test("words typed before a chip move its icon and × with it, and its × still takes it away", async () => {
+  const { handle } = await attached();
+  const icon = () => document.querySelector<HTMLElement>(".room-chip-icon");
+  const before = icon();
+  const left = parseFloat(before?.style.left ?? "");
+  const c = chip("Lease deed.pdf");
+  await edit(`ab ${c} `);
+  // the same element, moved three characters (10 px each in this layout) along
+  expect(icon()).toBe(before);
+  expect(parseFloat(icon()?.style.left ?? "")).toBe(left + 30);
+  await act(async () => removes()[0]?.click());
+  expect(field().value).toBe("ab  ");
+  expect(handle.current?.mentioned()).toEqual([]);
+});

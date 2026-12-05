@@ -67,6 +67,10 @@ export class FieldPapers {
   /** One pattern for every chip text, made again only when a chip is added: a keystroke's read is one pass. */
   #pattern: RegExp | null = null;
   #patternOf = 0;
+  /** The words last read, and what they read as: a keystroke's draft and its send read the same words once. */
+  #readOf: string | null = null;
+  #readSize = 0;
+  #read: { typed: string; papers: MentionItem[] } = { typed: "", papers: [] };
 
   #all(): RegExp {
     const map = this.known.current;
@@ -89,6 +93,8 @@ export class FieldPapers {
       text = `${CHIP_LEAD}${label}${APART.repeat(n)}${CHIP_TAIL}`;
     this.known.current.set(text, item);
     this.#byId.set(item.id, text);
+    // words read before this chip was known read otherwise now
+    this.#readOf = null;
     return text;
   }
 
@@ -97,27 +103,42 @@ export class FieldPapers {
     return this.known.current.get(text);
   }
 
-  /** `value` as it leaves the field: each chip's text as its paper's `@` token. A chip's own room stood between it and
-   * any word typed against it, or another chip, so a space goes there instead and each token stands alone on the wire
-   * as the field showed it (`@"Lease deed.pdf" ,`, never `@"Lease deed.pdf",` or `@"a.pdf"@"b.pdf"`). Words with no
-   * chip (nearly every question) are given back as they are, after one search for the chips' mark. */
-  toWire(value: string): string {
-    if (this.known.current.size === 0 || !value.includes(MARK)) return value;
+  /** `value` as it leaves the field, in one pass: `typed`, each chip's text as its paper's `@` token, and `papers`, the
+   * papers its chips name, each once, in the order their chips first stand. A chip's own room stood between it and any
+   * word typed against it, or another chip, so a space goes there instead and each token stands alone on the wire as
+   * the field showed it (`@"Lease deed.pdf" ,`, never `@"Lease deed.pdf",` or `@"a.pdf"@"b.pdf"`); a chip carries its
+   * room on both sides, so it always stands alone (composer-alone.ts). Words with no chip (nearly every question) are
+   * given back as they are, after one search for the chips' mark; the same words read again give the last answer. */
+  read(value: string): { typed: string; papers: MentionItem[] } {
     const map = this.known.current;
-    let out = "";
-    let from = 0;
-    for (const m of value.matchAll(this.#all())) {
-      const item = map.get(m[0]);
-      if (item === undefined) continue;
-      const end = m.index + m[0].length;
-      out += value.slice(from, m.index);
-      if (out !== "" && !WS.test(out[out.length - 1] ?? "")) out += " ";
-      out += mentionText(item.text);
-      // a chip after it starts with its own room, and puts the space in as its turn comes
-      if (end < value.length && !WS.test(value[end] ?? "")) out += " ";
-      from = end;
+    if (value === this.#readOf && map.size === this.#readSize) return this.#read;
+    let out: { typed: string; papers: MentionItem[] } = { typed: value, papers: [] };
+    if (map.size > 0 && value.includes(MARK)) {
+      const papers: MentionItem[] = [];
+      let lastEnd = -1;
+      const typed = value.replace(this.#all(), (text: string, at: number) => {
+        const item = map.get(text);
+        if (item === undefined) return text;
+        if (!papers.includes(item)) papers.push(item);
+        const end = at + text.length;
+        // a chip right before this one ended where it starts: its token ends in no space
+        const before = at > 0 && (lastEnd === at || !WS.test(value[at - 1] ?? "")) ? " " : "";
+        // a chip right after starts with its own room, and puts its space in as its turn comes
+        const after = end < value.length && !WS.test(value[end] ?? "") ? " " : "";
+        lastEnd = end;
+        return `${before}${mentionText(item.text)}${after}`;
+      });
+      out = { typed, papers };
     }
-    return from === 0 ? value : out + value.slice(from);
+    this.#readOf = value;
+    this.#readSize = map.size;
+    this.#read = out;
+    return out;
+  }
+
+  /** `value` as it leaves the field (`read`'s `typed`). */
+  toWire(value: string): string {
+    return this.read(value).typed;
   }
 
   /** `typed`, words as they left a field, as this field shows them: each of `papers`' `@` tokens standing alone as its
@@ -138,21 +159,9 @@ export class FieldPapers {
     return out;
   }
 
-  /** The papers `value`'s chips name, each once, in the order their chips first stand. */
+  /** The papers `value`'s chips name, each once, in the order their chips first stand (`read`'s `papers`). */
   inText(value: string): MentionItem[] {
-    if (this.known.current.size === 0 || !value.includes(MARK)) return [];
-    const map = this.known.current;
-    const found: MentionItem[] = [];
-    for (const m of value.matchAll(this.#all())) {
-      const item = map.get(m[0]);
-      if (
-        item !== undefined &&
-        !found.includes(item) &&
-        standsAlone(value, m.index, m.index + m[0].length)
-      )
-        found.push(item);
-    }
-    return found;
+    return this.read(value).papers;
   }
 }
 

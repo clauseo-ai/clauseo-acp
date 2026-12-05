@@ -230,9 +230,7 @@ export function Composer<V extends string = string>({
   // what the composer holds, its words and chips apart: per keystroke, with no copy of a long paste
   // chips go as their papers' `@` tokens, with the papers beside the words; a field with none reads as it is
   const draft = (): Draft => {
-    const value = area.current?.value ?? "";
-    const named = fieldPapers.inText(value);
-    const typed = fieldPapers.toWire(value);
+    const { typed, papers: named } = fieldPapers.read(area.current?.value ?? "");
     return named.length === 0
       ? { typed, pastes: chips.pastes() }
       : { typed, pastes: chips.pastes(), papers: named };

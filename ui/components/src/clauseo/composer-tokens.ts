@@ -77,6 +77,29 @@ export type Tokens = {
   remove: (range: { start: number; end: number }) => void;
 };
 
+type Box = { left: number; top: number; width: number; height: number };
+const sameBox = (a: Box, b: Box) =>
+  a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height;
+
+/** Whether two draws put the chips in the same places: field by field, as a keystroke draws again. */
+function sameLayout(a: ChipLayout, b: ChipLayout): boolean {
+  if (!sameBox(a.box, b.box) || a.places.length !== b.places.length) return false;
+  return a.places.every((p, i) => {
+    const q = b.places[i];
+    return (
+      q !== undefined &&
+      p.start === q.start &&
+      p.end === q.end &&
+      p.text === q.text &&
+      p.rects.length === q.rects.length &&
+      p.rects.every((r, j) => {
+        const o = q.rects[j];
+        return o !== undefined && sameBox(r, o);
+      })
+    );
+  });
+}
+
 const px = (v: string) => {
   const n = parseFloat(v);
   return Number.isFinite(n) ? n : 0;
@@ -98,9 +121,8 @@ export function holdTokens(
   let tokens: Token[] = scanTokens(value, listed, []);
   let pending: Token | null = null;
   const text = doc.createTextNode("");
-  // the chips last told, as one string, so a draw that moves none tells nothing
-  let told = "";
-  const NONE = "none";
+  // the chips last told, so a draw that moves none tells nothing; null before the first
+  let told: ChipLayout | null = null;
   const tell = (places: ChipPlace[]) => {
     const box = {
       left: field.offsetLeft,
@@ -109,9 +131,12 @@ export function holdTokens(
       height: overlay.offsetHeight,
     };
     const layout = { box, places };
-    const now = places.length === 0 ? NONE : JSON.stringify(layout);
-    if (now === told) return;
-    told = now;
+    if (
+      told !== null &&
+      (places.length === 0 ? told.places.length === 0 : sameLayout(told, layout))
+    )
+      return;
+    told = layout;
     onChips?.(layout);
   };
 
@@ -311,7 +336,7 @@ export function holdTokens(
     if (tokens.length === 0) return;
     overlay.scrollTop = field.scrollTop;
     // a chip's icon and × stand outside the overlay's own scroll: drawn again where the chip now shows
-    if (told !== "" && told !== NONE) draw();
+    if (told !== null && told.places.length > 0) draw();
   };
   const resized = typeof ResizeObserver === "function" ? new ResizeObserver(() => draw()) : null;
   resized?.observe(field);

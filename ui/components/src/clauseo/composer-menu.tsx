@@ -21,7 +21,7 @@
 //   matter with no papers, a list that couldn't be read, more matches than the 50 rows shown and a list that stops
 //   short each get a line under the rows. The papers picked here are remembered by their token's text, so a token
 //   undo brings back mentions its paper again.
-import { useEffect, useId, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { fileTypeIcon } from "../icons/file-type.ts";
 import { cn } from "../lib/cn.ts";
@@ -52,7 +52,7 @@ import {
 import { useMenuPlace } from "./composer-menu-place.ts";
 import { CommandRow, PaperRow } from "./composer-menu-rows.tsx";
 import { holdTokens, removeChip, type ChipLayout, type Tokens } from "./composer-tokens.ts";
-import { FieldChips } from "./composer-chips.tsx";
+import { FieldChips, type PlaceChips } from "./composer-chips.tsx";
 import type { FieldPapers } from "./composer-papers.ts";
 
 /** What the field shows of the open menu: its list's id and the highlighted row's, for aria-controls and
@@ -185,6 +185,14 @@ export function ComposerMenu({
   const known = papers?.known ?? own;
   // where the field's chips stand, as the tokens last drew them, for their icons and ×s (composer-chips.tsx)
   const [chips, setChips] = useState<ChipLayout | null>(null);
+  // a draw that only moves the chips is placed by their layer, with no render (composer-chips.tsx)
+  const placer = useRef<PlaceChips | null>(null);
+  const onChips = useCallback((layout: ChipLayout) => {
+    if (placer.current?.(layout) !== true) setChips(layout);
+  }, []);
+  const onPlacer = useCallback((place: PlaceChips | null) => {
+    placer.current = place;
+  }, []);
 
   /** Every token text the field can hold: the agent's commands, and the papers picked here. */
   const texts = () => [...now.current.commands.map((c) => `/${c.name}`), ...known.current.keys()];
@@ -356,7 +364,7 @@ export function ComposerMenu({
   useEffect(() => {
     const el = cover.current;
     if (el === null) return;
-    const t = holdTokens(field, el, composing, texts(), setChips);
+    const t = holdTokens(field, el, composing, texts(), onChips);
     tokens.current = t;
     if (sync !== undefined) sync.current = t.sync;
     const mentioned = () => mentionedIn(t.now(), known.current);
@@ -503,6 +511,7 @@ export function ComposerMenu({
           papers={papers}
           field={field}
           onRemove={(p) => removeChip(tokens.current, p)}
+          onPlacer={onPlacer}
         />
       )}
       {open !== null &&
