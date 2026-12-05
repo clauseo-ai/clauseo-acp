@@ -357,3 +357,19 @@ export function holdTokens(
     },
   };
 }
+
+/** A chip's × pressed: the chip that stands now, its place read from the field again, as the layout it was pressed on
+ * can be a draw behind the words (a change with no draw yet); the one of its text nearest where it showed. None when
+ * the chip has gone. */
+export function removeChip(tokens: Tokens | null, place: { start: number; text: string }): void {
+  if (tokens === null) return;
+  tokens.sync();
+  let best: Token | null = null;
+  for (const t of tokens.now())
+    if (
+      t.text === place.text &&
+      (best === null || Math.abs(t.start - place.start) < Math.abs(best.start - place.start))
+    )
+      best = t;
+  if (best !== null) tokens.remove(best);
+}

@@ -208,3 +208,13 @@ test("chips pasted from another matter come back only for papers this matter has
   expect(handle.current?.draft().papers?.map((m) => m.id)).toEqual(["f-1"]);
   expect(handle.current?.text()).toBe('@"Lease deed.pdf" and @Gone.pdf');
 });
+
+test("a × pressed on a draw behind the words takes away its chip where it stands now, and nothing else", async () => {
+  const { handle } = await attached();
+  const c = chip("Lease deed.pdf");
+  // the words changed with no input event yet, so the chips' layer still shows the chip at 0
+  Reflect.set(HTMLTextAreaElement.prototype, "value", `see ${c} `, field());
+  await act(async () => removes()[0]?.click());
+  expect(field().value).toBe("see  ");
+  expect(handle.current?.mentioned()).toEqual([]);
+});

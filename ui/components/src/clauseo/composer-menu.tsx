@@ -51,7 +51,7 @@ import {
 } from "./composer-mention-logic.ts";
 import { useMenuPlace } from "./composer-menu-place.ts";
 import { CommandRow, PaperRow } from "./composer-menu-rows.tsx";
-import { holdTokens, type ChipLayout, type Tokens } from "./composer-tokens.ts";
+import { holdTokens, removeChip, type ChipLayout, type Tokens } from "./composer-tokens.ts";
 import { FieldChips } from "./composer-chips.tsx";
 import type { FieldPapers } from "./composer-papers.ts";
 
@@ -502,7 +502,7 @@ export function ComposerMenu({
           layout={chips}
           papers={papers}
           field={field}
-          onRemove={(p) => tokens.current?.remove(p)}
+          onRemove={(p) => removeChip(tokens.current, p)}
         />
       )}
       {open !== null &&
