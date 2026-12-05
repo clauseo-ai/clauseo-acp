@@ -433,3 +433,31 @@ fn an_apps_linked_skills_folder_is_never_read() {
     );
     assert_eq!(none.unwrap_err().code(), ErrorCode::SkillNotFound);
 }
+
+#[cfg(unix)]
+#[test]
+fn an_apps_skills_folder_swapped_for_a_link_before_its_skill_is_read_reads_nothing_outside() {
+    let mut rig = Rig::start("bring-over-skill-swap", "");
+    let home = home(&mut rig);
+    let elsewhere = rig.root().join("elsewhere");
+    put(
+        &elsewhere.join("lease-review/SKILL.md"),
+        b"---\nname: lease-review\ndescription: Reviews the outside.\n---\n\nRead it.\n",
+    );
+    // After the listing found `~/.claude/skills/lease-review`, before it is read, `skills`
+    // becomes a link to a folder elsewhere holding a skill of the same name.
+    let skills = home.join(".claude/skills");
+    crate::actor::settings::add_skills::before_skill_read(move || {
+        crate::write::rename(&skills, &skills.with_extension("was")).unwrap();
+        crate::write::symlink(&elsewhere, &skills).unwrap();
+    });
+    let answer = ask(
+        &mut rig,
+        HostQuery::PreviewSkill {
+            from: SkillFrom::App(SkillApp::ClaudeCode),
+        },
+    );
+    // Not read through the link: nothing comes from elsewhere, so the app has no skill to show.
+    let error = answer.map(|found| format!("{found:?}")).unwrap_err();
+    assert_eq!(error.code(), ErrorCode::SkillNotFound);
+}

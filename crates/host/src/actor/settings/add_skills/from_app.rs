@@ -9,13 +9,13 @@
 //!
 //! A skill is a folder holding a `SKILL.md`; links and hidden names are never followed: each
 //! root above (`skills`, `skills/synced`, `plugins/cache`, `~/.agents/skills`) and each folder
-//! on its way must be a folder of its own below the app's folder's canonical path, and a skill's
-//! folder is checked again just before it is read (a link swapped in on its way since is
-//! caught then); the read itself walks by handle (`added::read_source`), so a folder or file
-//! swapped for a link during it is never followed. Each is
-//! read as a folder added here is (`added::read_source`: no link, no hard link, the per-skill
-//! caps), and its files are copied into the preview's own folder, so the skills shown are the
-//! bytes added, whatever the app does to its folder meanwhile. A skill that does not read, or
+//! on its way must be a folder of its own below the app's folder's canonical path to be listed;
+//! each skill is then read from the app's folder by handle, one name at a time
+//! (`added::read_source_under`), so a folder on its way or inside it swapped for a link after
+//! the listing, before or during the read, is never followed. Each is read as a folder added
+//! here is (no link, no hard link, the per-skill caps), and its files are copied into the
+//! preview's own folder, so the skills shown are the bytes added, whatever the app does to its
+//! folder meanwhile. A skill that does not read, or
 //! whose folder name a pack cannot hold, is left out. The first of two skills of one folder
 //! name wins, in the order above.
 
@@ -31,37 +31,69 @@ use crate::config::other_apps::AppFolders;
 /// The most skills one app's preview copies.
 const SKILLS_MAX: usize = 200;
 
+/// A skill another app keeps: the app's folder (its canonical path) and the names from it down
+/// to the skill's folder. Found by listing; read again from the app's folder one name at a time
+/// (`added::read_source_under`), never by the path the listing saw.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(in crate::actor) struct AppSkill {
+    root: PathBuf,
+    parts: Vec<String>,
+}
+
+impl AppSkill {
+    /// The skill's folder name.
+    fn name(&self) -> &str {
+        self.parts.last().map_or("", String::as_str)
+    }
+}
+
 /// The skill folders `app` keeps, in the module's order, first of each folder name.
-pub(in crate::actor) fn app_skills(folders: &AppFolders, app: SkillApp) -> Vec<PathBuf> {
-    let mut roots: Vec<PathBuf> = Vec::new();
+pub(in crate::actor) fn app_skills(folders: &AppFolders, app: SkillApp) -> Vec<AppSkill> {
+    let mut roots: Vec<(PathBuf, Vec<String>)> = Vec::new();
+    let mut root = |base: &Path, parts: &[&str]| {
+        if let Some(root) = checked(base, parts) {
+            roots.push((root, parts.iter().map(|p| (*p).to_owned()).collect()));
+        }
+    };
     match app {
         SkillApp::ClaudeCode => {
-            roots.extend(checked(&folders.claude, &["skills"]));
-            roots.extend(checked(&folders.claude, &["skills", "synced"]));
-            if let Some(cache) = checked(&folders.claude, &["plugins", "cache"]) {
-                for market in dirs(&cache) {
-                    for plugin in dirs(&market) {
-                        let mut versions = dirs(&plugin);
+            root(&folders.claude, &["skills"]);
+            root(&folders.claude, &["skills", "synced"]);
+            if let Some(app) = checked(&folders.claude, &[]) {
+                for market in names(&app, &["plugins", "cache"]) {
+                    for plugin in names(&app, &["plugins", "cache", &market]) {
+                        let mut versions = names(&app, &["plugins", "cache", &market, &plugin]);
                         versions.sort();
                         versions.reverse();
-                        let skills = versions.into_iter().map(|v| v.join("skills"));
-                        roots.extend(skills.filter(|root| is_plain_dir(root)));
+                        for version in versions {
+                            let parts = ["plugins", "cache", &market, &plugin, &version, "skills"];
+                            root(&folders.claude, &parts);
+                        }
                     }
                 }
             }
         }
         SkillApp::Codex => {
-            roots.extend(checked(&folders.home, &[".agents", "skills"]));
-            roots.extend(checked(&folders.codex, &["skills"]));
+            root(&folders.home, &[".agents", "skills"]);
+            root(&folders.codex, &["skills"]);
         }
     }
-    let mut found: Vec<PathBuf> = Vec::new();
-    for root in roots {
-        for folder in dirs(&root) {
-            let name = folder.file_name();
-            let holds = std::fs::symlink_metadata(folder.join(SKILL_MD)).is_ok_and(|m| m.is_file());
-            if holds && !found.iter().any(|seen| seen.file_name() == name) {
-                found.push(folder);
+    let mut found: Vec<AppSkill> = Vec::new();
+    for (app_root, parts) in roots {
+        let base: Vec<&str> = parts.iter().map(String::as_str).collect();
+        for name in names(&app_root, &base) {
+            let mut skill = parts.clone();
+            skill.push(name);
+            let dir = skill
+                .iter()
+                .fold(app_root.clone(), |path, part| path.join(part));
+            let holds = std::fs::symlink_metadata(dir.join(SKILL_MD)).is_ok_and(|m| m.is_file());
+            let skill = AppSkill {
+                root: app_root.clone(),
+                parts: skill,
+            };
+            if holds && !found.iter().any(|seen| seen.name() == skill.name()) {
+                found.push(skill);
             }
             if found.len() >= SKILLS_MAX {
                 return found;
@@ -71,18 +103,19 @@ pub(in crate::actor) fn app_skills(folders: &AppFolders, app: SkillApp) -> Vec<P
     found
 }
 
-/// The folder `parts` below the app's folder `base` (its canonical path: a link to the app's
-/// folder itself is followed), when every part is a folder of its own and no link (on
-/// Windows, no reparse point either).
+/// The app's folder `base` (its canonical path: a link to the app's folder itself is followed)
+/// when the folders `parts` below it are each a folder of its own and no link (on Windows, no
+/// reparse point either). For listing only: a skill is read again by handle.
 fn checked(base: &Path, parts: &[&str]) -> Option<PathBuf> {
-    let mut path = dunce::canonicalize(base).ok()?;
+    let root = dunce::canonicalize(base).ok()?;
+    let mut path = root.clone();
     for part in parts {
         path.push(part);
         if !is_plain_dir(&path) {
             return None;
         }
     }
-    Some(path)
+    Some(root)
 }
 
 /// Whether `path` is a folder by its own metadata: no link, no reparse point.
@@ -99,26 +132,44 @@ fn is_plain_dir(path: &Path) -> bool {
     })
 }
 
-/// Whether the folder `folder`, found by [`app_skills`] below a canonical path, still is
-/// itself: no folder on its way was swapped for a link since.
-fn still_in_place(folder: &Path) -> bool {
-    is_plain_dir(folder) && dunce::canonicalize(folder).is_ok_and(|real| real == folder)
-}
-
-/// The folders in `dir`, by name, hidden names and links left out.
-fn dirs(dir: &Path) -> Vec<PathBuf> {
-    let Ok(entries) = std::fs::read_dir(dir) else {
+/// The names of the folders at `parts` below `root`, sorted, hidden names and links left out;
+/// none when a part on the way is no plain folder.
+fn names(root: &Path, parts: &[&str]) -> Vec<String> {
+    let mut dir = root.to_path_buf();
+    for part in parts {
+        dir.push(part);
+        if !is_plain_dir(&dir) {
+            return Vec::new();
+        }
+    }
+    let Ok(entries) = std::fs::read_dir(&dir) else {
         return Vec::new();
     };
-    let mut out: Vec<PathBuf> = entries
+    let mut out: Vec<String> = entries
         .flatten()
         .filter(|entry| entry.file_type().is_ok_and(|t| t.is_dir()))
-        .filter(|entry| !entry.file_name().to_string_lossy().starts_with('.'))
-        .map(|entry| entry.path())
-        .filter(|path| is_plain_dir(path))
+        .filter_map(|entry| entry.file_name().into_string().ok())
+        .filter(|name| !name.starts_with('.') && is_plain_dir(&dir.join(name)))
         .collect();
     out.sort();
     out
+}
+
+/// Tests: what runs once just before a skill another app keeps is read. The read runs off the
+/// actor, on the host's pool, so the hook is the process's, not a thread's.
+#[cfg(test)]
+type ReadHook = Box<dyn FnOnce() + Send>;
+
+#[cfg(test)]
+static BEFORE_READ: std::sync::Mutex<Option<ReadHook>> = std::sync::Mutex::new(None);
+
+/// Tests: runs `hook` once, just before the next skill of another app is read, after every
+/// check the listing made: where a test swaps a folder for a link, as the app could meanwhile.
+#[cfg(test)]
+pub(in crate::actor) fn before_skill_read(hook: impl FnOnce() + Send + 'static) {
+    *BEFORE_READ
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(Box::new(hook));
 }
 
 /// Stages a copy of every skill `app` keeps; `NotFound` when it keeps none (or no folders are
@@ -131,18 +182,18 @@ pub(super) fn stage_app(
 ) -> Result<Preview, SourceError> {
     let folders = folders.ok_or(SourceError::NotFound)?;
     let mut files: Vec<(String, Vec<u8>)> = Vec::new();
-    for folder in app_skills(folders, app) {
-        let Some(name) = folder
-            .file_name()
-            .and_then(|n| n.to_str())
-            .map(str::to_owned)
-        else {
-            continue;
-        };
-        if !still_in_place(&folder) {
-            continue;
+    for skill in app_skills(folders, app) {
+        let name = skill.name().to_owned();
+        #[cfg(test)]
+        if let Some(hook) = BEFORE_READ
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take()
+        {
+            hook();
         }
-        let Ok(source) = added::read_source(&folder) else {
+        let parts: Vec<&str> = skill.parts.iter().map(String::as_str).collect();
+        let Ok(source) = added::read_source_under(&skill.root, &parts) else {
             continue;
         };
         let copied: Vec<(String, Vec<u8>)> = source

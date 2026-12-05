@@ -182,15 +182,53 @@ pub fn read_source(path: &Path) -> Result<Source, AddError> {
     walk.into_source()
 }
 
+/// Reads the skill at `parts` below the folder `root`, opening `root` once (its last part no
+/// link) and each part below it relative to the one before, never through a link: a folder on
+/// the way swapped for a link after it was listed is never followed, and the skill is
+/// [`AddError::NoSkillMd`]. For a skill another app keeps, `root` being the app's folder.
+pub fn read_source_under(root: &Path, parts: &[&str]) -> Result<Source, AddError> {
+    let absent = |refusal| match refusal {
+        Refusal::Link | Refusal::Missing | Refusal::NotAFile => AddError::NoSkillMd,
+        other => AddError::Invalid(other),
+    };
+    let mut folder = Folder::open_root(root).map_err(absent)?;
+    let mut at = String::new();
+    for part in parts {
+        // One plain name each (`~/.agents` is one too): never empty, `.`, `..` or a separator.
+        if part.is_empty() || *part == "." || *part == ".." || part.contains(['/', '\\']) {
+            return Err(AddError::NoSkillMd);
+        }
+        at.push_str(part);
+        #[cfg(feature = "test-support")]
+        crate::test_support::skill_open(&at);
+        folder = folder.open_folder(part, &at).map_err(absent)?;
+        at.push('/');
+    }
+    let mut walk = Walk {
+        base: at,
+        ..Walk::default()
+    };
+    walk.folder(&folder, "")?;
+    walk.into_source()
+}
+
 /// The reader of [`read_source`].
 #[derive(Default)]
 struct Walk {
     files: Vec<(String, Vec<u8>)>,
     folders: usize,
     total: u64,
+    /// The skill folder's path below the folder the read was opened at (`a/b/`, or empty): on
+    /// Windows each handle's final path is checked against that folder's.
+    base: String,
 }
 
 impl Walk {
+    /// `at` (a path inside the skill) as a path below the folder the read was opened at.
+    fn under(&self, at: &str) -> String {
+        format!("{}{at}", self.base)
+    }
+
     /// Reads the open folder `dir`, at `prefix` inside the skill.
     fn folder(&mut self, dir: &Folder, prefix: &str) -> Result<(), AddError> {
         let mut names = dir.names().map_err(AddError::Invalid)?;
@@ -222,7 +260,7 @@ impl Walk {
                     }
                     #[cfg(feature = "test-support")]
                     crate::test_support::skill_open(&at);
-                    let sub = match dir.open_folder(&name, &at) {
+                    let sub = match dir.open_folder(&name, &self.under(&at)) {
                         Ok(sub) => sub,
                         // Swapped for a link since it was listed: skipped as a link is.
                         Err(Refusal::Link) => continue,
@@ -250,7 +288,7 @@ impl Walk {
     /// the caps, from a handle checked to be that plain file. A file swapped for a link or a
     /// hard link since it was listed is skipped as one is.
     fn file(&mut self, dir: &Folder, name: &str, at: &str, rel: String) -> Result<(), AddError> {
-        let file = match dir.open_file(name, at) {
+        let file = match dir.open_file(name, &self.under(at)) {
             Ok((file, _exec)) => file,
             Err(Refusal::Link | Refusal::HardLink | Refusal::NotAFile) => return Ok(()),
             Err(other) => return Err(AddError::Invalid(other)),
