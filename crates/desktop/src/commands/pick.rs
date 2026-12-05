@@ -36,20 +36,63 @@ pub(crate) async fn pick_folder<R: Runtime>(
     .await
 }
 
+/// What `pick_skill` picks. Absent is [`PickWhat::Skill`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
+#[cfg_attr(test, derive(specta::Type))]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum PickWhat {
+    /// "Add a skill": a folder, or with `files` a `.zip` or a `SKILL.md`.
+    Skill,
+    /// "Bring over from other apps" (0066): another app's data export, a `.zip` or a `.json`.
+    Export,
+    /// The folder a new matter for imported chats goes in, registered as `pick_folder`
+    /// registers one; `files` is ignored.
+    MatterFolder,
+}
+
+/// What `pick_skill` answers: a path, or for [`PickWhat::MatterFolder`] the folder's ref.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[cfg_attr(test, derive(specta::Type))]
+#[serde(untagged)]
+pub(crate) enum Picked {
+    /// A path (a skill, or an export).
+    Path(String),
+    /// A folder, as `pick_folder` answers it.
+    Folder(PickedFolder),
+}
+
 /// Opens the native dialog for "Add a skill" and answers the path picked, which the page then
 /// sends as `AddSkill { path }` or `PreviewSkill {"from": {"path": …}}`; `None` when
 /// cancelled. A folder dialog, or with `files` a file dialog for a `.zip` or a `SKILL.md`
-/// (`dialogs::SkillPicker`). Only a path returned here is admitted in either.
+/// (`dialogs::SkillPicker`). Only a path returned here is admitted in either. With `what`
+/// `export`, a file dialog for another app's data export, whose path only `PreviewChats`
+/// admits; with `matter_folder`, the folder dialog `pick_folder` opens, answering its ref
+/// (decision record 0066). One command for all three, so the settings window's grant stays
+/// one permission.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub(crate) async fn pick_skill<R: Runtime>(
     app: AppHandle<R>,
     bridge: State<'_, Bridge>,
+    last: State<'_, LastPick>,
     files: bool,
-) -> Result<Option<String>, HostError> {
+    what: Option<PickWhat>,
+) -> Result<Option<Picked>, HostError> {
     crate::ipc::timed("pick_skill", async {
-        let picker = crate::dialogs::SkillPicker::new(app, files);
-        Ok(bridge.pick_skill(&picker).await)
+        match what.unwrap_or(PickWhat::Skill) {
+            PickWhat::Skill => {
+                let picker = crate::dialogs::SkillPicker::new(app, files);
+                Ok(bridge.pick_skill(&picker).await.map(Picked::Path))
+            }
+            PickWhat::Export => {
+                let picker = crate::dialogs::SkillPicker::export(app);
+                Ok(bridge.pick_export(&picker).await.map(Picked::Path))
+            }
+            PickWhat::MatterFolder => {
+                let picked = native_pick(app, &bridge, &last, None).await?;
+                Ok(picked.map(Picked::Folder))
+            }
+        }
     })
     .await
 }

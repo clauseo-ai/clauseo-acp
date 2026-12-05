@@ -91,12 +91,26 @@ pub(super) fn admit(bridge: &Bridge, label: &str, command: &HostCommand) -> Resu
             // Privacy's training rows, Plans' prices and a suggested tool's key page: a page of a
             // closed list by name or tool id, never a URL, which desktop opens as
             // `open_external` would; this window has no `open_external` (0028).
-            | HostCommand::OpenKnownPage { .. } => Ok(()),
+            | HostCommand::OpenKnownPage { .. }
+            // Bring over from other apps (0066): chats a preview listed, written as documents
+            // into a matter, never over a file.
+            | HostCommand::ImportChats(_) => Ok(()),
             HostCommand::Connector(connector) => connector_settings(connector),
             // "Add a skill": the host reads the path it names, so only a path this run's
             // `pick_skill` returned, as `CreateMatter` takes only a folder ref `pick_folder`
             // issued.
             HostCommand::AddSkill { path } => picked_skill(bridge, path),
+            // Bring over from other apps (0066): the matter imported chats go into, made in the
+            // default location or in a folder this run's picker issued, never an existing
+            // folder or the sample.
+            HostCommand::CreateMatter { source, .. } => match source {
+                MatterSource::DefaultLocation | MatterSource::NewFolder { .. } => {
+                    picked_source(bridge, source)
+                }
+                MatterSource::ExistingFolder { .. } | MatterSource::Sample => Err(invalid(
+                    "the settings window makes a matter only in a new folder",
+                )),
+            },
             _ => Err(invalid(
                 "the settings window sends only set_ui_settings, set_tool_settings, \
                  set_privacy_settings, set_skill_pack, add_skill, add_skills, remove_skill, \
@@ -104,7 +118,8 @@ pub(super) fn admit(bridge: &Bridge, label: &str, command: &HostCommand) -> Resu
                  check_for_update, retry_protection, remove_sandbox_setup, revoke_allowed_site, \
                  recheck_browser_policy, \
                  set_addon_scope, set_addon_on, remove_addon, open_known_page, the MCP server \
-                 commands, the suggested tool commands and the connector commands",
+                 commands, the suggested tool commands, the connector commands, import_chats \
+                 and create_matter in a new folder",
             )),
         },
         _ => Err(invalid(format!("window {label} may send no command"))),
@@ -255,6 +270,10 @@ fn admit_main(bridge: &Bridge, command: &HostCommand) -> Result<(), HostError> {
         HostCommand::AddSkill { .. } | HostCommand::RemoveSkill { .. } => Err(invalid(
             "skills are added and removed from the settings window only",
         )),
+        // Old chats are brought over from Settings only (0066), where the lawyer picks them.
+        HostCommand::ImportChats(_) => Err(invalid(
+            "chats are brought over from the settings window only",
+        )),
         // R24: the room's hint and the balance only; the rest is the settings window's.
         HostCommand::Connector(connector) => connector_main(connector),
         // A lawyer's MCP server is a program that runs with the lawyer's access: added, changed
@@ -327,6 +346,14 @@ pub(super) fn picked_source(bridge: &Bridge, source: &MatterSource) -> Result<()
 /// Whether this run's `pick_folder` issued `folder`: `command.invalid` when it did not.
 /// Admits an `AddSkill` whose `path` this run's `pick_skill` returned. The message names no
 /// path (it may hold the lawyer's name).
+pub(super) fn picked_export(bridge: &Bridge, path: &str) -> Result<(), HostError> {
+    if lock(&bridge.exports_picked).contains(path) {
+        Ok(())
+    } else {
+        Err(invalid("the export's path was not picked in this run"))
+    }
+}
+
 pub(super) fn picked_skill(bridge: &Bridge, path: &str) -> Result<(), HostError> {
     if lock(&bridge.skills_picked).contains(path) {
         Ok(())

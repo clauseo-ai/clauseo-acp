@@ -17,9 +17,10 @@ use std::time::Instant;
 
 use clauseo_host::HostHandle;
 use clauseo_protocol::{
-    Ack, AgentChoiceId, CommandEnvelope, CommandId, CommandOutcome, ErrorCode, FolderRefId,
-    HostCommand, HostError, HostQuery, KnownPage, Language, PermissionEntry, PermissionRequestId,
-    Principal, QueryResult, RefreshWhy, SetupCommand, SkillFrom, StreamId, ThreadId, ViewPosition,
+    Ack, AgentChoiceId, ChatsFrom, CommandEnvelope, CommandId, CommandOutcome, ErrorCode,
+    FolderRefId, HostCommand, HostError, HostQuery, KnownPage, Language, PermissionEntry,
+    PermissionRequestId, Principal, QueryResult, RefreshWhy, SetupCommand, SkillFrom, StreamId,
+    ThreadId, ViewPosition,
 };
 use tauri::ipc::Channel;
 
@@ -97,6 +98,9 @@ pub(crate) struct Bridge {
     issued: Mutex<HashMap<FolderRefId, PathBuf>>,
     /// The paths `pick_skill` returned in this run; `AddSkill` takes no other.
     pub(super) skills_picked: Mutex<HashSet<String>>,
+    /// The data exports `pick_skill` returned this run (decision record 0066): the only paths a
+    /// `PreviewChats` export may name.
+    pub(super) exports_picked: Mutex<HashSet<String>>,
     /// The settings window's `RefreshLimits`, at most one per agent per 10 s.
     refreshes: RefreshThrottle,
     /// The `setup` command's path and its events (`setup.rs`, 0048).
@@ -138,6 +142,7 @@ impl Bridge {
             closed: Mutex::new(HashMap::new()),
             issued: Mutex::new(HashMap::new()),
             skills_picked: Mutex::new(HashSet::new()),
+            exports_picked: Mutex::new(HashSet::new()),
             refreshes: RefreshThrottle::default(),
             setup,
             full_screen: Arc::default(),
@@ -299,12 +304,15 @@ impl Bridge {
                         | HostQuery::WrittenSkill { .. }
                         | HostQuery::Protection
                         | HostQuery::AllowedSites
+                        | HostQuery::OtherApps
+                        | HostQuery::PreviewChats { .. }
                 ) => {}
             SETTINGS_WINDOW => {
                 return Err(invalid(
                     "the settings window reads only the settings, the update state, the skill \
                      packs, the skills and tools list, the skill search and preview, the \
-                     suggested and written skills, the protection view and the allowed sites",
+                     suggested and written skills, the protection view, the allowed sites and \
+                     other apps' chats",
                 ));
             }
             _ => return Err(invalid(format!("window {label} may send no query"))),
@@ -344,7 +352,18 @@ impl Bridge {
             // stages a copy built into Clauseo, by id: nothing is read from the lawyer's disk or
             // downloaded (0064). The built-in list reads no file.
             | HostQuery::PreviewSkill {
-                from: SkillFrom::SkillsSh(_) | SkillFrom::Url(_) | SkillFrom::Suggested(_),
+                from:
+                    SkillFrom::SkillsSh(_)
+                    | SkillFrom::Url(_)
+                    | SkillFrom::Suggested(_)
+                    // Another app's skills (0066): only the app folders desktop configured.
+                    | SkillFrom::App(_),
+            }
+            // What other apps keep on this computer (0066): counts of the folders desktop
+            // configured, and a list of an app's chats there; writes nothing.
+            | HostQuery::OtherApps
+            | HostQuery::PreviewChats {
+                from: ChatsFrom::App(_),
             }
             | HostQuery::SuggestedSkills
             // A skill the lawyer wrote here, for Edit: reads that one pack's SKILL.md.
@@ -369,6 +388,10 @@ impl Bridge {
             HostQuery::PreviewSkill {
                 from: SkillFrom::Path(path),
             } => admit::picked_skill(self, path)?,
+            // An export's chats: only a file this run's `pick_skill` (export) returned.
+            HostQuery::PreviewChats {
+                from: ChatsFrom::Export(path),
+            } => admit::picked_export(self, path)?,
         }
         self.host().await?.query(PRINCIPAL, query).await
     }
@@ -620,6 +643,18 @@ impl Bridge {
             return None;
         };
         lock(&self.skills_picked).insert(path.clone());
+        Some(path)
+    }
+
+    /// Asks `picker` for another app's data export and records its path, so a `PreviewChats`
+    /// of it is admitted; `None` when cancelled or not UTF-8.
+    pub(crate) async fn pick_export(&self, picker: &dyn Picker) -> Option<String> {
+        let path = picked::long_name(&picker.pick().await?);
+        let Some(path) = path.to_str().map(str::to_owned) else {
+            tracing::warn!("an export picked has a path that is not UTF-8; not read");
+            return None;
+        };
+        lock(&self.exports_picked).insert(path.clone());
         Some(path)
     }
 

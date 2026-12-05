@@ -221,3 +221,16 @@ mod tests;
 pub(crate) fn with_mcp_import(config: HostConfig) -> HostConfig {
     config.with_mcp_import(Arc::new(clauseo_host::McpHereFinder))
 }
+
+/// `config` reading Codex's and Claude Code's folders on this computer, with their environment
+/// overrides, for "Bring over from other apps" (decision record 0066). No home folder, none.
+pub(crate) fn with_other_apps(config: HostConfig) -> HostConfig {
+    use clauseo_settings::PlatformDirs as _;
+    match clauseo_settings::SystemDirs.home() {
+        Some(home) => {
+            let env = |name: &str| std::env::var_os(name);
+            config.with_other_apps(clauseo_host::AppFolders::of(&home, &env))
+        }
+        None => config,
+    }
+}

@@ -349,12 +349,27 @@ impl<R: Runtime> Picker for NativePicker<'_, R> {
 pub(crate) struct SkillPicker<R: Runtime> {
     app: AppHandle<R>,
     files: bool,
+    export: bool,
 }
 
 impl<R: Runtime> SkillPicker<R> {
     /// A picker drawing on `app`: files (`.zip`, `.md`) with `files`, else folders.
     pub(crate) fn new(app: AppHandle<R>, files: bool) -> Self {
-        Self { app, files }
+        Self {
+            app,
+            files,
+            export: false,
+        }
+    }
+
+    /// A picker for another app's data export: a `.zip`, or a `.json` from one unzipped
+    /// (decision record 0066).
+    pub(crate) fn export(app: AppHandle<R>) -> Self {
+        Self {
+            app,
+            files: true,
+            export: true,
+        }
     }
 }
 
@@ -373,7 +388,11 @@ impl<R: Runtime> Picker for SkillPicker<R> {
             // The command may have gone; then nobody reads the answer.
             let _gone = tx.send(picked.and_then(|path| path.into_path().ok()));
         };
-        if self.files {
+        if self.export {
+            dialog
+                .add_filter("Export", &["zip", "json"])
+                .pick_file(send);
+        } else if self.files {
             dialog.add_filter("Skill", &["zip", "md"]).pick_file(send);
         } else {
             dialog.pick_folder(send);
