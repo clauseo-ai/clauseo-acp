@@ -100,10 +100,10 @@ function Quiet({ host }: { host: PermissionsHost }) {
   );
 }
 
-/** In the reading column, as the thread's lines stand: the measure, centred, the thread's side padding; its own slot in
- * the work's column (flex-none), never over the thread. */
-const SLOT =
-  "flex-none mx-auto box-content max-w-measure px-thread-pad pt-s4 max-mid:mx-0 max-mid:max-w-none max-mid:px-s4";
+/** In the reading column, as the thread's lines stand: the measure, on the thread's own gutters (shell.css's
+ * room-column), so its edges meet the conversation's at every width of the papers; its own slot in the work's column
+ * (flex-none), never over the thread. */
+const SLOT = "room-column flex-none pt-s4 max-mid:mx-0 max-mid:max-w-none max-mid:px-s4";
 
 function Full({
   host,

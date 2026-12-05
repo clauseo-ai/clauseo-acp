@@ -59,6 +59,17 @@
     overflow: hidden;
     background: var(--ground);
   }
+  /* a tab that widens the papers' pane (an interactive view beside, the agent's browser) leaves the work too narrow
+     for the column centred in the window to read as centred: while one is in front the column is centred in the work */
+  .room-window:not([data-wall="hidden"]):has(
+      .room-pane:is([data-pane-tab="view"], [data-pane-tab="browser"])
+    ) {
+    --gutter-start: max(var(--thread-pad), calc((var(--work-w) - var(--measure)) / 2));
+    --gutter-end: max(
+      var(--thread-pad),
+      calc(var(--work-w) - var(--measure) - var(--gutter-start))
+    );
+  }
   /* the first screen not yet known (the app's deciding.ts): laid out, unseen, under the page's mark */
   .room-window[data-deciding] {
     visibility: hidden;
@@ -222,6 +233,26 @@
      and leaves the reset's sentence to its card and its name (room-toolbar.tsx) */
   @variant toolbar-tight {
     .room-plan-reset {
+      display: none;
+    }
+  }
+  /* a narrow toolbar, a desktop window turned portrait: the plan keeps its name and its meter on one line and gives the
+     matter's title the room its band's words took; the words stay in the plan's name for assistive technology and in
+     its card */
+  @variant toolbar-narrow {
+    /* the lead only as wide as the lights and the sidebar's toggle, and the title nearer the tools */
+    .room-lead {
+      width: auto;
+      padding-right: var(--s3);
+    }
+    .room-matter {
+      padding-right: var(--s3);
+    }
+    .room-tools > .room-plan {
+      min-width: 0;
+    }
+    .room-tools > .room-plan > :not(:first-child),
+    .room-tools > .room-plan > .room-plan > :not(:first-child) {
       display: none;
     }
   }
