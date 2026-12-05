@@ -1,0 +1,16 @@
+---
+source: crates/protocol/tests/snapshots/bring_over.rs
+expression: import
+---
+{
+  "import_chats": {
+    "token": "the-preview",
+    "pick": {
+      "keys": [
+        "claude:u1",
+        "codex:0199"
+      ]
+    },
+    "matter": "01900000-0000-7000-8000-000000000001"
+  }
+}

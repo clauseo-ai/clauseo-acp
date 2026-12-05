@@ -319,6 +319,10 @@ mod addons;
 #[path = "snapshots/skill_add.rs"]
 mod skill_add;
 
+#[cfg(test)]
+#[path = "snapshots/bring_over.rs"]
+mod bring_over;
+
 mod view_patch {
     use super::*;
 

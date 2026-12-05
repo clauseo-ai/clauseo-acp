@@ -1,0 +1,11 @@
+---
+source: crates/protocol/tests/snapshots/bring_over.rs
+expression: refused
+---
+{
+  "chat_preview": {
+    "refused": {
+      "why": "damaged"
+    }
+  }
+}

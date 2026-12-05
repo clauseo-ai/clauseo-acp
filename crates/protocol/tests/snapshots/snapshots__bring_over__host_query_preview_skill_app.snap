@@ -1,0 +1,11 @@
+---
+source: crates/protocol/tests/snapshots/bring_over.rs
+expression: "HostQuery::PreviewSkill { from: SkillFrom::App(SkillApp::ClaudeCode), }"
+---
+{
+  "preview_skill": {
+    "from": {
+      "app": "claude_code"
+    }
+  }
+}

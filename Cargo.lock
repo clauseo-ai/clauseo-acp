@@ -968,6 +968,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "clauseo-chat-import"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "zip",
+]
+
+[[package]]
 name = "clauseo-codex_appserver"
 version = "0.0.0"
 dependencies = [
@@ -1123,6 +1132,7 @@ dependencies = [
  "caseless",
  "clauseo-acp",
  "clauseo-blocklist",
+ "clauseo-chat-import",
  "clauseo-connectors",
  "clauseo-counts",
  "clauseo-fake_agent",

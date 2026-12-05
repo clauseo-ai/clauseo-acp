@@ -95,6 +95,9 @@ pub(crate) struct LaunchWiring {
     /// Finds the MCP servers other apps set up, for Settings › Tools' import
     /// (`HostConfig::with_mcp_import`); `None`: nothing is importable.
     pub(crate) mcp_find: Option<crate::config::mcp::McpFinder>,
+    /// The other apps' folders "Bring over from other apps" reads
+    /// (`HostConfig::with_other_apps`); `None`: no app's folder is read.
+    pub(crate) other_apps: Option<Arc<super::other_apps::AppFolders>>,
     /// Run off the actor with a run folder's path just before the folder is removed, for tests
     /// (`launch_checks::discard`).
     pub(crate) run_removal_hook: Option<RunRemovalHook>,
@@ -167,6 +170,7 @@ impl Default for LaunchWiring {
             mcp_confirm: None,
             bring_in_confirm: None,
             mcp_find: None,
+            other_apps: None,
             suggested_origin: None,
             program_tools: None,
             run_removal_hook: None,

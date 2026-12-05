@@ -1,0 +1,23 @@
+---
+source: crates/protocol/tests/snapshots/bring_over.rs
+expression: preview
+---
+{
+  "chat_preview": {
+    "found": {
+      "token": "the-preview",
+      "chats": [
+        {
+          "key": "chatgpt:6828a1",
+          "app": "chatgpt",
+          "title": "Lease review",
+          "started": 1741082523123,
+          "messages": 4,
+          "imported": false
+        }
+      ],
+      "more": 0,
+      "left_out": 1
+    }
+  }
+}

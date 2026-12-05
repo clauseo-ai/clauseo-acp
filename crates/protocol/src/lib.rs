@@ -144,6 +144,7 @@ mod allowed_sites;
 mod approval;
 mod blackline;
 mod bring_in;
+mod bring_over;
 mod browser_install;
 mod browser_policy;
 mod command;
@@ -177,6 +178,7 @@ mod session;
 mod settings;
 mod setup;
 mod skill_add;
+pub use bring_over::CHATS_SHOWN_MAX;
 pub use skill_add::{BODY_MAX, WRITTEN_NAME_MAX, WRITTEN_STEPS_MAX, WRITTEN_WHEN_MAX};
 mod skill_packs;
 mod stream;
@@ -320,6 +322,10 @@ wire_types! {
         SuggestedSkill, SuggestedSkillId, WrittenSkill,
     },
     bring_in::{BringInItem, BringInPlan, BringInPreview, BringInRefusal},
+    bring_over::{
+        ChatApp, ChatPick, ChatPreview, ChatRow, ChatsFrom, ChatsImported, ChatsMatter,
+        ChatsRefusal, ImportChats, OtherAppsFound, SkillApp,
+    },
     skill_packs::{PackReason, PackRefusal, PackState, PackStatus},
     addons::{
         Addon, AddonFrom, AddonFromKind, AddonKind, AddonList, AddonScope, AddonSource,

@@ -204,6 +204,7 @@ as `yes` or `no`. The meaning is also each variant's doc comment in `error_code.
 | `matter.bring_in_stale` | The preview `BringIn` names is unknown, used, over 10 minutes old or another matter's (or Clauseo restarted since), or a path it would copy to is taken or its source changed since; nothing was copied. Preview again. | no | host (`BringIn`) |
 | `matter.bring_in_failed` | Copying what `BringIn` brought into the matter failed part way: a source or the matter's folder could not be read or written (no space, no permission). What was staged is removed; a copy already moved into place stays, and `HostError.files` names those copies (a name taken after some were in place fails this way too). | yes | host (`BringIn`) |
 | `matter.bring_in_declined` | The lawyer chose Cancel in the desktop's confirm before a bring-in (or no confirm is wired), so nothing was copied. | no | host (`BringIn`) |
+| `chats.preview_expired` | The chats' preview `ImportChats` names is unknown or over 30 minutes old (or Clauseo restarted since); list the chats again. | no | host (`ImportChats`, decision record 0066) |
 | `unknown` | A code from a newer Clauseo that this version does not know. Never produced here. | no | decoding only |
 
 Judgement calls on retryable: `agent.launch_failed` and `agent.exited` are retryable because a new

@@ -14,6 +14,7 @@
 //!   `AddonsChanged`, then `Done` in one commit with the matters' switches. A pack the firm
 //!   does not admit is `settings.locked`.
 
+mod from_app;
 mod preview;
 mod written;
 
@@ -39,6 +40,7 @@ use crate::agent::codex::prepare::{Job, off_actor};
 use crate::error::Error;
 use crate::skill_source::icon::{self, ICONS_DIR};
 
+pub(in crate::actor) use from_app::app_skills;
 use preview::Route;
 pub(in crate::actor) use preview::{from_kind, preview, search, suggested_list};
 pub(in crate::actor) use written::{save_skill, written_skill};

@@ -58,6 +58,9 @@ pub enum SkillFrom {
     /// A skill Clauseo suggests (`SuggestedSkills`), from the copy built into Clauseo: nothing
     /// is downloaded.
     Suggested(SuggestedSkillId),
+    /// Every skill another app keeps on this computer (decision record 0066), copied into the
+    /// preview's own folder as read, so what is added is what was shown.
+    App(crate::SkillApp),
 }
 
 /// `PreviewSkill`'s answer: the token `AddSkills` names it by (it lasts 30 minutes), where it

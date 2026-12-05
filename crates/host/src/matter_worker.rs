@@ -234,6 +234,8 @@ pub(crate) enum MatterJob {
     WriteSides(Sides),
     /// Tracked changes in a Word file: list them, or decide some (`revisions.rs`).
     Revisions(Box<crate::revisions::RevisionsJob>),
+    /// Old chats written as documents (`chats.rs`).
+    ImportChats(Box<crate::chats::ChatsJob>),
 }
 
 #[cfg(test)]
@@ -279,6 +281,8 @@ pub(crate) enum MatterReply {
     Revisions(Box<crate::revisions::RevisionsDone>),
     /// A bring-in's copy.
     BroughtIn(Result<(), Error>),
+    /// An import of old chats.
+    ChatsImported(Result<clauseo_protocol::ChatsImported, Error>),
 }
 
 impl MatterReply {
@@ -304,6 +308,7 @@ impl MatterReply {
             Self::SidesWritten(_) => "SidesWritten",
             Self::Revisions(_) => "Revisions",
             Self::BroughtIn(_) => "BroughtIn",
+            Self::ChatsImported(_) => "ChatsImported",
         }
     }
 }
@@ -552,6 +557,7 @@ fn handle(settings: &Settings, slot: &mut Slot, job: MatterJob) -> MatterReply {
             MatterReply::StillGone(open(settings, slot).map(|matter| matter.still_gone(&paths)))
         }
         MatterJob::Revisions(job) => crate::revisions::reply(open(settings, slot), &job),
+        MatterJob::ImportChats(job) => crate::chats::reply(open(settings, slot), &job),
         MatterJob::BringIn {
             items,
             refused,

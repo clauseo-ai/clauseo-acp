@@ -138,6 +138,7 @@ mod checkpoint;
 mod clash;
 mod compare;
 mod diff;
+mod documents;
 mod error;
 mod first_read;
 mod folder_scan;
@@ -176,6 +177,7 @@ pub use bring_in::{
 };
 pub use checkpoint::{Overlap, beside_of, left_out};
 pub use diff::names_a_write;
+pub use documents::{NewDocument, added_keys, has_added};
 pub use error::{Error, MissingReason, Refusal, RefusedBecause};
 pub use folder_scan::{FolderScan, FolderTotals, ScanProgress, scan_folder};
 pub use locks::{

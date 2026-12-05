@@ -259,6 +259,7 @@ mod blocklist;
 pub mod browser;
 pub mod browser_panel;
 mod build;
+mod chats;
 mod clock;
 mod coalesce;
 pub mod codex_input;
@@ -319,6 +320,7 @@ pub use config::mcp::{
     McpFileStamp, McpFinder, McpFound, McpHereFinder, McpImportFinder, McpLaunchAsk,
     McpLaunchConfirm, McpResolver, find_mcp_imports_in, shown as mcp_shown,
 };
+pub use config::other_apps::AppFolders;
 pub use config::profile_hook::{LaunchSkills, ProfileChange};
 pub use config::program_tools::{ProgramCancel, ProgramFailure, ProgramLaunch, ProgramTools};
 

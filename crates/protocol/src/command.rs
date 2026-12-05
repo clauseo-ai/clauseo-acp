@@ -17,10 +17,10 @@ use serde::{Deserialize, Serialize};
 use crate::{
     AddonScope, AgentChoiceId, AgentId, AgentKind, AgentPrefs, AllowScope, BlockedSiteId,
     CheckpointId, ClientName, CommandId, ConfigPicks, Date, DecideRevisions, Delivery,
-    ElicitationId, ElicitationResponse, FieldChange, FileDecision, FolderRefId, InstallWhen,
-    MatterId, PackId, PackList, PermissionRequestId, PrivacyPatch, PromptBlock, RemoveAddon,
-    SetAddonOn, SetAddonScope, ThreadId, Timestamp, Title, ToolsPatch, TurnId, UiPatch, UpdateMode,
-    WrittenSkill,
+    ElicitationId, ElicitationResponse, FieldChange, FileDecision, FolderRefId, ImportChats,
+    InstallWhen, MatterId, PackId, PackList, PermissionRequestId, PrivacyPatch, PromptBlock,
+    RemoveAddon, SetAddonOn, SetAddonScope, ThreadId, Timestamp, Title, ToolsPatch, TurnId,
+    UiPatch, UpdateMode, WrittenSkill,
 };
 #[cfg(doc)]
 use crate::{FileChoice, MatterPath, RawPayload};
@@ -645,6 +645,8 @@ pub enum HostCommand {
     /// list's integrity hash, saving this run's allows once it reads. Answers `Done` at once,
     /// with no receipt; the events follow the reads. JSON: `{"keychain_read_again": {}}`.
     KeychainReadAgain {},
+    /// Write chats a `PreviewChats` listed as documents into a matter (`bring_over.rs`).
+    ImportChats(ImportChats),
     /// Where a skill or tool is on (`addons/change.rs`). Answers `Done`, and every app
     /// subscriber gets `HostEvent::AddonsChanged`. Refused with `addon.unknown` for no such
     /// item, `addon.built_in` for a built-in, `settings.locked` while the firm decides it, and

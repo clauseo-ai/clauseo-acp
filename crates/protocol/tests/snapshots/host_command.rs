@@ -221,6 +221,12 @@ golden! { HostCommand::name_of {
         kind: clauseo_protocol::AddonKind::Skill,
         id: "pdf".to_owned(),
     });
+    // Its other picks are in `snapshots/bring_over.rs`.
+    ImportChats => import_chats: HostCommand::ImportChats(clauseo_protocol::ImportChats {
+        token: "the-preview".to_owned(),
+        pick: clauseo_protocol::ChatPick::All,
+        matter: matter_id(1),
+    });
 } }
 
 /// `RefreshLimits` for every agent (no `agent` field), from a "Try again".

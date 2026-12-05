@@ -90,12 +90,22 @@ pub(in crate::actor) fn search(actor: &Actor, q: String, reply: Reply<QueryResul
 /// `PreviewSkill`.
 pub(in crate::actor) fn preview(actor: &Actor, from: SkillFrom, reply: Reply<QueryResult>) {
     let route = Route::of(actor);
+    let folders = actor.wiring.other_apps.clone();
     let adding = actor.effective.data_dir().join(ADDING_DIR);
     let root = packs_root(actor);
     let now = actor.clock.now().wall.as_millis();
     answer(actor, reply, move || {
         sweep(&adding, Some(now));
-        let staged = stage(&route, &from, &adding, now).map_err(source_error)?;
+        let staged = match &from {
+            SkillFrom::App(app) => {
+                super::from_app::stage_app(folders.as_deref(), *app, &adding, now)
+            }
+            SkillFrom::SkillsSh(_)
+            | SkillFrom::Url(_)
+            | SkillFrom::Path(_)
+            | SkillFrom::Suggested(_) => stage(&route, &from, &adding, now),
+        }
+        .map_err(source_error)?;
         shown(staged, &root, &adding).map(QueryResult::SkillPreview)
     });
 }
@@ -140,6 +150,7 @@ fn stage(route: &Route, from: &SkillFrom, adding: &Path, now: i64) -> Result<Pre
     let remote = match from {
         SkillFrom::Path(path) => return preview_local(adding, &PathBuf::from(path), now),
         SkillFrom::Suggested(id) => return stage_suggested(*id, adding, now),
+        SkillFrom::App(_) => return Err(SourceError::NotFound),
         SkillFrom::SkillsSh(name) => parse_skills_sh(name)?,
         SkillFrom::Url(link) => parse_link(link)?,
     };

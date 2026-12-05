@@ -489,6 +489,9 @@ error_codes! {
     MatterBringInDeclined = "matter.bring_in_declined", retryable: false, meaning: "The lawyer \
         chose Cancel in the desktop's confirm before a bring-in (or no confirm is wired), so \
         nothing was copied.";
+    ChatsPreviewExpired = "chats.preview_expired", retryable: false, meaning: "The chats' \
+        preview `ImportChats` names is unknown or over 30 minutes old (or Clauseo restarted \
+        since); list the chats again.";
     Unknown = "unknown", retryable: false, meaning: "A code from a newer Clauseo that this \
         version does not know. Never produced here.";
 }

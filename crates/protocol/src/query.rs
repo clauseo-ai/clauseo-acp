@@ -9,12 +9,13 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer, de};
 use crate::open_enum::open_unit_enum;
 use crate::{
     AddonList, AgentId, AgentKind, AgentModels, AgentPrefs, AllowedSite, BlobHash, BringInPreview,
-    CheckpointId, ClientName, CompactString, ConfigOption, Count, Date, Error, FileChange,
-    FileRefId, FolderPlace, LastExit, LastStop, MatterId, MatterKind, MatterPath, MatterSource,
-    MatterStatus, NamedChoice, PackId, PackList, PackStatus, Protection, ProtectionView,
-    QueueHoldReason, RestoreRequest, RevisionList, SearchAnswer, SearchRequest, Seq, SettingsView,
-    SkillFrom, SkillPreview, SkillSearch, SkippedFile, StreamId, SuggestedSkill, ThreadId,
-    ThreadStatus, Timestamp, TurnId, UpdateView, ViewEntry, WordBlackline, WrittenSkill,
+    ChatPreview, ChatsFrom, CheckpointId, ClientName, CompactString, ConfigOption, Count, Date,
+    Error, FileChange, FileRefId, FolderPlace, LastExit, LastStop, MatterId, MatterKind,
+    MatterPath, MatterSource, MatterStatus, NamedChoice, OtherAppsFound, PackId, PackList,
+    PackStatus, Protection, ProtectionView, QueueHoldReason, RestoreRequest, RevisionList,
+    SearchAnswer, SearchRequest, Seq, SettingsView, SkillFrom, SkillPreview, SkillSearch,
+    SkippedFile, StreamId, SuggestedSkill, ThreadId, ThreadStatus, Timestamp, TurnId, UpdateView,
+    ViewEntry, WordBlackline, WrittenSkill,
 };
 
 /// Most entries one `PageEntries` returns: the size of a `Reset`'s view window (about 200 recent
@@ -220,6 +221,17 @@ pub enum HostQuery {
         /// Where to read.
         from: SkillFrom,
     },
+    /// What this computer holds of other apps' chats and skills, counted off the host thread
+    /// without reading a chat (`bring_over.rs`). Answered `QueryResult::OtherApps`.
+    /// JSON: `"other_apps"`.
+    OtherApps,
+    /// List the chats of a data export or an app's files (`bring_over.rs`), read off the host
+    /// thread, one chat at a time. Answered `QueryResult::ChatPreview`; `command.invalid` for an
+    /// export path `pick_skill` did not return. JSON: `{"preview_chats": {"from": {"app": "codex"}}}`.
+    PreviewChats {
+        /// Where to read.
+        from: ChatsFrom,
+    },
     /// The skills Clauseo suggests, in its order, from its built-in list; reads no file.
     /// Answered `QueryResult::SuggestedSkills`. JSON: `"suggested_skills"`.
     SuggestedSkills,
@@ -361,6 +373,10 @@ pub enum QueryResult {
     Revisions(RevisionList),
     /// For `PreviewBringIn`.
     BringInPreview(BringInPreview),
+    /// For `OtherApps`.
+    OtherApps(OtherAppsFound),
+    /// For `PreviewChats`.
+    ChatPreview(ChatPreview),
 }
 
 /// A picked folder's check, for `FolderSupport`. A struct, so later fields are additive; it

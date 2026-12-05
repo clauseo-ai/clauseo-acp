@@ -85,7 +85,9 @@ fn matters(host: &HostHandle) -> Vec<(MatterId, MatterKind)> {
         | QueryResult::AllowedSites(_)
         | QueryResult::WordBlackline(_)
         | QueryResult::Revisions(_)
-        | QueryResult::BringInPreview(_)) => panic!("not matters: {other:?}"),
+        | QueryResult::BringInPreview(_)
+        | QueryResult::OtherApps(_)
+        | QueryResult::ChatPreview(_)) => panic!("not matters: {other:?}"),
     }
 }
 
@@ -110,7 +112,8 @@ fn create_thread(host: &HostHandle, n: u128, matter: MatterId) -> ThreadId {
         | CommandOutcome::PromptAccepted { .. }
         | CommandOutcome::StepUndone { .. }
         | CommandOutcome::VersionRestored { .. }
-        | CommandOutcome::RevisionsDecided { .. }) => panic!("not a thread: {other:?}"),
+        | CommandOutcome::RevisionsDecided { .. }
+        | CommandOutcome::ChatsImported(_)) => panic!("not a thread: {other:?}"),
     }
 }
 

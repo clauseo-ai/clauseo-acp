@@ -168,6 +168,7 @@ pub(super) fn located(
         | MatterReply::Papers(_)
         | MatterReply::SidesWritten(_)
         | MatterReply::BroughtIn(_)
+        | MatterReply::ChatsImported(_)
         | MatterReply::Revisions(_)
         | MatterReply::Discarded(_) => Err(Error::Internal(
             "a matter's locate got another job's reply".to_owned(),

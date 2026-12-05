@@ -1,0 +1,10 @@
+---
+source: crates/protocol/tests/snapshots/bring_over.rs
+expression: outcome
+---
+{
+  "chats_imported": {
+    "written": 2,
+    "already": 1
+  }
+}

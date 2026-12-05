@@ -196,6 +196,8 @@ pub(crate) enum MatterTag {
     Blackline(Box<super::query::blackline::Ask>),
     /// A `BringIn` command's copy (`bring_in.rs`).
     BringIn(CommandId),
+    /// An `ImportChats` command's writes (`bring_over.rs`).
+    ImportChats(CommandId),
 }
 
 /// Everything else the actor reads, posted by its own tasks and by other threads.

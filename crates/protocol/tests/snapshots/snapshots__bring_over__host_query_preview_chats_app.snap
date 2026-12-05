@@ -1,0 +1,11 @@
+---
+source: crates/protocol/tests/snapshots/bring_over.rs
+expression: "HostQuery::PreviewChats { from: ChatsFrom::App(ChatApp::Codex), }"
+---
+{
+  "preview_chats": {
+    "from": {
+      "app": "codex"
+    }
+  }
+}

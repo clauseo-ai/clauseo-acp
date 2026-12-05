@@ -1,0 +1,11 @@
+---
+source: crates/protocol/tests/snapshots/bring_over.rs
+expression: "HostQuery::PreviewChats\n{\n    from:\n    ChatsFrom::Export(\"/Users/ana/Downloads/chatgpt-export.zip\".to_owned()),\n}"
+---
+{
+  "preview_chats": {
+    "from": {
+      "export": "/Users/ana/Downloads/chatgpt-export.zip"
+    }
+  }
+}

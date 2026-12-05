@@ -1,0 +1,20 @@
+[package]
+name = "clauseo-chat-import"
+version = "0.1.0"
+description = "Reads a lawyer's chats from other apps (ChatGPT and Claude data exports, Codex and Claude Code session files) and renders each as a Markdown document. Reads only; writes nothing."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+# A data export's zip: only its conversations*.json entries are streamed out, never unpacked to
+# disk; clauseo-profile's version and features, so no new crate in the lock.
+zip = { version = "9.2.2", default-features = false, features = [
+  "deflate-flate2-zlib-rs",
+] }
+
+[lints]
+workspace = true

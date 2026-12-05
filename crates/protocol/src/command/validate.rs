@@ -268,6 +268,8 @@ impl HostCommand {
             // The ids' count and repeats; the `.docx` name and the ids' existence are state.
             Self::DecideRevisions(decide) => decide.check(),
             Self::SetAddonScope(_) | Self::SetAddonOn(_) | Self::RemoveAddon(_) => ids(self),
+            // The token's and keys' sizes; whether the preview holds them is the host's.
+            Self::ImportChats(import) => import.check(),
         }
     }
 }

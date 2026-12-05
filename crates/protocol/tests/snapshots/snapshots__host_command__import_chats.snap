@@ -1,0 +1,11 @@
+---
+source: crates/protocol/tests/snapshots/host_command.rs
+expression: "HostCommand::ImportChats(clauseo_protocol::ImportChats\n{\n    token: \"the-preview\".to_owned(), pick: clauseo_protocol::ChatPick::All,\n    matter: matter_id(1),\n})"
+---
+{
+  "import_chats": {
+    "token": "the-preview",
+    "pick": "all",
+    "matter": "01900000-0000-7000-8000-000000000001"
+  }
+}

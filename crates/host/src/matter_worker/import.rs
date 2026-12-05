@@ -196,6 +196,7 @@ pub(crate) fn made(reply: MatterReply) -> Result<Made, Error> {
         | MatterReply::StillGone(_)
         | MatterReply::SidesWritten(_)
         | MatterReply::BroughtIn(_)
+        | MatterReply::ChatsImported(_)
         | MatterReply::Revisions(_)
         | MatterReply::Discarded(_) => Err(Error::Internal(
             "a matter's create got another job's reply".to_owned(),

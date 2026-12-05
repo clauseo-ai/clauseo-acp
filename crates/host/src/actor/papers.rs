@@ -139,6 +139,7 @@ pub(super) fn answer(
         | MatterReply::StillGone(_)
         | MatterReply::SidesWritten(_)
         | MatterReply::BroughtIn(_)
+        | MatterReply::ChatsImported(_)
         | MatterReply::Revisions(_)
         | MatterReply::Discarded(_) => Err(Error::Internal(
             "a matter's listing got another job's reply".to_owned(),

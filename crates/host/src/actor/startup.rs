@@ -148,6 +148,7 @@ pub(super) async fn open(
         stats_running: std::sync::Arc::default(),
         files: super::papers::FileRefs::default(),
         bring_ins: super::bring_in::BringIns::default(),
+        chat_previews: super::bring_over::ChatPreviews::default(),
         paper_scans: super::papers::scan::PaperScans::default(),
         papers_follow: None,
         papers_live: super::papers::follow::live_watch(),

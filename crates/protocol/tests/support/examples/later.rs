@@ -689,5 +689,10 @@ pub(super) fn bring_in() -> Vec<DomainEvent> {
             "no space left on the matter's drive",
         ),
         failed(ErrorCode::MatterBringInDeclined, "the lawyer chose Cancel"),
+        // Bringing old chats over (decision record 0066), the same way.
+        failed(
+            ErrorCode::ChatsPreviewExpired,
+            "the chats' preview is over 30 minutes old",
+        ),
     ]
 }

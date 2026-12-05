@@ -525,6 +525,7 @@ pub(super) fn on_matter_reply(
         MatterTag::CameBack(check) => turn::came_back_reply(actor, check, reply),
         MatterTag::Blackline(ask) => super::query::blackline::sides_written(ask, reply),
         MatterTag::BringIn(command) => super::bring_in::brought_in(actor, command, reply),
+        MatterTag::ImportChats(command) => super::bring_over::imported(actor, command, reply),
     }
 }
 

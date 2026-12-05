@@ -1,0 +1,18 @@
+---
+source: crates/protocol/tests/snapshots/bring_over.rs
+expression: found
+---
+{
+  "other_apps": {
+    "codex_chats": 12,
+    "claude_code_chats": 0,
+    "codex_skills": 2,
+    "claude_code_skills": 5,
+    "into": {
+      "matter": "01900000-0000-7000-8000-000000000001",
+      "name": "Imported chats",
+      "folder": "~/Documents/Clauseo/Imported chats"
+    },
+    "new_matter_place": "~/Documents/Clauseo"
+  }
+}

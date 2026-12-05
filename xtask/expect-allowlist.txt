@@ -389,6 +389,7 @@ crates/host/examples/stetdoc_compare_fake.rs - clippy::disallowed_methods
 crates/host/src/config/wiring/stetdoc.rs HostConfig clippy::multiple_inherent_impl
 crates/host/src/config/mcp.rs HostConfig clippy::multiple_inherent_impl
 crates/host/src/config/bring_in.rs HostConfig clippy::multiple_inherent_impl
+crates/host/src/config/other_apps.rs HostConfig clippy::multiple_inherent_impl
 crates/host/src/config/program_tools.rs HostConfig clippy::multiple_inherent_impl
 crates/host/src/config/idle.rs HostConfig clippy::multiple_inherent_impl
 crates/host/src/config/parts.rs HostConfig clippy::multiple_inherent_impl
@@ -536,6 +537,11 @@ crates/profile/tests/skills/write.rs - clippy::disallowed_methods
 crates/profile/tests/skills/stetdoc_kill.rs - clippy::disallowed_methods
 crates/profile/src/packs/windows.rs - unsafe_code
 crates/profile/tests/packs/support.rs - clippy::disallowed_methods
+# Bring over from other apps (decision record 0066): the chat import tests' scratch folder, the
+# matters crate's own impl block for the documents' writes, and one float to millis.
+crates/chat_import/tests/import/scratch.rs - clippy::disallowed_methods
+crates/chat_import/src/time.rs from_seconds clippy::cast_possible_truncation
+crates/matters/src/matter/documents.rs Matter clippy::multiple_inherent_impl
 
 crates/sandbox/src/proxy/server.rs accept clippy::infinite_loop
 crates/sandbox/src/ports.rs imp::exclusive unsafe_code

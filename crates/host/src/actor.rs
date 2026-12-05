@@ -40,6 +40,7 @@ mod app;
 mod app_lists;
 mod blocked;
 mod bring_in;
+mod bring_over;
 mod browser_install;
 mod browser_policy;
 mod commands;
@@ -228,6 +229,8 @@ pub(crate) struct Actor {
     pub(crate) files: papers::FileRefs,
     /// The bring-in previews not yet used (`bring_in.rs`).
     pub(crate) bring_ins: bring_in::BringIns,
+    /// The chats' previews (`bring_over.rs`).
+    pub(crate) chat_previews: bring_over::ChatPreviews,
     /// Each matter's background scan for tracked changes (`papers/scan.rs`).
     pub(crate) paper_scans: papers::scan::PaperScans,
     /// The matter whose folder is watched, the last one opened (`papers/follow.rs`).

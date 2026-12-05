@@ -21,6 +21,8 @@ use crate::{HostCommand, RestoreRequest};
 pub enum CommandOutcome {
     /// Done; nothing new to name.
     Done,
+    /// `ImportChats` wrote its documents.
+    ChatsImported(crate::ChatsImported),
     /// The matter was made.
     MatterCreated {
         /// The new matter.

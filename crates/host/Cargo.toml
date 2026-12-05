@@ -26,6 +26,8 @@ clauseo-protocol = { path = "../protocol" }
 clauseo-reducer = { path = "../reducer" }
 clauseo-store = { path = "../store" }
 clauseo-matters = { path = "../matters" }
+# Other apps' chats read for "Bring over from other apps" (decision record 0066).
+clauseo-chat-import = { path = "../chat_import" }
 clauseo-process = { path = "../process" }
 clauseo-acp = { path = "../acp" }
 clauseo-settings = { path = "../settings" }

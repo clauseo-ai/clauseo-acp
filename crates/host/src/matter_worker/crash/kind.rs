@@ -30,6 +30,7 @@ pub(super) enum Kind {
     Discard,
     WriteSides,
     BringIn,
+    ImportChats,
     /// The job's private folder, removed when the job does not finish, as `revisions::run`
     /// removes it after a job that does.
     Revisions {
@@ -60,6 +61,7 @@ impl Kind {
             MatterJob::Discard => Self::Discard,
             MatterJob::WriteSides(_) => Self::WriteSides,
             MatterJob::BringIn { .. } => Self::BringIn,
+            MatterJob::ImportChats(_) => Self::ImportChats,
             MatterJob::Revisions(job) => Self::Revisions {
                 decide: matches!(job.act, Act::Decide { .. }),
                 work: job.work.clone(),
@@ -89,6 +91,7 @@ impl Kind {
             Self::Discard => "Discard",
             Self::WriteSides => "WriteSides",
             Self::BringIn => "BringIn",
+            Self::ImportChats => "ImportChats",
             Self::Revisions { .. } => "Revisions",
         }
     }
@@ -130,6 +133,7 @@ impl Kind {
             Self::Discard => MatterReply::Discarded(Err(error)),
             Self::WriteSides => MatterReply::SidesWritten(Err(error)),
             Self::BringIn => MatterReply::BroughtIn(Err(error)),
+            Self::ImportChats => MatterReply::ChatsImported(Err(error)),
             Self::Revisions { decide, .. } => MatterReply::Revisions(Box::new(if *decide {
                 RevisionsDone::Decided(Err(error))
             } else {
