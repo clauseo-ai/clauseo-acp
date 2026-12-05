@@ -51,10 +51,10 @@ export const NUMBERING = `
 <w:num w:numId="3"><w:abstractNumId w:val="1"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/></w:lvlOverride></w:num>
 <w:num w:numId="4"><w:abstractNumId w:val="3"/></w:num>`;
 
-const num = (n: number, lvl = 0) =>
+export const num = (n: number, lvl = 0) =>
   `<w:numPr><w:ilvl w:val="${lvl}"/><w:numId w:val="${n}"/></w:numPr>`;
-const sect = `<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708"/></w:sectPr>`;
-const base = (body: string, more: Partial<DocxParts> = {}): DocxParts => ({
+export const sect = `<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708"/></w:sectPr>`;
+export const base = (body: string, more: Partial<DocxParts> = {}): DocxParts => ({
   styles: STYLES,
   theme: THEME,
   numbering: NUMBERING,

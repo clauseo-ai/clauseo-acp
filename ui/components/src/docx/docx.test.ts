@@ -104,8 +104,8 @@ test("every kind of change: runs, paragraphs, rows, moves, formatting, and chang
     "ins",
     "del",
   ]);
-  expect(doc.header).not.toBeNull();
-  expect(doc.footer).not.toBeNull();
+  expect(doc.sections[0]?.header).not.toBeNull();
+  expect(doc.sections[0]?.footer).not.toBeNull();
   expect(doc.notes).toHaveLength(1);
 });
 
@@ -128,7 +128,18 @@ test("looks: styles down their chain, theme fonts and colours, legal numbering, 
     "The first article.",
     "A list that starts again at 1.",
   ].map((w) => find(doc, w).num?.text.f);
-  expect(labels).toEqual(["1.", "1.1", "(a)", "(i)", "(b)", "1.2", "2.", "•", "Article I", "1."]);
+  expect(labels).toEqual([
+    "1.",
+    "1.1",
+    "(a)",
+    "(i)",
+    "(b)",
+    "1.2",
+    "2.",
+    "\uF0B7",
+    "Article I",
+    "1.",
+  ]);
   const hidden = find(doc, "Hidden text").r.find((x) => x.k === "t" && x.x.includes("HIDDEN"));
   expect(hidden?.k === "t" && doc.fmts[hidden.f]?.hide).toBe(true);
   const run = (w: string) => {
@@ -143,8 +154,9 @@ test("looks: styles down their chain, theme fonts and colours, legal numbering, 
   expect(run("Highlighted")).toMatchObject({ bg: "#ffff00" });
   expect(run("theme accent")).toMatchObject({ col: "#4472c4" });
   expect(run("Calibri from the theme")).toMatchObject({ ff: "Calibri" });
-  // a symbol font's private-use character is the glyph it draws
-  expect(text(find(doc, "a tick"))).toContain("✓");
+  // a symbol stays the file's own character in its own font; the page decides how to draw it
+  const tick = find(doc, "a tick").r.find((x) => x.k === "t" && x.x === "\uF0FC");
+  expect(tick?.k === "t" && doc.fmts[tick.f]?.ff).toBe("Wingdings");
 });
 
 test("tabs: the paragraph's stops and their leaders reach the page; a field shows its stored result", async () => {
