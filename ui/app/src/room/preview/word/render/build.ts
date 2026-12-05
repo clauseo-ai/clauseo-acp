@@ -253,11 +253,19 @@ function scaled(span: HTMLElement, words: string, k: number, f: number, env: Env
   }
 }
 
-function textEl(x: Extract<Inline, { k: "t" | "ph" }>, base: number, env: Env): Node {
+/** A run's words: a text node where it looks as its paragraph does, else a span (always one where the paragraph's
+ * size gave way, `sized`, so the words keep it). */
+function textEl(
+  x: Extract<Inline, { k: "t" | "ph" }>,
+  base: number,
+  env: Env,
+  sized = false,
+): Node {
   const css = diff(env, base, x.f);
   const words = wordsOf(x.x, x.f, env);
   const scale = env.doc.fmts[x.f]?.w;
   const plain =
+    !sized &&
     css.length === 0 &&
     scale === undefined &&
     x.k === "t" &&
@@ -290,11 +298,11 @@ function textEl(x: Extract<Inline, { k: "t" | "ph" }>, base: number, env: Env): 
   return span;
 }
 
-function inlineEl(x: Inline, base: number, env: Env): Node | null {
+function inlineEl(x: Inline, base: number, env: Env, sized = false): Node | null {
   switch (x.k) {
     case "t":
     case "ph":
-      return textEl(x, base, env);
+      return textEl(x, base, env, sized);
     case "tab": {
       const t = document.createElement("span");
       t.className = "wt";
@@ -475,6 +483,22 @@ function objectEl(x: Extract<Inline, { k: "obj" }>, env: Env): HTMLElement {
   return d;
 }
 
+/** The size of a paragraph's smallest words (superscripts aside), where it is below the paragraph's own: null else. */
+function smallest(p: Para, pf: ParaFmt, env: Env): number | null {
+  const size = (f: number) => env.doc.fmts[f]?.sz ?? 13.333;
+  const own = size(pf.rf);
+  let lo = own;
+  for (const x of p.r)
+    if ((x.k === "t" || x.k === "tab") && env.doc.fmts[x.f]?.va === undefined)
+      lo = Math.min(lo, size(x.f));
+  return lo < own - 0.01 ? lo : null;
+}
+
+const giveWay = (el: HTMLElement) => {
+  el.style.setProperty("--wfs", el.style.getPropertyValue("font-size"));
+  el.style.setProperty("font-size", `${el.dataset["lo"]}px`);
+};
+
 function paragraph(p: Para, env: Env): HTMLElement {
   const el = document.createElement("div");
   el.className = "wp";
@@ -482,6 +506,13 @@ function paragraph(p: Para, env: Env): HTMLElement {
   env.pfNow = pf;
   if (p.box !== undefined) el.dataset["box"] = p.box;
   paraCss(el, pf, env, p.box);
+  // words all smaller than the paragraph's own size: Word sets each line by the words on it and the last by its mark,
+  // so the paragraph's own size gives way (CSS would hold every line to it), kept for what it holds through --wfs
+  const lo = smallest(p, pf, env);
+  if (lo !== null) {
+    el.dataset["lo"] = String(lo);
+    giveWay(el);
+  }
   if (pf.lvl !== undefined) {
     el.setAttribute("role", "heading");
     el.setAttribute("aria-level", String(Math.min(pf.lvl + 1, 6)));
@@ -528,7 +559,7 @@ function paragraph(p: Para, env: Env): HTMLElement {
   let wrap: HTMLElement | null = null;
   let wrapRev: Rev | undefined;
   for (const x of p.r) {
-    const node = inlineEl(x, pf.rf, env);
+    const node = inlineEl(x, pf.rf, env, lo !== null);
     if (node === null) continue;
     const rev = "rev" in x ? x.rev : undefined;
     if (rev === undefined) {
@@ -544,10 +575,14 @@ function paragraph(p: Para, env: Env): HTMLElement {
     }
     wrap.append(node);
   }
-  // the paragraph mark: it holds the line's height when the paragraph is empty, as Word's mark does
+  // the paragraph mark: it holds the line's height when the paragraph is empty, as Word's mark does; beside words it
+  // adds nothing to their line's height (measured in Word: a 9 pt line under a 10 pt mark stands 9 pt high)
   const mark = document.createElement("span");
   mark.className = "wm";
-  apply(mark, diff(env, pf.rf, p.mf ?? pf.rf));
+  const worded = p.r.some((x) => (x.k === "t" && x.x !== "") || x.k === "tab");
+  const markCss = diff(env, pf.rf, p.mf ?? pf.rf);
+  apply(mark, worded ? markCss.filter(([k]) => k !== "font-size") : markCss);
+  if (worded && lo !== null) mark.style.setProperty("font-size", `${lo}px`);
   el.append(mark);
   // pictures and boxes wrapped to a side or on a line of their own stand from the top of their paragraph
   const lifted = [...el.querySelectorAll<HTMLElement>(":scope .wfl")].filter(
@@ -651,4 +686,5 @@ export function repara(el: HTMLElement, env: Env, original: boolean): void {
   // every look of the other view goes, borders and line spacing too: only paraCss sets a paragraph's style
   el.style.cssText = "";
   paraCss(el, pf, env, el.dataset["box"] as Box);
+  if (el.dataset["lo"] !== undefined) giveWay(el);
 }

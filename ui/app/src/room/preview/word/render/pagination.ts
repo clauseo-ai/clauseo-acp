@@ -36,7 +36,27 @@ export function numberPages(panels: readonly Panel[], zoom: number): void {
     for (const el of body.children) {
       if (!(el instanceof HTMLElement) || el.getClientRects().length === 0) continue;
       if (el.hasAttribute("data-page") && used > 0) newPage();
-      const h = (el.getBoundingClientRect().height / zoom) * k;
+      const box = el.getBoundingClientRect();
+      const h = (box.height / zoom) * k;
+      const breaks = [...el.querySelectorAll<HTMLElement>(".wpm[data-kind='break']")].map(
+        (m) => m.getBoundingClientRect().top,
+      );
+      if (breaks.length > 0) {
+        // a page break inside the block: the words after it start a page (the mark stands where they begin)
+        const start = page;
+        let from = box.top;
+        for (const y of breaks) {
+          used += ((y - from) / zoom) * k;
+          newPage();
+          from = y;
+        }
+        used += ((box.bottom - from) / zoom) * k;
+        for (const f of el.querySelectorAll<HTMLElement>(".wpg")) {
+          const y = f.getBoundingClientRect().top;
+          at.set(f, start + breaks.filter((b) => b <= y).length);
+        }
+        continue;
+      }
       for (const f of el.querySelectorAll<HTMLElement>(".wpg")) at.set(f, page);
       if (used + h <= room) used += h;
       else if (el.tagName === "TABLE") {
@@ -69,8 +89,6 @@ export function numberPages(panels: readonly Panel[], zoom: number): void {
           page += 1;
         }
       }
-      // a page break inside the block: what follows it starts a page
-      if (el.querySelector(".wpm[data-kind='break']") !== null) newPage();
     }
     last.push(page);
   }

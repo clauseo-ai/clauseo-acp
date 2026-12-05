@@ -459,6 +459,10 @@
     overflow-wrap: break-word;
     hanging-punctuation: none;
   }
+  /* a paragraph whose own size gave way to its smaller words (build.ts): what it holds keeps that size */
+  :where(.wp[data-lo]) > * {
+    font-size: var(--wfs);
+  }
   .wp > .wm::after {
     content: "\200b";
   }

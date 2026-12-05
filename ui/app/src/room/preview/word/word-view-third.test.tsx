@@ -10,6 +10,7 @@ import {
   pageNumbers,
   repairing,
 } from "@clauseo/components/docx/samples-third.ts";
+import { docx, para } from "@clauseo/components/docx/samples-build.ts";
 import { notice } from "@clauseo/components/docx/samples.ts";
 import { WordView, type WordViewProps } from "./word-view.tsx";
 
@@ -306,4 +307,26 @@ test("a file Word must repair still opens, with one quiet line saying so and Ope
 test("a footer's page fields show numbers: the schedule's own page, restarted in roman, of the count of pages", async () => {
   await mount(await pageNumbers());
   expect($$(".wv-foot").map((f) => f.textContent)).toEqual(["Page i of 2"]);
+});
+
+test("a paragraph's lines stand as high as their words, not its own larger size; an empty one takes its mark's", async () => {
+  const run = (t: string) => `<w:r><w:rPr><w:sz w:val="18"/></w:rPr><w:t>${t}</w:t></w:r>`;
+  await mount(
+    await docx({
+      body: `<w:p>${run("Nine point words")}</w:p><w:p><w:pPr><w:rPr><w:sz w:val="28"/></w:rPr></w:pPr></w:p>${para("Twelve")}`,
+    }),
+  );
+  const [small, empty] = $$(".wv-sbody > .wp");
+  // the paragraph is 12 pt (16 px) by its style: its own size gives way to its 9 pt (12 px) words
+  expect([
+    small?.dataset["lo"],
+    small?.style.fontSize,
+    small?.style.getPropertyValue("--wfs"),
+  ]).toEqual(["12", "12px", "16px"]);
+  expect(small?.querySelector<HTMLElement>(".wm")?.style.fontSize).toBe("12px");
+  // an empty paragraph's line is its mark's: 14 pt
+  expect(empty?.dataset["lo"]).toBeUndefined();
+  expect(
+    Number.parseFloat(empty?.querySelector<HTMLElement>(".wm")?.style.fontSize ?? ""),
+  ).toBeCloseTo(18.667, 2);
 });
