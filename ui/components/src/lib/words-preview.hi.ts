@@ -33,15 +33,15 @@ export const HI = {
   "Opening {name}": "{name} खुल रहा है",
   "This document is locked with a password.": "यह दस्तावेज़ पासवर्ड से बंद है।",
   Password: "पासवर्ड",
-  "Open it": "इसे खोलें",
-  "That password didn't open it. Try again.": "उस पासवर्ड से यह नहीं खुला। फिर से कोशिश करें।",
+  "Open it": "खोलें",
+  "That password didn't open it. Try again.": "उस पासवर्ड से यह नहीं खुला। फिर से प्रयास करें।",
   // what went wrong, and the way on
   "This PDF is damaged, so Clauseo can't show it. Another program may still open it.":
     "यह PDF ख़राब है, इसलिए Clauseo इसे नहीं दिखा सकता। कोई दूसरा प्रोग्राम शायद इसे खोल ले।",
   "This document is no longer in the matter's folder.": "यह दस्तावेज़ अब मामले के फ़ोल्डर में नहीं है।",
   "The matter's folder didn't answer in time.": "मामले के फ़ोल्डर ने समय पर जवाब नहीं दिया।",
   "Clauseo couldn't show this document.": "Clauseo यह दस्तावेज़ नहीं दिखा सका।",
-  "Try again": "फिर से कोशिश करें",
+  "Try again": "फिर से प्रयास करें",
   // words chosen in a document
   "Ask about this": "इसके बारे में पूछें",
   Copy: "कॉपी करें",

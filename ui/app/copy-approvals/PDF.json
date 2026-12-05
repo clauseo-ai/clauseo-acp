@@ -155,14 +155,14 @@
   },
   "PDF-23": {
     "en": "Open it",
-    "hi": "इसे खोलें",
+    "hi": "खोलें",
     "status": "provisional",
     "at": "2026-12-05",
     "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-24": {
     "en": "That password didn't open it. Try again.",
-    "hi": "उस पासवर्ड से यह नहीं खुला। फिर से कोशिश करें।",
+    "hi": "उस पासवर्ड से यह नहीं खुला। फिर से प्रयास करें।",
     "status": "provisional",
     "at": "2026-12-05",
     "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
@@ -197,7 +197,7 @@
   },
   "PDF-29": {
     "en": "Try again",
-    "hi": "फिर से कोशिश करें",
+    "hi": "फिर से प्रयास करें",
     "status": "provisional",
     "at": "2026-12-05",
     "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
