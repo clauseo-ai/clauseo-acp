@@ -3,15 +3,15 @@
 // From 1200 px the sidebar's toggle hides or shows the rail's column, and the choice is kept for the window
 // (layout-store.ts); below, where the rail is folded, the same toggle opens and closes the folded rail's panel over the
 // work, the room's `railOpen`, and leaves the kept choice alone. The papers' toggle hides or shows the wall at every
-// width: its column from 1000 px (between 1000 and 1199 px it keeps its column, as the rail folds alone there), the
-// papers stacked under the conversation below. The reading column keeps its measure either way (shell.css's
+// width: its column from 1000 px (between 1000 and 1199 px it keeps its column, as the rail folds alone there), a
+// panel over the work from 640 to 999 px (below), the papers stacked under the conversation at a phone's width. The reading column keeps its measure either way (shell.css's
 // --gutter-start and --gutter-end). The window carries data-rail and data-wall, "hidden" for a hidden panel, for responsive.css; a panel
 // hidden while it held the focus gives the focus to its toggle. On the Mac the desktop's View menu says what each item
 // would do, so the page tells it the two shown flags whenever they change: below 1200 px the sidebar's is the panel's.
 // From 640 to 999 px the papers stand as a panel over the work (rail-shown.ts's usePapersOver): their toggle opens and
 // closes that panel, the room's own `paneOpen`, which starts closed and leaves the kept choice alone, as the folded
 // rail's does: the focus goes into it as it opens, Escape inside it closes it and gives the focus back to the toggle,
-// and it and the folded rail's panel never stand open together.
+// and it never stands open with the folded rail's panel or Versions' timeline.
 import { usePapersOver, useRailShown } from "@clauseo/components/clauseo/rail-shown.ts";
 import type { RoomScope } from "@clauseo/components/clauseo/room-scope.ts";
 import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
@@ -73,6 +73,12 @@ export function useRoomLayout({
     setWasOver(over);
     setPaneOpen(false);
   }
+  // Versions' timeline opening stands over the work too: the papers' panel gives way to it
+  const [wasVersions, setWasVersions] = useState(versions.open);
+  if (wasVersions !== versions.open) {
+    setWasVersions(versions.open);
+    if (versions.open) setPaneOpen(false);
+  }
   const papersToggle = useRef<HTMLButtonElement>(null);
   const keep = (next: Layout) => {
     writeLayout(label, next);
@@ -114,6 +120,7 @@ export function useRoomLayout({
       if (!paneOpen) {
         // one panel over the work at a time, and the focus goes into it: it comes last in the page's order
         setRailOpen(false);
+        if (versions.open) versions.close();
         requestAnimationFrame(() =>
           document
             .getElementById(room.id("pane"))

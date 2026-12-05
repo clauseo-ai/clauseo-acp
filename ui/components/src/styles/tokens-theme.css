@@ -379,6 +379,7 @@
 @custom-variant search-folded (@container (max-width: 11rem));
 @custom-variant toolbar-tight (@container room-top (max-width: 1400px));
 @custom-variant toolbar-narrow (@container room-top (max-width: 880px));
+@custom-variant toolbar-cramped (@container room-top (max-width: 800px));
 @custom-variant rail-folded (@media (min-width: 640px) and (max-width: 1199px));
 /* from 640 to 999 px the papers have no column: they open as a panel over the work (responsive.css) */
 @custom-variant pane-over (@media (min-width: 640px) and (max-width: 999.98px));

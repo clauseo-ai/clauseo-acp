@@ -58,7 +58,7 @@ function recorder() {
 async function mount(
   feed: BrowserFeed,
   panel: BrowserPanel,
-  onCollapse = () => {},
+  onCollapse: (handedBack?: boolean) => void = () => {},
   { expanded = false, onExpand = () => {} }: { expanded?: boolean; onExpand?: () => void } = {},
 ) {
   host = document.createElement("div");
@@ -155,11 +155,11 @@ test("an input method's commit goes once, though WebKit puts it in the field aga
 
 test("over the window the request says what Clauseo asked; Not now hands nothing back, Done, carry on does", async () => {
   const { feed, asks } = recorder();
-  let collapsed = 0;
+  const collapsed: (boolean | undefined)[] = [];
   await mount(
     feed,
     { ...PANEL, holder: "lawyer", asked: "Sign in to the e-filing portal" },
-    () => (collapsed += 1),
+    (handedBack?: boolean) => void collapsed.push(handedBack),
     { expanded: true },
   );
   const line = get("browser-line");
@@ -173,11 +173,12 @@ test("over the window the request says what Clauseo asked; Not now hands nothing
   await act(async () => get("browser-back")?.click());
   expect(asks).toContainEqual({ nav: "back" });
   await act(async () => get("browser-not-now")?.click());
-  expect(collapsed).toBe(1);
+  expect(collapsed).toEqual([undefined]);
   expect(asks).not.toContainEqual({ give: {} });
+  // the hand back says so, so the focus goes to the composer rather than to the card that is going
   await act(async () => get("browser-give")?.click());
   expect(asks).toContainEqual({ give: {} });
-  expect(collapsed).toBe(2);
+  expect(collapsed).toEqual([undefined, true]);
 });
 
 test("taken over unasked, the request says the browser is the lawyer's and Clauseo waits", async () => {

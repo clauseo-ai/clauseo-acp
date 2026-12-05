@@ -34,11 +34,13 @@ const SIZE_SETTLE_MS = 150;
  * card's Open the browser, or with no card to the composer, never to the page's body. */
 export function RoomBrowserTab({ browser }: { browser: RoomBrowser }) {
   if (browser.panel === null) return null;
-  const collapse = () => {
+  // after Not now the card stands, and its Open the browser takes the focus; after the hand back the card goes, so the
+  // composer takes it
+  const collapse = (handedBack = false) => {
     browser.setFull(false);
     requestAnimationFrame(() =>
       (
-        document.querySelector<HTMLElement>('[data-testid="browser-open"]') ??
+        (handedBack ? null : document.querySelector<HTMLElement>('[data-testid="browser-open"]')) ??
         document.querySelector<HTMLElement>(".room-composer textarea")
       )?.focus({ preventScroll: true }),
     );
@@ -67,7 +69,8 @@ export function BrowserPane({
   /** Whether it fills the window. */
   expanded: boolean;
   onExpand: () => void;
-  onCollapse: () => void;
+  /** Leaves the window: `handedBack` after Done, carry on. */
+  onCollapse: (handedBack?: boolean) => void;
 }) {
   const { lang } = useDisplay();
   const thread = panel.thread;
@@ -122,7 +125,7 @@ export function BrowserPane({
     window.clearTimeout(timer.current);
     asked.current = "";
     void feed.send(thread, { give: {} });
-    onCollapse();
+    onCollapse(true);
   };
   const finish = (
     <Button ref={done} kind="primary" size="small" data-testid="browser-give" onClick={give}>
@@ -160,7 +163,7 @@ export function BrowserPane({
             size="small"
             className="bp-back"
             data-testid="browser-collapse"
-            onClick={onCollapse}
+            onClick={() => onCollapse()}
           >
             <span aria-hidden="true">‹</span> {bw(lang, "Conversation")}
           </Button>
@@ -188,7 +191,7 @@ export function BrowserPane({
                   kind="quiet"
                   size="small"
                   data-testid="browser-not-now"
-                  onClick={onCollapse}
+                  onClick={() => onCollapse()}
                 >
                   {bw(lang, "Not now")}
                 </Button>

@@ -175,8 +175,8 @@
   }
 }
 
-/* where toasts stand: the window's foot, clear of a phone's home indicator and Safari's toolbar, 16 px in, 24 px from
-   1000 px */
+/* where toasts stand: the window's foot, clear of a phone's home indicator and Safari's toolbar, 16 px in, 24 px in the
+   desktop room, from 640 px (--breakpoint-mid) */
 @utility toast-place {
   bottom: calc(var(--s4) + env(safe-area-inset-bottom));
   left: max(var(--s4), env(safe-area-inset-left));
@@ -184,7 +184,7 @@
   @media (width >= 480px) {
     left: auto;
   }
-  @media (width >= 1000px) {
+  @media (width >= 640px) {
     bottom: calc(var(--s6) + env(safe-area-inset-bottom));
     right: max(var(--s6), env(safe-area-inset-right));
   }

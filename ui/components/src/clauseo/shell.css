@@ -248,12 +248,26 @@
     .room-matter {
       padding-right: var(--s3);
     }
-    .room-tools > .room-plan {
+    /* above plan-card.css's least width for the press, which loads later in the same layer */
+    .room-top .room-tools > .room-plan {
       min-width: 0;
     }
     .room-tools > .room-plan > :not(:first-child),
     .room-tools > .room-plan > .room-plan > :not(:first-child) {
       display: none;
+    }
+    /* the matter's line under its title keeps to one line */
+    .room-next {
+      flex-wrap: nowrap;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+  }
+  /* the narrowest desktop window (760 px): the plan is its meter alone, its name kept for assistive technology and in its
+     press's name and card, so the matter's title keeps its words */
+  @variant toolbar-cramped {
+    .room-tools .plan-meter-name {
+      @apply sr-only;
     }
   }
   /* Windows and Linux have no corner lights: at full width the lead holds the sidebar's toggle alone and is only as wide

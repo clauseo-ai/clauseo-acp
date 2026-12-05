@@ -155,7 +155,9 @@ overtakes the last keys typed. Done, carry on (Hand back) gives the room back.
   the open conversation's only; a browser that needs the lawyer in another conversation shows on
   the rail as a question and opens when the lawyer goes there, and the agent's ask waits. While
   the lawyer holds the browser over the window the page is laid out at the window's size, so a
-  page the agent reads right after the hand back may reflow to its own size again. The lawyer's
+  page the agent reads right after the hand back may reflow to its own size again; the guard puts
+  back the page's width and height, not a scale factor or mobile emulation the agent set itself.
+  Over the whole window the browser stands above the room's toasts. The lawyer's
   hold ends only with Hand back or the browser's stop. A desktop window from 640 to 999 px wide
   has no column for the pane: the Browser tab, with the documents, opens as a panel over the
   conversation from the papers' toggle (`responsive.css`, pane-over). While the panel fills the window the room
