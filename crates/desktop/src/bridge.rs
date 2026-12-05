@@ -98,9 +98,10 @@ pub(crate) struct Bridge {
     issued: Mutex<HashMap<FolderRefId, PathBuf>>,
     /// The paths `pick_skill` returned in this run; `AddSkill` takes no other.
     pub(super) skills_picked: Mutex<HashSet<String>>,
-    /// The data exports `pick_skill` returned this run (decision record 0066): the only paths a
-    /// `PreviewChats` export may name.
-    pub(super) exports_picked: Mutex<HashSet<String>>,
+    /// The data exports `pick_skill` returned this run (decision record 0066), each with the
+    /// window it was returned to: the only paths a `PreviewChats` export from that window may
+    /// name.
+    pub(super) exports_picked: Mutex<HashSet<(String, String)>>,
     /// The settings window's `RefreshLimits`, at most one per agent per 10 s.
     refreshes: RefreshThrottle,
     /// The `setup` command's path and its events (`setup.rs`, 0048).
@@ -317,6 +318,22 @@ impl Bridge {
             }
             _ => return Err(invalid(format!("window {label} may send no query"))),
         }
+        // Other apps' chats and skills (0066) are the settings window's alone: their titles and
+        // folders are the lawyer's, and nothing in the room needs them (Home's card only opens
+        // Settings).
+        let other_apps = matches!(
+            query,
+            HostQuery::OtherApps
+                | HostQuery::PreviewChats { .. }
+                | HostQuery::PreviewSkill {
+                    from: SkillFrom::App(_)
+                }
+        );
+        if other_apps && label != SETTINGS_WINDOW {
+            return Err(invalid(
+                "other apps' chats and skills are read from the settings window only",
+            ));
+        }
         match &query {
             HostQuery::ListMatters
             | HostQuery::GetDefaultLocation
@@ -392,10 +409,11 @@ impl Bridge {
             HostQuery::PreviewSkill {
                 from: SkillFrom::Path(path),
             } => admit::picked_skill(self, path)?,
-            // An export's chats: only a file this run's `pick_skill` (export) returned.
+            // An export's chats: only a file this run's `pick_skill` (export) returned to this
+            // window.
             HostQuery::PreviewChats {
                 from: ChatsFrom::Export(path),
-            } => admit::picked_export(self, path)?,
+            } => admit::picked_export(self, label, path)?,
         }
         self.host().await?.query(PRINCIPAL, query).await
     }
@@ -650,15 +668,16 @@ impl Bridge {
         Some(path)
     }
 
-    /// Asks `picker` for another app's data export and records its path, so a `PreviewChats`
-    /// of it is admitted; `None` when cancelled or not UTF-8.
-    pub(crate) async fn pick_export(&self, picker: &dyn Picker) -> Option<String> {
+    /// Asks `picker` for another app's data export and records its path for the window
+    /// `label`, so a `PreviewChats` of it from that window is admitted; `None` when cancelled or
+    /// not UTF-8.
+    pub(crate) async fn pick_export(&self, label: &str, picker: &dyn Picker) -> Option<String> {
         let path = picked::long_name(&picker.pick().await?);
         let Some(path) = path.to_str().map(str::to_owned) else {
             tracing::warn!("an export picked has a path that is not UTF-8; not read");
             return None;
         };
-        lock(&self.exports_picked).insert(path.clone());
+        lock(&self.exports_picked).insert((label.to_owned(), path.clone()));
         Some(path)
     }
 

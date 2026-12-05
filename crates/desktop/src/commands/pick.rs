@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use clauseo_protocol::{ErrorCode, HostError};
 use clauseo_settings::{KnownFolder, PlatformDirs as _, SystemDirs};
-use tauri::{AppHandle, Runtime, State};
+use tauri::{AppHandle, Runtime, State, Webview};
 
 use crate::bridge::Bridge;
 use crate::chooser::{Chooser, Go, Listing, PickAnswer, Route, StartPoint};
@@ -73,20 +73,26 @@ pub(crate) enum Picked {
 #[cfg_attr(test, specta::specta)]
 pub(crate) async fn pick_skill<R: Runtime>(
     app: AppHandle<R>,
+    webview: Webview<R>,
     bridge: State<'_, Bridge>,
     last: State<'_, LastPick>,
     files: bool,
     what: Option<PickWhat>,
 ) -> Result<Option<Picked>, HostError> {
     crate::ipc::timed("pick_skill", async {
-        match what.unwrap_or(PickWhat::Skill) {
+        let what = what.unwrap_or(PickWhat::Skill);
+        admit_pick(webview.label(), what)?;
+        match what {
             PickWhat::Skill => {
                 let picker = crate::dialogs::SkillPicker::new(app, files);
                 Ok(bridge.pick_skill(&picker).await.map(Picked::Path))
             }
             PickWhat::Export => {
                 let picker = crate::dialogs::SkillPicker::export(app);
-                Ok(bridge.pick_export(&picker).await.map(Picked::Path))
+                Ok(bridge
+                    .pick_export(webview.label(), &picker)
+                    .await
+                    .map(Picked::Path))
             }
             PickWhat::MatterFolder => {
                 let picked = native_pick(app, &bridge, &last, None).await?;
@@ -95,6 +101,24 @@ pub(crate) async fn pick_skill<R: Runtime>(
         }
     })
     .await
+}
+
+/// Whether the window `label` may open the picker for `what`: an export or a new matter's
+/// folder for imported chats only from the settings window (0066), where Bring over from other
+/// apps is; "Add a skill"'s from either window.
+pub(crate) fn admit_pick(label: &str, what: PickWhat) -> Result<(), HostError> {
+    match what {
+        PickWhat::Skill => Ok(()),
+        PickWhat::Export | PickWhat::MatterFolder
+            if label == crate::settings_window::SETTINGS_WINDOW =>
+        {
+            Ok(())
+        }
+        PickWhat::Export | PickWhat::MatterFolder => Err(HostError::new(
+            ErrorCode::CommandInvalid,
+            "an export or a folder for imported chats is picked from the settings window only",
+        )),
+    }
 }
 
 /// Where the native dialog opens for `hint` (`None` is `"last"`), as `dialogs::start_for` gives

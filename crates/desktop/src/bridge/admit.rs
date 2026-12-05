@@ -343,17 +343,22 @@ pub(super) fn picked_source(bridge: &Bridge, source: &MatterSource) -> Result<()
     }
 }
 
-/// Whether this run's `pick_folder` issued `folder`: `command.invalid` when it did not.
-/// Admits an `AddSkill` whose `path` this run's `pick_skill` returned. The message names no
-/// path (it may hold the lawyer's name).
-pub(super) fn picked_export(bridge: &Bridge, path: &str) -> Result<(), HostError> {
-    if lock(&bridge.exports_picked).contains(path) {
+/// Admits a `PreviewChats` of the export `path` from the window `label` when this run's
+/// `pick_skill` (export) returned it to that window. The message names no path (it may hold
+/// the lawyer's name).
+pub(super) fn picked_export(bridge: &Bridge, label: &str, path: &str) -> Result<(), HostError> {
+    let key = (label.to_owned(), path.to_owned());
+    if lock(&bridge.exports_picked).contains(&key) {
         Ok(())
     } else {
-        Err(invalid("the export's path was not picked in this run"))
+        Err(invalid(
+            "the export's path was not picked in this window in this run",
+        ))
     }
 }
 
+/// Admits an `AddSkill` whose `path` this run's `pick_skill` returned. The message names no
+/// path (it may hold the lawyer's name).
 pub(super) fn picked_skill(bridge: &Bridge, path: &str) -> Result<(), HostError> {
     if lock(&bridge.skills_picked).contains(path) {
         Ok(())
@@ -362,6 +367,7 @@ pub(super) fn picked_skill(bridge: &Bridge, path: &str) -> Result<(), HostError>
     }
 }
 
+/// Whether this run's `pick_folder` issued `folder`: `command.invalid` when it did not.
 fn picked(bridge: &Bridge, folder: FolderRefId) -> Result<(), HostError> {
     if lock(&bridge.issued).contains_key(&folder) {
         Ok(())

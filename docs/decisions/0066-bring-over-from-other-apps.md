@@ -71,8 +71,10 @@ picker. Home shows one card that opens it. Three groups:
 - **Wire.** `HostQuery::OtherApps` answers `OtherAppsFound`: Codex's and Claude Code's session
   files and skills, counted without reading a chat, the matter chats went into before (`into`),
   and the default location. `HostQuery::PreviewChats { from }`, `from` an export path or an app
-  (`claude_code`, `codex`), answers `ChatPreview::Found { token, chats, more, left_out }` (newest
-  first, at most 20,000 rows, each `{key, app, title, started, messages, imported}`) or
+  (`claude_code`, `codex`), answers `ChatPreview::Found { token, chats, more, left_out }` (the
+  chats not brought over into the matter first, then newest first, at most 20,000 rows kept
+  while reading, each `{key, app, title, started, messages, imported}`, so a second preview
+  after an import reaches the chats the first left out) or
   `ChatPreview::Refused { why }` (`nothing_found`, `damaged`, `unsafe`, `too_big`,
   `unknown_shape`). `HostCommand::ImportChats { token, pick: "all" | {keys}, matter }` answers
   `CommandOutcome::ChatsImported { written, already }`. New error code `chats.preview_expired`
@@ -81,49 +83,75 @@ picker. Home shows one card that opens it. Three groups:
   chats went into before. With none, the page makes one with `CreateMatter` (name "Imported
   chats", in the default location, or in a folder the lawyer picks), then imports into it.
 - **The document.** `<app folder>/<YYYY-MM-DD> <title>.md` (`Undated <title>.md` without a date;
-  a name every OS holds, at most 90 characters before `.md`; ` (2)` on when taken), in the folder
+  a name every OS holds, at most 90 characters before `.md` and 249 UTF-8 bytes in all, cut at a
+  character's boundary, so ` (999)` still fits a 255-byte name; ` (2)` on when taken), in the folder
   `ChatGPT`, `Claude`, `Claude Code` or `Codex`. Front matter `title` (a JSON string), `from`,
   `started`, `imported` and `chat: <app>:<id>`, then `# <title>`, one line saying where it came
   from, and each message under `## You · <date> UTC` or `## <assistant> · <date> UTC`, its words
-  as the app kept them, then `Attached: <names>`. Times are UTC: no time zone database.
+  as the app kept them, then `Attached: <names>`. Each message stays as the app kept it, with its
+  own time; only pieces the app marks as one message (Claude Code's lines of one `message.id`)
+  are joined. Times are UTC: no time zone database.
 - **What is kept.** The lawyer's and the assistant's visible words, each message's time and the
   attachments' names. Dropped: tool calls and results, reasoning, system and hidden messages, a
   ChatGPT branch not shown (the thread runs up from `current_node`), Codex's and Claude Code's
   own prompts (environment context, command output, caveats), Claude Code's helper agents
-  (`isSidechain`) and its own (`isMeta`) lines. Codex keeps the `event_msg` messages the lawyer
-  saw, falling back to `response_item` messages for an older file. A chat with nothing left is
-  counted in `left_out`.
+  (`isSidechain`), its own (`isMeta`) lines and its compaction summaries (`isCompactSummary`).
+  A Claude Code session is a tree (`uuid`, `parentUuid`): a rewound branch stays in the file, so
+  the chat is the branch ending at the last conversation line, followed up `parentUuid` (or
+  `logicalParentUuid` across a compaction), each line once; a ChatGPT branch likewise visits each
+  node once, so a cycle ends it. Codex keeps the `event_msg` messages the lawyer saw, falling
+  back to `response_item` messages for an older file, and notes a prompt's `local_images` by
+  file name and `images` as "an image", never reading them. A chat with nothing left is counted
+  in `left_out`.
 - **Once each.** A chat's key is `<app>:<the app's id>`. `.clauseo/added-documents.json` in the
   matter folder records each key with the path it took; a key counts as brought over while its
   file is still there, so a deleted document can come back and a second import skips the rest.
+  Before a batch is placed its keys are recorded as pending with each document's marker line
+  (`chat: <key>`); a write cut short between placing and recording is settled on the next one by
+  finding each pending document by its marker, so a retry writes no numbered copy. A ledger that
+  does not read, or would pass its 32 MiB read limit, fails the write.
 
 ### Safety and privacy
 
 - **Only what the lawyer picked.** An export path reaches the host only if this run's
-  `pick_skill` (`what: export`, a `.zip` or `.json` file dialog) returned it: the bridge keeps
-  those paths apart from skills' (`exports_picked`). An app's files are read only under the
-  folders the desktop configured (`HostConfig::with_other_apps`: home, `$CODEX_HOME` or
-  `~/.codex`, `$CLAUDE_CONFIG_DIR` or `~/.claude`, an override taken only when absolute); a host
-  without them reads none, so no test reaches a real home.
+  `pick_skill` (`what: export`, a `.zip` or `.json` file dialog) returned it to the same window:
+  the bridge keeps those paths, with the window, apart from skills' (`exports_picked`).
+  `OtherApps`, `PreviewChats` and `PreviewSkill` of an app are the settings window's alone, as
+  are `pick_skill`'s `export` and `matter_folder`: Home's card only opens Settings. An app's
+  files are read only under the folders the desktop configured
+  (`HostConfig::with_other_apps`: home, `$CODEX_HOME` or `~/.codex`, `$CLAUDE_CONFIG_DIR` or
+  `~/.claude`, an override taken only when absolute); a host without them reads none, so no
+  test reaches a real home. Below an app's folder no link is followed: `projects`, `sessions`,
+  `archived_sessions`, every folder and file in them, `session_index.jsonl` (read to 64 MiB)
+  and the skill roots are opened or checked without following one, and only regular files are
+  read, capped on the opened handle.
 - **No new permission.** The export and folder pickers are `pick_skill` with a `what`
   argument, the settings window's existing grant (0028). The settings window may send
   `ImportChats` and a `CreateMatter` in a new folder (default location or a ref this run's picker
   issued); the main window may not import chats.
 - **The zip, read in place.** `clauseo-chat-import` opens the zip's directory, refuses the whole
-  zip when any name would land outside a folder (`..`, a root, a drive, a `\`), when an entry it
-  reads is encrypted or a link, or past 200,000 entries; it reads only `conversations*.json` at
-  the top or one folder down (never `__MACOSX` or a hidden folder), and never unpacks anything to
-  disk. Each entry is capped at 8 GiB as the bytes come out. A cut or damaged zip is `damaged`.
+  zip when any name would land outside a folder (`..`, a root, a drive, a `\`) or is listed
+  twice, when an entry it reads is encrypted or a link, or when its end record (zip64's too) says
+  more than 200,000 entries or a central directory over 64 MiB, checked before anything is
+  indexed; it reads only `conversations*.json` at the top or one folder down (never `__MACOSX` or
+  a hidden folder), and never unpacks anything to disk. One budget of 8 GiB covers every
+  conversations file of an export as the bytes come out. A cut or damaged zip is `damaged`.
 - **Bounded memory.** A conversations file is split into its array's elements by a byte scanner
   (strings, escapes, nesting), and one element at a time is parsed; an element over 64 MiB is
   skipped and counted, never parsed. Session files are read a line at a time, a line over
-  16 MiB skipped; a file over 1 GiB is skipped; at most 20,000 files per app. The import reads
+  16 MiB skipped; a file over 1 GiB is skipped; at most 20,000 files per app, those whose name
+  says a chat not brought over first, the rest counted in `more`. The import reads
   the source again on the matter's thread and writes in batches of 100 documents or 16 MiB.
 - **The matter's writer.** `ImportChats` runs on the matter's own thread and is refused while a
-  turn, an undo or a restore runs or waits there; the next checkpoint records the documents as
-  the lawyer's change. Documents are written through `clauseo_matters` (`Matter::add_documents`):
-  staged in `.clauseo/incoming-documents/`, synced, given their name by a hard link that fails on
-  a taken name (or a rename once the name is checked free), never over a file.
+  turn, an undo, a restore or another import runs or waits there; it holds the writer from its
+  send until the thread answers, so a relocate, an undo, a restore, a bring-in and `ForgetMatter`
+  are refused meanwhile (turns still run; their checkpoints wait behind the writes). The next
+  checkpoint records the documents as the lawyer's change. Documents are written through
+  `clauseo_matters` (`Matter::add_documents`): the matter folder, `.clauseo`, the staging folder
+  `.clauseo/incoming-documents/` and the app's folder are each opened once without following a
+  link and used by handle, so a linked folder fails the write and nothing lands outside; each
+  document is synced, then given its name by a hard link or a rename that never replaces
+  (`RENAME_NOREPLACE`, `RENAME_EXCL`, `MoveFileExW` without replace), never over a file.
 - **Logs.** A read's failure logs its code only, never a path, a title or a chat's words.
 
 ### Skills

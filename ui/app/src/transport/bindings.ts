@@ -1326,17 +1326,24 @@ export type ChatPick =
 
 /**  `PreviewChats`' answer. */
 export type ChatPreview = 
-/**  The chats found, newest first, under a token `ImportChats` names (it lasts 30 minutes). */
+/**
+ *  The chats found, under a token `ImportChats` names (it lasts 30 minutes): those not
+ *  brought over into the matter yet first, then the newest, so a second preview after an
+ *  import lists the chats the first left out.
+ */
 ({ found: {
 	/**  The preview's token. */
 	token: string,
 	/**  At most [`CHATS_SHOWN_MAX`] chats. */
 	chats: ChatRow[],
-	/**  Chats past [`CHATS_SHOWN_MAX`], not listed. */
+	/**
+	 *  Chats past [`CHATS_SHOWN_MAX`], not listed; with an app's chats, also its session
+	 *  files past the most one preview reads.
+	 */
 	more: number,
 	/**
-	 *  Chats left out: too big to read, in a shape Clauseo does not know, or with no
-	 *  words left once tools' traffic is dropped.
+	 *  Chats left out: too big to read, in a shape Clauseo does not know, with no words
+	 *  left once tools' traffic is dropped, or with an id too long to name.
 	 */
 	left_out: number,
 } }) & { refused?: never } | 
