@@ -33,7 +33,7 @@ type Pages = {
   done: boolean;
 };
 
-/** Whether an element scrolls itself, or leaves it to the page (the room below 1000 px). */
+/** Whether an element scrolls itself, or leaves it to the page (the room below 640 px). */
 const scrolls = (el: HTMLElement) => getComputedStyle(el).overflowY !== "visible";
 
 const pickEpoch = (v: StreamView | undefined) => v?.epoch ?? null;
@@ -151,7 +151,7 @@ export function useOlder(
   useEffect(() => {
     const el = scroller();
     if (el === null || stream === null || !hasOlder || own?.done === true) return;
-    // one listener, on whichever scrolls: the thread itself, or the page below 1000 px; asked again on a resize
+    // one listener, on whichever scrolls: the thread itself, or the page below 640 px; asked again on a resize
     let self = scrolls(el);
     let target: HTMLElement | Window = self ? el : window;
     // a jump to an entry above what is held (reach) asks for the next page wherever the view is, as each lands

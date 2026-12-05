@@ -1,4 +1,4 @@
-/* The room at other widths. A mid window folds the rail behind the sidebar's toggle; under 1000 px the room is one
+/* The room at other widths. A mid window folds the rail behind the sidebar's toggle; under 640 px the room is one
    column, the composer docked to the bottom, and the toggle opens the list over it. These rules stand outside
    the cascade layers on purpose: at these widths they override the primitives' own classes, such as the search
    field's width and the Ask button's sides. */
@@ -116,7 +116,7 @@
 .room-window[data-wall="hidden"] .room-pane {
   display: none;
 }
-/* from 1000 px their column goes to nothing, and the work stands 12 px in from the window's right, as from its left
+/* from 640 px their column goes to nothing, and the work stands 12 px in from the window's right, as from its left
    on a mid window */
 @variant mid {
   .room-window[data-wall="hidden"] {
@@ -225,7 +225,7 @@
     align-items: center;
     column-gap: var(--s3);
   }
-  /* The sidebar's toggle opens the list as a panel over the work, as the folded rail does from 1000 px: nothing under
+  /* The sidebar's toggle opens the list as a panel over the work, as the folded rail does from 640 px: nothing under
      it moves and the page grows by nothing (D-061; at 960 px the list once ran inline and pushed the work below the fold). It stands
      fixed under the toolbar, which keeps the window's top where the window draws its own frame, and its list scrolls
      inside it. Escape in it folds it, as in the folded rail */
@@ -490,5 +490,41 @@
     align-self: flex-start;
     margin-top: calc((var(--lead-h) - var(--s3)) / 2 - var(--s3) - env(safe-area-inset-top));
     margin-left: calc(var(--s5) - var(--s4) - env(safe-area-inset-left));
+  }
+}
+
+/* ---------- 640 to 999 px: a desktop window turned portrait or dragged narrow (rail-shown.ts's usePapersOver). The
+   desktop room, the rail folded behind its toggle, but the papers have no column: the work takes the window's
+   width, and the papers (and the browser, their tab) stand as a panel over it from the right, as the matters do from
+   the left, opened and closed by their toggle (room-layout.ts). ---------- */
+@variant pane-over {
+  .room-window {
+    --pane-w: 0px;
+    --wall-reach: calc(-1 * var(--s3));
+  }
+  .room-centre {
+    margin-right: var(--s3);
+  }
+  /* the papers' panel, under the toolbar at the right, its list scrolling inside it; above the folded rail's panel,
+     which the room closes as this one opens */
+  .room-pane {
+    position: fixed;
+    z-index: 11;
+    top: var(--top-h, var(--toolbar));
+    right: calc(var(--s3) + env(safe-area-inset-right));
+    bottom: calc(var(--s3) + env(safe-area-inset-bottom));
+    width: min(var(--pane-over-w), calc(var(--view-w) - 2 * var(--s3)));
+    margin: 0;
+    padding: var(--s3) var(--s4) var(--s4);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: var(--r-card);
+    background: var(--ground);
+    box-shadow: var(--e3);
+  }
+  /* the browser's tab and a view's take more of the window */
+  .room-pane[data-pane-tab="browser"],
+  .room-pane[data-pane-tab="view"] {
+    width: min(var(--pane-over-w-wide), calc(var(--view-w) - 2 * var(--s3)));
   }
 }

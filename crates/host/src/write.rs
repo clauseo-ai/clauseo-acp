@@ -244,7 +244,7 @@ pub(crate) fn remove_old_file(path: &Path) -> io::Result<()> {
 /// Removes the file `path` without following a link: `symlink_metadata` first, which never
 /// follows one, then the name itself (a link at it goes, never what it points at). A folder at
 /// the name is left, with an error; a missing name is fine. A session's proxy password file
-/// (`actor/turn/launch_checks/egress.rs`).
+/// (`actor/turn/launch_checks/egress.rs`) and its panel token file (`launch_checks/panel.rs`).
 pub(crate) fn remove_file_no_follow(path: &Path) -> io::Result<()> {
     match std::fs::symlink_metadata(path) {
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),

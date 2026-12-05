@@ -71,7 +71,7 @@ export function PlanMeter({
         data-tauri-drag-region={drag}
         {...(inButton ? { render: withoutHiddenX, role: "none", "aria-valuetext": undefined } : {})}
       >
-        <BaseMeter.Label className="text-primary" data-tauri-drag-region={drag}>
+        <BaseMeter.Label className="plan-meter-name text-primary" data-tauri-drag-region={drag}>
           {name}
         </BaseMeter.Label>
         {track && (

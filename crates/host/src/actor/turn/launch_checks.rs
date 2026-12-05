@@ -189,6 +189,12 @@ pub(crate) struct RunFolders {
     /// `tools.views` is on and the hook offers a `views` entry; it stops when the last clone
     /// drops, as the case-law relay does.
     pub(crate) views: Option<Arc<views::ViewsRelay>>,
+    /// `<root>/panel-token`: the browser panel relay's token file, written only when it opened.
+    pub(crate) panel_token: PathBuf,
+    /// The session's browser panel relay ([`panel`]), opened on the launch-prep thread when the
+    /// host has a panel hub and the session gets the `browser` entry; it stops when the last
+    /// clone drops, and leaves the hub at the session's end.
+    pub(crate) panel: Option<Arc<panel::Panel>>,
     /// The session's egress proxy ([`egress`]), opened on the launch-prep thread when the
     /// session can get the browser and its Chrome and claims were found; none otherwise, or
     /// when it did not open or its password file was not written (`NoProxy`). It closes when
@@ -236,6 +242,7 @@ impl RunFolders {
             relay_token: relay::token_file(&root),
             views_token: views::token_file(&root),
             views_guide: views::guide_file(&root),
+            panel_token: panel::token_file(&root),
             proxy_secret: egress::secret_file(&root),
             notes: notes_dir(data, key.matter),
             root,
@@ -249,6 +256,7 @@ impl RunFolders {
             data_deny: LaunchDeny::fixed(vec![data.to_owned()]),
             case_law: relay::CaseLaw::Absent,
             views: None,
+            panel: None,
             egress: None,
             lease: Arc::default(),
             slot_waited: false,
@@ -555,6 +563,7 @@ use claim::claim;
 pub(super) mod egress;
 use paths::Claims;
 pub(super) mod folder;
+pub(super) mod panel;
 pub(super) mod relay;
 mod straggler;
 pub(super) mod views;

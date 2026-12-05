@@ -109,6 +109,7 @@ pub(super) fn inputs<'a>(browser_dir: &'a Path, chrome: Option<&'a Path>) -> Bro
         matter_downloads: Path::new("/matters/smith/downloads"),
         fallback_downloads: Path::new("/data/agent-state/m1/downloads"),
         claims: Some(claims()),
+        panel: None,
     }
 }
 
@@ -153,6 +154,61 @@ fn the_browser_entry_is_filled_per_session() {
     assert_eq!(args[5..7], ["--cdp-port", "61101"]);
     // Another hook server goes as it came: only the browser's tokens are the host's.
     assert_eq!(servers[1], other_server());
+}
+
+/// The browser panel's two variables (decision record 0065): filled with the relay's port and
+/// token file when the session's panel relay opened, and dropped, the entry kept, when not.
+#[test]
+fn the_panel_variables_are_filled_or_dropped_and_the_browser_stays() {
+    let dir = PathBuf::from("/data/run/t-1/browser");
+    let chrome = PathBuf::from("/Applications/Chrome");
+    let McpServer::Stdio {
+        name,
+        command,
+        args,
+        mut env,
+    } = browser_server()
+    else {
+        panic!("expected a stdio server");
+    };
+    env.push((
+        "CLAUSEO_PANEL".to_owned(),
+        "127.0.0.1:{panel_port}".to_owned(),
+    ));
+    env.push((
+        "CLAUSEO_PANEL_TOKEN_FILE".to_owned(),
+        "{panel_token_file}".to_owned(),
+    ));
+    let entry = McpServer::Stdio {
+        name,
+        command,
+        args,
+        env,
+    };
+    let panel_env = |inputs: BrowserInputs<'_>| {
+        let (servers, state) = hook_servers(vec![entry.clone()], &inputs);
+        assert_eq!(reason(state), None, "the browser goes either way");
+        let McpServer::Stdio { env, .. } = &servers[0] else {
+            panic!("expected a stdio server");
+        };
+        env.iter()
+            .filter(|(key, _)| key.starts_with("CLAUSEO_PANEL"))
+            .map(|(key, value)| format!("{key}={value}"))
+            .collect::<Vec<_>>()
+    };
+    let token = Path::new("/data/run/t-1/panel-token");
+    let with = BrowserInputs {
+        panel: Some((50_123, token)),
+        ..inputs(&dir, Some(&chrome))
+    };
+    assert_eq!(
+        panel_env(with),
+        [
+            "CLAUSEO_PANEL=127.0.0.1:50123",
+            "CLAUSEO_PANEL_TOKEN_FILE=/data/run/t-1/panel-token"
+        ]
+    );
+    assert_eq!(panel_env(inputs(&dir, Some(&chrome))), Vec::<String>::new());
 }
 
 #[test]

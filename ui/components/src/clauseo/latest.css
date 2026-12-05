@@ -22,7 +22,7 @@
 }
 
 @variant max-mid {
-  /* the page scrolls under 1000 px: the dock holds at the window's foot, on the docked composer's top edge, whose
+  /* the page scrolls under 640 px: the dock holds at the window's foot, on the docked composer's top edge, whose
      height the composer keeps on the room (--composer-h) */
   .room-latest {
     position: sticky;

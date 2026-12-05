@@ -148,6 +148,7 @@ fn start_one(
         profile: &launcher.profile,
         proxy: launcher.proxy.as_deref(),
         env: &launcher.chrome_env,
+        major: chrome::look::major_version(executable),
     };
     record::write_state(&launcher.cwd, &launcher.run, &ChromeState::Starting);
     let started = chrome::launch(
@@ -176,6 +177,8 @@ fn start_one(
         )?;
         // The guard's own CDP clients (the proxy's credential), before agent-browser exists.
         browser.start_guard(&launcher.env, launcher.proxy_secret.as_ref())?;
+        // The panel's own sessions, before agent-browser exists too (`panel.rs`).
+        browser.attach_panel(&launcher.panel);
         Ok((browser, endpoint))
     });
     if started.is_err() {

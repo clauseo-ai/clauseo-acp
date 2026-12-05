@@ -181,6 +181,14 @@ converted document. From there they can call any IPC command the page can reach.
   prefetch made no lookup in a probe of mDNSResponder's log, 2026-11-30). This gap is open in
   this release, so `tools.views` defaults to off in a release build
   (`CLAUSEO_RELEASE_MODE=release`) and on in test and dry builds
+- `built`: The browser panel ([0065](decisions/0065-browser-panel.md)) reaches the room over
+  the `clauseo-browser` scheme (`clauseo-browser:`, Windows `https://clauseo-browser.localhost`),
+  which adds no command or permission and answers only the `main` webview with the app's exact
+  `Origin`: a view's sealed frame (origin `null`, `connect-src 'none'`) and every other window
+  are refused, and the app's CSP names the scheme in `connect-src` only. It serves the panels'
+  state and frames from memory and takes one checked ask per request; the page's titles,
+  addresses and dialog text are shown as text. The lawyer's input reaches the browser only
+  through the guard's checks, and only while the lawyer holds the browser
 - `designed`: Markdown renders without raw HTML; DOMPurify only on the few HTML-string paths
 
 ## Agents
@@ -231,6 +239,12 @@ any ACP message, including permission requests with misleading text.
   `CLAUDE_CODE_USE_POWERSHELL_TOOL=1` and denies the whole `Bash` tool (decision record 0030,
   2026-11-16); every Windows acceptance row runs on a Git-free machine with 5.1 only and with
   `pwsh` 7 installed
+- `built`: The browser panel ([0065](decisions/0065-browser-panel.md)): the guard reaches the
+  host over a per-launch loopback relay with a token file it reads once and deletes; the
+  guard's own CDP sessions are refused to agent-browser; the agent's browser tools are refused
+  while the lawyer holds the browser; what the lawyer types is taken out of everything the agent
+  reads from the browser (not out of a screenshot the agent takes later); nothing of the panel
+  is stored or logged. Residual: a page may show the typed text in another form
 - `built`: The launch check (#1167) refuses a Claude launch whose sandbox or pre-write guard hook
   would be silently weaker
 - `built`: In the guarded browser (Codex, through `clauseo-mcp browser-guard`) a page whose

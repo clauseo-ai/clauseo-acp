@@ -238,7 +238,12 @@ fn every_agent_with_a_kind_gets_the_author_the_case_law_and_the_views_entries() 
             .map(String::as_str),
         Some("{proxy_secret_file}")
     );
-    assert_eq!(browser.env.len(), if cfg!(windows) { 5 } else { 6 });
+    // The browser panel's relay (decision record 0065): its address and its token's file.
+    assert_eq!(
+        browser.env.get("CLAUSEO_PANEL").map(String::as_str),
+        Some("127.0.0.1:{panel_port}")
+    );
+    assert_eq!(browser.env.len(), if cfg!(windows) { 7 } else { 8 });
 }
 
 #[test]

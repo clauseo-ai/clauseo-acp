@@ -119,6 +119,15 @@ impl Secrets {
         }
     }
 
+    /// Text taken out only whole, in any case: what the lawyer typed in the browser panel
+    /// (`panel/typed.rs`), where a start of it is no secret.
+    pub(crate) fn whole(bytes: &[u8]) -> Secrets {
+        Secrets {
+            url: bytes.to_vec(),
+            entries: Vec::new(),
+        }
+    }
+
     /// The same, but a start of the secret (the first entry) is taken out only when it runs
     /// [`MIN_PREFIX`] characters past its first `fixed`, which are no secret. Other entries,
     /// the session key, keep [`MIN_PREFIX`].
@@ -215,6 +224,17 @@ pub(crate) fn remember(secrets: &Secrets) {
     if !known.contains(secrets) {
         known.push(secrets.clone());
     }
+}
+
+/// Stops taking `secrets` out (the oldest of what the lawyer typed, `panel/typed.rs`).
+pub(crate) fn forget(secrets: &Secrets) {
+    lock(&KNOWN).retain(|known| known != secrets);
+}
+
+/// `line` with `secrets` taken out as [`line`] takes the remembered ones; none when nothing
+/// matched.
+pub(crate) fn with(line: &[u8], secrets: &[Secrets]) -> Option<Vec<u8>> {
+    scan(line, secrets, false).0
 }
 
 /// A whole line of agent-browser's stdout redacted with every secret [`remember`]ed; none when

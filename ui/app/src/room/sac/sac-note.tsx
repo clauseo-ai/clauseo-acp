@@ -16,7 +16,7 @@ import { SAC_GUIDE } from "./guide.ts";
 export function SacNote({ transport, onGotIt }: { transport: HostTransport; onGotIt: () => void }) {
   const { lang } = useDisplay();
   return (
-    <div className="mx-auto box-content max-w-measure px-thread-pad pt-s4" data-testid="sac-note">
+    <div className="room-column pt-s4" data-testid="sac-note">
       <div className="flex items-center gap-s2 text-small text-muted" role="status">
         <span className="flex-none" aria-hidden="true">
           <IconAbout size={16} />

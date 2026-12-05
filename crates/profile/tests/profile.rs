@@ -333,6 +333,9 @@ fn the_browser_entry_runs_the_guard_with_its_ports_and_variables() {
     if cfg!(unix) {
         expected.push(("AGENT_BROWSER_SOCKET_DIR", "{socket_dir}".to_owned()));
     }
+    // The browser panel's relay (decision record 0065): its address and its token's file.
+    expected.push(("CLAUSEO_PANEL", "127.0.0.1:{panel_port}".to_owned()));
+    expected.push(("CLAUSEO_PANEL_TOKEN_FILE", "{panel_token_file}".to_owned()));
     // The session proxy's password (ADR 0053): the path of its file, never the password.
     expected.push((
         "CLAUSEO_PROXY_SECRET_FILE",

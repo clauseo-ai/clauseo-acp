@@ -7,6 +7,7 @@ import { SearchField } from "../ui/field.tsx";
 import { PlanMeter, type PlanLevel, type PlanState } from "../ui/meter.tsx";
 import { Toolbar, ToolbarPair, ToolbarPairButton } from "../ui/toolbar.tsx";
 import { IconHistory, IconSidebarLeft, IconSidebarRight, IconUndo } from "../icons/icons.tsx";
+import { bw } from "../lib/words-browser.ts";
 import { Tooltip } from "../ui/tooltip.tsx";
 import { cn } from "../lib/cn.ts";
 import { useDisplay, type Lang, type Platform } from "../lib/display.ts";
@@ -91,6 +92,9 @@ export type RoomToolbarProps = {
     controls: string;
     ref?: Ref<HTMLButtonElement>;
     testId?: string;
+    /** Optional: the open conversation's browser waits on the lawyer: while the papers are out of sight, the toggle
+     * carries the court-yellow dot, as the sidebar's does for a matter that waits. */
+    waits?: boolean;
   };
   /** The window's chrome, where it isn't the computer's own. Defaults to the computer's platform. */
   platform?: Platform;
@@ -169,6 +173,7 @@ export function RoomToolbar(p: RoomToolbarProps) {
   const titleLang = p.titleLang ?? "en";
   const room = useRoom();
   const papers = p.papers;
+  const dot = papers?.waits === true && !papers.shown;
   const railLabel = vw.v(p.railOpen ? "Hide the sidebar" : "Show the sidebar");
   const papersLabel = vw.v(papers?.shown === false ? "Show the documents" : "Hide the documents");
   const undo = useRef<HTMLButtonElement>(null);
@@ -333,8 +338,12 @@ export function RoomToolbar(p: RoomToolbarProps) {
               kind="quiet"
               size="small"
               shape="icon"
-              className="room-wall-toggle"
-              aria-label={papersLabel}
+              className={cn("room-wall-toggle", dot && "room-rail-waits")}
+              aria-label={
+                dot
+                  ? `${papersLabel}. ${bw(w.lang, "Clauseo needs you in the browser")}`
+                  : papersLabel
+              }
               aria-expanded={papers.shown}
               aria-controls={papers.controls}
               onClick={papers.onToggle}
@@ -342,6 +351,7 @@ export function RoomToolbar(p: RoomToolbarProps) {
               {...(papers.testId === undefined ? {} : { "data-testid": papers.testId })}
             >
               <IconSidebarRight size={16} />
+              {dot && <i className="room-rail-wait" aria-hidden="true" />}
             </Button>
           </Tooltip>
         )}

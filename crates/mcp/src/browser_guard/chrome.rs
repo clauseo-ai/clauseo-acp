@@ -98,6 +98,9 @@ pub(crate) struct Spec<'a> {
     pub(crate) proxy: Option<&'a OsStr>,
     /// [`env::chrome_env`].
     pub(crate) env: &'a BTreeMap<String, OsString>,
+    /// The browser's major version, if its files tell it (`look.rs`): its user agent then
+    /// loses the headless word.
+    pub(crate) major: Option<u32>,
 }
 
 /// The running Chrome. Dropping it kills Chrome's tree, waits (Unix) until no process of its group
@@ -251,6 +254,16 @@ impl Chrome {
         password: Option<&Password>,
     ) -> Result<(), String> {
         self.devtools.start_guard(env, password)
+    }
+
+    /// Gives the browser panel its own sessions on this browser (`panel.rs`).
+    pub(crate) fn attach_panel(&self, panel: &super::panel::Panel) {
+        panel.attach(&self.devtools);
+    }
+
+    /// Turns Runtime on for agent-browser (`devtools/routes.rs`).
+    pub(crate) fn turn_runtime_on(&self) {
+        self.devtools.turn_runtime_on();
     }
 
     /// Lets agent-browser, the guard's child `pid`, and its descendants connect to the relay
@@ -450,6 +463,14 @@ pub(crate) fn chrome_args(
     user_data.push(profile);
     args.push(user_data);
     args.push(OsString::from(env::WEBRTC_ARG));
+    args.push(OsString::from(look::SCREEN_ARG));
+    if let Some(major) = spec.major {
+        args.push(OsString::from(look::user_agent_arg(
+            major,
+            look::Os::here(),
+            look::is_edge(spec.executable),
+        )));
+    }
     args.push(OsString::from("--remote-debugging-pipe"));
     if let Some((read, write)) = io_pipes {
         args.push(OsString::from(format!(
@@ -465,6 +486,7 @@ fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+pub(crate) mod look;
 mod pipe;
 mod profile;
 pub(crate) mod sandbox;

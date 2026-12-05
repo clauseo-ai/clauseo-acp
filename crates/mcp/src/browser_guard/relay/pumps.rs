@@ -9,6 +9,7 @@ use std::io::{self, BufRead};
 use std::path::Path;
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, mpsc};
+use std::thread;
 
 use serde_json::Value;
 
@@ -17,6 +18,7 @@ use super::super::chrome::STAGING;
 use super::super::chrome::sandbox::REFUSAL;
 use super::super::downloads::{self, OPEN_WAIT};
 use super::super::filter::{self, MAX_LINE_BYTES, RESERVED_ID as CLOSE_ID, Verdict, domains};
+use super::super::panel;
 use super::super::parent::Parent;
 use super::super::port_file::{Expected, Status};
 use super::super::session::{self, Request, Shared, StartError};
@@ -171,6 +173,29 @@ fn route(shared: &Arc<Shared>, parent: &Parent, events: &mpsc::Sender<Event>, te
         (false, _) if method == Some("tools/list") => Request::List,
         (false, _) => Request::Other,
     };
+    let tool = message["params"]["name"].as_str();
+    if call && let Some(id) = &id {
+        let panel = &shared.launcher.panel;
+        // The browser panel's own tool, answered here on a thread of its own (`panel.rs`).
+        if tool == Some(panel::ASK_TOOL) {
+            let reason = message["params"]["arguments"]["reason"]
+                .as_str()
+                .unwrap_or_default()
+                .to_owned();
+            let (shared, id) = (Arc::clone(shared), id.clone());
+            drop(thread::spawn(move || {
+                let text = shared.launcher.panel.ask(&reason);
+                drop(emit(&shared.out, &tool_text(&id, &text, false)));
+            }));
+            return true;
+        }
+        if panel.lawyer_holds()
+            && !tool.is_some_and(|tool| panel::READ_WHILE_LAWYER.contains(&tool))
+        {
+            drop(emit(&shared.out, &tool_text(id, panel::LAWYER_HOLDS, true)));
+            return true;
+        }
+    }
     let to_child = {
         let mut state = lock(&shared.state);
         if state.ended {
@@ -202,6 +227,13 @@ fn route(shared: &Arc<Shared>, parent: &Parent, events: &mpsc::Sender<Event>, te
             answer_all(&shared.out, &id.into_iter().collect::<Vec<_>>(), &told);
             send(events, Event::StartFailed(failure.reason));
             return false;
+        }
+        // The page's console or errors: Runtime on for agent-browser from now on (`panel.rs`).
+        if let (true, Some(live)) = (
+            call && tool.is_some_and(|tool| panel::RUNTIME_TOOLS.contains(&tool)),
+            &state.live,
+        ) {
+            live.turn_runtime_on();
         }
         let to_child = state.live.as_ref().map(|live| Arc::clone(&live.to_child));
         if let (Some(_), Some(id)) = (&to_child, &id) {
@@ -322,8 +354,12 @@ pub(crate) fn pump_child(
                 line = changed;
             }
         }
-        // Last, so nothing put in above can bring the relay's URL back (`redact.rs`).
+        // Last, so nothing put in above can bring the relay's URL back (`redact.rs`), nor what
+        // the lawyer is typing in the panel (`panel/typed.rs`).
         if let Some(changed) = redact::line(&line) {
+            line = changed;
+        }
+        if let Some(changed) = shared.launcher.panel.hide_typing(&line) {
             line = changed;
         }
         line.push(b'\n');
@@ -338,6 +374,18 @@ pub(crate) fn pump_child(
             return Event::PortRefused(generation, reason);
         }
     }
+}
+
+/// A tool result for `id` with `text`, redacted (`redact.rs`), with its newline.
+fn tool_text(id: &Value, text: &str, error: bool) -> Vec<u8> {
+    let reply = serde_json::json!({"jsonrpc": "2.0", "id": id, "result": {
+        "content": [{"type": "text", "text": text}], "isError": error}});
+    let mut line = reply.to_string().into_bytes();
+    if let Some(changed) = redact::line(&line) {
+        line = changed;
+    }
+    line.push(b'\n');
+    line
 }
 
 /// After the stop for agent-browser's domain-restriction error: the reply to `id` becomes

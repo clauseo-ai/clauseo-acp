@@ -22,8 +22,9 @@ const READ_TITLE: &str = "Read page";
 /// `extraArgs` lists its allowed tokens as an `enum` (agent-browser's own text names
 /// `--allowed-domains` and engines the guard refuses), and each key of [`TIME_KEYS`] gets its
 /// `maximum` ([`time_max`]). `agent_browser_read`'s description and title lose the `url` it no
-/// longer takes ([`READ_DESCRIPTION`]). An entry with no string name stays as it is. `None` when
-/// `line` is no such reply or nothing changes: it then goes on as read.
+/// longer takes ([`READ_DESCRIPTION`]). An entry with no string name stays as it is. The
+/// guard's own `agent_browser_ask_lawyer` (`panel::ask_tool`) is added last. `None` when `line`
+/// is no such reply: it then goes on as read.
 pub(crate) fn advertised_tools(line: &[u8]) -> Option<Vec<u8>> {
     let mut reply: Value = serde_json::from_slice(line).ok()?;
     let tools = reply.get_mut("result")?.get_mut("tools")?.as_array_mut()?;
@@ -38,6 +39,8 @@ pub(crate) fn advertised_tools(line: &[u8]) -> Option<Vec<u8>> {
             advertise(&name, tool);
         }
     }
+    // The guard's own tool, the browser panel's (`panel.rs`), last.
+    tools.push(crate::browser_guard::panel::ask_tool());
     if *tools == before {
         return None;
     }

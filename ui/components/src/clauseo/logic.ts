@@ -44,7 +44,7 @@ export function acceptNext(state: AcceptState, event: AcceptEvent): AcceptState 
 export type StatusFit = "full" | "tight" | "wrapped";
 
 /** The next fit to try when the line is still too long: full, then tight where there's a key cap to keep, then
- * wrapped. Under 1000 px there's no key cap, so the hint keeps its words and the line wraps. */
+ * wrapped. Under 640 px there's no key cap, so the hint keeps its words and the line wraps. */
 export function nextStatusFit(fit: StatusFit, hasKeyCap: boolean): StatusFit {
   if (fit === "full" && hasKeyCap) return "tight";
   return "wrapped";

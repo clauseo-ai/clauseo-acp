@@ -10,7 +10,7 @@
 
   /* widths the room changes at: narrow phones, the mid window, the full room */
   --breakpoint-narrow: 480px;
-  --breakpoint-mid: 1000px;
+  --breakpoint-mid: 640px;
   --breakpoint-wide: 1200px;
   /* the settings window keeps its side of sections, with their notes, down to here; below it they make a top row */
   --breakpoint-side: 640px;
@@ -378,7 +378,11 @@
 /* the folded search's width, in its own container; the rail folded behind Matters */
 @custom-variant search-folded (@container (max-width: 11rem));
 @custom-variant toolbar-tight (@container room-top (max-width: 1400px));
-@custom-variant rail-folded (@media (min-width: 1000px) and (max-width: 1199px));
+@custom-variant toolbar-narrow (@container room-top (max-width: 880px));
+@custom-variant toolbar-cramped (@container room-top (max-width: 800px));
+@custom-variant rail-folded (@media (min-width: 640px) and (max-width: 1199px));
+/* from 640 to 999 px the papers have no column: they open as a panel over the work (responsive.css) */
+@custom-variant pane-over (@media (min-width: 640px) and (max-width: 999.98px));
 /* the field's well with room for the expected time beside Stop and its own words: 33 rem, so a larger text size
    puts the time back in the working line's row */
 @custom-variant entry-roomy (@container entry (min-width: 33rem));

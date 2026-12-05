@@ -13,9 +13,10 @@
 // or with none listed to the helper's line it came from; the view's close gives it back to its Open beside (beside.ts).
 import { useRoom } from "@clauseo/components/clauseo/room-scope.ts";
 import { Heading } from "@clauseo/components/clauseo/heading.tsx";
-import { IconCross } from "@clauseo/components/icons/icons.tsx";
+import { IconBrowser, IconCross, IconDocuments } from "@clauseo/components/icons/icons.tsx";
 import { useDisplay } from "@clauseo/components/lib/display.ts";
 import { rt } from "@clauseo/components/lib/words-room.ts";
+import { bw } from "@clauseo/components/lib/words-browser.ts";
 import { Button } from "@clauseo/components/ui/button.tsx";
 import { Tabs, TabsList, TabsPanel, type TabOption } from "@clauseo/components/ui/tabs.tsx";
 import { Tooltip } from "@clauseo/components/ui/tooltip.tsx";
@@ -34,6 +35,8 @@ export function RoomPane({
   view = null,
   viewPanel = null,
   onCloseView = () => {},
+  browser = null,
+  browserWaits = false,
 }: {
   /** How many papers the head counts; null while they are not listed. */
   count: number | null;
@@ -51,12 +54,18 @@ export function RoomPane({
   /** The view's tab's panel (views/view-tab.tsx). */
   viewPanel?: ReactNode;
   onCloseView?: () => void;
+  /** The agent's browser while it runs (browser/browser-pane.tsx), its tab "Browser"; null while none runs. It has no
+   * close of its own: it goes when the browser stops. */
+  browser?: ReactNode;
+  /** The browser waits on the lawyer: its tab carries the court-yellow dot. */
+  browserWaits?: boolean;
 }) {
   const { lang } = useDisplay();
   const { id, nodes } = useRoom();
   const papersWord = rt(lang, "Documents");
-  // alone: no helper and no view, so no tabs
-  const alone = shown === null && view === null;
+  // alone: no helper, no view and no browser, so no tabs
+  const hasBrowser = browser !== null && browser !== undefined;
+  const alone = shown === null && view === null && !hasBrowser;
   const papersPanel = useRef<HTMLDivElement>(null);
   // the helper's close was pressed, for this helper: once the helper is gone, the focus goes to the papers or, with
   // none listed, back to the helper's line in the answer, never to the page's body
@@ -80,7 +89,9 @@ export function RoomPane({
       ? `helper:${shown.id}`
       : tab === "view" && view !== null
         ? `view:${view.name}`
-        : "papers";
+        : tab === "browser" && hasBrowser
+          ? "browser"
+          : "papers";
   const scrolled = useRef(new Map<string, number>());
   const inFront = useRef(front);
   useEffect(() => {
@@ -103,15 +114,44 @@ export function RoomPane({
   // nothing listed, no helper and no view: the pane keeps its bare surface
   if (alone && count === null && papers == null) return null;
   const tabs: TabOption<PaneTab>[] = [
-    { value: "papers", label: count === null ? papersWord : `${papersWord} ${count}` },
+    {
+      value: "papers",
+      label: count === null ? papersWord : `${papersWord} ${count}`,
+      icon: <IconDocuments size={16} />,
+    },
   ];
   if (shown !== null)
     tabs.push({ value: "helper", label: rt(lang, "Helper: {task}", { task: shown.task }) });
   if (view !== null)
     tabs.push({ value: "view", label: rt(lang, "View: {title}", { title: view.title }) });
-  // what the close closes: the tab in front, or, with the papers in front, the one other tab there is
+  if (hasBrowser)
+    tabs.push({
+      value: "browser",
+      label: bw(lang, "Browser"),
+      icon: <IconBrowser size={16} />,
+      ...(browserWaits
+        ? {
+            mark: (
+              <>
+                <i className="pane-tab-wait" aria-hidden="true" />
+                <span className="sr-only">{bw(lang, "Clauseo needs you in the browser")}</span>
+              </>
+            ),
+          }
+        : {}),
+    });
+  // what the close closes: the tab in front, or, with the papers in front, the one other tab there is; the browser's
+  // tab has none
   const closes: "helper" | "view" | null =
-    tab !== "papers" ? tab : shown === null ? "view" : view === null ? "helper" : null;
+    tab === "browser"
+      ? null
+      : tab !== "papers"
+        ? tab
+        : shown === null && view !== null
+          ? "view"
+          : view === null && shown !== null
+            ? "helper"
+            : null;
   const closeWords = rt(lang, closes === "view" ? "Close the view" : "Close the helper");
   return (
     <Tabs
@@ -124,19 +164,24 @@ export function RoomPane({
         <header className="wall-head pane-head">
           {alone ? (
             <Heading level={2} className="wall-title" id={id("papers-head")}>
+              <IconDocuments size={16} className="wall-title-icon" />
               {papersWord} <span className="wall-count">{count}</span>
             </Heading>
           ) : (
             <>
               <TabsList<PaneTab>
-                label={rt(
-                  lang,
-                  shown === null
-                    ? "Documents and the view"
-                    : view === null
-                      ? "Documents and the helper"
-                      : "Documents, the helper and the view",
-                )}
+                label={
+                  shown === null && view === null
+                    ? bw(lang, "Documents and the browser")
+                    : rt(
+                        lang,
+                        shown === null
+                          ? "Documents and the view"
+                          : view === null
+                            ? "Documents and the helper"
+                            : "Documents, the helper and the view",
+                      )
+                }
                 className="pane-tab-list flex-nowrap"
                 tabs={tabs}
               />
@@ -179,6 +224,11 @@ export function RoomPane({
       {view !== null && (
         <TabsPanel value="view" className="pane-panel" keepMounted>
           {viewPanel}
+        </TabsPanel>
+      )}
+      {hasBrowser && (
+        <TabsPanel value="browser" className="pane-panel">
+          {browser}
         </TabsPanel>
       )}
     </Tabs>

@@ -11,8 +11,8 @@ use clauseo_protocol::AgentKind;
 use crate::paths::ProfilePaths;
 use crate::placeholders::{
     BROWSER_DIR, BROWSER_EXECUTABLE, CDP_PORT, DAEMON_PORT, MATTER_DOWNLOADS,
-    MATTER_FALLBACK_DOWNLOADS, PROXY_PORT, PROXY_SECRET_FILE, RELAY_PORT, RELAY_TOKEN_FILE,
-    SESSION_ID, SOCKET_DIR, VIEWS_RELAY_PORT, VIEWS_TOKEN_FILE,
+    MATTER_FALLBACK_DOWNLOADS, PANEL_PORT, PANEL_TOKEN_FILE, PROXY_PORT, PROXY_SECRET_FILE,
+    RELAY_PORT, RELAY_TOKEN_FILE, SESSION_ID, SOCKET_DIR, VIEWS_RELAY_PORT, VIEWS_TOKEN_FILE,
 };
 
 /// The reserved server name: a `mcp.servers.browser` entry in the settings is dropped.
@@ -134,7 +134,7 @@ pub struct ProfileServer {
 /// `--cdp-port {cdp_port}`, plus `--daemon-port {daemon_port}` on Windows. It derives from
 /// `--cwd` every other folder agent-browser needs (screenshots, its run profile, Chrome's
 /// download staging, `HOME`, `TMPDIR` or `TEMP`, and the Windows socket folder), and fixes the
-/// idle timeout. The entry carries five variables, six on macOS and Linux with the host's
+/// idle timeout. The entry carries seven variables, eight on macOS and Linux with the host's
 /// socket folder (`{socket_dir}`). Two are the session's egress proxy (ADR 0053): the
 /// browser listener's address, `AGENT_BROWSER_PROXY=http://127.0.0.1:{proxy_port}`, which
 /// makes the host open the session a proxy in open mode (any public host, minus the unsafe-site
@@ -142,6 +142,9 @@ pub struct ProfileServer {
 /// `CLAUSEO_PROXY_SECRET_FILE={proxy_secret_file}`, which the guard reads once and deletes, and
 /// whose password it gives Chrome over CDP and to no child. The password itself is in no
 /// argument and no variable: the Claude Agent SDK puts an entry's variables on a command line.
+/// Two more are the browser panel's relay in the host (decision record 0065),
+/// `CLAUSEO_PANEL=127.0.0.1:{panel_port}` and `CLAUSEO_PANEL_TOKEN_FILE={panel_token_file}`,
+/// which the host drops when the session has no panel relay.
 /// A sidecar path that is no UTF-8 is written lossily: the host's launch would then fail, which
 /// is no worse than a missing browser.
 pub fn browser(paths: &ProfilePaths) -> ProfileServer {
@@ -185,6 +188,14 @@ fn browser_for(paths: &ProfilePaths, windows: bool) -> ProfileServer {
         (
             "CLAUSEO_PROXY_SECRET_FILE".to_owned(),
             PROXY_SECRET_FILE.to_owned(),
+        ),
+        (
+            "CLAUSEO_PANEL".to_owned(),
+            format!("127.0.0.1:{PANEL_PORT}"),
+        ),
+        (
+            "CLAUSEO_PANEL_TOKEN_FILE".to_owned(),
+            PANEL_TOKEN_FILE.to_owned(),
         ),
     ]);
     if !windows {

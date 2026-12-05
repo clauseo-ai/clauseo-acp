@@ -28,6 +28,7 @@
 //! One `Devtools` lives as long as the browser it relays: a stop ends both, and the next start
 //! makes a new pipe, a new port and a new secret.
 
+mod commander;
 mod frames;
 mod handshake;
 mod listen;
@@ -38,6 +39,9 @@ mod proc_info;
 mod routes;
 pub(crate) mod seam;
 
+pub(crate) use commander::{Commander, SessionSink};
+use commander::{command_on, receive};
+
 /// The OS's random source as 64 lower-case hex digits, for the session key too (`env.rs`).
 pub(crate) use handshake::new_secret;
 
@@ -46,7 +50,7 @@ use std::ffi::OsString;
 use std::io::{self, Chain, Cursor, Read, Write};
 use std::net::{Ipv4Addr, Shutdown, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
-use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
+use std::sync::mpsc::Receiver;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::Duration;
@@ -92,6 +96,8 @@ struct Core {
     root: Mutex<Option<u32>>,
     /// The guard's clients (`seam.rs`), attached before agent-browser starts.
     guard_clients: Mutex<Vec<Arc<dyn GuardClient>>>,
+    /// Where the messages on the guard's own sessions go (the browser panel, `panel.rs`).
+    session_sink: Mutex<Option<Arc<dyn SessionSink>>>,
 }
 
 /// The relay's side of the seam: the guard's messages, written to the browser's pipe. The
@@ -133,6 +139,7 @@ impl Devtools {
             browser_gone: AtomicBool::new(false),
             root: Mutex::new(None),
             guard_clients: Mutex::new(Vec::new()),
+            session_sink: Mutex::new(None),
         });
         {
             let core = Arc::clone(&core);
@@ -176,22 +183,7 @@ impl Devtools {
         params: Value,
         session: Option<&str>,
     ) -> io::Result<(i64, Receiver<Reply>)> {
-        let (reply, inbox) = mpsc::channel();
-        let id = seam::next_guard_id();
-        lock(&self.core.routes).await_reply(id, reply);
-        let mut message = Map::new();
-        message.insert("id".to_owned(), Value::from(id));
-        message.insert("method".to_owned(), Value::from(method));
-        message.insert("params".to_owned(), params);
-        if let Some(session) = session {
-            message.insert("sessionId".to_owned(), Value::from(session));
-        }
-        let link = PipeLink(Arc::clone(&self.core));
-        if let Err(error) = link.send(&Value::Object(message)) {
-            lock(&self.core.routes).forget(id);
-            return Err(error);
-        }
-        Ok((id, inbox))
+        command_on(&self.core, method, params, session)
     }
 
     /// [`Devtools::command`], waiting at most `wait` for the reply.
@@ -205,14 +197,28 @@ impl Devtools {
         let (id, inbox) = self
             .command(method, params, session)
             .map_err(|error| format!("cannot write to the browser's pipe: {error}"))?;
-        match inbox.recv_timeout(wait) {
-            Ok(Ok(result)) => Ok(result),
-            Ok(Err(error)) => Err(format!("the browser refused {method}: {error}")),
-            Err(RecvTimeoutError::Timeout) => {
-                lock(&self.core.routes).forget(id);
-                Err(format!("the browser did not answer {method}"))
-            }
-            Err(RecvTimeoutError::Disconnected) => Err("the browser closed its pipe".to_owned()),
+        receive(&Arc::downgrade(&self.core), method, id, &inbox, wait)
+    }
+
+    /// The guard's own command sender for this browser, which a dropped relay leaves failing.
+    pub(crate) fn commander(&self) -> Commander {
+        Commander(Arc::downgrade(&self.core))
+    }
+
+    /// Where the messages on the guard's own sessions go from now on.
+    pub(crate) fn set_session_sink(&self, sink: Arc<dyn SessionSink>) {
+        *lock(&self.core.session_sink) = Some(sink);
+    }
+
+    /// Turns Runtime on for agent-browser (`routes.rs`): from now on its `Runtime.enable` goes to
+    /// the browser, and each session whose earlier one the relay answered is enabled now, by
+    /// the guard, so its events reach agent-browser.
+    pub(crate) fn turn_runtime_on(&self) {
+        let sessions = lock(&self.core.routes).turn_runtime_on();
+        for session in sessions {
+            let on = (!session.is_empty()).then_some(session.as_str());
+            // Its reply goes nowhere: an ended page's refusal changes nothing.
+            drop(self.command("Runtime.enable", Value::Object(Map::new()), on));
         }
     }
 
@@ -317,6 +323,13 @@ fn pump_browser(core: &Core, from_browser: Box<dyn Read + Send>) {
         if routed.forward {
             core.to_client(None, &message);
         }
+        if let ToGuard::Session(message) = &routed.guard {
+            let sink = lock(&core.session_sink).clone();
+            if let Some(sink) = sink {
+                sink.on_message(message);
+            }
+            continue;
+        }
         if routed.guard != ToGuard::Nothing {
             // Outside every lock: a client may send through its link from here.
             let clients = lock(&core.guard_clients).clone();
@@ -324,7 +337,7 @@ fn pump_browser(core: &Core, from_browser: Box<dyn Read + Send>) {
                 match &routed.guard {
                     ToGuard::Reply(id, reply) => client.on_reply(*id, reply),
                     ToGuard::Event(event) => client.on_event(event),
-                    ToGuard::Nothing => {}
+                    ToGuard::Nothing | ToGuard::Session(_) => {}
                 }
             }
         }

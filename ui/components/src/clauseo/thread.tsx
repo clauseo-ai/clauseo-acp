@@ -54,7 +54,7 @@ function anchorables(inner: Element, nodes: RoomNodes): Element[] {
   return out;
 }
 
-/** Where the thread's end is (follow.ts): the thread's own on a wide window; under 1000 px the page scrolls, and the
+/** Where the thread's end is (follow.ts): the thread's own on a wide window; under 640 px the page scrolls, and the
  * thread's end is where the docked composer starts. */
 function threadPlace(nodes: RoomNodes): FollowPlace {
   const place: FollowPlace = {
@@ -289,7 +289,7 @@ export function Thread({
       });
     };
     // the lawyer's own moves up let go at once. On a wide window only those over the thread: the rail and the
-    // papers scroll on their own. Under 1000 px the page is the thread's scroller
+    // papers scroll on their own. Under 640 px the page is the thread's scroller
     const over = (e: Event) => !isWide() || (e.target instanceof Node && t.contains(e.target));
     const onWheel = (e: WheelEvent) => {
       if (e.deltaY < 0 && over(e)) follow.leave();

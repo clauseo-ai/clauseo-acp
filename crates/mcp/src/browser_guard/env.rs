@@ -56,6 +56,11 @@ pub(crate) const PROXY: &str = "AGENT_BROWSER_PROXY";
 pub(crate) const PROXY_SECRET_FILE: &str = "CLAUSEO_PROXY_SECRET_FILE";
 /// The most of that file the guard reads: twice what a valid one holds.
 const SECRET_FILE_MAX_BYTES: u64 = 128;
+/// The host's panel relay, `127.0.0.1:<port>` (decision record 0065): the guard's alone, never
+/// in a child's map.
+pub(crate) const PANEL: &str = "CLAUSEO_PANEL";
+/// The file holding that relay's token, read once at the guard's start and deleted.
+pub(crate) const PANEL_TOKEN_FILE: &str = "CLAUSEO_PANEL_TOKEN_FILE";
 /// agent-browser's proxy bypass, one of [`FIXED`]: set only with [`PROXY`].
 const PROXY_BYPASS: &str = "AGENT_BROWSER_PROXY_BYPASS";
 /// The Chrome the host chose.
@@ -477,6 +482,38 @@ pub(crate) fn proxy_secret(source: &Source, os: Os) -> Result<Option<Password>, 
         .and_then(Password::parse)
         .map(Some)
         .ok_or_else(|| error(Problem::NotSecret))
+}
+
+/// The browser panel's relay (`panel.rs`), from [`PANEL`] and the file [`PANEL_TOKEN_FILE`]
+/// names, which is read once, emptied and deleted as the proxy's secret file is; none when
+/// either is missing or not as the host writes it (the guard then has no panel, and says so on
+/// stderr, naming the variable only).
+pub(crate) fn panel(source: &Source, os: Os) -> Option<super::panel::Config> {
+    let addr = source.get(os, PANEL)?.to_str()?.to_owned();
+    let refused = |why: &str| {
+        super::note(&format!(
+            "{PANEL_TOKEN_FILE} {why}: the guard has no browser panel"
+        ));
+        None
+    };
+    let Some(file) = source.get(os, PANEL_TOKEN_FILE) else {
+        return refused("is missing");
+    };
+    if !is_local_file(file, os) {
+        return refused("names no local file");
+    }
+    let Ok(taken) = write::secret::take(Path::new(file), SECRET_FILE_MAX_BYTES) else {
+        return refused("cannot be read");
+    };
+    let bytes = taken.bytes;
+    let text = bytes.strip_suffix(b"\n").unwrap_or(bytes.as_slice());
+    let config = std::str::from_utf8(text)
+        .ok()
+        .and_then(|token| super::panel::config(&addr, token));
+    if config.is_none() {
+        return refused("does not hold the panel's token, or the address is not loopback");
+    }
+    config
 }
 
 /// Adds [`CDP`]: the browser endpoint `chrome.rs` read and checked.

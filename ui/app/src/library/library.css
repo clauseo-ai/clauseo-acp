@@ -393,7 +393,7 @@
     max-height: none;
   }
 }
-/* under 1000 px the room is a page the window scrolls (responsive.css's max-mid), so the place grows with its content:
+/* under 640 px the room is a page the window scrolls (responsive.css's max-mid), so the place grows with its content:
    the place must not hold scrollers of its own then, or Add a skill's sticky Add and Cancel (add-skill.css) stick to a
    box that never scrolls and stay below the window */
 @variant max-mid {

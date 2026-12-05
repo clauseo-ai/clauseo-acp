@@ -7,7 +7,7 @@ import { mt } from "@clauseo/components/lib/words-matters.ts";
 import { useWords } from "@clauseo/components/lib/words.ts";
 
 // It stands in the reading column, as the thread's entries and the SAC note do: the measure, centred, with the
-// thread's side padding, so its icon lines up with the matter title and the questions under it. Under 1000 px the
+// thread's side padding, so its icon lines up with the matter title and the questions under it. Under 640 px the
 // centre is one column on the ground, and the line sits under the matter title at the header's own inset.
 export function ScratchLine() {
   const { lang } = useWords();

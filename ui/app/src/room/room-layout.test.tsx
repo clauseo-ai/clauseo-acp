@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 // The sidebar's and the papers' toggles (room-layout.ts): from 1200 px each hides or shows its column and the window
 // keeps the choice (layout-store.ts); below 1200 px the sidebar's toggle opens the folded rail's panel and leaves the
-// kept choice alone; below 1000 px the papers' toggle hides the stacked papers; a panel hidden while it held the focus
+// kept choice alone; from 640 to 999 px the papers' toggle opens their panel over the work and leaves the kept choice
+// alone, and under 640 px it hides the stacked papers; a panel hidden while it held the focus
 // gives it to its toggle. Ctrl+B and Ctrl+Alt+B off the Mac, never with AltGr; on the Mac the View menu's items, whose
 // keys the page leaves alone, so one press folds once; and the menu told the two shown flags.
 import { act } from "react";
@@ -116,8 +117,16 @@ test("at 1100 px the sidebar's toggle opens the folded rail's panel and leaves t
   expect(localStorage.getItem("clauseo.layout.main")).toBeNull();
 });
 
-test("at 900 px the papers' toggle hides the stacked papers", async () => {
+test("at 900 px the papers start closed over the work, their toggle opens them, and the kept choice stays", async () => {
   await mount(900);
+  expect(win()?.getAttribute("data-wall")).toBe("hidden");
+  await press(wallToggle());
+  expect(win()?.hasAttribute("data-wall")).toBe(false);
+  expect(readLayout("main")).toEqual({ sidebar: true, papers: true });
+});
+
+test("at 600 px, a phone's width, the papers' toggle hides the stacked papers", async () => {
+  await mount(600);
   await press(wallToggle());
   expect(win()?.getAttribute("data-wall")).toBe("hidden");
   expect(readLayout("main")).toEqual({ sidebar: true, papers: false });

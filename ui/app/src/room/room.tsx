@@ -1,7 +1,7 @@
 // The room's frame, as the approved room composes it (design/03-system/src/pages/room/room.tsx): one RoomScopeProvider
 // with Base UI's CSP mode inside, then the window: the toolbar, the rail, the work and the wall, laid out by shell.css
 // and responsive.css. Three columns from 1200 px, the rail folded behind the sidebar's toggle as a floating panel from
-// 1000 px, one column below; the sidebar and the papers each hide on their toggle (room-layout.ts). The rail is U2's (rail.tsx over matters.ts); the work is the live thread (thread/work.tsx). The window
+// 640 px, one column below (a phone's width); the sidebar and the papers each hide on their toggle (room-layout.ts). The rail is U2's (rail.tsx over matters.ts); the work is the live thread (thread/work.tsx). The window
 // draws its own frame (H19): the toolbar is the title bar, with the caption buttons wired to the window off the Mac and macOS's own traffic
 // lights over the corner lights' place on it, inside the desktop app; elsewhere (tests, the probe, a browser) the
 // buttons log their presses and the lights are painted. The plan is the open conversation's agent's (limits/live-plan.tsx, U12); until a host query no search, and
@@ -58,9 +58,9 @@ import { RoomNotices } from "./notices.tsx";
 import { CaseLawOffer } from "./connectors/case-law-offer.tsx";
 import { useNoticePlace } from "@clauseo/components/clauseo/rail-shown.ts";
 import { useHostFullScreen } from "./host-full-screen.ts";
-import { handWaits } from "./triage.ts";
+import { railWaits } from "./triage.ts";
 import { LivePlan } from "./limits/live-plan.tsx";
-import { Matters, type MattersView } from "./matters.ts";
+import { Matters } from "./matters.ts";
 import { settingsOpener } from "./open.ts";
 import { useAnswerHost, useTransportStandIns } from "./room-hosts.ts";
 import { useRoomLayout } from "./room-layout.ts";
@@ -87,6 +87,8 @@ import { useWordOpeners, WordOpenContext } from "./word/open-in-word.ts";
 import { FolderPlaceContext } from "./folder-place.ts";
 import { PaperWall } from "./paper-wall.tsx";
 import { RoomPane } from "./room-pane.tsx";
+import { RoomBrowserTab } from "./browser/browser-pane.tsx";
+import { RoomBrowserContext, useRoomBrowser } from "./browser/use-browser.ts";
 import { HelperPaneContext, useHelperPaneState } from "./thread/helper-pane.ts";
 import { NewConversationLine } from "./new-conversation-line.tsx";
 import { SampleTasks } from "./sample-tasks.tsx";
@@ -125,17 +127,6 @@ const SacNote = lazy(() =>
 const loadNewMatter = () => late(import("./new-matter.tsx"));
 const NewMatter = lazy(() => loadNewMatter().then((m) => ({ default: m.NewMatter })));
 const preloadNewMatter = () => void loadNewMatter();
-
-/** Whether a matter the lawyer isn't looking at waits on them, with a question or for permission: the sidebar toggle's
- * dot. The limit stays muted (QU.6 (ii)): nothing to choose, only a time to wait for. A snoozed or done conversation's wait
- * doesn't count (U16b, triage.ts's handWaits). */
-const railWaits = (view: MattersView, threads: AllThreads): boolean =>
-  handWaits(
-    view.status,
-    view.open?.matter ?? null,
-    threads.view().lists,
-    Math.max(view.now, threads.view().now),
-  );
 
 /** The room: its own scope, and Base UI's CSP mode for everything inside it, so no part writes a style element. */
 export function Room({
@@ -293,9 +284,12 @@ function RoomFrame({
     if (!layout.papers.shown) layout.papers.onToggle();
   });
   // an interactive view's reach in the room (the answers' host, the composer), and the view put beside, a tab of the
-  // same pane; the tab in front, the view's only while one is beside
+  // same pane; the tab in front, the view's only while one is beside, the browser's while it runs (browser/, 0065)
   const pane = useRoomViewsOf(transport, answers, open?.matter ?? null, layout.papers, helperPane);
   const { views, beside } = pane;
+  // the open conversation's browser (browser/, decision record 0065): a tab of the same pane
+  const browser = useRoomBrowser(transport, talks.thread, helperPane, pane.tab);
+  const papersToggle = { ...layout.papers, testId: "wall-toggle", waits: browser.waits };
   // the folded rail closes, and focus goes back to the sidebar's toggle, which opened it
   const fold = layout.fold;
   // a matter made or opened from New matter folds the rail, and the dialog's focus goes back to the sidebar's toggle if
@@ -474,9 +468,9 @@ function RoomFrame({
         railOpen={layout.rail.shown}
         onRail={layout.rail.toggle}
         railInPage={versions.rail == null}
-        {...(library.shown ? {} : { papers: { ...layout.papers, testId: "wall-toggle" } })}
+        {...(library.shown ? {} : { papers: papersToggle })}
         // the dot while the rail is out of sight: folded, hidden, or Versions in its place
-        railWaits={waits && !(atRail && !versions.open)}
+        railWaits={(waits || browser.othersWait) && !(atRail && !versions.open)}
         railRef={railToggle}
         testIds={{ title: "matter", rail: "rail-toggle" }}
       />
@@ -509,6 +503,7 @@ function RoomFrame({
           {...(place === "rail" ? { notice } : {})}
           place={library.row}
           beside={library.homeRow}
+          browserWaits={browser.waiting}
         />
       )}
       {newMounted && (
@@ -622,27 +617,29 @@ function RoomFrame({
                             <FolderPlaceContext value={papers?.place}>
                               <AgentPlanContext value={agentPlan}>
                                 <ProtectionContext value={shield.composer}>
-                                  <Work
-                                    key={talks.open ?? open?.matter ?? "none"}
-                                    transport={transport}
-                                    matter={open}
-                                    drafts={drafts}
-                                    holds={holds}
-                                    draftKey={talks.open}
-                                    conversation={link}
-                                    choice={choice}
-                                    menus={draftMenus}
-                                    plan={plan}
-                                    agents={talks.agents}
-                                    sandboxRequired={shield.required}
-                                    plans={talks.options}
-                                    focus={talks.focus?.n ?? null}
-                                    archived={talks.archived}
-                                    onThread={matters.onThread}
-                                    folderShut={folderShut}
-                                    openRefused={opened?.act === "open" ? opened.code : null}
-                                    onSwitch={shown.onSwitch}
-                                  />
+                                  <RoomBrowserContext value={browser}>
+                                    <Work
+                                      key={talks.open ?? open?.matter ?? "none"}
+                                      transport={transport}
+                                      matter={open}
+                                      drafts={drafts}
+                                      holds={holds}
+                                      draftKey={talks.open}
+                                      conversation={link}
+                                      choice={choice}
+                                      menus={draftMenus}
+                                      plan={plan}
+                                      agents={talks.agents}
+                                      sandboxRequired={shield.required}
+                                      plans={talks.options}
+                                      focus={talks.focus?.n ?? null}
+                                      archived={talks.archived}
+                                      onThread={matters.onThread}
+                                      folderShut={folderShut}
+                                      openRefused={opened?.act === "open" ? opened.code : null}
+                                      onSwitch={shown.onSwitch}
+                                    />
+                                  </RoomBrowserContext>
                                 </ProtectionContext>
                               </AgentPlanContext>
                             </FolderPlaceContext>
@@ -659,7 +656,8 @@ function RoomFrame({
               className="room-pane"
               id={room.id("pane")}
               ref={nodes.slot("pane")}
-              data-pane-tab={pane.tab}
+              data-pane-tab={browser.tab}
+              {...layout.paneKeys}
             >
               {place === "wall" && notice}
               {!library.shown && (
@@ -670,13 +668,15 @@ function RoomFrame({
                       : papers.papers.length + cloudOnlyCount(papers)
                   }
                   shown={helperPane.shown}
-                  tab={pane.tab}
+                  tab={browser.tab}
                   onTab={helperPane.setTab}
                   onClose={helperPane.close}
                   slot={helperPane.setSlot}
                   view={beside === null ? null : { title: beside.entry.title, name: beside.name }}
                   viewPanel={beside === null ? null : <ViewTab beside={beside} />}
                   onCloseView={() => views.closeAndReturn()}
+                  browser={browser.panel === null ? null : <RoomBrowserTab browser={browser} />}
+                  browserWaits={browser.waits}
                   papers={
                     papers === null || listed === null ? null : wallEmpty(papers) ? (
                       <EmptyPapers body={false} />

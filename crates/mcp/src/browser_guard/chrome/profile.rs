@@ -59,6 +59,7 @@ pub(in super::super) fn ready_profile(
             merge(&mut preferences, quiet::preferences());
             merge(&mut preferences, logon::preferences());
             without_cert_decisions(&mut preferences);
+            no_session_files(profile, &default)?;
             let kept = read_json(&local_state).map(without_flags);
             write_new(
                 profile,
@@ -75,6 +76,7 @@ pub(in super::super) fn ready_profile(
     write::create_dir_all(profile).map_err(|error| step("make", profile, profile, &error))?;
     real_folder(&default).map_err(|error| step("make", profile, &default, &error))?;
     real_folder(staging).map_err(|error| step("make", profile, staging, &error))?;
+    no_session_files(profile, &default)?;
     write_new(profile, &local_state, logon::local_state().to_string())?;
     write_new(
         profile,
@@ -82,6 +84,32 @@ pub(in super::super) fn ready_profile(
         first_preferences(staging, downloads).to_string(),
     )
 }
+
+/// Chrome keeps no session-restore files in the profile (decision record 0065): they hold each
+/// open page's form fields, what the lawyer typed in the browser panel among them, for as long
+/// as the profile lives. Chrome writes them in `Default/Sessions`, and Chrome 158 in
+/// `Default/Sessions_Encrypted` too (its key is the mock keychain's, so no protection); an empty
+/// plain file at each name leaves it no folder to write in, and it carries on without them (a
+/// headless browser is never restored). Whatever is at a name (an earlier start's folder, a
+/// link) goes first.
+fn no_session_files(profile: &Path, default: &Path) -> io::Result<()> {
+    for name in SESSION_FOLDERS {
+        let sessions = default.join(name);
+        match std::fs::symlink_metadata(&sessions) {
+            Ok(found) if found.is_file() && found.len() == 0 => continue,
+            Ok(found) if found.is_dir() => write::remove_dir_all(&sessions)
+                .map_err(|error| step("remove", profile, &sessions, &error))?,
+            Ok(_) => write::remove_file(&sessions)
+                .map_err(|error| step("remove", profile, &sessions, &error))?,
+            Err(_) => {}
+        }
+        write_new(profile, &sessions, b"")?;
+    }
+    Ok(())
+}
+
+/// The folders Chrome keeps session-restore files in, under `Default`.
+const SESSION_FOLDERS: [&str; 2] = ["Sessions", "Sessions_Encrypted"];
 
 /// `local_state` without what `chrome://flags` turned on (`browser.enabled_labs_experiments` and
 /// its `browser.enabled_labs_experiments_origin_lists`,

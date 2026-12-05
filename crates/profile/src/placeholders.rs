@@ -111,6 +111,14 @@ pub const VIEWS_RELAY_PORT: &str = "{views_relay_port}";
 /// `dunce`-simplified path. Unfillable (no view relay): the host drops `views`.
 pub const VIEWS_TOKEN_FILE: &str = "{views_token_file}";
 
+/// The port of the session's browser panel relay (decision record 0065), as
+/// `CLAUSEO_PANEL=127.0.0.1:{panel_port}` in the `browser` entry. With no panel relay the host
+/// drops the two panel variables and keeps the entry.
+pub const PANEL_PORT: &str = "{panel_port}";
+/// The session's panel relay token file, `<data>/run/<session id>/panel-token`, as the `browser`
+/// entry's `CLAUSEO_PANEL_TOKEN_FILE`: a path, never the token, `dunce`-simplified.
+pub const PANEL_TOKEN_FILE: &str = "{panel_token_file}";
+
 /// The tokens the host fills in the instructions. An unfillable one is a host bug: the host
 /// fails the launch with `agent.launch_failed`, naming the token ([`Unfilled`]'s message).
 pub const IN_INSTRUCTIONS: [&str; 6] = [
@@ -124,8 +132,9 @@ pub const IN_INSTRUCTIONS: [&str; 6] = [
 /// The tokens the host fills in the `browser`, `case-law` and `views` entries. The browser entry
 /// holds [`SOCKET_DIR`] on macOS and Linux only and [`DAEMON_PORT`] on Windows only; the host
 /// fills whichever it finds. Only `case-law` holds [`RELAY_PORT`] and [`RELAY_TOKEN_FILE`], and
-/// only `views` [`VIEWS_RELAY_PORT`] and [`VIEWS_TOKEN_FILE`].
-pub const IN_SERVERS: [&str; 14] = [
+/// only `views` [`VIEWS_RELAY_PORT`] and [`VIEWS_TOKEN_FILE`]; only `browser` [`PANEL_PORT`] and
+/// [`PANEL_TOKEN_FILE`].
+pub const IN_SERVERS: [&str; 16] = [
     BROWSER_DIR,
     MATTER_DOWNLOADS,
     MATTER_FALLBACK_DOWNLOADS,
@@ -140,6 +149,8 @@ pub const IN_SERVERS: [&str; 14] = [
     RELAY_TOKEN_FILE,
     VIEWS_RELAY_PORT,
     VIEWS_TOKEN_FILE,
+    PANEL_PORT,
+    PANEL_TOKEN_FILE,
 ];
 
 /// A token in `tokens` that [`fill`] had no value for.

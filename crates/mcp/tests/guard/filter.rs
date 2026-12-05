@@ -259,7 +259,8 @@ fn allowed_calls_tools_list_and_initialize_reach_the_child_unchanged() {
 }
 
 /// The `tools/list` reply loses the eval tool, which the guard refuses, from the one-shot that
-/// answers a stopped browser's request and from the running child alike; the open tool stays.
+/// answers a stopped browser's request and from the running child alike; the open tool stays,
+/// and the guard's own ask tool (the browser panel's) comes last.
 #[test]
 fn the_tool_list_never_names_eval() {
     let mut session = Session::start("filter_tool_list");
@@ -275,14 +276,22 @@ fn the_tool_list_never_names_eval() {
     session.guard.send(&list);
     let reply = session.guard.read();
     assert_eq!(reply["result"]["received"], list, "{reply}");
-    assert_eq!(names(&reply), ["agent_browser_open"], "{reply}");
+    assert_eq!(
+        names(&reply),
+        ["agent_browser_open", "agent_browser_ask_lawyer"],
+        "{reply}"
+    );
     session.forwarded.push(list);
     session.start_browser();
     let list = json!({"jsonrpc": "2.0", "id": "l2", "method": "tools/list"});
     session.guard.send(&list);
     let reply = session.guard.read();
     assert_eq!(reply["result"]["received"], list, "{reply}");
-    assert_eq!(names(&reply), ["agent_browser_open"], "{reply}");
+    assert_eq!(
+        names(&reply),
+        ["agent_browser_open", "agent_browser_ask_lawyer"],
+        "{reply}"
+    );
     session.forwarded.push(list);
     session.finish();
 }

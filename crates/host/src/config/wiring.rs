@@ -129,6 +129,9 @@ pub(crate) struct LaunchWiring {
     /// The interactive views' check (`HostConfig::with_view_checker`); `NoViewChecker` checks
     /// nothing.
     pub(crate) view_checker: Arc<dyn crate::views::ViewChecker>,
+    /// The browser panels (`HostConfig::with_browser_panels`, decision record 0065): none, the
+    /// default, opens no panel relay.
+    pub(crate) browser_panels: Option<Arc<crate::browser_panel::PanelHub>>,
     /// Hears each view relay a launch opens, for tests (`HostConfig::with_view_relay_tap`).
     #[cfg(feature = "test-support")]
     pub(crate) view_tap: Option<crate::views::ViewRelayTap>,
@@ -175,6 +178,7 @@ impl Default for LaunchWiring {
             stetdoc: None,
             skill_server: None,
             view_checker: Arc::new(crate::views::NoViewChecker),
+            browser_panels: None,
             #[cfg(feature = "test-support")]
             view_tap: None,
         }

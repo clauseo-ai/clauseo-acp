@@ -257,6 +257,7 @@ mod agent;
 mod blob_read;
 mod blocklist;
 pub mod browser;
+pub mod browser_panel;
 mod build;
 mod clock;
 mod coalesce;

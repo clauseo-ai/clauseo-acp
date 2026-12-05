@@ -22,6 +22,7 @@ import { Icon, type IconProps } from "./icon.tsx";
 
 export {
   IconAccept,
+  IconDocuments,
   IconFileEmail,
   IconFileExcel,
   IconFileGeneric,
@@ -43,7 +44,15 @@ export {
   IconToolThink,
 } from "./tool-kinds.tsx";
 export { IconArrowDown, IconArrowUp } from "./arrows.tsx";
-export { IconBrowser, IconDownload } from "./web-tools.tsx";
+export {
+  IconBrowser,
+  IconDownload,
+  IconExpand,
+  IconPadlock,
+  IconPageBack,
+  IconPageForward,
+  IconReload,
+} from "./web-tools.tsx";
 export { IconCopy } from "./copy.tsx";
 export { IconSidebarLeft, IconSidebarRight } from "./panels.tsx";
 

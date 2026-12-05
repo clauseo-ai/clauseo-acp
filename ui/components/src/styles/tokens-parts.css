@@ -244,9 +244,11 @@
     24vw,
     360px
   ); /* the papers: one list of a matter's papers and folders at every width */
-  --pane-w-mid: 304px; /* the papers at 1000 to 1199 px */
+  --pane-w-mid: 304px; /* the papers at 1000 to 1199 px (640 to 999 px: a panel over the work) */
   --pane-w-view: clamp(440px, 40vw, 640px); /* the pane while an interactive view's tab is open */
-  --thread-pad-mid: 36px; /* the work's sides at 1000 to 1199 px */
+  --pane-over-w: 26rem; /* the papers as a panel over the work, 640 to 999 px */
+  --pane-over-w-wide: 40rem; /* that panel while the browser's or a view's tab is in front */
+  --thread-pad-mid: 36px; /* the work's sides at 640 to 1199 px */
   --window-min-h: 600px; /* the least height the room lays out for; it scrolls below it */
   --title-least: 18rem; /* the matter title keeps this much of its line before it leaves its place over the column */
   --lead-h: 52px; /* the toolbar's lead: the corner lights sit in its top 52 px */

@@ -48,7 +48,7 @@ export const settingNote = "block mt-s0-5 text-small text-muted";
  * tile-hover tone with e0, as the current matter does, on a plane that moves to the next tab. */
 export const tabList = "relative isolate flex flex-wrap gap-s1 max-w-full";
 export const tab = [
-  "inline-flex items-center h-control px-s3 rounded-tile text-ui font-ui text-muted whitespace-nowrap motion-colour",
+  "inline-flex items-center gap-s1-5 h-control px-s3 rounded-tile text-ui font-ui text-muted whitespace-nowrap motion-colour",
   "is-hover:bg-ground-hover is-hover:text-primary is-active:bg-ground-press",
   "data-active:text-primary is-hover:data-active:bg-transparent is-active:data-active:bg-transparent",
   "is-disabled:text-faint",

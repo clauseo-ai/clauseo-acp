@@ -29,8 +29,9 @@ export type HelperShown = {
   readonly fold: boolean;
 };
 
-/** The pane's tabs: the papers, the helper shown, or the interactive view put beside (views/beside.ts). */
-export type PaneTab = "papers" | "helper" | "view";
+/** The pane's tabs: the papers, the helper shown, the interactive view put beside (views/beside.ts), or the agent's
+ * browser while it runs (browser/browser-pane.tsx). */
+export type PaneTab = "papers" | "helper" | "view" | "browser";
 
 export type HelperPane = {
   readonly shown: HelperShown | null;

@@ -1,5 +1,5 @@
 /* an archived conversation (U16a's Find opens one): read only, so one quiet line stands in the composer's place, on
-   the composer's surface and after the thread in either layout (the composer's order is 2, and 3 below 1000 px) */
+   the composer's surface and after the thread in either layout (the composer's order is 2, and 3 below 640 px) */
 .room-archived {
   order: 3;
   display: flex;

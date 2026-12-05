@@ -12,7 +12,10 @@
 //! 2. An array (a batch): `-32600`, nothing forwarded. A scalar: `-32600`, nothing forwarded.
 //! 3. Any message whose `id` is [`RESERVED_ID`], the guard's own close request's: `-32600`
 //!    with that id, nothing forwarded.
-//! 4. An object whose `method` is exactly `tools/call` naming a tool outside [`ALLOWED_TOOLS`]
+//! 4. An object whose `method` is exactly `tools/call` naming the guard's own
+//!    `agent_browser_ask_lawyer` (the browser panel's, `panel.rs`) with anything but a `reason`
+//!    string of 1 to 500 characters: [`ASK_REASON`]; with one, it goes on to the relay, which
+//!    answers it itself. Naming a tool outside [`ALLOWED_TOOLS`]
 //!    (a missing or non-string name included): a live view of [`LIVE_VIEW_TOOLS`] gets
 //!    [`UNAVAILABLE`], any other [`UNKNOWN_TOOL`]; nothing forwarded. `agent_browser_batch` is
 //!    not on the list.
@@ -305,6 +308,9 @@ fn check_object(object: &Map<String, Value>) -> Result<(), String> {
         .and_then(|params| params.get("name"))
         .and_then(Value::as_str)
         .unwrap_or_default();
+    if tool == super::panel::ASK_TOOL {
+        return ask_arguments(params.and_then(|params| params.get("arguments")));
+    }
     if !ALLOWED_TOOLS.contains(&tool) {
         let text = if LIVE_VIEW_TOOLS.contains(&tool) {
             UNAVAILABLE
@@ -331,6 +337,28 @@ fn check_object(object: &Map<String, Value>) -> Result<(), String> {
         None => Ok(()),
     }
 }
+
+/// The guard's own [`super::panel::ASK_TOOL`] takes exactly `reason`: a string of 1 to
+/// [`super::panel::MAX_REASON`] characters. It never reaches agent-browser (`relay/pumps.rs`).
+fn ask_arguments(arguments: Option<&Value>) -> Result<(), String> {
+    let reason = arguments
+        .and_then(Value::as_object)
+        .filter(|arguments| arguments.len() == 1)
+        .and_then(|arguments| arguments.get("reason"))
+        .and_then(Value::as_str);
+    match reason {
+        Some(reason)
+            if !reason.trim().is_empty() && reason.chars().count() <= super::panel::MAX_REASON =>
+        {
+            Ok(())
+        }
+        _ => Err(ASK_REASON.to_owned()),
+    }
+}
+
+/// The refusal of an ask without a fitting reason.
+pub(crate) const ASK_REASON: &str =
+    "Give only `reason`: one short instruction saying what the lawyer should do in the browser.";
 
 fn check_arguments(tool: &str, arguments: &Map<String, Value>) -> Result<(), String> {
     if let Some(key) = REFUSED_KEYS
