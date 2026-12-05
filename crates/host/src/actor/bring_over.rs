@@ -15,8 +15,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
-use clauseo_chat_import::local::session_files;
-use clauseo_chat_import::{App, Flow};
+use clauseo_chat_import::local::{read_sessions, session_files, session_files_after};
+use clauseo_chat_import::{App, FILES_MAX, Flow, ReadError, Report};
 use clauseo_protocol::{
     ChatApp, ChatPick, ChatPreview, ChatsFrom, ChatsMatter, ChatsRefusal, CommandId,
     CommandOutcome, ErrorCode, ImportChats, OtherAppsFound, QueryResult,
@@ -33,6 +33,9 @@ use crate::error::Error;
 use crate::matter_worker::{MatterJob, MatterReply};
 
 mod rows;
+
+#[cfg(test)]
+mod pages_tests;
 
 /// How long a preview's token lasts.
 pub(crate) const PREVIEW_LASTS_MS: i64 = 30 * 60 * 1000;
@@ -233,8 +236,7 @@ fn added_in(into: Option<&Path>) -> HashSet<String> {
 
 /// The preview's answer: the chats read, at most [`clauseo_protocol::CHATS_SHOWN_MAX`]
 /// ([`rows::Rows`]), marked when the matter holds them; kept under `token` unless none. An
-/// app's session files are listed with those not brought over first, and the files past the
-/// most one preview reads are counted in `more`.
+/// app's session files are read page by page ([`app_pages`]).
 fn list(
     wanted: Option<Wanted>,
     added: &HashSet<String>,
@@ -242,23 +244,26 @@ fn list(
     token: String,
     at: i64,
 ) -> ChatPreview {
-    let (source, unread) = match wanted {
+    let mut rows = rows::Rows::new();
+    let (source, read) = match wanted {
         None => {
             return ChatPreview::Refused {
                 why: ChatsRefusal::NothingFound,
             };
         }
-        Some(Wanted::Export(path)) => (ChatSource::Export(path), 0),
+        Some(Wanted::Export(path)) => {
+            let source = ChatSource::Export(path);
+            let read = source.read(&mut |chat| {
+                rows.add(chat, &|key| added.contains(key));
+                Flow::Go
+            });
+            (source, read)
+        }
         Some(Wanted::App { app, folder }) => {
-            let (files, more) = session_files(app, &folder, &|key| added.contains(key));
-            (ChatSource::App { app, folder, files }, more)
+            let (files, read) = app_pages(app, &folder, added, FILES_MAX, &mut rows);
+            (ChatSource::App { app, folder, files }, read)
         }
     };
-    let mut rows = rows::Rows::new();
-    let read = source.read(&mut |chat| {
-        rows.add(chat, &|key| added.contains(key));
-        Flow::Go
-    });
     let report = match read {
         Ok(report) => report,
         Err(error) => {
@@ -280,8 +285,47 @@ fn list(
     ChatPreview::Found {
         token,
         chats: rows,
-        more: u32::try_from(more.saturating_add(unread)).unwrap_or(u32::MAX),
+        more: u32::try_from(more).unwrap_or(u32::MAX),
         left_out: u32::try_from(left_out).unwrap_or(u32::MAX),
+    }
+}
+
+/// Reads an app's session files page by page (`session_files_after`), the chats not brought
+/// over first, until the list is full or no file is left, so files that hold no chat (empty,
+/// too big, another shape) never stand in front of older chats; answers the files read, for the
+/// import to read again, and the read's report. Files left unread count in the rows' `more`.
+fn app_pages(
+    app: App,
+    folder: &Path,
+    added: &HashSet<String>,
+    page: usize,
+    rows: &mut rows::Rows,
+) -> (Vec<PathBuf>, Result<Report, ReadError>) {
+    let done = |key: &str| added.contains(key);
+    let mut files: Vec<PathBuf> = Vec::new();
+    let mut report = Report::default();
+    let mut after = None;
+    loop {
+        let page = session_files_after(app, folder, &done, page, after.as_ref());
+        let read = read_sessions(app, folder, &page.files, &mut |chat| {
+            rows.add(chat, &done);
+            Flow::Go
+        });
+        match read {
+            Ok(got) => {
+                report.chats += got.chats;
+                report.empty += got.empty;
+                report.too_big += got.too_big;
+                report.unknown += got.unknown;
+            }
+            Err(error) => return (files, Err(error)),
+        }
+        files.extend(page.files);
+        if page.more == 0 || page.last.is_none() || rows.full() {
+            rows.unread(page.more);
+            return (files, Ok(report));
+        }
+        after = page.last;
     }
 }
 

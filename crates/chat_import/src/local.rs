@@ -11,7 +11,7 @@
 //! each capped on its open handle: a session file past [`FILE_MAX`] is skipped and counted,
 //! the index read to [`INDEX_MAX`] bytes. At most [`FILES_MAX`] session files are listed: those
 //! whose name says a chat not brought over yet first, then the newest name; the rest are
-//! counted.
+//! counted, and listed page by page after the last one listed ([`session_files_after`]).
 
 use std::collections::HashMap;
 use std::ffi::OsString;
@@ -51,11 +51,48 @@ pub fn key_in_name(app: App, name: &str) -> Option<String> {
     Some(format!("{}:{id}", app.wire()))
 }
 
-/// A session file found, and its place in the listing.
-struct Found {
+/// A session file found, and its place in the listing: the chats not brought over first, then
+/// the newest name (then the path, so no two files tie). A listing can start after one
+/// ([`session_files_after`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Mark {
     done: bool,
     name: String,
     path: PathBuf,
+}
+
+impl Mark {
+    fn rank(&self) -> (bool, std::cmp::Reverse<&str>, &Path) {
+        (
+            self.done,
+            std::cmp::Reverse(self.name.as_str()),
+            self.path.as_path(),
+        )
+    }
+}
+
+impl Ord for Mark {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        self.rank().cmp(&other.rank())
+    }
+}
+
+impl PartialOrd for Mark {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+/// One page of a listing: its files in rank order, how many more rank after them, and the last
+/// one's place, to list the next page after it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Listed {
+    /// The page's files, in rank order.
+    pub files: Vec<PathBuf>,
+    /// How many files rank after them.
+    pub more: usize,
+    /// The last file's place, to list the next page after; `None` for an empty page.
+    pub last: Option<Mark>,
 }
 
 /// The files found so far, at most [`FILES_MAX`] kept by rank, the rest counted.
@@ -63,7 +100,8 @@ struct Listing<'a> {
     app: App,
     max: usize,
     done: &'a dyn Fn(&str) -> bool,
-    kept: Vec<Found>,
+    after: Option<&'a Mark>,
+    kept: Vec<Mark>,
     dropped: usize,
     visits: usize,
 }
@@ -71,11 +109,15 @@ struct Listing<'a> {
 impl Listing<'_> {
     fn add(&mut self, name: &str, path: PathBuf) {
         let done = key_in_name(self.app, name).is_some_and(|key| (self.done)(&key));
-        self.kept.push(Found {
+        let found = Mark {
             done,
             name: name.to_owned(),
             path,
-        });
+        };
+        if self.after.is_some_and(|after| found <= *after) {
+            return;
+        }
+        self.kept.push(found);
         if self.kept.len() >= self.max.saturating_mul(2).max(1) {
             self.trim();
         }
@@ -83,8 +125,7 @@ impl Listing<'_> {
 
     /// Keeps the first `max`: not brought over first, then the newest name.
     fn trim(&mut self) {
-        self.kept
-            .sort_by(|a, b| a.done.cmp(&b.done).then_with(|| b.name.cmp(&a.name)));
+        self.kept.sort();
         self.dropped += self.kept.len().saturating_sub(self.max);
         self.kept.truncate(self.max);
     }
@@ -108,10 +149,25 @@ pub fn session_files_within(
     done: &dyn Fn(&str) -> bool,
     max: usize,
 ) -> (Vec<PathBuf>, usize) {
+    let listed = session_files_after(app, folder, done, max, None);
+    (listed.files, listed.more)
+}
+
+/// The next page of [`session_files`]: at most `max` files ranked after `after` (from the
+/// first with `None`), with how many more rank after them. A preview reads page after page
+/// until its list is full, so files that hold no chat never hide older ones.
+pub fn session_files_after(
+    app: App,
+    folder: &Path,
+    done: &dyn Fn(&str) -> bool,
+    max: usize,
+    after: Option<&Mark>,
+) -> Listed {
     let mut listing = Listing {
         app,
         max,
         done,
+        after,
         kept: Vec::new(),
         dropped: 0,
         visits: 0,
@@ -147,8 +203,13 @@ pub fn session_files_within(
         }
     }
     listing.trim();
+    let last = listing.kept.last().cloned();
     let files = listing.kept.into_iter().map(|found| found.path).collect();
-    (files, listing.dropped)
+    Listed {
+        files,
+        more: listing.dropped,
+        last,
+    }
 }
 
 /// Adds the files in `dir` (down `depth` levels of folders) whose name `wanted` takes. Links,

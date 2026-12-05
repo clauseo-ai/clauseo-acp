@@ -21,7 +21,8 @@ fn zip_of(comment: Option<&[u8]>) -> Vec<u8> {
         .unwrap();
     zip.write_all(list.as_bytes()).unwrap();
     if let Some(comment) = comment {
-        zip.set_raw_comment(comment.to_vec().into_boxed_slice());
+        zip.set_raw_comment(comment.to_vec().into_boxed_slice())
+            .unwrap();
     }
     zip.finish().unwrap().into_inner()
 }

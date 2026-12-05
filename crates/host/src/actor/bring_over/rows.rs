@@ -22,6 +22,8 @@ pub(super) struct Rows {
     twins: usize,
     /// Chats whose key is too long to name.
     long: u64,
+    /// Session files never read: past the pages a preview reads.
+    unread: usize,
 }
 
 impl Rows {
@@ -29,6 +31,7 @@ impl Rows {
         Self::within(CHATS_SHOWN_MAX)
     }
 
+    /// Rows that keep at most `max`.
     pub(super) fn within(max: usize) -> Self {
         Self {
             kept: Vec::new(),
@@ -36,6 +39,7 @@ impl Rows {
             read: 0,
             twins: 0,
             long: 0,
+            unread: 0,
         }
     }
 
@@ -61,6 +65,17 @@ impl Rows {
         }
     }
 
+    /// Whether the list holds as many chats not brought over yet as it shows: reading on could
+    /// only add rows ranked after them.
+    pub(super) fn full(&self) -> bool {
+        self.kept.iter().filter(|row| !row.imported).count() >= self.max
+    }
+
+    /// Counts `files` never read toward `more`.
+    pub(super) fn unread(&mut self, files: usize) {
+        self.unread = self.unread.saturating_add(files);
+    }
+
     /// Keeps the first `max` by rank, one row a key.
     fn trim(&mut self) {
         self.kept.sort_by(|a, b| {
@@ -74,11 +89,12 @@ impl Rows {
     }
 
     /// The rows, ranked; how many chats were read past them (a chat listed twice whose copies
-    /// left the list apart counts twice); and how many keys were too long to list.
+    /// left the list apart counts twice) plus the files never read; and how many keys were too
+    /// long to list.
     pub(super) fn finish(mut self) -> (Vec<ChatRow>, usize, u64) {
         self.trim();
         let more = self.read.saturating_sub(self.kept.len() + self.twins);
-        (self.kept, more, self.long)
+        (self.kept, more.saturating_add(self.unread), self.long)
     }
 }
 
