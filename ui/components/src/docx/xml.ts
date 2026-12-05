@@ -208,14 +208,44 @@ function findTagEnd(text: string, from: number): number {
   return -1;
 }
 
-const ATTR = /([^\s=/>]+)\s*=\s*("([^"]*)"|'([^']*)')/g;
+const space = (c: number) => c === 0x20 || c === 0x09 || c === 0x0a || c === 0x0d;
 
+/** A tag's attributes, `name="value"` or `name='value'`, read in one pass over the tag: a name with no `=` after
+ * it is passed over, never searched again from each of its characters (a pattern that did took time growing with the
+ * square of a long such name, before any limit could stop it). */
 function readAttributes(body: string, from: number): [string, string][] {
   const out: [string, string][] = [];
-  ATTR.lastIndex = from;
-  for (let m = ATTR.exec(body); m !== null; m = ATTR.exec(body)) {
+  let i = from;
+  const n = body.length;
+  while (i < n) {
+    while (i < n && space(body.charCodeAt(i))) i++;
+    const start = i;
+    // a name: up to a space, =, / or >
+    while (i < n) {
+      const c = body.charCodeAt(i);
+      if (space(c) || c === 0x3d || c === 0x2f || c === 0x3e) break;
+      i++;
+    }
+    if (i === start) {
+      i++;
+      continue;
+    }
+    const name = body.slice(start, i);
+    let j = i;
+    while (j < n && space(body.charCodeAt(j))) j++;
+    if (body.charCodeAt(j) !== 0x3d) continue;
+    j++;
+    while (j < n && space(body.charCodeAt(j))) j++;
+    const q = body.charCodeAt(j);
+    if (q !== 0x22 && q !== 0x27) {
+      i = j;
+      continue;
+    }
+    const end = body.indexOf(q === 0x22 ? '"' : "'", j + 1);
+    if (end < 0) break;
     if (out.length >= XML_LIMITS.attributes) throw new XmlError("too many attributes");
-    out.push([m[1]!, unescape(m[3] ?? m[4] ?? "")]);
+    out.push([name, unescape(body.slice(j + 1, end))]);
+    i = end + 1;
   }
   return out;
 }
