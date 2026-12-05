@@ -142,7 +142,7 @@ the page's text layer loosely, character by character so each kept character kno
 the layer can't find falls back to the find's single mark. A number pressed goes back to the
 answer's first link to that passage, scrolled to the middle and focused; pressing a sentence's link
 holds its passage in hand. The Word view takes the same list (`marks`, the one in hand, `onMark`)
-when its third round lands; until then it goes to the pressed link's words.
+as it does in a PDF.
 
 ### Ask about this (`ui/app/src/room/preview/ask-quote.ts`, `components/src/clauseo/quote-text.ts`)
 
@@ -166,6 +166,17 @@ lock's dialog, and Clauseo's own changes named by `CLAUSEO_AUTHOR` (the profile'
 The wall's Tracked changes and the change note open the preview at the first change; a window with
 no way to a paper's bytes opens papers with their programs, as before.
 
+The view draws what Word draws as far as a continuous page can: each section's header stands at its
+start and its footer at its end, once, never repeated per page: the preview is one continuous page,
+not a print layout. Calibri and Cambria exist on a Mac only inside Office, so the view carries their
+metric-compatible stand-ins, Carlito and Caladea (SIL Open Font License, `ui/app/public/fonts`,
+`LICENSES/`), declared in the view's own sheet and fetched by the webview only when a document's text
+asks for them; the blank app and the room's first load carry none of them. Pictures in EMF, WMF and
+TIFF, which the webview can't draw, are drawn by the view's own decoders. The tab binds the view's
+numbered marks (`marks`, `hand`, `onMark`), its kept place (`kept`, `onKeep`), its comment threads
+(`comments`, through `room/word/comments.ts`) and the host's refusal (`review.refused`); Expand is
+the view's own.
+
 ### Comment threads (`HostCommand::WriteComment`, `crates/host/src/revisions/comment.rs`)
 
 A reply, a resolve or a reopen of a Word file's comment thread goes as a decision of tracked
@@ -174,8 +185,9 @@ changes does: one stetdoc edit of a private copy, the copy's version checked fir
 does not hold the file (`matter.file_locked`), and the file written between an outside-edits
 checkpoint and a `comments` one, which Undo restores from. A comment is named by Word's own id
 (`w:id`), which stetdoc names `c<id>`. A reply is under the lawyer's name as the profile gives
-stetdoc. The window's writer is `room/word/comments.ts`; the Word view binds it through its
-`comments` prop when its third round lands. The `revisions` and `comments` checkpoints name the Word file and
+stetdoc. The window's writer is `room/word/comments.ts`, bound to the Word view's `comments`; a
+write Word holds the file against opens the lock's dialog, whose Try again sends it again, and any
+other refusal is said under the thread. The `revisions` and `comments` checkpoints name the Word file and
 what was done (`CheckpointRecorded`'s optional `word`: accepted, rejected, replied, resolved,
 reopened), so the Versions list says "You replied to a comment in Reply to the bank.docx"; one an
 older Clauseo recorded names nothing and shows its time alone.
