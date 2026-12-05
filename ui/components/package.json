@@ -13,6 +13,7 @@
     "./styles/*": "./src/styles/*",
     "./assets/*": "./src/assets/*",
     "./markdown/*": "./src/markdown/*",
+    "./docx/*": "./src/docx/*",
     "./ui/*.test.tsx": null,
     "./ui/*.test.ts": null,
     "./clauseo/*.test.tsx": null,
@@ -27,7 +28,9 @@
     "./clauseo/*-fixture.ts": null,
     "./markdown/*.test.ts": null,
     "./markdown/*.test.tsx": null,
-    "./markdown/*-fixture.ts": null
+    "./markdown/*-fixture.ts": null,
+    "./docx/*.test.ts": null,
+    "./docx/*-fixture.ts": null
   },
   "scripts": {
     "test": "pnpm -C ../app exec vitest run --project components --project components-timed"

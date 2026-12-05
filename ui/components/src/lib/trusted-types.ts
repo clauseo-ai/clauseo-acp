@@ -16,9 +16,12 @@
 import highlightWorker from "../markdown/highlight/worker.ts?worker&url";
 // oxlint-disable-next-line import/default
 import pdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?worker&url";
+// The Word preview's reader (docx/worker.ts): the URL alone is here; the worker's code loads only when a .docx opens.
+// oxlint-disable-next-line import/default
+import docxWorker from "../docx/worker.ts?worker&url";
 
 /** The only scripts the policy lets start: the URLs Vite gives our workers. */
-const SCRIPTS: readonly string[] = [highlightWorker, pdfWorker];
+const SCRIPTS: readonly string[] = [highlightWorker, pdfWorker, docxWorker];
 
 /** The PDF preview's workers' URLs (ui/app/src/room/preview/pdf/engine.ts starts them through scriptUrl). */
 export const PDF_WORKERS = { parser: pdfWorker } as const;

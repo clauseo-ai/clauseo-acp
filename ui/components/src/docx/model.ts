@@ -1,0 +1,232 @@
+// A Word file as the view draws it: plain data the worker makes from the file and posts to the window (structured
+// clone, no functions, no markup). Every length is in CSS px at 100% (a twip is 1/15 px, a point 4/3 px). Text is
+// text: the renderer only ever sets it as a text node's data, never as markup.
+
+/** A run's look, resolved through the styles; shared in Doc.fmts by index, so each look is sent once. */
+export type RunFmt = {
+  /** The font as the file names it; the window maps it to an installed family. */
+  ff?: string;
+  /** The East Asian or complex-script font, where the run's script takes it. */
+  ffcs?: string;
+  /** Size in px. */
+  sz?: number;
+  b?: boolean;
+  i?: boolean;
+  /** Underline: single, double, dotted, dashed, wavy, thick, or words (single under words only). */
+  u?: string;
+  /** Underline colour, as #rrggbb. */
+  uc?: string;
+  s?: boolean;
+  ds?: boolean;
+  caps?: boolean;
+  sc?: boolean;
+  /** Text colour, #rrggbb. */
+  col?: string;
+  /** Highlight or shading behind the text, #rrggbb. */
+  bg?: string;
+  va?: "sup" | "sub";
+  /** Letter spacing, px. */
+  sp?: number;
+  /** Raised or lowered by this many px. */
+  pos?: number;
+  rtl?: boolean;
+  /** Hidden text (w:vanish): kept out of the page as Word keeps it out of print. */
+  hide?: boolean;
+  /** Horizontal scale, percent. */
+  w?: number;
+  outline?: boolean;
+  shadow?: boolean;
+  emboss?: boolean;
+};
+
+/** One side of a border: CSS width (px), style and colour. */
+export type Side = { w: number; s: string; c: string };
+export type Borders = { t?: Side; r?: Side; b?: Side; l?: Side; between?: Side };
+
+export type TabStop = {
+  pos: number;
+  align: "left" | "center" | "right" | "decimal" | "bar";
+  leader?: string;
+};
+
+/** A paragraph's look, shared in Doc.pfmts by index. */
+export type ParaFmt = {
+  align?: "left" | "center" | "right" | "justify";
+  /** Start and end indent, and first-line indent (negative: hanging), px. */
+  ml?: number;
+  mr?: number;
+  ti?: number;
+  mt?: number;
+  mb?: number;
+  /** Line height: px when `lhExact`, else a multiple of the font's single line. */
+  lh?: number;
+  lhExact?: boolean;
+  /** At least `lh` px (lineRule atLeast). */
+  lhMin?: boolean;
+  rtl?: boolean;
+  bg?: string;
+  bd?: Borders;
+  tabs?: TabStop[];
+  /** The run look the paragraph's own text starts from (its style's run properties), index into fmts. */
+  rf: number;
+  /** A heading's outline level, 0-based, for Find's sense of place and screen readers. */
+  lvl?: number;
+  keepNext?: boolean;
+};
+
+/** A tracked change as the text carries it: its kind and the change's index in Doc.changes. */
+export type Rev = { t: "ins" | "del" | "mf" | "mt"; c: number };
+
+/** A number's text in each view: Changes, Final (every change accepted) and Original (every change rejected). Null
+ * where the paragraph has no number in that view. */
+export type NumText = { c: string | null; f: string | null; o: string | null };
+
+export type Num = {
+  text: NumText;
+  /** The number's own look (the level's run properties). */
+  rf: number;
+  /** What follows the number. */
+  suff: "tab" | "space" | "nothing";
+  /** The label's alignment within its hanging indent. */
+  jc?: "left" | "center" | "right";
+};
+
+export type Inline =
+  | {
+      k: "t";
+      x: string;
+      f: number;
+      rev?: Rev;
+      cm?: number[];
+      link?: string;
+      fc?: number;
+      fw?: number;
+    }
+  | { k: "tab"; f: number; rev?: Rev; cm?: number[] }
+  | { k: "br"; type: "line" | "page" | "column"; rev?: Rev }
+  /** Where Word last broke the page when it laid the file out (w:lastRenderedPageBreak). */
+  | { k: "pm" }
+  | { k: "img"; src: string | null; w: number; h: number; alt: string; rev?: Rev }
+  /** A footnote or endnote's mark, linking to Doc.notes[n]. */
+  | { k: "note"; n: number; label: string; f: number; rev?: Rev }
+  /** A comment's mark (the place a comment with no range stands). */
+  | { k: "cref"; cm: number }
+  /** A text box or shape's text, drawn as a framed block where it is anchored. */
+  | { k: "box"; blocks: Block[]; w: number | null }
+  /** A bookmark, which an internal link can go to. */
+  | { k: "bm"; name: string }
+  /** Something that cannot be drawn exactly, shown as words in place: an equation's text, a chart, an object. */
+  | { k: "ph"; x: string; f: number; rev?: Rev };
+
+export type Para = {
+  k: "p";
+  /** The paragraph's style, index into Doc.pfmts. */
+  pf: number;
+  num?: Num;
+  r: Inline[];
+  /** The paragraph mark's look, where it differs from the paragraph's: an empty paragraph's line takes it. */
+  mf?: number;
+  /** The paragraph mark's own change: inserted or deleted. */
+  mark?: Rev;
+  /** A page break before it (pageBreakBefore, or a section that starts a new page). */
+  pageBefore?: boolean;
+  /** Hidden in a view: every bit of it is inserted (Original) or deleted (Final), mark included. */
+  gone?: "final" | "original";
+  /** The changes in it, for the margin bar. */
+  ch?: number[];
+  /** A formatting change on the paragraph itself (pPrChange), and the look it had before. */
+  pc?: number;
+  pfw?: number;
+};
+
+export type Cell = {
+  blocks: Block[];
+  /** Columns spanned, and rows spanned (0 for a cell a merge above covers, which is not drawn). */
+  cs: number;
+  rs: number;
+  w?: number;
+  bg?: string;
+  bd?: Borders;
+  va?: "top" | "middle" | "bottom";
+  pad?: [number, number, number, number];
+};
+
+export type Row = { cells: Cell[]; h?: number; hExact?: boolean; rev?: Rev; header?: boolean };
+
+export type Table = {
+  k: "tbl";
+  rows: Row[];
+  cols: number[];
+  ind?: number;
+  align?: "left" | "center" | "right";
+  bd?: Borders;
+  /** Inner borders, drawn on the cells. */
+  ih?: Side;
+  iv?: Side;
+  pad: [number, number, number, number];
+  rtl?: boolean;
+  fixed?: boolean;
+  ch?: number[];
+};
+
+export type Block = Para | Table;
+
+/** One tracked change as a decision names it: the w:ids it covers, ascending, as the host's revisions list them. */
+export type Change = {
+  ids: number[];
+  kind: "insert" | "delete" | "move" | "format";
+  author: string;
+  /** w:date as written, or null. */
+  at: string | null;
+  place: "header_footer" | "note" | "comment" | null;
+  /** The words it inserts, deletes or moves, cut to 200 characters; "" for formatting. */
+  text: string;
+};
+
+export type Comment = {
+  /** The file's w:id. */
+  id: string;
+  author: string;
+  initials: string;
+  at: string | null;
+  /** The comment's own text, as blocks. */
+  blocks: Block[];
+  /** Index of the comment it replies to, from commentsExtended or the older w15 thread. */
+  parent: number | null;
+  done: boolean;
+};
+
+export type Note = { kind: "foot" | "end"; label: string; blocks: Block[] };
+
+/** The first section's page: width and margins, px, and whether it reads right to left; `tab` is the file's default
+ * tab stop, px. */
+export type Page = {
+  w: number;
+  ml: number;
+  mr: number;
+  mt: number;
+  mb: number;
+  rtl: boolean;
+  tab: number;
+};
+
+export type Doc = {
+  page: Page;
+  body: Block[];
+  header: Block[] | null;
+  footer: Block[] | null;
+  notes: Note[];
+  comments: Comment[];
+  changes: Change[];
+  fmts: RunFmt[];
+  pfmts: ParaFmt[];
+  /** Each body block's hash, so a reload keeps every block that did not change. */
+  hashes: string[];
+  /** The fonts the file names, for mapping before the first paint. */
+  fonts: string[];
+  /** The file's parts and features drawn in a lesser way, by name, for the fidelity list. */
+  degraded: string[];
+};
+
+/** Why a file could not be drawn, for the sentence the view says. */
+export type ParseFailure = "not_docx" | "protected" | "too_large" | "broken";

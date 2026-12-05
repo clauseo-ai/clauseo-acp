@@ -1,0 +1,450 @@
+// Paragraphs and tables: each paragraph's look resolved (style, list level, direct formatting), its runs walked, and
+// whether it is inserted or deleted whole (then it is one change with its mark, and hidden in the view that drops
+// it); each table's grid, borders, shading and merged cells resolved per cell, so the renderer draws what it is given.
+import type { Ctx } from "./ctx.ts";
+import { MAX_BLOCKS, MAX_NEST } from "./ctx.ts";
+import type { Block, Borders, Cell, Para, Row, Side, Table } from "./model.ts";
+import {
+  mergePara,
+  mergeRun,
+  paraFmt,
+  runFmt,
+  shade,
+  side,
+  tw,
+  type PP,
+  type RP,
+} from "./props.ts";
+import { chooseAlternate, inline, type Para as State } from "./runs.ts";
+import { child, kids, val, type El } from "./xml.ts";
+
+const MARK = ["w:ins", "w:del", "w:moveFrom", "w:moveTo"] as const;
+const MARK_T = { "w:ins": "ins", "w:del": "del", "w:moveFrom": "mf", "w:moveTo": "mt" } as const;
+
+/** Table-style layers a cell's paragraphs take: run and paragraph properties, outermost first. */
+type CellLayer = { rPr: El[]; pPr: El[] };
+
+function paragraph(el: El, ctx: Ctx, layer: CellLayer | null): Para {
+  const pPr = child(el, "w:pPr");
+  const theme = ctx.styles.theme;
+  const pStyle = val(pPr, "w:pStyle");
+  const base = ctx.styles.para(pStyle);
+  let baseRp: RP = base.rp;
+  let basePp: PP = base.pp;
+  if (layer !== null) {
+    for (const r of layer.rPr) baseRp = mergeRun(baseRp, r, theme);
+    for (const q of layer.pPr) basePp = mergePara(basePp, q, theme);
+  }
+  const merged = mergePara(basePp, pPr, theme);
+  const numId = merged.numId;
+  const ilvl = Math.min(Math.max(merged.ilvl ?? 0, 0), 8);
+  const level = numId === undefined || numId === "0" ? undefined : ctx.numbering.level(numId, ilvl);
+  const pp =
+    level?.pPr === undefined ? merged : mergePara(mergePara(basePp, level.pPr, theme), pPr, theme);
+  const rf = ctx.fmt(runFmt(baseRp, theme));
+  const markPr = child(pPr, "w:rPr");
+  const markRp = mergeRun(baseRp, markPr, theme);
+  const para: Para = { k: "p", pf: ctx.pfmt(paraFmt(pp, rf, ctx.autoSpacing)), r: [] };
+  const mf = ctx.fmt(runFmt(markRp, theme));
+  if (mf !== rf) para.mf = mf;
+  const state: State = {
+    rp: baseRp,
+    out: para.r,
+    rev: undefined,
+    link: undefined,
+    frames: [],
+    ids: new Set(),
+    insIds: new Set(),
+    delIds: new Set(),
+    content: 0,
+    ins: 0,
+    del: 0,
+  };
+  for (const m of MARK) {
+    const e = child(markPr, m);
+    if (e !== undefined) {
+      para.mark = ctx.changes.rev(MARK_T[m], e.a);
+      state.ids.add(para.mark.c);
+    }
+  }
+  const markChange = child(markPr, "w:rPrChange");
+  if (markChange !== undefined) state.ids.add(ctx.changes.rev("ins", markChange.a, "format").c);
+  const pChange = child(pPr, "w:pPrChange");
+  if (pChange !== undefined) {
+    const rev = ctx.changes.rev("ins", pChange.a, "format");
+    para.pc = rev.c;
+    state.ids.add(rev.c);
+    const old = child(pChange, "w:pPr");
+    const oldBase = ctx.styles.para(val(old, "w:pStyle") ?? pStyle);
+    para.pfw = ctx.pfmt(paraFmt(mergePara(oldBase.pp, old, theme), rf, ctx.autoSpacing));
+  }
+  if (pp.pageBreakBefore) para.pageBefore = true;
+  inline(state, el.c, ctx);
+  // a paragraph inserted or deleted whole is one change, its mark's and its runs' ids together, as the host lists it
+  const mark = para.mark;
+  if (mark !== undefined) {
+    const deleted = mark.t === "del" || mark.t === "mf";
+    if (deleted && state.del === state.content) {
+      ctx.changes.join([mark.c, ...state.delIds]);
+      para.gone = "final";
+    } else if (!deleted && state.ins === state.content) {
+      ctx.changes.join([mark.c, ...state.insIds]);
+      para.gone = "original";
+    }
+  }
+  if (state.ids.size > 0) para.ch = [...state.ids];
+  if (numId !== undefined && numId !== "0" && level !== undefined)
+    ctx.numRefs.set(para, {
+      numId,
+      ilvl,
+      mark: level.rPr === undefined ? markRp : mergeRun(markRp, level.rPr, theme),
+    });
+  return para;
+}
+
+const DEFAULT_PAD: [number, number, number, number] = [0, 108 / 15, 0, 108 / 15];
+
+function margins(
+  el: El | undefined,
+  into: [number, number, number, number],
+): [number, number, number, number] {
+  if (el === undefined) return into;
+  const out: [number, number, number, number] = [...into];
+  const read = (n: string) => {
+    const e = child(el, n);
+    return e === undefined || (e.a["w:type"] !== undefined && e.a["w:type"] !== "dxa")
+      ? undefined
+      : tw(e.a["w:w"]);
+  };
+  out[0] = read("w:top") ?? out[0];
+  out[1] = read("w:right") ?? read("w:end") ?? out[1];
+  out[2] = read("w:bottom") ?? out[2];
+  out[3] = read("w:left") ?? read("w:start") ?? out[3];
+  return out;
+}
+
+type Edges = { t?: Side; r?: Side; b?: Side; l?: Side; h?: Side; v?: Side };
+
+function edges(el: El | undefined, ctx: Ctx, into: Edges): Edges {
+  if (el === undefined) return into;
+  const out = { ...into };
+  const theme = ctx.styles.theme;
+  for (const [n, k] of [
+    ["w:top", "t"],
+    ["w:bottom", "b"],
+    ["w:left", "l"],
+    ["w:start", "l"],
+    ["w:right", "r"],
+    ["w:end", "r"],
+    ["w:insideH", "h"],
+    ["w:insideV", "v"],
+  ] as const) {
+    const e = child(el, n);
+    if (e !== undefined) {
+      const s = side(e, theme);
+      if (s === undefined) delete out[k];
+      else out[k] = s;
+    }
+  }
+  return out;
+}
+
+/** The table conditions a cell is under, weakest first, as tblLook turns them on. */
+function conditions(
+  look: El | undefined,
+  row: number,
+  rows: number,
+  col: number,
+  cols: number,
+  header: number,
+): string[] {
+  const a = look?.a ?? {};
+  const bits = Number.parseInt(a["w:val"] ?? "0", 16) || 0;
+  const flag = (name: string, bit: number, dflt: boolean) => {
+    const v = a[`w:${name}`];
+    return v !== undefined
+      ? v === "1" || v === "true"
+      : look === undefined
+        ? dflt
+        : (bits & bit) !== 0;
+  };
+  const firstRow = flag("firstRow", 0x20, true);
+  const lastRow = flag("lastRow", 0x40, false);
+  const firstCol = flag("firstColumn", 0x80, true);
+  const lastCol = flag("lastColumn", 0x100, false);
+  const hBand = !flag("noHBand", 0x200, false);
+  const vBand = !flag("noVBand", 0x400, true);
+  const out = ["wholeTable"];
+  const dataRow = row - (firstRow ? header : 0);
+  if (vBand) out.push(col % 2 === 0 ? "band1Vert" : "band2Vert");
+  if (hBand && dataRow >= 0) out.push(dataRow % 2 === 0 ? "band1Horz" : "band2Horz");
+  if (firstCol && col === 0) out.push("firstCol");
+  if (lastCol && col === cols - 1) out.push("lastCol");
+  if (firstRow && row < header) out.push("firstRow");
+  if (lastRow && row === rows - 1) out.push("lastRow");
+  return out;
+}
+
+function table(el: El, ctx: Ctx): Table {
+  const theme = ctx.styles.theme;
+  const tblPr = child(el, "w:tblPr");
+  const style = ctx.styles.table(val(tblPr, "w:tblStyle"));
+  const layers = [...style.tblPr, ...(tblPr === undefined ? [] : [tblPr])];
+  let e: Edges = {};
+  let pad = DEFAULT_PAD;
+  let ind: number | undefined;
+  let jc: string | undefined;
+  let fixed = false;
+  for (const l of layers) {
+    e = edges(child(l, "w:tblBorders"), ctx, e);
+    pad = margins(child(l, "w:tblCellMar"), pad);
+    const i = child(l, "w:tblInd");
+    if (i !== undefined && (i.a["w:type"] ?? "dxa") === "dxa") ind = tw(i.a["w:w"]);
+    jc = val(l, "w:jc") ?? jc;
+    if (val(l, "w:tblLayout") === "fixed") fixed = true;
+  }
+  const look = child(tblPr, "w:tblLook");
+  const cols = kids(child(el, "w:tblGrid"), "w:gridCol").map((g) =>
+    Math.min(tw(g.a["w:w"]) ?? 0, 3000),
+  );
+  const t: Table = { k: "tbl", rows: [], cols, pad };
+  if (ind) t.ind = ind;
+  if (jc === "center") t.align = "center";
+  else if (jc === "right" || jc === "end") t.align = "right";
+  if (fixed) t.fixed = true;
+  if (child(tblPr, "w:bidiVisual") !== undefined) t.rtl = true;
+  const ids = new Set<number>();
+  const tChange = child(tblPr, "w:tblPrChange");
+  if (tChange !== undefined) ids.add(ctx.changes.rev("ins", tChange.a, "format").c);
+  const trs = kids(el).flatMap((r) =>
+    r.n === "w:tr"
+      ? [r]
+      : r.n === "w:sdt" || r.n === "w:customXml"
+        ? kids(child(r, "w:sdtContent") ?? r, "w:tr")
+        : [],
+  );
+  let header = 0;
+  for (const tr of trs) {
+    if (child(child(tr, "w:trPr"), "w:tblHeader") === undefined) break;
+    header++;
+  }
+  header = Math.max(header, 1);
+  /** Per grid column, the restart cell a vertical merge continues. */
+  const open = new Map<number, Cell>();
+  ctx.depth++;
+  trs.forEach((tr, ri) => {
+    const trPr = child(tr, "w:trPr");
+    const row: Row = { cells: [] };
+    for (const m of ["w:ins", "w:del"] as const) {
+      const c = child(trPr, m);
+      if (c !== undefined) {
+        row.rev = ctx.changes.rev(m === "w:ins" ? "ins" : "del", c.a);
+        ids.add(row.rev.c);
+      }
+    }
+    const trChange = child(trPr, "w:trPrChange");
+    if (trChange !== undefined) ids.add(ctx.changes.rev("ins", trChange.a, "format").c);
+    const h = child(trPr, "w:trHeight");
+    if (h !== undefined) {
+      const v = tw(h.a["w:val"]);
+      if (v) row.h = Math.min(v, 2000);
+      if (h.a["w:hRule"] === "exact") row.hExact = true;
+    }
+    if (child(trPr, "w:tblHeader") !== undefined) row.header = true;
+    let col = Number(val(trPr, "w:gridBefore") ?? "0") || 0;
+    const tcs = kids(tr).flatMap((c) =>
+      c.n === "w:tc"
+        ? [c]
+        : c.n === "w:sdt" || c.n === "w:customXml"
+          ? kids(child(c, "w:sdtContent") ?? c, "w:tc")
+          : [],
+    );
+    const rowIds: number[] = [];
+    let whole = row.rev !== undefined;
+    tcs.forEach((tc) => {
+      const tcPr = child(tc, "w:tcPr");
+      const span = Math.min(Math.max(Number(val(tcPr, "w:gridSpan") ?? "1") || 1, 1), 64);
+      const vm = child(tcPr, "w:vMerge");
+      const cont = vm !== undefined && (vm.a["w:val"] ?? "continue") === "continue";
+      const conds = conditions(look, ri, trs.length, col, Math.max(cols.length, 1), header);
+      const rPr: El[] = [];
+      const pPr: El[] = [];
+      let cellEdges: Edges = { ...e };
+      let bg: string | undefined;
+      let cpad = pad;
+      for (const layer of style.tcPr) {
+        bg = shade(theme, child(layer, "w:shd")) ?? bg;
+        cellEdges = edges(child(layer, "w:tcBorders"), ctx, cellEdges);
+      }
+      for (const name of conds) {
+        const c = style.cond.get(name);
+        if (c === undefined) continue;
+        if (c.rPr) rPr.push(c.rPr);
+        if (c.pPr) pPr.push(c.pPr);
+        bg = shade(theme, child(c.tcPr, "w:shd")) ?? bg;
+        cellEdges = edges(child(c.tcPr, "w:tcBorders"), ctx, cellEdges);
+      }
+      bg = shade(theme, child(tcPr, "w:shd")) ?? bg;
+      cellEdges = edges(child(tcPr, "w:tcBorders"), ctx, cellEdges);
+      cpad = margins(child(tcPr, "w:tcMar"), cpad);
+      const tcChange = child(tcPr, "w:tcPrChange");
+      if (tcChange !== undefined) ids.add(ctx.changes.rev("ins", tcChange.a, "format").c);
+      if (cont) {
+        const above = open.get(col);
+        if (above !== undefined) above.rs++;
+        row.cells.push({ blocks: [], cs: span, rs: 0 });
+        // a covered cell's own text is rare and is not drawn; its changes still count
+        walk(tc.c, ctx, { rPr: [...style.rPr, ...rPr], pPr: [...style.pPr, ...pPr] });
+      } else {
+        const blocks = walk(tc.c, ctx, {
+          rPr: [...style.rPr, ...rPr],
+          pPr: [...style.pPr, ...pPr],
+        });
+        const lastRow = ri === trs.length - 1;
+        const bd: Borders = {};
+        const top =
+          ri === 0
+            ? cellEdges.t
+            : child(child(tcPr, "w:tcBorders"), "w:top")
+              ? cellEdges.t
+              : (cellEdges.h ?? cellEdges.t);
+        const bottom = lastRow
+          ? cellEdges.b
+          : child(child(tcPr, "w:tcBorders"), "w:bottom")
+            ? cellEdges.b
+            : (cellEdges.h ?? cellEdges.b);
+        const left =
+          col === 0
+            ? cellEdges.l
+            : (child(child(tcPr, "w:tcBorders"), "w:left") ??
+                child(child(tcPr, "w:tcBorders"), "w:start"))
+              ? cellEdges.l
+              : (cellEdges.v ?? cellEdges.l);
+        const right =
+          col + span >= cols.length
+            ? cellEdges.r
+            : (child(child(tcPr, "w:tcBorders"), "w:right") ??
+                child(child(tcPr, "w:tcBorders"), "w:end"))
+              ? cellEdges.r
+              : (cellEdges.v ?? cellEdges.r);
+        if (top) bd.t = top;
+        if (bottom) bd.b = bottom;
+        if (left) bd.l = left;
+        if (right) bd.r = right;
+        const cell: Cell = { blocks, cs: span, rs: 1, pad: cpad };
+        const w = child(tcPr, "w:tcW");
+        if (w !== undefined && (w.a["w:type"] ?? "dxa") === "dxa") {
+          const px = tw(w.a["w:w"]);
+          if (px) cell.w = px;
+        }
+        if (bg !== undefined) cell.bg = bg;
+        if (Object.keys(bd).length > 0) cell.bd = bd;
+        const va = val(tcPr, "w:vAlign");
+        if (va === "center") cell.va = "middle";
+        else if (va === "bottom") cell.va = "bottom";
+        if (vm !== undefined) open.set(col, cell);
+        else open.delete(col);
+        row.cells.push(cell);
+        for (const b of blocks) {
+          if (b.k === "p") {
+            for (const c of b.ch ?? []) rowIds.push(c);
+            if (b.gone !== (row.rev?.t === "del" ? "final" : "original")) whole = false;
+          } else whole = false;
+        }
+      }
+      col += span;
+    });
+    if (row.rev !== undefined && whole) ctx.changes.join([row.rev.c, ...rowIds]);
+    // the table's margin bar stands for every change inside it
+    for (const id of rowIds) ids.add(id);
+    t.rows.push(row);
+  });
+  ctx.depth--;
+  if (ids.size > 0) t.ch = [...ids];
+  if (cols.length === 0) {
+    const width = Math.max(...t.rows.map((r) => r.cells.reduce((n, c) => n + c.cs, 0)), 1);
+    t.cols = Array.from({ length: width }, () => 0);
+  }
+  return t;
+}
+
+/** The blocks of a story (the body, a cell, a note, a comment, a text box), with section breaks as page marks. */
+export function walk(
+  els: readonly (El | string)[],
+  ctx: Ctx,
+  layer: CellLayer | null = null,
+): Block[] {
+  const out: Block[] = [];
+  let pageNext = false;
+  let prevStyle: string | undefined;
+  let prev: Para | undefined;
+  const visit = (list: readonly (El | string)[]) => {
+    for (const c of list) {
+      if (typeof c === "string") continue;
+      if (ctx.blocks >= MAX_BLOCKS) {
+        ctx.degraded.add("cut: the file has more blocks than the view draws");
+        return;
+      }
+      switch (c.n) {
+        case "w:p": {
+          ctx.blocks++;
+          const p = paragraph(c, ctx, layer);
+          if (pageNext) p.pageBefore = true;
+          pageNext = false;
+          const style = val(child(c, "w:pPr"), "w:pStyle");
+          // contextual spacing: no space between two paragraphs of the same style
+          if (
+            prev !== undefined &&
+            style === prevStyle &&
+            child(child(c, "w:pPr"), "w:contextualSpacing") !== undefined
+          ) {
+            const a = ctx.pfmtOf(prev.pf);
+            const b = ctx.pfmtOf(p.pf);
+            if (a.mb) prev.pf = ctx.pfmt({ ...a, mb: 0 });
+            if (b.mt) p.pf = ctx.pfmt({ ...b, mt: 0 });
+          }
+          out.push(p);
+          prev = p;
+          prevStyle = style;
+          const sect = child(child(c, "w:pPr"), "w:sectPr");
+          if (sect !== undefined) {
+            const type = val(sect, "w:type");
+            if (type !== "continuous" && type !== "nextColumn") pageNext = true;
+            const change = child(sect, "w:sectPrChange");
+            if (change !== undefined)
+              (p.ch ??= []).push(ctx.changes.rev("ins", change.a, "format").c);
+          }
+          break;
+        }
+        case "w:tbl":
+          ctx.blocks++;
+          prev = undefined;
+          if (ctx.depth < MAX_NEST) out.push(table(c, ctx));
+          else ctx.degraded.add("tables nested too deep");
+          break;
+        case "w:sdt":
+          visit(child(c, "w:sdtContent")?.c ?? []);
+          break;
+        case "w:customXml":
+        case "w:ins":
+        case "w:del":
+        case "w:moveFrom":
+        case "w:moveTo":
+          visit(c.c);
+          break;
+        case "mc:AlternateContent": {
+          const pick = chooseAlternate(c);
+          if (pick !== undefined) visit(pick.c);
+          break;
+        }
+        case "w:altChunk":
+          ctx.degraded.add("imported content (altChunk)");
+          break;
+        default:
+          break;
+      }
+    }
+  };
+  visit(els);
+  return out;
+}

@@ -1,0 +1,74 @@
+// What the walk over a part carries: the styles, lists and changes of the whole file, the part's relationships, and
+// the shared tables of looks (each look sent once, by index).
+import type { Changes } from "./changes.ts";
+import type { Inline, Note, Para, ParaFmt, RunFmt } from "./model.ts";
+import type { Numbering } from "./numbering.ts";
+import type { RP } from "./props.ts";
+import type { Styles } from "./styles.ts";
+import type { El } from "./xml.ts";
+
+export type Rel = { target: string; external: boolean; type: string };
+
+/** The most blocks one file may make, past which the rest is cut with a note: a bound on hostile files. */
+export const MAX_BLOCKS = 250_000;
+/** Tables and text boxes inside each other, at most. */
+export const MAX_NEST = 12;
+
+export type ImageAsk = { img: Extract<Inline, { k: "img" }>; part: string };
+
+export type Ctx = {
+  styles: Styles;
+  numbering: Numbering;
+  changes: Changes;
+  rels: Map<string, Rel>;
+  /** The folder of the part being walked, for its relationships' targets ("word/"). */
+  dir: string;
+  images: ImageAsk[];
+  comments: Map<string, number>;
+  /** The comments whose range the walk is inside. */
+  open: Set<number>;
+  /** Comments whose range the walk met: a comment with none stands at its mark. */
+  ranged: Set<number>;
+  noteParts: { foot: Map<string, El>; end: Map<string, El> };
+  notes: Note[];
+  noteCount: { foot: number; end: number };
+  /** The label of the note being walked, for its own w:footnoteRef. */
+  noteLabel?: string | undefined;
+  numRefs: Map<Para, { numId: string; ilvl: number; mark: RP }>;
+  autoSpacing: boolean;
+  degraded: Set<string>;
+  blocks: number;
+  depth: number;
+  fonts: Set<string>;
+  fmt: (f: RunFmt) => number;
+  pfmt: (f: ParaFmt) => number;
+  pfmtOf: (i: number) => ParaFmt;
+  /** The paragraph walker, so inline content (a text box, a note) can walk blocks without a cycle of imports. */
+  walkBlocks: (els: readonly (El | string)[], ctx: Ctx) => import("./model.ts").Block[];
+};
+
+/** A dedupe table: each value's index, by its JSON. */
+export function table<T>(list: T[]): (v: T) => number {
+  const seen = new Map<string, number>();
+  return (v: T) => {
+    const key = JSON.stringify(v);
+    let i = seen.get(key);
+    if (i === undefined) {
+      i = list.length;
+      list.push(v);
+      seen.set(key, i);
+    }
+    return i;
+  };
+}
+
+/** A relationship's target as a part name: relative to `dir`, "../" and "./" resolved, never above the root. */
+export function partOf(dir: string, target: string): string {
+  const parts = (target.startsWith("/") ? target.slice(1) : dir + target).split("/");
+  const out: string[] = [];
+  for (const p of parts) {
+    if (p === "..") out.pop();
+    else if (p !== "." && p !== "") out.push(p);
+  }
+  return out.join("/");
+}

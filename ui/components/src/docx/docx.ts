@@ -1,0 +1,340 @@
+// A .docx's bytes to the model: the package's main part found through its relationships, every part it needs read
+// with a bound, the body walked, then the numbers counted once per view, pictures filled in from the file's own
+// parts, change ids turned into change indexes, and each body block hashed so a reload keeps what did not change.
+// Runs in the worker (parse-worker.ts); pure apart from the bytes it is given.
+import { walk } from "./blocks.ts";
+import { Changes, renumber } from "./changes.ts";
+import { table, type Ctx, type Rel } from "./ctx.ts";
+import type { Block, Comment, Doc, Note, ParaFmt, ParseFailure, RunFmt } from "./model.ts";
+import { Counter, Numbering } from "./numbering.ts";
+import { mergeRun, runFmt, tw } from "./props.ts";
+import { readTheme, Styles } from "./styles.ts";
+import { Zip, ZipError } from "./zip.ts";
+import { child, decode, kids, parseXml, val, XmlError, type El } from "./xml.ts";
+
+export class DocxError extends Error {
+  readonly why: ParseFailure;
+  constructor(why: ParseFailure, detail: string) {
+    super(detail);
+    this.why = why;
+  }
+}
+
+/** The most an XML part may be, inflated; a picture, a bit more. */
+const XML_PART = 64 * 1024 * 1024;
+const IMAGE_PART = 24 * 1024 * 1024;
+const OFFICE = /\/officeDocument$/;
+
+async function xml(zip: Zip, name: string): Promise<El | undefined> {
+  const bytes = await zip.read(name, XML_PART);
+  return bytes === null ? undefined : parseXml(decode(bytes));
+}
+
+async function relsOf(zip: Zip, part: string): Promise<Map<string, Rel>> {
+  const slash = part.lastIndexOf("/");
+  const name = `${part.slice(0, slash + 1)}_rels/${part.slice(slash + 1)}.rels`;
+  const out = new Map<string, Rel>();
+  const root = await xml(zip, name);
+  for (const r of kids(root)) {
+    const id = r.a["Id"];
+    const target = r.a["Target"];
+    if (id === undefined || target === undefined) continue;
+    out.set(id, { target, external: r.a["TargetMode"] === "External", type: r.a["Type"] ?? "" });
+  }
+  return out;
+}
+
+const dirOf = (part: string) => part.slice(0, part.lastIndexOf("/") + 1);
+
+function target(rels: Map<string, Rel>, type: RegExp): Rel | undefined {
+  for (const r of rels.values()) if (type.test(r.type) && !r.external) return r;
+  return undefined;
+}
+
+function partOf(dir: string, t: string): string {
+  const parts = (t.startsWith("/") ? t.slice(1) : dir + t).split("/");
+  const out: string[] = [];
+  for (const p of parts) {
+    if (p === "..") out.pop();
+    else if (p !== "." && p !== "") out.push(p);
+  }
+  return out.join("/");
+}
+
+/** A picture's media type from its first bytes; null for one a page can't draw (EMF, WMF, TIFF). */
+function sniff(b: Uint8Array): string | null {
+  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return "image/png";
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
+  if (b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46) return "image/gif";
+  if (b[0] === 0x42 && b[1] === 0x4d) return "image/bmp";
+  if (
+    b[0] === 0x52 &&
+    b[1] === 0x49 &&
+    b[2] === 0x46 &&
+    b[3] === 0x46 &&
+    b[8] === 0x57 &&
+    b[9] === 0x45
+  )
+    return "image/webp";
+  return null;
+}
+
+function base64(b: Uint8Array): string {
+  let s = "";
+  for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+/** FNV-1a, 32 bits, as hex. */
+function hash(s: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(16);
+}
+
+/** Reads a Word file. Throws DocxError with the reason it can't be drawn. */
+export async function parseDocx(bytes: Uint8Array): Promise<Doc> {
+  try {
+    return await read(bytes);
+  } catch (error) {
+    if (error instanceof DocxError) throw error;
+    if (error instanceof ZipError) {
+      const why: ParseFailure =
+        error.why === "not_zip"
+          ? "not_docx"
+          : error.why === "encrypted"
+            ? "protected"
+            : error.why === "too_large"
+              ? "too_large"
+              : "broken";
+      throw new DocxError(why, error.message);
+    }
+    if (error instanceof XmlError) throw new DocxError("broken", error.message);
+    if (error instanceof RangeError) throw new DocxError("too_large", "range");
+    throw new DocxError("broken", "unexpected");
+  }
+}
+
+async function read(bytes: Uint8Array): Promise<Doc> {
+  const zip = new Zip(bytes);
+  const root = await relsOf(zip, "");
+  const main = target(root, OFFICE);
+  const docPart = main === undefined ? "word/document.xml" : partOf("", main.target);
+  const document = await xml(zip, docPart);
+  if (document === undefined) throw new DocxError("not_docx", "no document part");
+  const dir = dirOf(docPart);
+  const rels = await relsOf(zip, docPart);
+  const at = async (type: RegExp) => {
+    const r = target(rels, type);
+    return r === undefined ? undefined : xml(zip, partOf(dir, r.target));
+  };
+  const [stylesEl, numberingEl, themeEl, settingsEl, commentsEl, extendedEl, footEl, endEl] =
+    await Promise.all([
+      at(/\/styles$/),
+      at(/\/numbering$/),
+      at(/\/theme$/),
+      at(/\/settings$/),
+      at(/\/comments$/),
+      at(/\/commentsExtended$/),
+      at(/\/footnotes$/),
+      at(/\/endnotes$/),
+    ]);
+  const theme = readTheme(themeEl, settingsEl);
+  const styles = new Styles(stylesEl, theme);
+  const numbering = new Numbering(numberingEl, (style) => {
+    // a list style's numId: its w:numPr in styles.xml
+    for (const s of kids(stylesEl, "w:style"))
+      if (s.a["w:styleId"] === style) return val(child(child(s, "w:pPr"), "w:numPr"), "w:numId");
+    return undefined;
+  });
+  const fmts: RunFmt[] = [];
+  const pfmts: ParaFmt[] = [];
+  const degraded = new Set<string>();
+  const changes = new Changes();
+  const comments: Comment[] = [];
+  const commentIndex = new Map<string, number>();
+  const commentEls = kids(commentsEl, "w:comment").slice(0, 5000);
+  for (const c of commentEls) {
+    const id = c.a["w:id"];
+    if (id === undefined || commentIndex.has(id)) continue;
+    commentIndex.set(id, comments.length);
+    comments.push({
+      id,
+      author: (c.a["w:author"] ?? "").slice(0, 200),
+      initials: (c.a["w:initials"] ?? "").slice(0, 8),
+      at: c.a["w:date"] ?? null,
+      blocks: [],
+      parent: null,
+      done: false,
+    });
+  }
+  const notesOf = (el: El | undefined, n: string) => {
+    const m = new Map<string, El>();
+    for (const f of kids(el, n)) {
+      const type = f.a["w:type"];
+      if (type === "separator" || type === "continuationSeparator" || type === "continuationNotice")
+        continue;
+      const id = f.a["w:id"];
+      if (id !== undefined) m.set(id, f);
+    }
+    return m;
+  };
+  const notes: Note[] = [];
+  const ctx: Ctx = {
+    styles,
+    numbering,
+    changes,
+    rels,
+    dir,
+    images: [],
+    comments: commentIndex,
+    open: new Set(),
+    ranged: new Set(),
+    noteParts: { foot: notesOf(footEl, "w:footnote"), end: notesOf(endEl, "w:endnote") },
+    notes,
+    noteCount: { foot: 0, end: 0 },
+    numRefs: new Map(),
+    autoSpacing:
+      child(child(settingsEl, "w:compat"), "w:doNotUseHTMLParagraphAutoSpacing") === undefined,
+    degraded,
+    blocks: 0,
+    depth: 0,
+    fonts: new Set(),
+    fmt: table(fmts),
+    pfmt: table(pfmts),
+    pfmtOf: (i) => pfmts[i] ?? { rf: 0 },
+    walkBlocks: (els, c) => walk(els, c),
+  };
+  const bodyEl = child(document, "w:body");
+  const body = walk(bodyEl?.c ?? [], ctx);
+  // the first section's page: the first paragraph's sectPr, or the body's own
+  const sect = findFirstSection(bodyEl) ?? child(bodyEl, "w:sectPr");
+  const pgSz = child(sect, "w:pgSz");
+  const pgMar = child(sect, "w:pgMar");
+  const clamp = (v: number | undefined, lo: number, hi: number, d: number) =>
+    v === undefined || !Number.isFinite(v) ? d : Math.min(Math.max(v, lo), hi);
+  const page = {
+    w: clamp(tw(pgSz?.a["w:w"]), 200, 3000, 816),
+    ml: clamp(tw(pgMar?.a["w:left"]), 0, 600, 96),
+    mr: clamp(tw(pgMar?.a["w:right"]), 0, 600, 96),
+    mt: clamp(tw(pgMar?.a["w:top"]), 0, 600, 96),
+    mb: clamp(tw(pgMar?.a["w:bottom"]), 0, 600, 96),
+    rtl: child(sect, "w:bidi") !== undefined,
+    tab: clamp(tw(val(settingsEl, "w:defaultTabStop")), 8, 400, 48),
+  };
+  const story = async (type: "header" | "footer"): Promise<Block[] | null> => {
+    const ref = kids(sect, `w:${type}Reference`).find(
+      (r) => (r.a["w:type"] ?? "default") === "default",
+    );
+    const rel = ref === undefined ? undefined : rels.get(ref.a["r:id"] ?? "");
+    if (rel === undefined || rel.external) return null;
+    const part = partOf(dir, rel.target);
+    const el = await xml(zip, part);
+    if (el === undefined) return null;
+    const saved = { rels: ctx.rels, dir: ctx.dir };
+    ctx.rels = await relsOf(zip, part);
+    ctx.dir = dirOf(part);
+    changes.place = "header_footer";
+    const blocks = walk(el.c, ctx);
+    changes.place = null;
+    ctx.rels = saved.rels;
+    ctx.dir = saved.dir;
+    return blocks.length === 0 ? null : blocks;
+  };
+  const header = await story("header");
+  const footer = await story("footer");
+  // comments' own text, then their threads and whether each is resolved
+  changes.place = "comment";
+  const paraOwner = new Map<string, number>();
+  commentEls.forEach((c) => {
+    const i = commentIndex.get(c.a["w:id"] ?? "");
+    if (i === undefined || comments[i]!.blocks.length > 0) return;
+    comments[i]!.blocks = walk(c.c, ctx);
+    const last = kids(c, "w:p").at(-1)?.a["w14:paraId"];
+    if (last !== undefined) paraOwner.set(last, i);
+  });
+  changes.place = null;
+  for (const ex of kids(extendedEl, "w15:commentEx")) {
+    const i = paraOwner.get(ex.a["w15:paraId"] ?? "");
+    if (i === undefined) continue;
+    const parent = paraOwner.get(ex.a["w15:paraIdParent"] ?? "");
+    if (parent !== undefined && parent !== i) comments[i]!.parent = parent;
+    comments[i]!.done = ex.a["w15:done"] === "1";
+  }
+  // a reply's resolution is its thread's
+  for (const c of comments) if (c.parent !== null) c.done = comments[c.parent]!.done;
+  // numbers, once per view
+  const final = new Counter(numbering);
+  const original = new Counter(numbering);
+  for (const [para, ref] of ctx.numRefs) {
+    const level = numbering.level(ref.numId, ref.ilvl);
+    if (level === undefined) continue;
+    const f = para.gone === "final" ? null : final.next(ref.numId, ref.ilvl);
+    const o = para.gone === "original" ? null : original.next(ref.numId, ref.ilvl);
+    const rf = runFmt(mergeRun(ref.mark, undefined, theme), theme);
+    if (rf.ff !== undefined) ctx.fonts.add(rf.ff);
+    para.num = {
+      text: { c: f ?? o, f, o },
+      rf: ctx.fmt(rf),
+      suff: level.suff,
+      ...(level.jc && { jc: level.jc }),
+    };
+  }
+  // pictures from the file's own parts; anything else stays as its words
+  let spent = 0;
+  for (const ask of ctx.images) {
+    const size = zip.sizeOf(ask.part);
+    if (size < 0 || size > IMAGE_PART || spent + size > 160 * 1024 * 1024) continue;
+    const data = await zip.read(ask.part, IMAGE_PART).catch(() => null);
+    if (data === null) continue;
+    const type = sniff(data);
+    if (type === null) {
+      degraded.add("picture in a format the page can't draw (EMF, WMF, TIFF)");
+      continue;
+    }
+    spent += data.length;
+    ask.img.src = `data:${type};base64,${base64(data)}`;
+  }
+  // hashes before ids become indexes, with every look by value, so a block keeps its hash when a change or a look
+  // elsewhere comes or goes
+  const looks = (k: string, v: unknown): unknown =>
+    typeof v !== "number"
+      ? v
+      : k === "f" || k === "fw" || k === "mf" || k === "rf"
+        ? fmts[v]
+        : k === "pf" || k === "pfw"
+          ? pfmts[v]
+          : v;
+  const hashes = body.map((b) => hash(JSON.stringify(b, looks)));
+  const { list, index } = changes.finish();
+  renumber(body, index);
+  if (header) renumber(header, index);
+  if (footer) renumber(footer, index);
+  for (const n of notes) renumber(n.blocks, index);
+  for (const c of comments) renumber(c.blocks, index);
+  return {
+    page,
+    body,
+    header,
+    footer,
+    notes,
+    comments,
+    changes: list,
+    fmts,
+    pfmts,
+    hashes,
+    fonts: [...ctx.fonts].slice(0, 200),
+    degraded: [...degraded],
+  };
+}
+
+function findFirstSection(body: El | undefined): El | undefined {
+  for (const p of kids(body, "w:p")) {
+    const s = child(child(p, "w:pPr"), "w:sectPr");
+    if (s !== undefined) return s;
+  }
+  return undefined;
+}
