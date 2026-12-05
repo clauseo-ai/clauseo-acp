@@ -17,6 +17,8 @@ pub mod helpers;
 mod asks_status;
 #[path = "reducer/code_mode.rs"]
 mod code_mode;
+#[path = "reducer/compaction.rs"]
+mod compaction;
 #[path = "reducer/field_updates.rs"]
 mod field_updates;
 #[path = "reducer/fold.rs"]

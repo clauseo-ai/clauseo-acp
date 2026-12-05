@@ -472,6 +472,11 @@ open_unit_enum! {
         Started,
         /// It finished.
         Completed,
+        /// It failed: the agent keeps its context as it was.
+        Failed,
+        /// It was cancelled before it finished: by the agent, by a stopped turn, or, in the
+        /// reducer's fold, by the agent's exit or close with it still open.
+        Cancelled,
     }
     test mod compaction_status;
 }

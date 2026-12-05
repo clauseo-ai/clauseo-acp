@@ -141,8 +141,12 @@ export function Thread({
   // the pin is shown and hidden on the element itself, not through React state, so a scroll never costs a commit:
   // while the answer streams the room commits at most once a frame, and that commit is the stream's
   const pinned = useRef(false);
-  const setPinned = (show: boolean) => {
+  // no question to go back to (the room's latest was a /compact): no pin
+  const asked = useRef(question !== "");
+  asked.current = question !== "";
+  const setPinned = (wanted: boolean) => {
     const n = pin.current;
+    const show = wanted && asked.current;
     if (n === null || pinned.current === show) return;
     pinned.current = show;
     n.hidden = !show;
@@ -153,6 +157,11 @@ export function Thread({
         easing: ease("arrive"),
       });
   };
+  useEffect(() => {
+    if (question === "") setPinned(false);
+    // setPinned reads the element and the refs only
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [question]);
   const anchor = useRef<Anchor | null>(null);
   // Latest shows and hides on its element too, as the pin does: following runs on every streamed line
   const [follow] = useState(() =>

@@ -270,7 +270,7 @@ const fixNow = () => {
   vi.setSystemTime(NOW);
 };
 
-test("a notice is a quiet line; a marker shows nothing and breaks nothing; a permission shows its prompt", async () => {
+test("a notice is a quiet line; a marker of a kind this version doesn't know shows nothing and breaks nothing; a permission shows its prompt", async () => {
   h = await mountRoom();
   h.deliver([
     reset([
@@ -289,7 +289,8 @@ test("a notice is a quiet line; a marker shows nothing and breaks nothing; a per
         marker: {
           order: 7,
           event: uuid(2, 10),
-          kind: { compaction: { status: "started" } } as never,
+          // a compaction shows as its divider (condense.test.tsx); a kind from a newer Clauseo shows nothing
+          kind: { brand_new: {} } as never,
           ts: 7000,
         },
       },

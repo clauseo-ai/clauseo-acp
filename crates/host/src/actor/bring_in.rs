@@ -9,10 +9,18 @@
 //! The sources are checked here against the host's refused folders (the configured ones and the
 //! data folder), every other matter's folder it knows, and the home folder; the desktop admits
 //! `BringIn` only after its own native confirm (`crates/desktop/src/bring_in.rs`), so
-//! nothing the page or the agent writes copies a file without the lawyer's yes.
+//! nothing the page or the agent writes copies a file without the lawyer's yes. `PickBringIn`
+//! (`bring_in/pick.rs`) previews the files the lawyer chose in the native file picker; its token
+//! copies with no second confirm, since the page can neither fill the picker nor change what a
+//! token holds.
+
+mod pick;
+
+pub(super) use pick::pick;
 
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
@@ -42,9 +50,10 @@ const PREVIEW_JOB: Job = Job {
     wait: Duration::from_secs(60),
 };
 
-/// The previews not yet used, by token, shared with the preview's thread that adds one.
+/// The previews not yet used, by token, shared with the preview's thread that adds one, and
+/// whether a file picker is open (one at a time).
 #[derive(Debug, Default, Clone)]
-pub(crate) struct BringIns(Arc<Mutex<HashMap<String, Pending>>>);
+pub(crate) struct BringIns(Arc<Mutex<HashMap<String, Pending>>>, Arc<AtomicBool>);
 
 /// A preview's ready items.
 #[derive(Debug)]
@@ -53,6 +62,8 @@ struct Pending {
     /// When it was made, in ms since the epoch.
     at: i64,
     items: Vec<Planned>,
+    /// Whether its paths came from the native file picker, so no second confirm is asked.
+    picked: bool,
 }
 
 impl BringIns {
@@ -64,13 +75,13 @@ impl BringIns {
         map.insert(token, pending);
     }
 
-    /// Takes `token`'s items for `matter` at `now`, once: `None` for a token unknown, used,
-    /// another matter's or over [`PREVIEW_LASTS_MS`] old.
-    fn take(&self, token: &str, matter: MatterId, now: i64) -> Option<Vec<Planned>> {
+    /// Takes `token`'s items for `matter` at `now`, once, with whether the file picker chose
+    /// them: `None` for a token unknown, used, another matter's or over [`PREVIEW_LASTS_MS`] old.
+    fn take(&self, token: &str, matter: MatterId, now: i64) -> Option<(Vec<Planned>, bool)> {
         let mut map = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         let pending = map.remove(token)?;
         let fresh = now.saturating_sub(pending.at) <= PREVIEW_LASTS_MS;
-        (pending.matter == matter && fresh).then_some(pending.items)
+        (pending.matter == matter && fresh).then_some((pending.items, pending.picked))
     }
 }
 
@@ -137,7 +148,7 @@ pub(super) fn preview(
         };
         let planned = plan_bring_in(&place, &from);
         Ok(QueryResult::BringInPreview(answer(
-            &kept, matter, token, at, planned,
+            &kept, matter, token, at, planned, false,
         )))
     };
     let job = Job {
@@ -152,14 +163,15 @@ pub(super) fn preview(
     }
 }
 
-/// The preview's answer, keeping its ready items under `token`; with none ready it gives no
-/// token and nothing is kept.
+/// The preview's answer, keeping its ready items under `token`, `picked` when the file picker
+/// chose them; with none ready it gives no token and nothing is kept.
 fn answer(
     kept: &BringIns,
     matter: MatterId,
     token: String,
     at: i64,
     planned: Vec<PlannedSource>,
+    picked: bool,
 ) -> BringInPreview {
     let mut ready = Vec::new();
     let items = planned
@@ -195,6 +207,7 @@ fn answer(
                 matter,
                 at,
                 items: ready,
+                picked,
             },
         );
         token
@@ -203,7 +216,8 @@ fn answer(
 }
 
 /// `BringIn`: the preview's items, once the desktop's confirm allows them off the actor
-/// ([`on_confirmed`]), copied on the matter's thread; answered by [`brought_in`].
+/// ([`on_confirmed`]), or at once for the file picker's, copied on the matter's thread;
+/// answered by [`brought_in`].
 pub(super) fn bring_in(actor: &mut Actor, ctx: &CommandCtx, matter: MatterId, token: &str) {
     if let Err(error) = ask(actor, ctx.id, matter, token) {
         actor.finish_command(ctx.id, Err(error));
@@ -227,12 +241,16 @@ fn ask(actor: &mut Actor, command: CommandId, matter: MatterId, token: &str) -> 
     let name = actor.check_matter(matter)?.row.name.clone();
     check_free(actor, matter)?;
     let now = actor.now().wall.as_millis();
-    let items = actor.bring_ins.take(token, matter, now).ok_or_else(|| {
+    let (items, picked) = actor.bring_ins.take(token, matter, now).ok_or_else(|| {
         Error::refused(
             ErrorCode::MatterBringInStale,
             "the preview is unknown, used, another matter's or too old",
         )
     })?;
+    // The lawyer chose these in the native picker: asking again would ask the same thing.
+    if picked {
+        return send(actor, command, matter, items);
+    }
     let ask = BringInAsk {
         matter: name,
         items: items

@@ -31,6 +31,7 @@ import { LazyThreadList, loadThread } from "./chunk.ts";
 import { pausedPick } from "./limit-words.ts";
 import { useBusy, useQuiet } from "./live.ts";
 import { asksPick, doingPick } from "./step-names.ts";
+import { condensingPick, plainCommands } from "./condense.ts";
 import { BrowserAskCard } from "../browser/browser-ask.tsx";
 import { RoomBrowserContext, waitsOnLawyer } from "../browser/use-browser.ts";
 import { bw } from "@clauseo/components/lib/words-browser.ts";
@@ -187,12 +188,14 @@ export function Work({
   const failed = useStreamError(store, stream);
   // the agent's commands for the composer's `/` menu, as the thread's header has them
   const [pickCommands] = useState(commandsPick);
-  const commands = useStreamPart(store, stream, pickCommands);
+  const agentCommands = useStreamPart(store, stream, pickCommands);
   // U12: the thread paused at the plan's limit, for the composer's status line
   const [pickPaused] = useState(pausedPick);
   const paused = useStreamPart(store, stream, pickPaused);
   // U10: an answer Claude stopped giving, and Restart once the host has it (H10)
   const { lang } = useWords();
+  // /compact in plain words in the `/` menu (condense.ts)
+  const commands = useMemo(() => plainCommands(agentCommands, lang), [agentCommands, lang]);
   // the model and effort: the draft's until there is a thread, then the thread's own, from its header and its agent's
   // models; with the other plan held for the next message, that plan's (held-agent.ts), and its plan words and the
   // way back
@@ -219,6 +222,8 @@ export function Work({
     browser !== null && waitsOnLawyer(browser)
       ? bw(lang, "Waiting for you in the browser.")
       : stepDoing;
+  // the agent condensing the conversation with no turn running: the working line says so (condense.ts)
+  const condensing = useStreamPart(store, stream, condensingPick);
   // a permission prompt or a question waiting on the lawyer: the working line says so, and the pen stops
   const asks = useStreamPart(store, stream, asksPick);
   const { brk, live } = useThreadBreak(store, stream);
@@ -389,6 +394,7 @@ export function Work({
           matter={matterId}
           busy={busy}
           doing={doing}
+          condensing={condensing}
           asks={asks}
           refused={shownRefused}
           {...(locatable(shownRefused) && locate !== null

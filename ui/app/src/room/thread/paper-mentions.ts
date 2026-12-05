@@ -64,6 +64,26 @@ export function paperMentions(
   };
 }
 
+/** The papers of `matter` at `paths` (paths in the matter folder), as mentions, in the order of `paths`, from a fresh
+ * read: files just brought in are in it, and the `@` menu's next open reads this list. None when the host has no
+ * list_papers. */
+export async function papersAt(
+  transport: HostTransport,
+  matter: MatterId,
+  paths: readonly string[],
+  clock: () => number = Date.now,
+): Promise<readonly MentionItem[]> {
+  kept.get(transport)?.delete(matter);
+  const mentions = paperMentions(transport, matter, clock);
+  if (mentions === undefined) return [];
+  const { items } = await mentions.load();
+  const byPath = new Map(items.map((item) => [item.text, item]));
+  return paths.flatMap((path) => {
+    const item = byPath.get(path);
+    return item === undefined ? [] : [item];
+  });
+}
+
 /** A send's prompt: the text, then one `File` block per paper, in the order given (the field's tokens first, then any
  * paper pinned to the question as a chip), each FileRefId once. */
 export function promptContent(text: string, files: readonly FileRefId[] = []): PromptBlock[] {

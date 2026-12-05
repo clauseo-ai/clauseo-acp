@@ -90,7 +90,7 @@ test("disabled, the field, Add papers and Ask take nothing, whatever the field h
       initialText: "What did the bank know?",
       disabled: true,
       testIds: IDS,
-      onAddPapers: () => {},
+      onAttach: () => {},
     }),
   );
   expect((byId("composer") as HTMLTextAreaElement | null)?.disabled).toBe(true);
@@ -98,15 +98,22 @@ test("disabled, the field, Add papers and Ask take nothing, whatever the field h
   expect(document.querySelector<HTMLButtonElement>(".room-field-add")?.disabled).toBe(true);
 });
 
-test("Add papers shows only with its handler, and a press reaches it", async () => {
-  const onAddPapers = vi.fn();
+test("Attach files shows only with its handler, named for assistive technology, and a press reaches it", async () => {
+  const onAttach = vi.fn();
   await mount(composer({}));
   expect(document.querySelector(".room-field-add")).toBeNull();
   await act(async () => root?.unmount());
   host?.remove();
-  await mount(composer({ onAddPapers }));
-  await act(async () => document.querySelector<HTMLButtonElement>(".room-field-add")?.click());
-  expect(onAddPapers).toHaveBeenCalledOnce();
+  await mount(composer({ onAttach }));
+  const attach = document.querySelector<HTMLButtonElement>(".room-field-add");
+  expect(attach?.getAttribute("aria-label")).toBe("Attach files");
+  await act(async () => attach?.click());
+  expect(onAttach).toHaveBeenCalledOnce();
+  // held while an answer runs: in its place, not pressable
+  await act(async () => root?.unmount());
+  host?.remove();
+  await mount(composer({ onAttach, attachDisabled: true, busy: true }));
+  expect(document.querySelector<HTMLButtonElement>(".room-field-add")?.disabled).toBe(true);
 });
 
 test("a status line with nothing to say isn't drawn; with a plan it is", async () => {

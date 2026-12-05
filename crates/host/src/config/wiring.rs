@@ -92,6 +92,9 @@ pub(crate) struct LaunchWiring {
     /// The confirm before a bring-in copies (`HostConfig::with_bring_in_confirm`); `None`
     /// declines every bring-in.
     pub(crate) bring_in_confirm: Option<Arc<dyn super::bring_in::BringInConfirm>>,
+    /// The native file picker for `PickBringIn` (`HostConfig::with_bring_in_picker`); `None`
+    /// refuses every pick.
+    pub(crate) bring_in_picker: Option<Arc<dyn super::bring_in::BringInPicker>>,
     /// Finds the MCP servers other apps set up, for Settings › Tools' import
     /// (`HostConfig::with_mcp_import`); `None`: nothing is importable.
     pub(crate) mcp_find: Option<crate::config::mcp::McpFinder>,
@@ -169,6 +172,7 @@ impl Default for LaunchWiring {
             mcp_resolve: Arc::new(crate::agent::loads::lawyer::resolve_here),
             mcp_confirm: None,
             bring_in_confirm: None,
+            bring_in_picker: None,
             mcp_find: None,
             other_apps: None,
             suggested_origin: None,
@@ -208,6 +212,7 @@ impl std::fmt::Debug for LaunchWiring {
             .field("tool_sign_in", &self.tool_sign_in.is_some())
             .field("mcp_confirm", &self.mcp_confirm.is_some())
             .field("bring_in_confirm", &self.bring_in_confirm.is_some())
+            .field("bring_in_picker", &self.bring_in_picker.is_some())
             .field("tree_wait", &self.tree_wait)
             .field("stetdoc", &self.stetdoc)
             .finish_non_exhaustive()

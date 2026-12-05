@@ -8,14 +8,14 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer, de};
 
 use crate::open_enum::open_unit_enum;
 use crate::{
-    AddonList, AgentId, AgentKind, AgentModels, AgentPrefs, AllowedSite, BlobHash, BringInPreview,
-    ChatPreview, ChatsFrom, CheckpointId, ClientName, CompactString, ConfigOption, Count, Date,
-    Error, FileChange, FileRefId, FolderPlace, LastExit, LastStop, MatterId, MatterKind,
-    MatterPath, MatterSource, MatterStatus, NamedChoice, OtherAppsFound, PackId, PackList,
-    PackStatus, Protection, ProtectionView, QueueHoldReason, RestoreRequest, RevisionList,
-    SearchAnswer, SearchRequest, Seq, SettingsView, SkillFrom, SkillPreview, SkillSearch,
-    SkippedFile, StreamId, SuggestedSkill, ThreadId, ThreadStatus, Timestamp, TurnId, UpdateView,
-    ViewEntry, WordBlackline, WrittenSkill,
+    AddonList, AgentId, AgentKind, AgentModels, AgentPrefs, AllowedSite, BlobHash, BringInPicked,
+    BringInPreview, ChatPreview, ChatsFrom, CheckpointId, ClientName, CompactString, ConfigOption,
+    Count, Date, Error, FileChange, FileRefId, FolderPlace, LastExit, LastStop, MatterId,
+    MatterKind, MatterPath, MatterSource, MatterStatus, NamedChoice, OtherAppsFound, PackId,
+    PackList, PackStatus, Protection, ProtectionView, QueueHoldReason, RestoreRequest,
+    RevisionList, SearchAnswer, SearchRequest, Seq, SettingsView, SkillFrom, SkillPreview,
+    SkillSearch, SkippedFile, StreamId, SuggestedSkill, ThreadId, ThreadStatus, Timestamp, TurnId,
+    UpdateView, ViewEntry, WordBlackline, WrittenSkill,
 };
 
 /// Most entries one `PageEntries` returns: the size of a `Reset`'s view window (about 200 recent
@@ -294,6 +294,16 @@ pub enum HostQuery {
         /// folder.
         from: Vec<String>,
     },
+    /// Opens the native file picker (the desktop's, `HostConfig::with_bring_in_picker`) over
+    /// the window, for files to bring into the matter, and previews those picked as
+    /// `PreviewBringIn` does. Answered `QueryResult::BringInPicked`: cancelled, too many, or the
+    /// preview, whose token `BringIn` copies with no second confirm. One picker at a time; no
+    /// picker wired, or one open already, is `matter.bring_in_declined`.
+    /// JSON: `{"pick_bring_in": {"matter": "..."}}`.
+    PickBringIn {
+        /// The matter they would go into.
+        matter: MatterId,
+    },
 }
 
 /// A query's answer.
@@ -378,6 +388,8 @@ pub enum QueryResult {
     OtherApps(OtherAppsFound),
     /// For `PreviewChats`.
     ChatPreview(ChatPreview),
+    /// For `PickBringIn`.
+    BringInPicked(BringInPicked),
 }
 
 /// A picked folder's check, for `FolderSupport`. A struct, so later fields are additive; it

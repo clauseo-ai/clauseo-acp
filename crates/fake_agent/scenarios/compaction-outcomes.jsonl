@@ -1,0 +1,13 @@
+{"scenario":"compaction-outcomes","description":"One prompt, four compactions: c-1 completed with its summary on the update as claude-agent-acp 0.112 sends it (two text blocks), c-2 failed with an error, c-3 cancelled, c-4 completed with no opening update and a blank summary, c-1 completed again (the SDK repeats a result); then the answer","on_stdin_close":"exit"}
+{"include":"handshake.jsonl"}
+{"expect":{"method":"session/prompt","as":"p1","params":{"sessionId":"sess-1"}}}
+{"update":{"update":{"sessionUpdate":"compaction_update","compactionId":"c-1","status":"in_progress"}}}
+{"update":{"update":{"sessionUpdate":"compaction_update","compactionId":"c-1","status":"completed","summary":[{"type":"text","text":"The lease was reviewed in March. "},{"type":"text","text":"Clause 4 caps the liability."}]}}}
+{"update":{"update":{"sessionUpdate":"compaction_update","compactionId":"c-2","status":"in_progress"}}}
+{"update":{"update":{"sessionUpdate":"compaction_update","compactionId":"c-2","status":"failed","error":"too_few_groups"}}}
+{"update":{"update":{"sessionUpdate":"compaction_update","compactionId":"c-3","status":"in_progress"}}}
+{"update":{"update":{"sessionUpdate":"compaction_update","compactionId":"c-3","status":"cancelled"}}}
+{"update":{"update":{"sessionUpdate":"compaction_update","compactionId":"c-4","status":"completed","summary":[{"type":"text","text":"  "}]}}}
+{"update":{"update":{"sessionUpdate":"compaction_update","compactionId":"c-1","status":"completed"}}}
+{"update":{"update":{"sessionUpdate":"agent_message_chunk","messageId":"m-answer-1","content":{"type":"text","text":"Done."}}}}
+{"respond":{"to":"p1","result":{"stopReason":"end_turn"}}}

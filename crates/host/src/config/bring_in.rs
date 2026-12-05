@@ -1,6 +1,7 @@
-//! The confirm seam of bringing a file or folder into a matter (`actor/bring_in.rs`), kept
-//! apart from `config.rs`.
+//! The confirm and the file picker seams of bringing a file or folder into a matter
+//! (`actor/bring_in.rs`), kept apart from `config.rs`.
 
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use super::HostConfig;
@@ -36,6 +37,16 @@ pub trait BringInConfirm: Send + Sync {
     fn confirm(&self, ask: &BringInAsk) -> bool;
 }
 
+/// The native file picker behind `PickBringIn`: the files the lawyer chose, or `None` when they
+/// closed it. It blocks: the host calls it off the actor, on a thread of its own, one at a time.
+/// Desktop draws it in Rust over the main window, so the page can't choose what it returns.
+pub trait BringInPicker: Send + Sync {
+    /// Asks for files to bring into the matter named `matter` (its row's name, for the
+    /// picker's title); `None` for the Scratch matter, which lawyers know as "Quick questions",
+    /// never by its row's name.
+    fn pick(&self, matter: Option<&str>) -> Option<Vec<PathBuf>>;
+}
+
 #[expect(
     clippy::multiple_inherent_impl,
     reason = "config.rs is at its 600-line limit; the bring-in's seam lives in its own file"
@@ -47,6 +58,15 @@ impl HostConfig {
     #[must_use]
     pub fn with_bring_in_confirm(mut self, confirm: Arc<dyn BringInConfirm>) -> Self {
         self.wiring.bring_in_confirm = Some(confirm);
+        self
+    }
+
+    /// The file picker `PickBringIn` opens (`BringInPicker`). Its preview's token copies with no
+    /// second confirm: the lawyer chose those files in it. Unset, every pick is
+    /// `matter.bring_in_declined`.
+    #[must_use]
+    pub fn with_bring_in_picker(mut self, picker: Arc<dyn BringInPicker>) -> Self {
+        self.wiring.bring_in_picker = Some(picker);
         self
     }
 }

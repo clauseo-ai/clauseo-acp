@@ -93,7 +93,11 @@ export function BringInLine({ model }: { model: BringInLineModel }) {
       body = lines([bi(lang, "Open a matter first, then drop files on it.")]);
       break;
     case "too_many":
-      body = lines([bi(lang, "Drop up to 20 at a time.")]);
+      body = lines([
+        view.via === "attach"
+          ? bi(lang, "Attach up to 20 files at a time.")
+          : bi(lang, "Drop up to 20 at a time."),
+      ]);
       break;
     case "checking":
       body = lines([bi(lang, "Checking…")], false);

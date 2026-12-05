@@ -56,6 +56,7 @@ pub(super) fn detached(
         // new agent's attach follow, so the status stays as it is.
         DetachReason::Switched => return,
     };
+    super::compaction::close_open(state, out);
     if state.running.is_some() {
         state.after_turn = Some(status);
         return;

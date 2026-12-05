@@ -171,6 +171,8 @@ fn compaction_status() {
     let cases = [
         (CompactionStatus::Started, "started"),
         (CompactionStatus::Completed, "completed"),
+        (CompactionStatus::Failed, "failed"),
+        (CompactionStatus::Cancelled, "cancelled"),
     ];
     unit_enum(&CompactionStatus::ALL, &cases, CompactionStatus::Unknown);
 }

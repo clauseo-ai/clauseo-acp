@@ -1,7 +1,7 @@
 //! The launch on the actor: the agent's process, its `initialize`, and the agent as the actor
 //! holds it.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use clauseo_process::TreeWatch;
 use clauseo_protocol::ThreadId;
@@ -80,6 +80,7 @@ pub(in super::super) fn launch_now(
         messages: BTreeMap::new(),
         run: None,
         compaction: BTreeMap::new(),
+        compaction_ended: BTreeSet::new(),
         replay: None,
         replayed: Vec::new(),
         preparing: false,

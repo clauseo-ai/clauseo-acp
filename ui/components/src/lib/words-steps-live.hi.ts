@@ -55,6 +55,8 @@ export const HI = {
   // UC-1126). Provisional; hi: later
   "Waiting for a helper to finish.": null,
   "Waiting for {n} helpers to finish.": null,
+  // the agent condensing the conversation so far (a compaction), in place of what a step does: Hindi later
+  "Condensing the conversation so far.": null,
 } as const;
 
 /** Every key, for the banned-words screen in the tests (null: hi: later). */

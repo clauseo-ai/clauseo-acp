@@ -143,6 +143,9 @@ mod codex_plans;
 #[cfg(test)]
 #[path = "host/commands.rs"]
 mod commands;
+#[cfg(test)]
+#[path = "host/compaction.rs"]
+mod compaction;
 
 #[cfg(test)]
 #[path = "host/case_law.rs"]

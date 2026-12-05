@@ -321,7 +321,7 @@ wire_types! {
         CatalogueItem, PreviewedSkill, SkillArea, SkillFrom, SkillPreview, SkillSearch,
         SuggestedSkill, SuggestedSkillId, WrittenSkill,
     },
-    bring_in::{BringInItem, BringInPlan, BringInPreview, BringInRefusal},
+    bring_in::{BringInItem, BringInPicked, BringInPlan, BringInPreview, BringInRefusal},
     bring_over::{
         ChatApp, ChatPick, ChatPreview, ChatRow, ChatsFrom, ChatsImported, ChatsMatter,
         ChatsRefusal, ImportChats, OtherAppsFound, SkillApp,

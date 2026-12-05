@@ -8,10 +8,10 @@
 use std::collections::{BTreeMap, HashMap};
 
 use clauseo_protocol::{
-    CheckpointId, CompactString, ElicitationId, ElicitationState, ErrorCode, FileChange, HandoffId,
-    HeaderEntry, HelperId, InteractiveViewId, MatterHeaderEntry, MatterId, MessageId,
-    PermissionRequestId, PermissionState, Seq, SkippedFile, StreamId, ThreadId, ThreadStatus,
-    ToolCallId, TurnId, UserMessageStatus, ViewEntry, utf16_len,
+    CheckpointId, CompactString, CompactionStatus, ElicitationId, ElicitationState, ErrorCode,
+    FileChange, HandoffId, HeaderEntry, HelperId, InteractiveViewId, MarkerKind, MatterHeaderEntry,
+    MatterId, MessageId, PermissionRequestId, PermissionState, Seq, SkippedFile, StreamId,
+    ThreadId, ThreadStatus, ToolCallId, TurnId, UserMessageStatus, ViewEntry, utf16_len,
 };
 use serde::{Deserialize, Serialize};
 
@@ -285,6 +285,8 @@ pub(crate) struct Index {
     pub(crate) unstarted: Vec<(TurnId, Seq)>,
     /// Pending permissions and elicitations.
     pub(crate) waiting: u32,
+    /// The order of the compaction marker still `Started`, if any (`thread/compaction.rs`).
+    pub(crate) compacting: Option<Seq>,
     /// Messages a delta opened that no `TextAppended` has confirmed yet.
     pub(crate) provisional: u32,
 }
@@ -350,6 +352,17 @@ impl Index {
                 ViewEntry::InteractiveView(view) => {
                     index.views.insert(view.view, order);
                     index.note_view_version(&view.name, view.version);
+                }
+                ViewEntry::Marker(marker)
+                    if matches!(
+                        marker.kind,
+                        MarkerKind::Compaction {
+                            status: CompactionStatus::Started,
+                            ..
+                        }
+                    ) =>
+                {
+                    index.compacting = Some(order);
                 }
                 ViewEntry::Header(_)
                 | ViewEntry::AgentContent(_)

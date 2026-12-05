@@ -487,8 +487,9 @@ error_codes! {
         copy already moved into place stays, and `HostError.files` names those copies (a name \
         taken after some were in place fails this way too).";
     MatterBringInDeclined = "matter.bring_in_declined", retryable: false, meaning: "The lawyer \
-        chose Cancel in the desktop's confirm before a bring-in (or no confirm is wired), so \
-        nothing was copied.";
+        chose Cancel in the desktop's confirm before a bring-in (or no confirm is wired), or Attach \
+        files' picker could not open (none is wired, or one is open already), so nothing was \
+        copied.";
     ChatsPreviewExpired = "chats.preview_expired", retryable: false, meaning: "The chats' \
         preview `ImportChats` names is unknown or over 30 minutes old (or Clauseo restarted \
         since); list the chats again.";

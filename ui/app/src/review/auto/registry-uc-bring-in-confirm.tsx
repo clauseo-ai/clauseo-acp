@@ -1,5 +1,6 @@
 // The native confirm before Clauseo copies a file or folder from elsewhere on the computer into a matter (BRING-30 to
-// BRING-36): the dialog Rust draws over the main window, which the webview never shows. Its words live in
+// BRING-36), and the title of the file picker the composer's Attach files opens (BRING-37 and BRING-38): what Rust draws over the
+// main window, which the webview never shows. Its words live in
 // crates/desktop/src/bring_in/words.rs; a Rust test there fails unless its strings are in this file verbatim, in both
 // languages. It follows Clauseo's own language (`ui.language`). Each state is a mock of the dialog, its slots filled
 // with an example. Every entry is provisional, its Hindi too.
@@ -26,6 +27,8 @@ const FOLDER_ONE = words("“{path}”, a folder with 1 file", "“{path}”, 1 
 const FOLDER_MANY = words("“{path}”, a folder with {n} files", "“{path}”, {n} फ़ाइलों वाला फ़ोल्डर");
 const OK = words("Bring in", "ले आएँ");
 const CANCEL = words("Cancel", "रद्द करें");
+const PICKER_TITLE = words("Attach files to “{matter}”", "“{matter}” में फ़ाइलें जोड़ें");
+const PICKER_TITLE_QUICK = words("Attach files to Quick questions", "त्वरित प्रश्न में फ़ाइलें जोड़ें");
 
 /** The examples the mock puts in the slots: a matter, a file and two folders on the Desktop. */
 const MATTER = "Sharma v. State";
@@ -72,5 +75,29 @@ const UC_BRING_IN_CONFIRM: Entry[] = [
   e("BRING-34", FOLDER_MANY),
   e("BRING-35", OK),
   e("BRING-36", CANCEL),
+  {
+    id: "BRING-37",
+    words: PICKER_TITLE,
+    screen: "native/attach",
+    ...DIALOG,
+    render: (lang) => (
+      <ConfirmMock
+        lang={lang}
+        cancel={CANCEL}
+        title={{ ...PICKER_TITLE, text: (l) => PICKER_TITLE.text(l).replace("{matter}", MATTER) }}
+        message=""
+        ok={OK}
+      />
+    ),
+  },
+  {
+    id: "BRING-38",
+    words: PICKER_TITLE_QUICK,
+    screen: "native/attach",
+    ...DIALOG,
+    render: (lang) => (
+      <ConfirmMock lang={lang} cancel={CANCEL} title={PICKER_TITLE_QUICK} message="" ok={OK} />
+    ),
+  },
 ];
 export default UC_BRING_IN_CONFIRM;

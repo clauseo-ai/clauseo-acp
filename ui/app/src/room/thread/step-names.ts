@@ -11,6 +11,7 @@ import { sentence } from "@clauseo/components/clauseo/matter.ts";
 import type { StreamView } from "../../store/view.ts";
 import type { EntryId, ToolCallEntry } from "../../transport/protocol.ts";
 import { turnRunning } from "./live.ts";
+import { compactionOf } from "./condense.ts";
 import { helperEntryId, helperPartOf, type HelperPart } from "./helper-entries.ts";
 import { waitingWords, workingHelpers } from "./helper-view.ts";
 import { taskOf } from "./task-words.ts";
@@ -354,6 +355,7 @@ export const unsettled = (entry: ToolCallEntry): boolean =>
 
 const TOOL = "tool_call:";
 const TEXT = "agent_text:";
+const MARKER = "marker:";
 /** A lead step that launches helpers or waits on them: Claude's Agent (Task) and Yield, ChatGPT's
  * spawnAgent. */
 const LAUNCH = /^(agent|task|yield|spawnAgent)$/i;
@@ -379,6 +381,12 @@ export function doingPick(lang: Lang): (v: StreamView | undefined) => string | n
     let launched = false;
     for (let i = v.ids.length - 1; i >= 0 && !launched; i -= 1) {
       const id = v.ids[i]!;
+      // the agent condensing the conversation, by itself or for /compact: that is what it does until it has
+      if (id.startsWith(MARKER)) {
+        if (compactionOf(v.entries.get(id))?.status === "started")
+          return stepLive(lang, "Condensing the conversation so far.");
+        continue;
+      }
       const part = lead(id);
       if (part === "own") continue;
       if (part?.kind === "helper") {

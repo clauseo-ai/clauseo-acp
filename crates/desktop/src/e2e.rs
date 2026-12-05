@@ -9,7 +9,8 @@
 //! - On every OS, `pick_folder` returns the folder in `E2E_MATTER_DIR` instead of drawing the
 //!   folder dialog, and the "always allow" confirm answers `E2E_CONFIRM_ALWAYS` (`accept` or
 //!   `decline`) instead of drawing its dialog. Either variable unset or empty (any other value,
-//!   for the confirm) draws the dialog as usual, for runs by hand.
+//!   for the confirm) draws the dialog as usual, for runs by hand. Attach files' picker answers
+//!   `E2E_PICK_FILES`: its paths, one per line, or `cancel` for a closed picker.
 //! - Setup takes the installs of the agents named in `E2E_AGENTS_MANAGED` (comma-separated ids)
 //!   as the firm's (`Managed`), as a firm policy locking `agents.<id>` does: the e2e app's agents
 //!   are `fake_agent`, so nothing is installed and a sign-in starts at once. Unset or empty
@@ -209,6 +210,31 @@ pub(crate) fn matter_dir() -> Option<PathBuf> {
     std::env::var_os(MATTER_DIR_VAR)
         .filter(|dir| !dir.is_empty())
         .map(PathBuf::from)
+}
+
+/// Attach files' scripted picker, from `E2E_PICK_FILES`.
+pub(crate) enum ScriptedPick {
+    /// `cancel`: the picker closed with nothing chosen.
+    Cancelled,
+    /// Its non-empty lines, as the paths chosen.
+    Files(Vec<PathBuf>),
+}
+
+/// Attach files' answer from `E2E_PICK_FILES`: `None` (draw the picker) when it is unset or
+/// empty.
+pub(crate) fn pick_files() -> Option<ScriptedPick> {
+    let value = std::env::var("E2E_PICK_FILES")
+        .ok()
+        .filter(|v| !v.is_empty())?;
+    if value == "cancel" {
+        return Some(ScriptedPick::Cancelled);
+    }
+    let files = value
+        .lines()
+        .filter(|line| !line.is_empty())
+        .map(PathBuf::from)
+        .collect();
+    Some(ScriptedPick::Files(files))
 }
 
 /// The confirm's answer from `E2E_CONFIRM_ALWAYS`: `Some(true)` for `accept`, `Some(false)`

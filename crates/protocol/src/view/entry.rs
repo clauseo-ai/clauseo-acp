@@ -595,7 +595,7 @@ pub enum MarkerKind {
     },
     /// The agent compacted its context (thread stream).
     Compaction {
-        /// Started or completed.
+        /// Started while it runs; then how it ended, folded into the same marker.
         status: CompactionStatus,
         /// The summary the agent kept, when it sent one.
         #[serde(skip_serializing_if = "Option::is_none", default)]

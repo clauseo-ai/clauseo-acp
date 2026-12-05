@@ -484,6 +484,7 @@ fn start_host<R: Runtime>(
         let config = mcp::with_mcp_import(config);
         let config = mcp::with_other_apps(config);
         let config = bring_in::with_bring_in_confirm(config, app.clone());
+        let config = bring_in::with_bring_in_picker(config, app.clone());
         let config = mcp::with_tool_sign_in(config, app.clone());
         let config =
             program_tools::with_program_tools(config, data_dir, registry, Arc::clone(&network));

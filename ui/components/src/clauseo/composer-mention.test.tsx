@@ -341,3 +341,45 @@ test("as typing narrows the papers the live region says the new count once typin
   await pause();
   expect(said()).toBe("No results");
 });
+
+test("papers attached through the handle stand at the field's end as tokens, drawn and named, as picks are", async () => {
+  lay();
+  engine();
+  const { mentions } = source();
+  const handle = createRef<ComposerHandle>();
+  await mount(composer({ mentions, ref: handle }));
+  // the menu's chunk not landed yet: the handle's papers are tokens once it has
+  await edit("compare");
+  await act(async () => handle.current?.mention([PAPERS[0]!, PAPERS[2]!]));
+  await focus();
+  expect(field().value).toBe('compare @"Lease deed.pdf" @Notice.pdf ');
+  expect(handle.current?.mentioned().map((m) => m.id)).toEqual(["f-1", "f-3"]);
+  expect(boxes()).toHaveLength(2);
+  // with the chunk in, one more goes after them
+  await act(async () => handle.current?.mention([PAPERS[1]!]));
+  expect(field().value).toBe(
+    'compare @"Lease deed.pdf" @Notice.pdf @"Pleadings/Board minutes.pdf" ',
+  );
+  expect(handle.current?.mentioned().map((m) => m.id)).toEqual(["f-1", "f-3", "f-2"]);
+  // none: nothing changes
+  await act(async () => handle.current?.mention([]));
+  expect(boxes()).toHaveLength(3);
+});
+
+test("an attached paper's quotes survive the system's smart quotes: the words go in as written, the token whole", async () => {
+  lay();
+  engine();
+  const plain = document.execCommand.bind(document);
+  // the engine as macOS's smart quotes leave it: the last straight quote of the words put in made curly
+  const curly = (command: string, ui?: boolean, value?: string) =>
+    plain(command, ui, value?.replace(/"(\s*)$/u, "”$1"));
+  Object.defineProperty(document, "execCommand", { value: curly, configurable: true });
+  const { mentions } = source();
+  const handle = createRef<ComposerHandle>();
+  await mount(composer({ mentions, ref: handle }));
+  await focus();
+  await act(async () => handle.current?.mention([PAPERS[0]!]));
+  expect(field().value).toBe('@"Lease deed.pdf" ');
+  expect(handle.current?.mentioned().map((m) => m.id)).toEqual(["f-1"]);
+  expect(boxes()).toHaveLength(1);
+});

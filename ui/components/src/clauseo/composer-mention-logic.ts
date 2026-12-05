@@ -7,15 +7,7 @@ import type { MentionItem } from "./composer.tsx";
 /** At most this many rows stand in the menu; a line under them says how many matched. */
 export const MAX_MENTION_ROWS = 50;
 
-// whitespace, a bracket or a quote would end or confuse the token as plain words: such a path goes in quotes
-const QUOTE = /[\s()[\]{}<>"]/u;
-
-/** What a picked mention puts in the field: `@` and its text (a paper's path in the matter folder), in double quotes
- * when the text holds whitespace, a bracket or a quote: `@Notice.pdf`, `@"Pleadings/Board minutes.pdf"`. The token is
- * held by its range (composer-tokens.ts), never parsed back, so a quote inside the quotes needs no escape. */
-export function mentionText(text: string): string {
-  return QUOTE.test(text) ? `@"${text}"` : `@${text}`;
-}
+export { mentionText } from "./composer-mention-text.ts";
 
 /** The text compared: NFC, so a Devanagari or Tamil name typed with the composed or the decomposed sequence matches
  * the other, and lower case. */

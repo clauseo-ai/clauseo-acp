@@ -8,10 +8,10 @@
 use std::path::PathBuf;
 
 use clauseo_protocol::{
-    AgentSessionId, AvailableCommand, CompactString, ConfigOption, ContentBlock, Cost, Count,
-    ElicitationRequest, Finite, HelperOutcome, LimitStopReason, NoticeKind, NoticeLevel,
-    PermissionOption, PlanEntry, TextOrBlob, Timestamp, ToolCallContent, ToolCallPatch,
-    ToolCallStatus, ToolKind, ToolLocation, TurnId,
+    AgentSessionId, AvailableCommand, CompactString, CompactionStatus, ConfigOption, ContentBlock,
+    Cost, Count, ElicitationRequest, Finite, HelperOutcome, LimitStopReason, NoticeKind,
+    NoticeLevel, PermissionOption, PlanEntry, TextOrBlob, Timestamp, ToolCallContent,
+    ToolCallPatch, ToolCallStatus, ToolKind, ToolLocation, TurnId,
 };
 
 /// One event from the agent connection. Not `#[non_exhaustive]`: a new variant breaks `host`'s
@@ -349,8 +349,12 @@ pub enum AgentUpdate {
     CompactionEnded {
         /// The agent's `compactionId`.
         acp_id: CompactString,
-        /// Whether it completed.
-        completed: bool,
+        /// `Completed`, `Failed` or `Cancelled`, never `Started`.
+        outcome: CompactionStatus,
+        /// The update's own `summary`, its text blocks joined, when it sent one (claude-agent-acp
+        /// sends the summary here rather than as chunks); `None` when it sent none or only blank
+        /// text.
+        summary: Option<String>,
     },
     /// `compaction_summary_chunk`: one block of the summary.
     CompactionSummaryChunk {

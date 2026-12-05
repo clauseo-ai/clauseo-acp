@@ -1,6 +1,7 @@
 //! Bringing a file or folder from elsewhere on the computer into a matter, in two steps so the
 //! lawyer sees what comes in before anything is copied: `HostQuery::PreviewBringIn` (answered
-//! [`BringInPreview`]) then `HostCommand::BringIn`. The agent never reaches outside the matter:
+//! [`BringInPreview`]), or `HostQuery::PickBringIn` (the native file picker's, answered
+//! [`BringInPicked`]), then `HostCommand::BringIn`. The agent never reaches outside the matter:
 //! what the lawyer approves is copied into the matter's folder, the original left where it is,
 //! and the next checkpoint records the copy as the lawyer's own change.
 //!
@@ -101,6 +102,23 @@ pub struct BringInPreview {
     pub token: Option<String>,
     /// Each path named, in order.
     pub items: Vec<BringInItem>,
+}
+
+/// `PickBringIn`'s answer: what the lawyer did in the native file picker.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub enum BringInPicked {
+    /// The lawyer closed the picker without choosing a file.
+    Cancelled,
+    /// More files than one bring-in takes ([`BRING_IN_SOURCES_MAX`]): nothing is previewed.
+    TooMany {
+        /// How many were picked.
+        picked: u32,
+    },
+    /// The files picked, previewed as `PreviewBringIn` previews named paths. Its token needs no
+    /// second confirm: the lawyer chose these files in a dialog the page cannot fill.
+    Picked(BringInPreview),
 }
 
 /// `PreviewBringIn`'s shape: 1 to [`BRING_IN_SOURCES_MAX`] paths, each 1 to 4,096 bytes. The

@@ -5,6 +5,9 @@
 //!   default, so a script in the page can't press it. It names the matter and each item by its
 //!   full path, the only parts that come from outside its words; at most one is open at a time
 //!   (another ask meanwhile is declined at once). Its words are in [`words`];
+//! - the native file picker behind the composer's Attach files ([`with_bring_in_picker`],
+//!   `picker.rs`), over the main window, many files at once, titled with the matter's name. The
+//!   host copies what it returns with no second confirm (decision record 0067);
 //! - the drop of files or folders on the main window ([`on_drop`]): the OS gives Rust their
 //!   paths (the webview's own drop gives the page no path), and Rust hands them to the page as a
 //!   `clauseo-drop` event, JSON-encoded, so the page previews them (`HostQuery::PreviewBringIn`).
@@ -12,7 +15,10 @@
 //!   (`menu.rs`). Handing paths to the page gives it nothing it could not name already: every
 //!   copy still waits for the confirm.
 
+mod picker;
 mod words;
+
+pub(crate) use picker::with_bring_in_picker;
 
 use std::sync::{Arc, Mutex};
 

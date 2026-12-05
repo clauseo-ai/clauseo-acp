@@ -1076,6 +1076,21 @@ export type BringInItem = {
 	plan: BringInPlan,
 };
 
+/**  `PickBringIn`'s answer: what the lawyer did in the native file picker. */
+export type BringInPicked = 
+/**  The lawyer closed the picker without choosing a file. */
+"cancelled" | 
+/**  More files than one bring-in takes ([`BRING_IN_SOURCES_MAX`]): nothing is previewed. */
+({ too_many: {
+	/**  How many were picked. */
+	picked: number,
+} }) & { picked?: never } | 
+/**
+ *  The files picked, previewed as `PreviewBringIn` previews named paths. Its token needs no
+ *  second confirm: the lawyer chose these files in a dialog the page cannot fill.
+ */
+({ picked: BringInPreview }) & { too_many?: never };
+
 /**  What bringing one path in would do. */
 export type BringInPlan = 
 /**  It can come in. */
@@ -1573,6 +1588,13 @@ export type CompactionStatus =
 "started" | 
 /**  It finished. */
 "completed" | 
+/**  It failed: the agent keeps its context as it was. */
+"failed" | 
+/**
+ *  It was cancelled before it finished: by the agent, by a stopped turn, or, in the
+ *  reducer's fold, by the agent's exit or close with it still open.
+ */
+"cancelled" | 
 /**  A value from a newer Clauseo that this version does not know. */
 "unknown";
 
@@ -2799,7 +2821,7 @@ export type ErrorCode =
 "matter.bring_in_stale" | 
 /** Copying what `BringIn` brought into the matter failed part way: a source or the matter's folder could not be read or written (no space, no permission). What was staged is removed; a copy already moved into place stays, and `HostError.files` names those copies (a name taken after some were in place fails this way too). */
 "matter.bring_in_failed" | 
-/** The lawyer chose Cancel in the desktop's confirm before a bring-in (or no confirm is wired), so nothing was copied. */
+/** The lawyer chose Cancel in the desktop's confirm before a bring-in (or no confirm is wired), or Attach files' picker could not open (none is wired, or one is open already), so nothing was copied. */
 "matter.bring_in_declined" | 
 /** The chats' preview `ImportChats` names is unknown or over 30 minutes old (or Clauseo restarted since); list the chats again. */
 "chats.preview_expired" | 
@@ -3812,7 +3834,8 @@ export type HostCommand =
  *  `matter.bring_in_stale` for a token unknown, used, over 10 minutes old or another
  *  matter's, or when a path it named is taken or its source changed since (nothing is
  *  copied then), `matter.folder_missing` and `command.unknown_matter`. Every copy waits for
- *  the desktop's native confirm, asked off the actor: a Cancel, or no confirm wired, is
+ *  the desktop's native confirm, asked off the actor, but a `PickBringIn` preview's, whose
+ *  files the lawyer chose in the native picker: a Cancel, or no confirm wired, is
  *  `matter.bring_in_declined`; a turn that started meanwhile, `matter.turn_running`. A copy
  *  that fails part way is `matter.bring_in_failed`. Only the main window sends it.
  *  JSON: `{"bring_in": {"matter": "..", "token": ".."}}`.
@@ -4336,7 +4359,7 @@ export type HostQuery =
 ({ list_threads: {
 	/**  The matter. */
 	matter: MatterId,
-} }) & { compare_versions?: never; folder_support?: never; list_addons?: never; list_papers?: never; list_revisions?: never; page_entries?: never; preview_bring_in?: never; preview_chats?: never; preview_restore?: never; preview_skill?: never; preview_undo?: never; read_blob?: never; search?: never; search_skills?: never; word_blackline?: never; written_skill?: never } | 
+} }) & { compare_versions?: never; folder_support?: never; list_addons?: never; list_papers?: never; list_revisions?: never; page_entries?: never; pick_bring_in?: never; preview_bring_in?: never; preview_chats?: never; preview_restore?: never; preview_skill?: never; preview_undo?: never; read_blob?: never; search?: never; search_skills?: never; word_blackline?: never; written_skill?: never } | 
 /**
  *  Older entries of a stream's view, for scrolling back: up to `limit` entries with an
  *  `order` below `before_order`, newest last.
@@ -4348,7 +4371,7 @@ export type HostQuery =
 	before_order?: Seq,
 	/**  How many. */
 	limit: PageLimit,
-} }) & { compare_versions?: never; folder_support?: never; list_addons?: never; list_papers?: never; list_revisions?: never; list_threads?: never; preview_bring_in?: never; preview_chats?: never; preview_restore?: never; preview_skill?: never; preview_undo?: never; read_blob?: never; search?: never; search_skills?: never; word_blackline?: never; written_skill?: never } | 
+} }) & { compare_versions?: never; folder_support?: never; list_addons?: never; list_papers?: never; list_revisions?: never; list_threads?: never; pick_bring_in?: never; preview_bring_in?: never; preview_chats?: never; preview_restore?: never; preview_skill?: never; preview_undo?: never; read_blob?: never; search?: never; search_skills?: never; word_blackline?: never; written_skill?: never } | 
 /**
  *  The files that differ between two versions of a matter, or between a version and the
  *  matter's folder as it is now when `to` is `None` (nothing is stored).
@@ -4360,7 +4383,7 @@ export type HostQuery =
 	from: CheckpointId,
 	/**  The newer version; `None` (missing or `null` in JSON) is the folder now. */
 	to?: CheckpointId,
-} }) & { folder_support?: never; list_addons?: never; list_papers?: never; list_revisions?: never; list_threads?: never; page_entries?: never; preview_bring_in?: never; preview_chats?: never; preview_restore?: never; preview_skill?: never; preview_undo?: never; read_blob?: never; search?: never; search_skills?: never; word_blackline?: never; written_skill?: never } | 
+} }) & { folder_support?: never; list_addons?: never; list_papers?: never; list_revisions?: never; list_threads?: never; page_entries?: never; pick_bring_in?: never; preview_bring_in?: never; preview_chats?: never; preview_restore?: never; preview_skill?: never; preview_undo?: never; read_blob?: never; search?: never; search_skills?: never; word_blackline?: never; written_skill?: never } | 
 /**  What restoring a version would do now, file by file. Writes nothing. */
 ({ preview_restore: {
 	/**  The matter. */
@@ -4371,7 +4394,7 @@ export type HostQuery =
 	scope: RestoreRequest,
 	/**  The `restore` checkpoint it would take back, as `RestoreVersion` takes it. */
 	undoes?: CheckpointId,
-} }) & { compare_versions?: never; folder_support?: never; list_addons?: never; list_papers?: never; list_revisions?: never; list_threads?: never; page_entries?: never; preview_bring_in?: never; preview_chats?: never; preview_skill?: never; preview_undo?: never; read_blob?: never; search?: never; search_skills?: never; word_blackline?: never; written_skill?: never } | 
+} }) & { compare_versions?: never; folder_support?: never; list_addons?: never; list_papers?: never; list_revisions?: never; list_threads?: never; page_entries?: never; pick_bring_in?: never; preview_bring_in?: never; preview_chats?: never; preview_skill?: never; preview_undo?: never; read_blob?: never; search?: never; search_skills?: never; word_blackline?: never; written_skill?: never } | 
 /**
  *  What undoing a turn's step would meet now: the step's files whose content in the folder
  *  differs from the step's after-turn checkpoint (edited since). Writes nothing and logs
@@ -4383,7 +4406,7 @@ export type HostQuery =
 	thread: ThreadId,
 	/**  The step's turn. */
 	turn: TurnId,
-} }) & { compare_versions?: never; folder_support?: never; list_addons?: never; list_papers?: never; list_revisions?: never; list_threads?: never; page_entries?: never; preview_bring_in?: never; preview_chats?: never; preview_restore?: never; preview_skill?: never; read_blob?: never; search?: never; search_skills?: never; word_blackline?: never; written_skill?: never } | 
+} }) & { compare_versions?: never; folder_support?: never; list_addons?: never; list_papers?: never; list_revisions?: never; list_threads?: never; page_entries?: never; pick_bring_in?: never; preview_bring_in?: never; preview_chats?: never; preview_restore?: never; preview_skill?: never; read_blob?: never; search?: never; search_skills?: never; word_blackline?: never; written_skill?: never } | 
 /**  Part of a blob's text. */
 ({ read_blob: {
 	/**  The blob. */
@@ -4392,14 +4415,14 @@ export type HostQuery =
 	offset: Count,
 	/**  How many bytes. */
 	len: ReadLen,
-} }) & { compare_versions?: never; folder_support?: never; list_addons?: never; list_papers?: never; list_revisions?: never; list_threads?: never; page_entries?: never; preview_bring_in?: never; preview_chats?: never; preview_restore?: never; preview_skill?: never; preview_undo?: never; search?: never; search_skills?: never; word_blackline?: never; written_skill?: never } | 
+} }) & { compare_versions?: never; folder_support?: never; list_addons?: never; list_papers?: never; list_revisions?: never; list_threads?: never; page_entries?: never; pick_bring_in?: never; preview_bring_in?: never; preview_chats?: never; preview_restore?: never; preview_skill?: never; preview_undo?: never; search?: never; search_skills?: never; word_blackline?: never; written_skill?: never } | 
 /**  The display settings in force, and the keys the firm's policy locks. */
 "get_settings" | 
 /**  The files of a matter's folder as it is now, for its file list (`QueryResult::Papers`). */
 ({ list_papers: {
 	/**  The matter. */
 	matter: MatterId,
-} }) & { compare_versions?: never; folder_support?: never; list_addons?: never; list_revisions?: never; list_threads?: never; page_entries?: never; preview_bring_in?: never; preview_chats?: never; preview_restore?: never; preview_skill?: never; preview_undo?: never; read_blob?: never; search?: never; search_skills?: never; word_blackline?: never; written_skill?: never } | 
+} }) & { compare_versions?: never; folder_support?: never; list_addons?: never; list_revisions?: never; list_threads?: never; page_entries?: never; pick_bring_in?: never; preview_bring_in?: never; preview_chats?: never; preview_restore?: never; preview_skill?: never; preview_undo?: never; read_blob?: never; search?: never; search_skills?: never; word_blackline?: never; written_skill?: never } | 
 /**  The agents in the settings, for a new thread's choice of agent. */
 "list_agents" | 
 /**
@@ -4414,7 +4437,7 @@ export type HostQuery =
  *  Search inside matters and conversations (decision 0043). Answered
  *  `QueryResult::Search`.
  */
-({ search: SearchRequest }) & { compare_versions?: never; folder_support?: never; list_addons?: never; list_papers?: never; list_revisions?: never; list_threads?: never; page_entries?: never; preview_bring_in?: never; preview_chats?: never; preview_restore?: never; preview_skill?: never; preview_undo?: never; read_blob?: never; search_skills?: never; word_blackline?: never; written_skill?: never } | 
+({ search: SearchRequest }) & { compare_versions?: never; folder_support?: never; list_addons?: never; list_papers?: never; list_revisions?: never; list_threads?: never; page_entries?: never; pick_bring_in?: never; preview_bring_in?: never; preview_chats?: never; preview_restore?: never; preview_skill?: never; preview_undo?: never; read_blob?: never; search_skills?: never; word_blackline?: never; written_skill?: never } | 
 /**
  *  The Windows folder check of the place a `CreateMatter` with `source` would use, before
  *  the matter exists: the New matter dialog's warning. Send the same `source` the create
@@ -4430,7 +4453,7 @@ export type HostQuery =
 ({ folder_support: {
 	/**  Where the matter would be made, as `CreateMatter` names it. */
 	source: MatterSource,
-} }) & { compare_versions?: never; list_addons?: never; list_papers?: never; list_revisions?: never; list_threads?: never; page_entries?: never; preview_bring_in?: never; preview_chats?: never; preview_restore?: never; preview_skill?: never; preview_undo?: never; read_blob?: never; search?: never; search_skills?: never; word_blackline?: never; written_skill?: never } | 
+} }) & { compare_versions?: never; list_addons?: never; list_papers?: never; list_revisions?: never; list_threads?: never; page_entries?: never; pick_bring_in?: never; preview_bring_in?: never; preview_chats?: never; preview_restore?: never; preview_skill?: never; preview_undo?: never; read_blob?: never; search?: never; search_skills?: never; word_blackline?: never; written_skill?: never } | 
 /**
  *  Where the updater stands (decision record 0037), read after subscribing to the app
  *  stream as `GetSettings` is. Answered `QueryResult::Update`. JSON: `"get_update"`.
@@ -4457,7 +4480,7 @@ export type HostQuery =
 ({ list_addons: {
 	/**  The matter whose switches `on` follows (D2); `None` for the all-matters default. */
 	matter?: MatterId,
-} }) & { compare_versions?: never; folder_support?: never; list_papers?: never; list_revisions?: never; list_threads?: never; page_entries?: never; preview_bring_in?: never; preview_chats?: never; preview_restore?: never; preview_skill?: never; preview_undo?: never; read_blob?: never; search?: never; search_skills?: never; word_blackline?: never; written_skill?: never } | 
+} }) & { compare_versions?: never; folder_support?: never; list_papers?: never; list_revisions?: never; list_threads?: never; page_entries?: never; pick_bring_in?: never; preview_bring_in?: never; preview_chats?: never; preview_restore?: never; preview_skill?: never; preview_undo?: never; read_blob?: never; search?: never; search_skills?: never; word_blackline?: never; written_skill?: never } | 
 /**
  *  Search the skills.sh catalogue (`skill_add.rs`), off the host thread, on the lawyer's own
  *  action. Answered `QueryResult::SkillSearch`; `skill.download_failed` when it cannot be
@@ -4466,7 +4489,7 @@ export type HostQuery =
 ({ search_skills: {
 	/**  The words; every one must match (none matching, the last is dropped once). */
 	q: string,
-} }) & { compare_versions?: never; folder_support?: never; list_addons?: never; list_papers?: never; list_revisions?: never; list_threads?: never; page_entries?: never; preview_bring_in?: never; preview_chats?: never; preview_restore?: never; preview_skill?: never; preview_undo?: never; read_blob?: never; search?: never; word_blackline?: never; written_skill?: never } | 
+} }) & { compare_versions?: never; folder_support?: never; list_addons?: never; list_papers?: never; list_revisions?: never; list_threads?: never; page_entries?: never; pick_bring_in?: never; preview_bring_in?: never; preview_chats?: never; preview_restore?: never; preview_skill?: never; preview_undo?: never; read_blob?: never; search?: never; word_blackline?: never; written_skill?: never } | 
 /**
  *  Read a skill source and stage it (`skill_add.rs`): downloads or reads only now, off the
  *  host thread. Answered `QueryResult::SkillPreview`; refused with `skill.download_failed`,
@@ -4476,7 +4499,7 @@ export type HostQuery =
 ({ preview_skill: {
 	/**  Where to read. */
 	from: SkillFrom,
-} }) & { compare_versions?: never; folder_support?: never; list_addons?: never; list_papers?: never; list_revisions?: never; list_threads?: never; page_entries?: never; preview_bring_in?: never; preview_chats?: never; preview_restore?: never; preview_undo?: never; read_blob?: never; search?: never; search_skills?: never; word_blackline?: never; written_skill?: never } | 
+} }) & { compare_versions?: never; folder_support?: never; list_addons?: never; list_papers?: never; list_revisions?: never; list_threads?: never; page_entries?: never; pick_bring_in?: never; preview_bring_in?: never; preview_chats?: never; preview_restore?: never; preview_undo?: never; read_blob?: never; search?: never; search_skills?: never; word_blackline?: never; written_skill?: never } | 
 /**
  *  What this computer holds of other apps' chats and skills, counted off the host thread
  *  without reading a chat (`bring_over.rs`). Answered `QueryResult::OtherApps`.
@@ -4492,7 +4515,7 @@ export type HostQuery =
 ({ preview_chats: {
 	/**  Where to read. */
 	from: ChatsFrom,
-} }) & { compare_versions?: never; folder_support?: never; list_addons?: never; list_papers?: never; list_revisions?: never; list_threads?: never; page_entries?: never; preview_bring_in?: never; preview_restore?: never; preview_skill?: never; preview_undo?: never; read_blob?: never; search?: never; search_skills?: never; word_blackline?: never; written_skill?: never } | 
+} }) & { compare_versions?: never; folder_support?: never; list_addons?: never; list_papers?: never; list_revisions?: never; list_threads?: never; page_entries?: never; pick_bring_in?: never; preview_bring_in?: never; preview_restore?: never; preview_skill?: never; preview_undo?: never; read_blob?: never; search?: never; search_skills?: never; word_blackline?: never; written_skill?: never } | 
 /**
  *  The skills Clauseo suggests, in its order, from its built-in list; reads no file.
  *  Answered `QueryResult::SuggestedSkills`. JSON: `"suggested_skills"`.
@@ -4507,7 +4530,7 @@ export type HostQuery =
 ({ written_skill: {
 	/**  The pack. */
 	id: PackId,
-} }) & { compare_versions?: never; folder_support?: never; list_addons?: never; list_papers?: never; list_revisions?: never; list_threads?: never; page_entries?: never; preview_bring_in?: never; preview_chats?: never; preview_restore?: never; preview_skill?: never; preview_undo?: never; read_blob?: never; search?: never; search_skills?: never; word_blackline?: never } | 
+} }) & { compare_versions?: never; folder_support?: never; list_addons?: never; list_papers?: never; list_revisions?: never; list_threads?: never; page_entries?: never; pick_bring_in?: never; preview_bring_in?: never; preview_chats?: never; preview_restore?: never; preview_skill?: never; preview_undo?: never; read_blob?: never; search?: never; search_skills?: never; word_blackline?: never } | 
 /**
  *  This computer's sandbox and the firm's protection settings (decision record 0051).
  *  Answered `QueryResult::Protection`, from the host's cache, at once.
@@ -4540,7 +4563,7 @@ export type HostQuery =
 	from: CheckpointId,
 	/**  The newer version; `None` (missing or `null` in JSON) is the folder now. */
 	to?: CheckpointId,
-} }) & { compare_versions?: never; folder_support?: never; list_addons?: never; list_papers?: never; list_revisions?: never; list_threads?: never; page_entries?: never; preview_bring_in?: never; preview_chats?: never; preview_restore?: never; preview_skill?: never; preview_undo?: never; read_blob?: never; search?: never; search_skills?: never; written_skill?: never } | 
+} }) & { compare_versions?: never; folder_support?: never; list_addons?: never; list_papers?: never; list_revisions?: never; list_threads?: never; page_entries?: never; pick_bring_in?: never; preview_bring_in?: never; preview_chats?: never; preview_restore?: never; preview_skill?: never; preview_undo?: never; read_blob?: never; search?: never; search_skills?: never; written_skill?: never } | 
 /**
  *  The tracked changes of one Word file of a matter, read with stetdoc from a private copy
  *  (`revisions.rs`). Answered `QueryResult::Revisions`. Writes nothing. A file that is not
@@ -4552,7 +4575,7 @@ export type HostQuery =
 	matter: MatterId,
 	/**  The Word file. */
 	path: MatterPath,
-} }) & { compare_versions?: never; folder_support?: never; list_addons?: never; list_papers?: never; list_threads?: never; page_entries?: never; preview_bring_in?: never; preview_chats?: never; preview_restore?: never; preview_skill?: never; preview_undo?: never; read_blob?: never; search?: never; search_skills?: never; word_blackline?: never; written_skill?: never } | 
+} }) & { compare_versions?: never; folder_support?: never; list_addons?: never; list_papers?: never; list_threads?: never; page_entries?: never; pick_bring_in?: never; preview_bring_in?: never; preview_chats?: never; preview_restore?: never; preview_skill?: never; preview_undo?: never; read_blob?: never; search?: never; search_skills?: never; word_blackline?: never; written_skill?: never } | 
 /**
  *  What bringing files or folders from elsewhere on the computer into a matter would do
  *  (`bring_in.rs`): reads each path's kind and, for a folder, its files' count and bytes,
@@ -4568,7 +4591,19 @@ export type HostQuery =
 	 *  folder.
 	 */
 	from: string[],
-} }) & { compare_versions?: never; folder_support?: never; list_addons?: never; list_papers?: never; list_revisions?: never; list_threads?: never; page_entries?: never; preview_chats?: never; preview_restore?: never; preview_skill?: never; preview_undo?: never; read_blob?: never; search?: never; search_skills?: never; word_blackline?: never; written_skill?: never };
+} }) & { compare_versions?: never; folder_support?: never; list_addons?: never; list_papers?: never; list_revisions?: never; list_threads?: never; page_entries?: never; pick_bring_in?: never; preview_chats?: never; preview_restore?: never; preview_skill?: never; preview_undo?: never; read_blob?: never; search?: never; search_skills?: never; word_blackline?: never; written_skill?: never } | 
+/**
+ *  Opens the native file picker (the desktop's, `HostConfig::with_bring_in_picker`) over
+ *  the window, for files to bring into the matter, and previews those picked as
+ *  `PreviewBringIn` does. Answered `QueryResult::BringInPicked`: cancelled, too many, or the
+ *  preview, whose token `BringIn` copies with no second confirm. One picker at a time; no
+ *  picker wired, or one open already, is `matter.bring_in_declined`.
+ *  JSON: `{"pick_bring_in": {"matter": "..."}}`.
+ */
+({ pick_bring_in: {
+	/**  The matter they would go into. */
+	matter: MatterId,
+} }) & { compare_versions?: never; folder_support?: never; list_addons?: never; list_papers?: never; list_revisions?: never; list_threads?: never; page_entries?: never; preview_bring_in?: never; preview_chats?: never; preview_restore?: never; preview_skill?: never; preview_undo?: never; read_blob?: never; search?: never; search_skills?: never; word_blackline?: never; written_skill?: never };
 
 /**
  *  Write picked chats of a preview as documents into a matter: one Markdown document each, in
@@ -5204,7 +5239,7 @@ export type MarkerKind =
 } }) & { compaction?: never; step_undone?: never; version_restored?: never } | 
 /**  The agent compacted its context (thread stream). */
 ({ compaction: {
-	/**  Started or completed. */
+	/**  Started while it runs; then how it ended, folded into the same marker. */
 	status: CompactionStatus,
 	/**  The summary the agent kept, when it sent one. */
 	summary?: TextOrBlob,
@@ -7230,25 +7265,25 @@ export type PythonProgress =
 /**  A query's answer. */
 export type QueryResult = 
 /**  For `ListMatters`. */
-({ matters: MatterSummary[] }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
+({ matters: MatterSummary[] }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_picked?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
 /**  For `ListThreads`. */
-({ threads: ThreadSummary[] }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
+({ threads: ThreadSummary[] }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_picked?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
 /**  For `PageEntries`, newest last; fewer than `limit` means none older is left. */
-({ entries: ViewEntry[] }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
+({ entries: ViewEntry[] }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_picked?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
 /**  For `CompareVersions`. */
-({ file_changes: FileChange[] }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
+({ file_changes: FileChange[] }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_picked?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
 /**  For `PreviewRestore`. */
-({ restore_preview: RestorePreview }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
+({ restore_preview: RestorePreview }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_picked?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
 /**  For `PreviewUndo`. */
-({ undo_preview: UndoPreview }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; update?: never; word_blackline?: never; written_skill?: never } | 
+({ undo_preview: UndoPreview }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_picked?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; update?: never; word_blackline?: never; written_skill?: never } | 
 /**  For `ReadBlob`. */
-({ blob: BlobRange }) & { addons?: never; agents?: never; allowed_sites?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
+({ blob: BlobRange }) & { addons?: never; agents?: never; allowed_sites?: never; bring_in_picked?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
 /**  For `GetSettings`. */
-({ settings: SettingsView }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
+({ settings: SettingsView }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_picked?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
 /**  For `GetUpdate`. */
-({ update: UpdateView }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; word_blackline?: never; written_skill?: never } | 
+({ update: UpdateView }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_picked?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; word_blackline?: never; written_skill?: never } | 
 /**  For `LastExit`. */
-({ last_exit: LastExit }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
+({ last_exit: LastExit }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_picked?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
 /**
  *  For `ListPapers`: the matter's folder as it is now, by the rules a checkpoint versions
  *  it by (the same excluded names, size cap and cloud-only files).
@@ -7279,47 +7314,49 @@ export type QueryResult =
 	 *  file.
 	 */
 	place: FolderPlace,
-} }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
+} }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_picked?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
 /**  For `ListAgents`: one per settings agent whose id is a valid [`AgentId`], sorted by id. */
-({ agents: AgentSummary[] }) & { addons?: never; allowed_sites?: never; blob?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
+({ agents: AgentSummary[] }) & { addons?: never; allowed_sites?: never; blob?: never; bring_in_picked?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
 /**  For `GetDefaultLocation`. JSON: `{"default_location": {"display": "..."}}`. */
-({ default_location: DefaultLocation }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_preview?: never; chat_preview?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
+({ default_location: DefaultLocation }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_picked?: never; bring_in_preview?: never; chat_preview?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
 /**
  *  For `Search`: a page of hits, or `Cancelled` when a newer search from the same window
  *  came first.
  */
-({ search: SearchAnswer }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
+({ search: SearchAnswer }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_picked?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
 /**
  *  For `FolderSupport`. JSON: `{"folder_support": {"support": "network"}}`, or
  *  `{"folder_support": {}}` for a fine folder.
  */
-({ folder_support: PickedFolderSupport }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
+({ folder_support: PickedFolderSupport }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_picked?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
 /**  For `ListSkillPacks`. */
-({ skill_packs: PackStatus[] }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
+({ skill_packs: PackStatus[] }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_picked?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
 /**  For `ListAddons`. */
-({ addons: AddonList }) & { agents?: never; allowed_sites?: never; blob?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
+({ addons: AddonList }) & { agents?: never; allowed_sites?: never; blob?: never; bring_in_picked?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
 /**  For `SearchSkills`. */
-({ skill_search: SkillSearch }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
+({ skill_search: SkillSearch }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_picked?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
 /**  For `PreviewSkill`. */
-({ skill_preview: SkillPreview }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
+({ skill_preview: SkillPreview }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_picked?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
 /**  For `SuggestedSkills`. */
-({ suggested_skills: SuggestedSkill[] }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
+({ suggested_skills: SuggestedSkill[] }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_picked?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
 /**  For `WrittenSkill`. */
-({ written_skill: WrittenSkill }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never } | 
+({ written_skill: WrittenSkill }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_picked?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never } | 
 /**  For `Protection`. */
-({ protection: ProtectionView }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
+({ protection: ProtectionView }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_picked?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
 /**  For `AllowedSites`. */
-({ allowed_sites: AllowedSite[] }) & { addons?: never; agents?: never; blob?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
+({ allowed_sites: AllowedSite[] }) & { addons?: never; agents?: never; blob?: never; bring_in_picked?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
 /**  For `WordBlackline`. */
-({ word_blackline: WordBlackline }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; written_skill?: never } | 
+({ word_blackline: WordBlackline }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_picked?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; written_skill?: never } | 
 /**  For `ListRevisions`. */
-({ revisions: RevisionList }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
+({ revisions: RevisionList }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_picked?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
 /**  For `PreviewBringIn`. */
-({ bring_in_preview: BringInPreview }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
+({ bring_in_preview: BringInPreview }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_picked?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
 /**  For `OtherApps`. */
-({ other_apps: OtherAppsFound }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
+({ other_apps: OtherAppsFound }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_picked?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
 /**  For `PreviewChats`. */
-({ chat_preview: ChatPreview }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never };
+({ chat_preview: ChatPreview }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_picked?: never; bring_in_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never } | 
+/**  For `PickBringIn`. */
+({ bring_in_picked: BringInPicked }) & { addons?: never; agents?: never; allowed_sites?: never; blob?: never; bring_in_preview?: never; chat_preview?: never; default_location?: never; entries?: never; file_changes?: never; folder_support?: never; last_exit?: never; matters?: never; other_apps?: never; papers?: never; protection?: never; restore_preview?: never; revisions?: never; search?: never; settings?: never; skill_packs?: never; skill_preview?: never; skill_search?: never; suggested_skills?: never; threads?: never; undo_preview?: never; update?: never; word_blackline?: never; written_skill?: never };
 
 /**
  *  Why a thread's queued turns wait, the most specific reason that applies. Set only while

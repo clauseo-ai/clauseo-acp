@@ -188,6 +188,7 @@ pub(super) fn query(
         HostQuery::PreviewBringIn { matter, ref from } => {
             super::bring_in::preview(actor, matter, from.clone(), reply);
         }
+        HostQuery::PickBringIn { matter } => super::bring_in::pick(actor, matter, reply),
         HostQuery::ListRevisions { matter, ref path } => {
             super::revisions::list(actor, matter, path.clone(), reply);
         }

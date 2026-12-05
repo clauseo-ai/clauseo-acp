@@ -74,6 +74,7 @@ bundled! {
         "codex-permission",
         "codex-plan",
         "codex-resume",
+        "compaction-outcomes",
         "delete-then-wait",
         "edit-p-then-wait",
         "elicitation-echo-path",

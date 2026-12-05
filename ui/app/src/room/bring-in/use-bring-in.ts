@@ -6,6 +6,7 @@ import { useEffect, useState, type RefObject } from "react";
 import type { ComposerHandle } from "@clauseo/components/clauseo/composer-handle.ts";
 import type { HostTransport } from "../../transport/host-transport.ts";
 import type { MatterId } from "../../transport/protocol.ts";
+import { papersAt } from "../thread/paper-mentions.ts";
 import { BringIn } from "./bring-in.ts";
 
 /** The drop event's paths, when its detail holds a list of strings. */
@@ -34,14 +35,19 @@ export function useBringIn(
   const [model] = useState(() =>
     transport === null
       ? null
-      : new BringIn(transport, {
-          typed: () => field.current?.draft().typed ?? "",
-          setTyped: (typed) => {
-            const now = field.current?.draft();
-            field.current?.setText({ typed, pastes: now?.pastes ?? [] });
+      : new BringIn(
+          transport,
+          {
+            typed: () => field.current?.draft().typed ?? "",
+            setTyped: (typed) => {
+              const now = field.current?.draft();
+              field.current?.setText({ typed, pastes: now?.pastes ?? [] });
+            },
+            append: (text) => field.current?.append(text),
+            mention: (items) => field.current?.mention(items),
           },
-          append: (text) => field.current?.append(text),
-        }),
+          (matter, paths) => papersAt(transport, matter, paths),
+        ),
   );
   useEffect(() => model?.setMatter(matter), [model, matter]);
   useEffect(() => {

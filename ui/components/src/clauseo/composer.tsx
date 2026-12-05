@@ -13,13 +13,14 @@ import {
   type RefObject,
 } from "react";
 import { Button } from "../ui/button.tsx";
-import { IconAddPapers, IconArrowUp, IconStop } from "../icons/icons.tsx";
+import { IconArrowUp, IconAttach, IconStop } from "../icons/icons.tsx";
 import { motionAllowed, useDisplay } from "../lib/display.ts";
 import { late } from "../lib/late.ts";
 import { useThreadWords } from "../lib/words-thread.ts";
 import type { Paper } from "./matter.ts";
 import { dur, ease } from "./motion.ts";
 import { mayTakeFocus, pressOwn, replaceAll } from "./composer-edit.ts";
+import { mentionText } from "./composer-mention-text.ts";
 import { useFieldFit } from "./composer-fit.ts";
 import { sendsOnEnter } from "./composer-keys.ts";
 import type { MenuShown } from "./composer-menu.tsx";
@@ -126,13 +127,13 @@ export type ComposerProps<V extends string = string> = {
   /** The field's id, unique on the page. */
   id?: string;
   /** The one act left before the field can take a question, such as signing in to a plan: it stands in the field's
-   * row in place of the words, Add papers and Ask, on the same well. */
+   * row in place of the words, Attach files and Ask, on the same well. */
   gate?: ReactNode;
   /** Words in the room's line's place, such as the fine print before signing in; false for no line at all. */
   line?: ReactNode | false;
   /** The Safe workspace line says Clauseo changes the matter's files without asking: set by the host's D2d signal. */
   worksOnItsOwn?: boolean;
-  /** No matter open: the field, Add papers and Ask take nothing. */
+  /** No matter open: the field, Attach files and Ask take nothing. */
   disabled?: boolean;
   /** data-testid on the field, Ask, Stop, the working line's row, and the `/` or `@` menu and each of its rows. */
   testIds?: {
@@ -157,7 +158,7 @@ export type ComposerProps<V extends string = string> = {
   /** What waits above the composer, such as the messages queued while Clauseo works. */
   queue?: ReactNode;
   /** The line above the field, with its own acts at its right end, such as what Send now does with Send now and Queue
-   * while Clauseo works. The field's row holds only Add papers and Ask, or Stop in Ask's place, so the field never
+   * while Clauseo works. The field's row holds only Attach files and Ask, or Stop in Ask's place, so the field never
    * changes width. */
   acts?: ReactNode;
   /** The field's placeholder and name, where the room isn't a matter's: the scratch matter's "Ask a quick question". */
@@ -165,11 +166,15 @@ export type ComposerProps<V extends string = string> = {
   /** Ask, pressed, or Enter with nothing composing, with what the field holds. Enter is always the composer's: it
    * never breaks the line (Shift+Enter does), even when busy or empty; whether anything goes is the caller's call. */
   onAsk?: (text: string) => void;
-  /** Add papers, pressed. Add papers shows only when given. */
-  onAddPapers?: () => void;
+  /** Attach files, pressed: the paperclip at the field's start, which brings files from the computer into the matter.
+   * It shows only when given. */
+  onAttach?: () => void;
+  /** Attach files can't be pressed now (an answer runs, and the matter takes no copy until it ends); it stays in
+   * place, so the field never moves. */
+  attachDisabled?: boolean;
 };
 
-/** The composer: the status line or the working line, then a field set into the work's surface, Add papers as a
+/** The composer: the status line or the working line, then a field set into the work's surface, Attach files as a
  * quiet icon button, the lawyer's own words at 17 on 26 at 600, and Ask, or Stop while Clauseo works; then the
  * room's line under it, with the lock. */
 export function Composer<V extends string = string>({
@@ -203,7 +208,8 @@ export function Composer<V extends string = string>({
   acts,
   placeholder,
   onAsk,
-  onAddPapers,
+  onAttach,
+  attachDisabled = false,
 }: ComposerProps<V>) {
   const w = useThreadWords();
   const room = useRoom();
@@ -243,6 +249,10 @@ export function Composer<V extends string = string>({
   const tokenSync = useRef<(() => void) | null>(null);
   // the menu's chunk answers the handle's `mentioned` through this; before it lands there are no tokens
   const picks = useRef<(() => readonly MentionItem[]) | null>(null);
+  // the papers mentioned here, by their token's text: the menu's picks and the handle's `mention`s alike; and how the
+  // menu's chunk, once it has landed, finds the tokens of papers the handle put in
+  const mentionKnown = useRef(new Map<string, MentionItem>());
+  const rescan = useRef<(() => void) | null>(null);
   const hasCommands = commands !== undefined && commands.length > 0;
   const hasMenu = hasCommands || mentions !== undefined;
   // commands that arrive while the field already has the focus arm it too, but with nothing to read as the chunk
@@ -366,6 +376,32 @@ export function Composer<V extends string = string>({
     appendAfter.current = null;
     if (adding !== null) append(adding, inPlace);
   };
+  // papers put in as tokens at the field's end, a space before them unless the words end in one; through the engine,
+  // so one undo takes them back. The focus comes to the field, which arms the menu's chunk: it finds them as it lands
+  const mention = (items: readonly MentionItem[]) => {
+    const a = area.current;
+    if (a === null || items.length === 0 || composing.current) return;
+    for (const item of items) mentionKnown.current.set(mentionText(item.text), item);
+    const words = `${a.value === "" || /\s$/u.test(a.value) ? "" : " "}${items
+      .map((item) => mentionText(item.text))
+      .join(" ")} `;
+    a.focus();
+    const at = a.value.length;
+    a.setSelectionRange(at, at);
+    const was = a.value;
+    const doc = a.ownerDocument;
+    const ok = typeof doc.execCommand === "function" && doc.execCommand("insertText", false, words);
+    const put = a.value.slice(at, at + words.length);
+    if (!ok || a.value === was || put !== words) {
+      // no undo-keeping edit in this engine (happy-dom), or the system changed the words as they went in (macOS's
+      // smart quotes turn a quoted paper's closing `"` into `”`, and the token is lost): put them in as they are, and
+      // tell the field's listeners
+      const end = ok && a.value !== was ? at + put.length : at;
+      a.setRangeText(words, at, end, "end");
+      a.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    rescan.current?.();
+  };
   // made anew each render, as changed reads the caller's onInput: the composer renders rarely, never per keystroke
   useImperativeHandle(ref, () => ({
     focus: () => area.current?.focus(),
@@ -376,6 +412,7 @@ export function Composer<V extends string = string>({
     fill: (text) => fill(text),
     append: (text) => append(text),
     mentioned: () => picks.current?.() ?? [],
+    mention,
   }));
   // the room keeps the composer's height, so what scrolls into view on a phone stands above it, and the turned page
   // stands clear of it
@@ -555,6 +592,8 @@ export function Composer<V extends string = string>({
                 onShown={setShown}
                 sync={tokenSync}
                 picks={picks}
+                known={mentionKnown}
+                rescan={rescan}
                 testIds={{ menu: testIds?.menu, item: testIds?.menuItem }}
                 frame={frameRef}
               />
@@ -562,16 +601,18 @@ export function Composer<V extends string = string>({
           )}
           {gate === undefined && (
             <>
-              {onAddPapers !== undefined && (
+              {onAttach !== undefined && (
                 <Button
                   kind="quiet"
                   shape="icon"
                   className="room-field-add"
-                  aria-label={w.t("Add documents")}
-                  disabled={disabled}
-                  onClick={onAddPapers}
+                  aria-label={w.th("Attach files")}
+                  title={w.th("Attach files")}
+                  disabled={disabled || attachDisabled}
+                  onClick={onAttach}
+                  data-testid="attach"
                 >
-                  <IconAddPapers size={16} />
+                  <IconAttach size={16} />
                 </Button>
               )}
               {working !== null && <WorkingTime state={working} />}

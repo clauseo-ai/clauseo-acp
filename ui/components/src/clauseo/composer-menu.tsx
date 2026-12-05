@@ -106,6 +106,8 @@ export function ComposerMenu({
   onShown,
   sync,
   picks,
+  known: shared,
+  rescan,
   testIds,
   frame,
 }: {
@@ -124,6 +126,11 @@ export function ComposerMenu({
   sync?: { current: (() => void) | null } | undefined;
   /** Where the composer's handle finds the papers the field's tokens mention now. */
   picks?: { current: (() => readonly MentionItem[]) | null } | undefined;
+  /** The papers mentioned in this field, by their token's text: the composer's own, so papers it attached (its
+   * handle's `mention`) count as picks; this menu's own map without it. */
+  known?: { current: Map<string, MentionItem> } | undefined;
+  /** Where the composer finds how to have the tokens find papers it attached. */
+  rescan?: { current: (() => void) | null } | undefined;
   testIds?: { menu?: string | undefined; item?: string | undefined } | undefined;
   /** The field's drawn box, which the menu stands clear of; the field itself without it. */
   frame?: RefObject<HTMLElement | null> | undefined;
@@ -171,7 +178,8 @@ export function ComposerMenu({
   const loaded = useRef<Loaded>(null);
   const loads = useRef(0);
   // the papers picked in this field, by their token's text: undo brings a token back, and it mentions its paper again
-  const known = useRef(new Map<string, MentionItem>());
+  const own = useRef(new Map<string, MentionItem>());
+  const known = shared ?? own;
 
   /** Every token text the field can hold: the agent's commands, and the papers picked here. */
   const texts = () => [...now.current.commands.map((c) => `/${c.name}`), ...known.current.keys()];
@@ -347,15 +355,21 @@ export function ComposerMenu({
     if (sync !== undefined) sync.current = t.sync;
     const mentioned = () => mentionedIn(t.now(), known.current);
     if (picks !== undefined) picks.current = mentioned;
+    const found = () => {
+      t.texts(texts());
+      t.rescan();
+    };
+    if (rescan !== undefined) rescan.current = found;
     return () => {
       t.stop();
       tokens.current = null;
       if (sync !== undefined && sync.current === t.sync) sync.current = null;
       if (picks !== undefined && picks.current === mentioned) picks.current = null;
+      if (rescan !== undefined && rescan.current === found) rescan.current = null;
     };
     // the token texts are read through refs as the tokens start
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [field, composing, sync, picks]);
+  }, [field, composing, sync, picks, rescan]);
 
   useEffect(() => {
     const onInput = (e: Event) => {

@@ -1,6 +1,7 @@
-//! The words of the confirm before a bring-in copies (`super::NativeConfirm`), in English and
-//! Hindi by the app's language (`ui.language`). Their review home is
-//! `ui/app/src/review/auto/registry-uc-bring-in-confirm.tsx` (BRING-30 to BRING-36), where the
+//! The words of the confirm before a bring-in copies (`super::NativeConfirm`), and the file
+//! picker's title (`super::picker`), in English and Hindi by the app's language (`ui.language`).
+//! Their review home is `ui/app/src/review/auto/registry-uc-bring-in-confirm.tsx` (BRING-30 to
+//! BRING-38), where the
 //! Hindi is provisional; a test fails when the two disagree. `{matter}` is the matter's name and
 //! `{path}` an item's full path: the only parts of the dialog that are not these words.
 
@@ -25,6 +26,10 @@ pub(super) struct Table {
     pub(super) ok: &'static str,
     /// BRING-36: the button that copies nothing.
     pub(super) cancel: &'static str,
+    /// BRING-37: the file picker's title; `{matter}` is the matter's name.
+    pub(super) picker_title: &'static str,
+    /// BRING-38: the file picker's title over Quick questions (the Scratch matter).
+    pub(super) picker_title_quick: &'static str,
 }
 
 pub(super) const EN: Table = Table {
@@ -36,6 +41,8 @@ pub(super) const EN: Table = Table {
     folder_many: "“{path}”, a folder with {n} files",
     ok: "Bring in",
     cancel: "Cancel",
+    picker_title: "Attach files to “{matter}”",
+    picker_title_quick: "Attach files to Quick questions",
 };
 
 /// Provisional Hindi, for the copy review (module docs).
@@ -48,6 +55,8 @@ pub(super) const HI: Table = Table {
     folder_many: "“{path}”, {n} फ़ाइलों वाला फ़ोल्डर",
     ok: "ले आएँ",
     cancel: "रद्द करें",
+    picker_title: "“{matter}” में फ़ाइलें जोड़ें",
+    picker_title_quick: "त्वरित प्रश्न में फ़ाइलें जोड़ें",
 };
 
 /// The table for `language`.

@@ -17,6 +17,8 @@ export const HI = {
   "Drop to bring a copy into this matter.": "इस मामले में कॉपी लाने के लिए यहाँ छोड़ें।",
   "Open a matter first, then drop files on it.": "पहले कोई मामला खोलें, फिर उस पर फ़ाइलें छोड़ें।",
   "Drop up to 20 at a time.": "एक बार में 20 तक छोड़ें।",
+  // Attach files: more picked than one bring-in takes. Hindi later
+  "Attach up to 20 files at a time.": null,
   // while it works
   "Checking…": "जाँच हो रही है…",
   "Bringing it in…": "लाया जा रहा है…",

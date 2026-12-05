@@ -203,7 +203,7 @@
        repainted the room's centre whole, its shadow too (#117, WKWebView trace) */
     width: 0;
   }
-  /* with no Add papers before it, the words stand clear of the well's rounded edge: 6 px of the well and 10 here,
+  /* with no Attach files before it, the words stand clear of the well's rounded edge: 6 px of the well and 10 here,
      the corner's own 16 */
   .room-field:not(:has(.room-field-add)) textarea {
     padding-left: var(--s2-5);

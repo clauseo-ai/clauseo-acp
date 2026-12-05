@@ -4,7 +4,15 @@
 // an answer folded into a step group (step-groups.tsx), so while an answer streams one frame commits once and renders
 // only the row whose text grew.
 // Nothing here is needed for the room's first paint: Work, the session and the composer are in the room's own chunk.
-import { memo, useCallback, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import {
+  memo,
+  useCallback,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import { useRoom } from "@clauseo/components/clauseo/room-scope.ts";
 import { Thread } from "@clauseo/components/clauseo/thread.tsx";
 import { th } from "@clauseo/components/lib/words-thread.ts";
@@ -21,6 +29,8 @@ import { firstReadMarks, isFirstReadTurn, subscribeMarks } from "../first-read/m
 import { AnswerActions } from "./answer-actions.tsx";
 import { AnswerMeta } from "./answer-meta.tsx";
 import { CaseLawHintSlot } from "./case-law-hint.tsx";
+import { CondenseExchange } from "./condense-exchange.tsx";
+import { condenseCommand, useCondenseNote } from "./condense.ts";
 import { SiteBlockedSlot } from "./site-blocked.tsx";
 import { stamp } from "./clock.ts";
 import { exchangesPick, latestAsked } from "./exchanges.ts";
@@ -287,6 +297,17 @@ const LiveExchange = memo(
     sameIds(a.ids, b.ids),
 );
 
+/** An exchange: a /compact that did nothing but condense as its divider alone (condense-exchange.tsx), any other as
+ * itself. */
+const AnyExchange = memo(function AnyExchange(props: ComponentProps<typeof LiveExchange>) {
+  const note = useCondenseNote(props.ids, props.asked, props.stream, props.paged);
+  return note === null ? (
+    <LiveExchange {...props} />
+  ) : (
+    <CondenseExchange ids={props.ids} note={note} stream={props.stream} paged={props.paged} />
+  );
+});
+
 /** Whether the view's first Reset is in. */
 const pickLanded = (v: StreamView | undefined) => v !== undefined && v.epoch !== null;
 
@@ -336,8 +357,13 @@ export const ThreadList = memo(function ThreadList({
   );
   const askedTurn = useStreamPart(store, stream, pickTurn);
   useSyncExternalStore(subscribeMarks, firstReadMarks, firstReadMarks);
+  // a /compact is no question to scroll back to: its divider stands where it was sent (condense-exchange.tsx)
   const question =
-    askedTurn !== null && isFirstReadTurn(askedTurn) ? frd(w.lang, "Clauseo's first read") : words;
+    askedTurn !== null && isFirstReadTurn(askedTurn)
+      ? frd(w.lang, "Clauseo's first read")
+      : condenseCommand(words) === null
+        ? words
+        : "";
   const landed = useStreamPart(store, stream, pickLanded);
   // each code block in an answer offers Copy (D-026)
   const copyWords = useCallback(
@@ -373,7 +399,7 @@ export const ThreadList = memo(function ThreadList({
               exchanges.map((g, i) => {
                 const b = i === 0 ? undefined : exchanges[i - 1];
                 return (
-                  <LiveExchange
+                  <AnyExchange
                     key={g.key}
                     ids={g.ids}
                     asked={g.asked}

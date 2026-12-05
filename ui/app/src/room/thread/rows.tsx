@@ -2,7 +2,8 @@
 // chunk). A live row reads only its own entry and its own text from the view store, and is
 // memoized on its id, so a flush renders only the rows whose part changed. A paged row (older entries, page_entries)
 // shows the entry it was given. Permissions and elicitations are permission-row.tsx's; a restore made from Versions
-// while the conversation was open shows as a quiet line; other markers, versions and compaction show nothing yet.
+// while the conversation was open shows as a quiet line; the agent condensing the conversation as its divider or line
+// (condense-row.tsx); other markers and versions show nothing yet.
 // A handover to the other agent shows just before the question it went with (handoff-divider.tsx), not in its own
 // place. A queued or removed message shows nothing (the queue's strip holds it), a steer taken into the
 // answer shows as its mark, a steer not yet resolved as its words waiting, with Send now, and a steer never sent as its
@@ -38,6 +39,7 @@ import { firstReadMarks, isFirstReadTurn, subscribeMarks } from "../first-read/m
 import { stamp } from "./clock.ts";
 import { useAgentPlan } from "./agent-plan.ts";
 import { LiveHandoff, LiveModelSwitch } from "./handoff-divider.tsx";
+import { CondenseRow } from "./condense-row.tsx";
 import { isolated, shownOf } from "./content.ts";
 import { downloadNameOf, noticeLine, toolNotStartedLine } from "./notice-words.ts";
 import { isCaseLawOutOfCredit } from "./case-law-notice.ts";
@@ -315,9 +317,12 @@ function Notice({ id, entry }: { id: EntryId; entry: NoticeEntry }) {
 }
 
 /** A restore of the matter made from Versions while this conversation was open (the host's version_restored marker on
- * its stream), as a quiet line; any other marker shows nothing. */
+ * its stream), as a quiet line; a compaction as its own row; any other marker shows nothing. */
 function Marker({ id, entry }: { id: EntryId; entry: MarkerEntry }) {
   const w = useThreadWords();
+  const compaction = entry.kind.compaction;
+  if (compaction !== undefined)
+    return <CondenseRow id={id} status={compaction.status} summary={compaction.summary} />;
   const restored = entry.kind.version_restored;
   if (restored === undefined) return null;
   return (

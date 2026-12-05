@@ -79,6 +79,8 @@ fn the_words_are_the_reviewed_copy() {
             table.folder_many,
             table.ok,
             table.cancel,
+            table.picker_title,
+            table.picker_title_quick,
         ]
     };
     for (n, (en, hi)) in (30..).zip(column(&EN).into_iter().zip(column(&HI))) {

@@ -7,9 +7,9 @@
 
 use clauseo_acp::{AcpEvent, AgentUpdate, MessageRole, Origin, ProtocolWarning};
 use clauseo_protocol::{
-    AgentSessionId, CommandsAvailable, CompactString, CompactionStatus, ConfigOptionsReplaced,
-    ContentBlock, DomainEvent, MessageId, ModeChanged, Notice, PlanReplaced, StreamId, TextKind,
-    ThreadId, TurnId, UsageUpdated,
+    AgentSessionId, CommandsAvailable, CompactString, ConfigOptionsReplaced, ContentBlock,
+    DomainEvent, MessageId, ModeChanged, Notice, PlanReplaced, StreamId, TextKind, ThreadId,
+    TurnId, UsageUpdated,
 };
 use clauseo_store::BlobIn;
 
@@ -23,6 +23,7 @@ use crate::error::Error;
 use crate::log_file::Cause;
 use crate::rate::{Admitted, RatedUpdate};
 
+mod compaction;
 pub(super) mod gave_up;
 pub(super) mod guard_blocks;
 mod guard_failed;
@@ -391,10 +392,12 @@ fn log_update(
         | AgentUpdate::ConfigOptions(_)
         | AgentUpdate::SessionTitle { .. }
         | AgentUpdate::Usage { .. }
-        | AgentUpdate::Notice { .. }
-        | AgentUpdate::CompactionStarted { .. }
+        | AgentUpdate::Notice { .. }) => plain(actor, thread, update, context),
+        update @ (AgentUpdate::CompactionStarted { .. }
         | AgentUpdate::CompactionEnded { .. }
-        | AgentUpdate::CompactionSummaryChunk { .. }) => plain(actor, thread, update, context),
+        | AgentUpdate::CompactionSummaryChunk { .. }) => {
+            compaction::on_update(actor, thread, update, context)
+        }
     };
     if let Err(error) = done {
         tracing::warn!(%thread, error = %Cause(&error), "an agent update was not logged");
@@ -564,31 +567,12 @@ fn plain(
         AgentUpdate::SessionTitle { title } => {
             return title::changed(actor, thread, title, context);
         }
-        AgentUpdate::CompactionStarted { acp_id } => {
-            if let Some(agent) = agent(actor, thread) {
-                agent.compaction.remove(&acp_id);
-            }
-            let built = build::compaction_changed(CompactionStatus::Started, None);
-            return commit(actor, thread, [built.value.into()], built.blobs);
-        }
-        AgentUpdate::CompactionSummaryChunk { acp_id, content } => {
-            if let (Some(agent), ContentBlock::Text { text }) = (agent(actor, thread), content) {
-                agent.compaction.entry(acp_id).or_default().push_str(&text);
-            }
-            return Ok(());
-        }
-        AgentUpdate::CompactionEnded { acp_id, completed } => {
-            let summary = agent(actor, thread).and_then(|agent| agent.compaction.remove(&acp_id));
-            if !completed {
-                tracing::warn!(%thread, "a compaction failed or was cancelled");
-                return Ok(());
-            }
-            let built = build::compaction_changed(CompactionStatus::Completed, summary);
-            return commit(actor, thread, [built.value.into()], built.blobs);
-        }
         AgentUpdate::MessageChunk { .. }
         | AgentUpdate::ToolCall(_)
         | AgentUpdate::ToolCallUpdate { .. } => return Err(lost("a turn update")),
+        AgentUpdate::CompactionStarted { .. }
+        | AgentUpdate::CompactionEnded { .. }
+        | AgentUpdate::CompactionSummaryChunk { .. } => return Err(lost("a compaction update")),
     };
     commit(actor, thread, [event], Vec::new())
 }

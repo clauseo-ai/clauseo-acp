@@ -100,13 +100,13 @@ test("Ask waits for words in the field", async () => {
   expect(document.querySelector<HTMLButtonElement>(".room-field-ask")?.disabled).toBe(true);
 });
 
-test("while Clauseo answers, the field's row holds Add papers and Stop alone; its other acts stand above it", async () => {
+test("while Clauseo answers, the field's row holds Attach files and Stop alone; its other acts stand above it", async () => {
   const onStop = vi.fn();
   await mount(
     composer({
       busy: true,
       onStop,
-      onAddPapers: () => {},
+      onAttach: () => {},
       acts: (
         <div className="test-acts">
           <button type="button">Queue</button>

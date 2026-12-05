@@ -87,7 +87,8 @@ fn matters(host: &HostHandle) -> Vec<(MatterId, MatterKind)> {
         | QueryResult::Revisions(_)
         | QueryResult::BringInPreview(_)
         | QueryResult::OtherApps(_)
-        | QueryResult::ChatPreview(_)) => panic!("not matters: {other:?}"),
+        | QueryResult::ChatPreview(_)
+        | QueryResult::BringInPicked(_)) => panic!("not matters: {other:?}"),
     }
 }
 

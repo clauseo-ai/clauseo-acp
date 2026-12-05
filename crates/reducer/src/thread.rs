@@ -2,12 +2,14 @@
 //! here; turns, steps and the status in `thread/turn.rs`; permissions and elicitations in
 //! `thread/asks.rs`; the web records in `thread/web.rs`; the agent's wait to retry in
 //! `thread/retry.rs`; a helper's start, words and end in `thread/helpers.rs`; the agent switch in
-//! `thread/handoff.rs`; the interactive views in `thread/views.rs`.
+//! `thread/handoff.rs`; the interactive views in `thread/views.rs`; a compaction's marker in
+//! `thread/compaction.rs`.
 //!
 //! Each field is compared as it is set, and an `Upsert` is emitted only when something changed;
 //! no old entry is cloned to compare afterwards.
 
 mod asks;
+mod compaction;
 mod handoff;
 mod helpers;
 mod queue;
@@ -22,10 +24,10 @@ pub(crate) use queue::set_queue_held;
 pub(crate) use triage::wakes;
 
 use clauseo_protocol::{
-    AgentContentEntry, CompactionChanged, ContentAppended, ContextUsage, DomainEvent, EntryId,
-    Envelope, EventId, HeaderEntry, MarkerEntry, MarkerKind, Notice, NoticeEntry, Seq,
-    ThreadCreated, ThreadStatus, Timestamp, ToolCallEntry, ToolCallStarted, ToolCallUpdated,
-    UsageUpdated, ViewEntry,
+    AgentContentEntry, ContentAppended, ContextUsage, DomainEvent, EntryId, Envelope, EventId,
+    HeaderEntry, MarkerEntry, MarkerKind, Notice, NoticeEntry, Seq, ThreadCreated, ThreadStatus,
+    Timestamp, ToolCallEntry, ToolCallStarted, ToolCallUpdated, UsageUpdated, VersionRestored,
+    ViewEntry,
 };
 
 use crate::Applied;
@@ -147,7 +149,9 @@ fn fold_event(state: &mut ThreadState, envelope: &Envelope, out: &mut Applied) {
         }
         DomainEvent::UsageUpdated(event) => usage_updated(state, event, out),
         DomainEvent::Notice(event) => notice(state, seq, event_id, ts, event, out),
-        DomainEvent::CompactionChanged(event) => compaction(state, seq, event_id, ts, event, out),
+        DomainEvent::CompactionChanged(event) => {
+            compaction::changed(state, seq, event_id, ts, event, out);
+        }
         DomainEvent::FilesChanged(event) => turn::files_changed(state, event, out),
         DomainEvent::TurnFailed(event) => turn::turn_failed(state, event, out),
         DomainEvent::TurnStoppedAtLimit(event) => {
@@ -158,19 +162,8 @@ fn fold_event(state: &mut ThreadState, envelope: &Envelope, out: &mut Applied) {
         DomainEvent::MatterCreated(_) => wrong_stream(out, "matter_created"),
         DomainEvent::CheckpointRecorded(_) => wrong_stream(out, "checkpoint_recorded"),
         DomainEvent::OutsideEdits(_) => wrong_stream(out, "outside_edits"),
-        // A restore asked from this conversation: its marker, as the matter's stream has it.
         DomainEvent::VersionRestored(event) => {
-            let kind = MarkerKind::VersionRestored {
-                from: event.from,
-                checkpoint: event.checkpoint,
-                scope: event.scope.clone(),
-                undoes: event.undoes,
-                written: event.written.clone(),
-                removed: event.removed.clone(),
-                deleted: event.deleted.clone(),
-                more: event.more,
-            };
-            insert_marker(state, seq, event_id, ts, kind, out);
+            version_restored(state, seq, event_id, ts, event, out);
         }
         DomainEvent::MatterRelocated(_) => wrong_stream(out, "matter_relocated"),
     }
@@ -342,17 +335,24 @@ fn notice(
     insert_new(state, seq, ViewEntry::Notice(entry), out);
 }
 
-fn compaction(
+/// A restore asked from this conversation: its marker, as the matter's stream has it.
+fn version_restored(
     state: &mut ThreadState,
     seq: Seq,
     event_id: EventId,
     ts: Timestamp,
-    event: &CompactionChanged,
+    event: &VersionRestored,
     out: &mut Applied,
 ) {
-    let kind = MarkerKind::Compaction {
-        status: event.status,
-        summary: event.summary.clone(),
+    let kind = MarkerKind::VersionRestored {
+        from: event.from,
+        checkpoint: event.checkpoint,
+        scope: event.scope.clone(),
+        undoes: event.undoes,
+        written: event.written.clone(),
+        removed: event.removed.clone(),
+        deleted: event.deleted.clone(),
+        more: event.more,
     };
     insert_marker(state, seq, event_id, ts, kind, out);
 }

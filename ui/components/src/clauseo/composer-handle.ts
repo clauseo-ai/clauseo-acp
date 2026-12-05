@@ -33,4 +33,8 @@ export type ComposerHandle = {
   /** The things the field's `@` tokens mention now, in the order they first stand in it, each once: what a send of
    * its words names alongside them. A token edited or deleted mentions nothing. */
   mentioned: () => readonly MentionItem[];
+  /** Puts `items` at the field's end as `@` tokens, each as a pick from the `@` menu would, a space between, as one
+   * undoable step, and takes the focus: the lawyer has just attached them (Attach files, a drop). Nothing while an
+   * input method composes, or for none. */
+  mention: (items: readonly MentionItem[]) => void;
 };

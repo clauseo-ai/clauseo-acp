@@ -3,12 +3,18 @@
 // (paths.ts), or hint at how for a place named with no path; a drop of files on the window (the desktop's
 // `clauseo-drop`, crates/desktop/src/bring_in.rs) brings them in at once. Either way the host previews the paths
 // (`preview_bring_in`: what each is, where its copy goes, or why it can't come in) and `bring_in` copies what is ready,
-// after the desktop's own native confirm, which the lawyer answers; nothing here can copy without it. A typed path's
-// copy takes its place in the field, by its name in the matter; a drop's copies are named at the field's end.
+// after the desktop's own native confirm, which the lawyer answers; nothing here can copy without it. The composer's
+// Attach files asks the host to open the native file picker instead (`pick_bring_in`): the host previews what the
+// lawyer chose there, and copies it with no second confirm (decision record 0067); a closed picker changes nothing. A
+// typed path's copy takes its place in the field, by its name in the matter; a drop's and an attachment's copies go at
+// the field's end as `@` tokens, as the `@` menu's picks do, each paper found by its path in the matter's list (a
+// folder, or a paper the list doesn't name yet, by its quoted name).
 import type { ErrorCode } from "@clauseo/components/lib/words-errors.ts";
 import { internalError, toHostError, type HostTransport } from "../../transport/host-transport.ts";
+import type { MentionItem } from "@clauseo/components/clauseo/composer.tsx";
 import type {
   BringInItem,
+  BringInPicked,
   BringInPreview,
   BringInRefusal,
   HostQuery,
@@ -38,9 +44,9 @@ export type BringInView =
   | { kind: "hint" }
   /** Files are dragged over the window. */
   | { kind: "drag" }
-  /** Files were dropped with no matter open, or more than DROP_MAX at once. */
+  /** Files were dropped with no matter open, or more than DROP_MAX dropped or attached at once. */
   | { kind: "no_matter" }
-  | { kind: "too_many" }
+  | { kind: "too_many"; via: "drop" | "attach" }
   | { kind: "checking" }
   | { kind: "bringing" }
   /** What came in (its names in the matter), what a folder left out, and what couldn't come in. */
@@ -62,7 +68,16 @@ export type Field = {
   setTyped: (typed: string) => void;
   /** Adds `text` at the field's end. */
   append: (text: string) => void;
+  /** Puts papers at the field's end as `@` tokens. */
+  mention: (items: readonly MentionItem[]) => void;
 };
+
+/** The matter's papers among `paths` (paths in the matter folder), as `@` mentions, in the order of `paths`; a path
+ * the matter's list doesn't hold is left out. */
+export type PapersOf = (
+  matter: MatterId,
+  paths: readonly string[],
+) => Promise<readonly MentionItem[]>;
 
 type Transport = Pick<HostTransport, "query" | "dispatch">;
 
@@ -95,6 +110,7 @@ export class BringIn {
   constructor(
     private readonly transport: Transport,
     private readonly field: Field,
+    private readonly papersOf: PapersOf | null = null,
   ) {}
 
   /** The open matter, which copies go into; null with none open. */
@@ -199,13 +215,55 @@ export class BringIn {
     if (this.#busy) return;
     if (matter === null) return this.#settle({ kind: "no_matter" });
     if (paths.length === 0) return this.#settle();
-    if (paths.length > DROP_MAX) return this.#settle({ kind: "too_many" });
+    if (paths.length > DROP_MAX) return this.#settle({ kind: "too_many", via: "drop" });
     await this.#run(async () => {
       const done = await this.#bring(matter, await preview(this.transport, matter, paths));
-      if (done !== null && done.names.length > 0)
-        this.field.append(done.names.map(quoted).join(", "));
+      if (done !== null) await this.#name(matter, done.names);
     });
   };
+
+  /** Attach files: the host's native picker, then what the lawyer chose there brought in with no second confirm, and
+   * named at the field's end. A closed picker leaves everything as it was; no line stands while the picker is open. */
+  attach = async (): Promise<void> => {
+    const matter = this.#matter;
+    if (this.#busy) return;
+    if (matter === null) return this.#settle({ kind: "no_matter" });
+    this.#busy = true;
+    let picked: BringInPicked;
+    try {
+      picked = await pick(this.transport, matter);
+    } catch (error) {
+      const code = toHostError(error).code as ErrorCode;
+      // another picker open already, or none wired: nothing to say over the one the lawyer has
+      this.#settle(code === "matter.bring_in_declined" ? undefined : { kind: "failed", code });
+      return;
+    } finally {
+      this.#busy = false;
+    }
+    if (picked === "cancelled") return;
+    if ("too_many" in picked) return this.#settle({ kind: "too_many", via: "attach" });
+    const chosen = picked.picked;
+    await this.#run(async () => {
+      const done = await this.#bring(matter, chosen);
+      if (done !== null) await this.#name(matter, done.names);
+    });
+  };
+
+  /** The copies `names` (paths in the matter folder) at the field's end: each paper the matter's list holds as an `@`
+   * token, the rest (a folder, a paper not listed yet, or all of them when the list can't be read) by quoted name. */
+  async #name(matter: MatterId, names: readonly string[]): Promise<void> {
+    if (names.length === 0) return;
+    let papers: readonly MentionItem[] = [];
+    try {
+      papers = (await this.papersOf?.(matter, names)) ?? [];
+    } catch {
+      papers = [];
+    }
+    const listed = new Set(papers.map((p) => p.text));
+    const rest = names.filter((name) => !listed.has(name));
+    if (papers.length > 0) this.field.mention(papers);
+    if (rest.length > 0) this.field.append(rest.map(quoted).join(", "));
+  }
 
   /** Runs `work` as the one action at a time, a host refusal showing as its code. */
   async #run(work: () => Promise<void>): Promise<void> {
@@ -274,6 +332,20 @@ export class BringIn {
 }
 
 type PreviewQuery = Extract<HostQuery, { preview_bring_in: unknown }>;
+type PickQuery = Extract<HostQuery, { pick_bring_in: unknown }>;
+
+/** The host's native file picker for `matter`, and what the lawyer did in it. */
+async function pick(transport: Transport, matter: MatterId): Promise<BringInPicked> {
+  const query: PickQuery = { pick_bring_in: { matter } };
+  const answer = await transport.query(query);
+  if (
+    typeof answer !== "object" ||
+    !("bring_in_picked" in answer) ||
+    answer.bring_in_picked === undefined
+  )
+    throw internalError("pick_bring_in answered something else");
+  return answer.bring_in_picked;
+}
 
 /** The host's preview of `from` for `matter`. */
 async function preview(

@@ -2,8 +2,8 @@
 
 use clauseo_acp::{AcpEvent, AgentUpdate, MessageRole, Origin, ProtocolWarning};
 use clauseo_protocol::{
-    AgentChoiceId, AvailableCommand, ConfigOptionKind, ConfigValue, Cost, Count, Finite,
-    NoticeLevel, PlanEntry, PlanPriority, PlanStatus, StopReason,
+    AgentChoiceId, AvailableCommand, CompactionStatus, ConfigOptionKind, ConfigValue, Cost, Count,
+    Finite, NoticeLevel, PlanEntry, PlanPriority, PlanStatus, StopReason,
 };
 
 use crate::harness::{self, Ctx, block, chunk, sess1, text, turn, update_event};
@@ -209,7 +209,8 @@ fn notice_and_compaction() {
                     t1,
                     AgentUpdate::CompactionEnded {
                         acp_id: "c-1".into(),
-                        completed: true,
+                        outcome: CompactionStatus::Completed,
+                        summary: None,
                     }
                 ),
                 (
@@ -220,6 +221,51 @@ fn notice_and_compaction() {
                         "The earlier turns are summarised."
                     )
                 ),
+            ]
+        );
+    });
+    outcome.assert_clean();
+}
+
+/// Each way a compaction ends maps to its outcome, and a summary sent on the closing update
+/// (as claude-agent-acp sends it) comes through with its text blocks joined; a blank one is none.
+#[test]
+fn compaction_outcomes() {
+    let outcome = harness::run("compaction-outcomes", async |ctx: Ctx| {
+        ctx.handshake().await;
+        let end = ctx
+            .client
+            .prompt(&sess1(), turn(1), text("Keep going"))
+            .await
+            .unwrap();
+        assert_eq!(end.stop, StopReason::EndTurn);
+        let started = |id: &str| AgentUpdate::CompactionStarted { acp_id: id.into() };
+        let ended = |id: &str, outcome, summary: Option<&str>| AgentUpdate::CompactionEnded {
+            acp_id: id.into(),
+            outcome,
+            summary: summary.map(str::to_owned),
+        };
+        let compaction: Vec<_> = ctx
+            .updates()
+            .into_iter()
+            .map(|(_, update)| update)
+            .filter(|update| !matches!(update, AgentUpdate::MessageChunk { .. }))
+            .collect();
+        assert_eq!(
+            compaction,
+            [
+                started("c-1"),
+                ended(
+                    "c-1",
+                    CompactionStatus::Completed,
+                    Some("The lease was reviewed in March. Clause 4 caps the liability.")
+                ),
+                started("c-2"),
+                ended("c-2", CompactionStatus::Failed, None),
+                started("c-3"),
+                ended("c-3", CompactionStatus::Cancelled, None),
+                ended("c-4", CompactionStatus::Completed, None),
+                ended("c-1", CompactionStatus::Completed, None),
             ]
         );
     });

@@ -20,7 +20,9 @@ use std::path::Path;
 
 use agent_client_protocol::schema::MaybeUndefined;
 use agent_client_protocol::schema::v1 as acp;
-use clauseo_protocol::{AgentSessionId, CompactString, ContentBlock, Cost, Count, Finite};
+use clauseo_protocol::{
+    AgentSessionId, CompactString, CompactionStatus, ContentBlock, Cost, Count, Finite,
+};
 use serde_json::Value;
 
 use crate::event::{AcpEvent, AgentUpdate, MessageRole, Origin, ProtocolWarning};
@@ -398,15 +400,41 @@ fn usage(
 
 fn compaction(update: &acp::CompactionUpdate) -> Result<AgentUpdate, String> {
     let acp_id = CompactString::from(&*update.compaction_id.0);
-    let completed = match &update.status {
+    let outcome = match &update.status {
         acp::CompactionStatus::InProgress => return Ok(AgentUpdate::CompactionStarted { acp_id }),
-        acp::CompactionStatus::Completed => true,
-        acp::CompactionStatus::Failed | acp::CompactionStatus::Cancelled => false,
+        acp::CompactionStatus::Completed => CompactionStatus::Completed,
+        acp::CompactionStatus::Failed => CompactionStatus::Failed,
+        acp::CompactionStatus::Cancelled => CompactionStatus::Cancelled,
         acp::CompactionStatus::Other(_) | _ => {
             return Err(format!("unknown compaction status {:?}", update.status));
         }
     };
-    Ok(AgentUpdate::CompactionEnded { acp_id, completed })
+    let summary = match &update.summary {
+        MaybeUndefined::Value(blocks) => summary_text(blocks),
+        MaybeUndefined::Null | MaybeUndefined::Undefined => None,
+    };
+    Ok(AgentUpdate::CompactionEnded {
+        acp_id,
+        outcome,
+        summary,
+    })
+}
+
+/// The text blocks of a compaction's `summary`, joined; `None` when they hold only blank text.
+/// Other blocks are left out: a summary is words.
+fn summary_text(blocks: &[acp::ContentBlock]) -> Option<String> {
+    let text: String = blocks
+        .iter()
+        .filter_map(|block| match block {
+            acp::ContentBlock::Text(text) => Some(text.text.as_str()),
+            acp::ContentBlock::Image(_)
+            | acp::ContentBlock::Audio(_)
+            | acp::ContentBlock::ResourceLink(_)
+            | acp::ContentBlock::Resource(_)
+            | _ => None,
+        })
+        .collect();
+    (!text.trim().is_empty()).then_some(text)
 }
 
 /// Pushes the event `make` builds for each part of `block`: a text block over 1 MiB in several

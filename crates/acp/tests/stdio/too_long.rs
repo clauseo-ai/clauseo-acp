@@ -4,7 +4,7 @@
 //! with no limit and no warning; Codex's recorded refusal reads as the internal error it says.
 
 use clauseo_acp::{AcpEvent, AgentFailed, AgentUpdate, MessageRole, Origin, PromptEnd, TooLong};
-use clauseo_protocol::StopReason;
+use clauseo_protocol::{CompactionStatus, StopReason};
 
 use crate::harness::{self, Ctx, chunk, sess1, text, turn, update_event};
 
@@ -87,7 +87,8 @@ fn claude_prompt_too_long_ends_too_long() {
                 },
                 AgentUpdate::CompactionEnded {
                     acp_id: "<id-1>".into(),
-                    completed: false
+                    outcome: CompactionStatus::Failed,
+                    summary: None,
                 },
             ]
         );

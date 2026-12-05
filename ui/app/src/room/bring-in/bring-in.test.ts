@@ -84,6 +84,7 @@ function rig(answer: (from: readonly string[]) => BringInItem[], bring: () => vo
       typed = t;
     },
     append: (t) => appended.push(t),
+    mention: () => {},
   });
   model.setMatter(MATTER);
   return {
@@ -235,7 +236,7 @@ describe("a drop on the window", () => {
     expect(r.model.view()).toEqual({ kind: "no_matter" });
     r.model.setMatter(MATTER);
     await r.model.dropped(Array.from({ length: DROP_MAX + 1 }, (_, n) => `/Users/m/${n}.pdf`));
-    expect(r.model.view()).toEqual({ kind: "too_many" });
+    expect(r.model.view()).toEqual({ kind: "too_many", via: "drop" });
     expect(r.queries).toEqual([]);
   });
 

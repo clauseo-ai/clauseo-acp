@@ -484,6 +484,7 @@ mod admit_default_location;
 mod admit_keychain;
 mod admit_known_page;
 mod admit_mcp;
+mod admit_pick;
 mod allowed_sites;
 mod app;
 mod connectors;

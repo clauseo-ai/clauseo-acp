@@ -319,4 +319,17 @@ export const HI = {
   "A new skill, ready to save": "एक नया स्किल, सहेजने के लिए तैयार",
   "Edit…": "बदलें…",
   "Saved as a skill": null,
+  // the agent condensing the conversation (a compaction): its line in the thread while it runs, its divider once it
+  // has, the summary it kept behind its press, a failed or stopped one, the lawyer's /compact with a note, and the
+  // `/` menu's words for /compact. Hindi later
+  "Condensing the conversation so far…": null,
+  "Earlier conversation condensed": null,
+  "What was kept": null,
+  "Couldn't show what was kept.": null,
+  "Couldn't condense the conversation. It carries on as it was.": null,
+  "Condensing stopped. The conversation carries on as it was.": null,
+  "You asked to condense the conversation: “{note}”": null,
+  "Condense the conversation so far, to leave room to keep going": null,
+  // the composer's paperclip, which brings files from the computer into the matter (bring-in): its name. Hindi later
+  "Attach files": null,
 } as const;

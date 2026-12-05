@@ -20,10 +20,10 @@ use crate::error::Error;
 use crate::{BringInAsk, BringInConfirm};
 
 /// A confirm that answers `allow`, after `wait` sends when given, and keeps what it was asked.
-struct Answers {
+pub(super) struct Answers {
     allow: bool,
     wait: Option<Mutex<mpsc::Receiver<()>>>,
-    asked: Mutex<Vec<BringInAsk>>,
+    pub(super) asked: Mutex<Vec<BringInAsk>>,
 }
 
 impl BringInConfirm for Answers {
@@ -36,7 +36,7 @@ impl BringInConfirm for Answers {
     }
 }
 
-fn answers(allow: bool) -> Arc<Answers> {
+pub(super) fn answers(allow: bool) -> Arc<Answers> {
     Arc::new(Answers {
         allow,
         wait: None,
@@ -46,7 +46,7 @@ fn answers(allow: bool) -> Arc<Answers> {
 
 /// A folder outside the rig's data folder and every matter, holding `Lease.pdf`. Named, since
 /// `tempdir`'s own `.tmp` names are hidden, which a bring-in refuses.
-fn desktop() -> tempfile::TempDir {
+pub(super) fn desktop() -> tempfile::TempDir {
     let dir = tempfile::Builder::new().prefix("desk").tempdir().unwrap();
     crate::write::write_file(&dir.path().join("Lease.pdf"), b"the lease").unwrap();
     dir
@@ -70,7 +70,7 @@ fn preview(rig: &mut Rig, from: Vec<String>) -> Result<QueryResult, Error> {
 
 /// The rig, with a home folder of its own: the real one is never read, and on Windows the temp
 /// folder sits in the real home's `AppData`, which a bring-in refuses.
-fn rig(test: &str, confirm: Option<Arc<Answers>>) -> Rig {
+pub(super) fn rig(test: &str, confirm: Option<Arc<Answers>>) -> Rig {
     let mut rig = Rig::start(test, "");
     rig.actor.home = Some(rig.root().join("home"));
     rig.actor.wiring.bring_in_confirm = confirm.map(|c| c as Arc<dyn BringInConfirm>);
@@ -86,7 +86,7 @@ fn ready(rig: &mut Rig, path: &std::path::Path) -> BringInPreview {
     preview
 }
 
-fn bring_in(rig: &mut Rig, n: u128, token: &str) -> Result<CommandOutcome, Error> {
+pub(super) fn bring_in(rig: &mut Rig, n: u128, token: &str) -> Result<CommandOutcome, Error> {
     let command = HostCommand::BringIn {
         matter: rig.matter(),
         token: token.to_owned(),

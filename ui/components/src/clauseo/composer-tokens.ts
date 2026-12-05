@@ -48,6 +48,9 @@ export type Tokens = {
   texts: (texts: readonly string[]) => void;
   /** The field changed with no input event of its own (the composer set its value in place): read it again. */
   sync: () => void;
+  /** Words put in that hold tokens' texts (papers attached, composer.tsx's mention): read the field again and find
+   * them, as after an undo. */
+  rescan: () => void;
   /** Takes the listeners off and empties the overlay. */
   stop: () => void;
 };
@@ -279,6 +282,7 @@ export function holdTokens(
       draw();
     },
     sync: () => read(false),
+    rescan: () => read(true),
     stop: () => {
       field.removeEventListener("beforeinput", onBeforeInput);
       field.removeEventListener("input", onInput);

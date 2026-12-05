@@ -37,6 +37,7 @@ import {
   type ComposerHandle,
   type ConfigMenu,
   type Mentions,
+  type MentionItem,
   type PlanChoice,
   type SlashCommand,
   type StatusBack,
@@ -52,6 +53,7 @@ import {
 import type { WorkingState } from "@clauseo/components/clauseo/working-line.tsx";
 import { backgroundWorkWords, errorWords } from "@clauseo/components/lib/words-errors.ts";
 import { frame } from "@clauseo/components/lib/words-frame.ts";
+import { stepLive } from "@clauseo/components/lib/words-steps-live.ts";
 import { mt } from "@clauseo/components/lib/words-matters.ts";
 import { useWords } from "@clauseo/components/lib/words.ts";
 import { useDisplay, type Lang } from "@clauseo/components/lib/display.ts";
@@ -103,6 +105,7 @@ export function WorkComposer({
   disabled,
   busy,
   doing = null,
+  condensing = false,
   asks = null,
   refused,
   refusedActions,
@@ -143,6 +146,9 @@ export function WorkComposer({
   busy: boolean;
   /** What the running step is doing ("Reading Lease.pdf."), said in place of "Answering."; null for none. */
   doing?: string | null;
+  /** The agent is condensing the conversation with no turn running (Claude does between turns): the working line
+   * says so, with the pen, and the field still takes a question, which waits for it. */
+  condensing?: boolean;
   /** A permission prompt or a question waiting on the lawyer: said in place of what the step in hand is doing, led by
    * the question mark, the pen stopped; null for none. */
   asks?: "permission" | "question" | null;
@@ -218,6 +224,7 @@ export function WorkComposer({
       fill: (text: string | Draft) => field.current?.fill(text),
       append: (text: string | Draft) => field.current?.append(text),
       mentioned: () => field.current?.mentioned() ?? [],
+      mention: (items: readonly MentionItem[]) => field.current?.mention(items),
     }),
     [],
   );
@@ -295,6 +302,8 @@ export function WorkComposer({
     }
     // the papers the field's tokens mention as it goes, read with its words, sent with them however they go
     const files = (field.current?.mentioned() ?? []).map((m) => m.id);
+    // what was brought in has gone with the question: its line goes too
+    bringIn?.dismiss();
     // its draft, remembered once accepted and under the cap, so these exact words given back (a stopped question, a
     // steer not sent, a lost edit) bring its chips back (draftOf)
     const from = field.current?.draft();
@@ -453,7 +462,18 @@ export function WorkComposer({
               }
             : busy
               ? { state: answering, testId: "working" }
-              : stopped);
+              : (stopped ??
+                (condensing
+                  ? {
+                      state: {
+                        kind: "wait",
+                        words: stepLive(w.lang, "Condensing the conversation so far."),
+                        pill: null,
+                        working: true,
+                      },
+                      testId: "working",
+                    }
+                  : null)));
   // U15's out-of-credit note, or its running-low line before sending: the two never show together
   const credit =
     transport === null ? null : (
@@ -488,6 +508,11 @@ export function WorkComposer({
       hint={null}
       commands={commands}
       mentions={mentions}
+      // Attach files: the native picker, with a matter open to take the copies; none on Home, where nothing is open;
+      // held while an answer runs, as the host takes no copy into a matter then
+      {...(bringIn !== null && matter !== null && !gated
+        ? { onAttach: () => void bringIn.attach(), attachDisabled: busy }
+        : {})}
       working={line?.state ?? holdLine(hold)}
       {...(gated ? { gate: hold?.gate } : {})}
       opening

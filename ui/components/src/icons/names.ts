@@ -284,4 +284,9 @@ export const ICON_NAMES = [
   { component: "IconSidebarLeft", source: "panelLeft", meaning: "Show or hide the sidebar" },
   { component: "IconSidebarRight", source: "panelRight", meaning: "Show or hide the documents" },
   { component: "IconPhone", source: "smartphone", meaning: "Clauseo on your phone, in Settings" },
+  {
+    component: "IconAttach",
+    source: "paperclip",
+    meaning: "Attach files: the composer's paperclip, files from the computer into the matter",
+  },
 ] as const;

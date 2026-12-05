@@ -378,7 +378,11 @@ impl Bridge {
             // What bringing paths into a matter would do: the host stats each path and counts a
             // folder's files; it names no file inside a folder and writes nothing. The copy
             // waits for the native confirm (`bring_in.rs`).
-            | HostQuery::PreviewBringIn { .. } => {}
+            | HostQuery::PreviewBringIn { .. }
+            // Attach files: the host opens the native file picker, drawn here in Rust
+            // (`bring_in/picker.rs`), and previews only what the lawyer chose in it. A matter
+            // id is all the page names; it can't fill the picker or name a path.
+            | HostQuery::PickBringIn { .. } => {}
             HostQuery::Search(request) => return search::page(self, label, request.clone()).await,
             // The New matter dialog's folder warning: only a ref this run's picker issued, as
             // for `CreateMatter`.

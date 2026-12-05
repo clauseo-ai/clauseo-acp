@@ -6,7 +6,8 @@ the same thing. Lawyer-facing words are marked (UI).
 | Term | Meaning | Avoid |
 |---|---|---|
 | Matter | A lawyer's folder of documents for one piece of work, plus Clauseo's version history of it. | project, workspace, case (in code) |
-| Bring in (UI) | Copy a file or folder from elsewhere on the computer into a matter's folder, after the lawyer's native confirm (`PreviewBringIn`, `BringIn`); the original stays where it is. Never a grant of access to the original. | import (that makes a matter of a folder), attach, upload, add access |
+| Bring in (UI) | Copy a file or folder from elsewhere on the computer into a matter's folder, after the lawyer's native confirm (`PreviewBringIn`, `BringIn`); the original stays where it is. Never a grant of access to the original. | import (that makes a matter of a folder), attach (but for Attach files), upload, add access |
+| Attach files (UI) | The composer's paperclip: a bring-in of files the lawyer chooses in the native file picker (`PickBringIn`, decision record 0067), each copy then named in the field as an `@` paper. The only place "attach" is said. | upload, add files |
 | Scratch matter | The built-in matter for quick questions with no folder of their own (`MatterKind::Scratch`). Lawyers see it as "Quick questions" (UI), the rail's first row. | default matter; "Scratch matter" on screen |
 | Bring over (UI) | Bring what a lawyer kept in another app (ChatGPT, Claude, Claude Cowork, Claude Code, Codex) into Clauseo: old chats as documents, skills, tools; Settings › Bring over from other apps and Home's card (decision record 0066). | import, migrate, bring in (that copies a file into a matter) |
 | Imported chat (UI) | A chat from another app, written as a Markdown document in a matter (by default the matter "Imported chats"), one folder per app; never a thread, nothing in the event log (`ImportChats`, decision record 0066). | conversation, thread (for these), transcript |
@@ -45,6 +46,7 @@ the same thing. Lawyer-facing words are marked (UI).
 | Changes in this step (UI) | The files one turn changed. | diff (in UI) |
 | Undo (UI) | Move the matter forward to a state that reverses a step. Never rewrites history. | revert, rollback |
 | Marker | A line in a thread or matter view recording an undo, a restore or a compaction (`MarkerEntry`, `MarkerKind`). | divider, banner |
+| Condense (UI) | What lawyers see of a compaction: the agent replaces the earlier conversation with a summary it keeps, to make room (`CompactionChanged`, `MarkerKind::Compaction`, one marker per compaction). "Condensing the conversation so far", "Earlier conversation condensed". | compact, compaction, context window, tokens, summarise (in UI) |
 | Outside edits | Files changed in the matter folder outside Clauseo between turns (the lawyer, Word, a sync client), captured in a checkpoint and logged on the matter stream (`DomainEvent::OutsideEdits`). | external changes |
 | Restore (UI) | Bring back a file or the matter as it was at a version. | checkout |
 | Compare (UI) | Show the difference between two versions. | diff (in UI) |

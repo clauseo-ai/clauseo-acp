@@ -69,7 +69,8 @@ const UC_BRING_IN: Entry[] = [
   ),
   e("BRING-05", "Drop to bring a copy into this matter.", { kind: "drag" }),
   e("BRING-06", "Open a matter first, then drop files on it.", { kind: "no_matter" }),
-  e("BRING-07", "Drop up to 20 at a time.", { kind: "too_many" }),
+  e("BRING-07", "Drop up to 20 at a time.", { kind: "too_many", via: "drop" }),
+  e("BRING-27", "Attach up to 20 files at a time.", { kind: "too_many", via: "attach" }),
   e("BRING-08", "Checking…", { kind: "checking" }),
   e("BRING-09", "Bringing it in…", { kind: "bringing" }),
   e("BRING-10", "Brought in “{name}”. The original stays where it was.", {
