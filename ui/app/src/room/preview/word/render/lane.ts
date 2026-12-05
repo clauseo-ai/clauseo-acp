@@ -20,7 +20,7 @@ export function changeAnchor(sheet: HTMLElement, ids: readonly number[]): HTMLEl
     if (el !== null && el.getClientRects().length > 0) return el;
   }
   for (const id of ids) {
-    const el = sheet.querySelector<HTMLElement>(`[data-ids~="${id}"], [data-mark="${id}"]`);
+    const el = sheet.querySelector<HTMLElement>(`[data-ids~="${id}"], [data-mark~="${id}"]`);
     if (el !== null && el.getClientRects().length > 0) return el;
   }
   return null;

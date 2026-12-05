@@ -4,6 +4,7 @@
 // (CSSOM), which the app's CSP allows, never as a style attribute or a sheet. Tracked changes, comments, links, notes
 // and page marks are classes and data attributes the view's sheet and code read; the three views differ in the sheet
 // alone, apart from the few runs whose formatting changed.
+import { sameRev } from "@clauseo/components/docx/revs.ts";
 import type { MathNode } from "@clauseo/components/docx/math.ts";
 import type {
   Block,
@@ -216,14 +217,23 @@ const REV_CLASS: Readonly<Record<Rev["t"], string>> = {
   mf: "r-mf",
 };
 
-function revWrap(rev: Rev, env: Env): HTMLElement {
-  const w = document.createElement(rev.t === "ins" || rev.t === "mt" ? "ins" : "del");
-  w.className = REV_CLASS[rev.t];
-  if (rev.c >= 0) {
-    w.dataset["r"] = String(env.wid(rev.c));
-    w.dataset["a"] = String(env.ink(rev.c));
+/** The marks of a stack of changes, one inside another as they nest: the outermost to place, the innermost to fill.
+ * Each change has its own element, so each can be the change in hand and each view hides what it leaves out. */
+function revWrap(rev: Rev, env: Env): { outer: HTMLElement; inner: HTMLElement } {
+  let outer: HTMLElement | null = null;
+  let inner: HTMLElement | null = null;
+  for (let r: Rev | undefined = rev; r !== undefined; r = r.under) {
+    const w = document.createElement(r.t === "ins" || r.t === "mt" ? "ins" : "del");
+    w.className = REV_CLASS[r.t];
+    if (r.c >= 0) {
+      w.dataset["r"] = String(env.wid(r.c));
+      w.dataset["a"] = String(env.ink(r.c));
+    }
+    if (outer !== null) w.append(outer);
+    inner ??= w;
+    outer = w;
   }
-  return w;
+  return { outer: outer!, inner: inner! };
 }
 
 /** A run's words as drawn: a symbol font's characters drawn in it, or mapped where the computer lacks it. */
@@ -410,8 +420,8 @@ function inlineEl(x: Inline, base: number, env: Env, sized = false): Node | null
         if (rev === undefined) r.append(node);
         else {
           const w = revWrap(rev, env);
-          w.append(node);
-          r.append(w);
+          w.inner.append(node);
+          r.append(w.outer);
         }
       }
       const rt = document.createElement("rt");
@@ -532,7 +542,10 @@ function paragraph(p: Para, env: Env): HTMLElement {
     if (changes.some(env.own)) el.dataset["own"] = "";
     el.dataset["ids"] = changes.map(env.wid).join(" ");
   }
-  if (p.mark !== undefined && p.mark.c >= 0) el.dataset["mark"] = String(env.wid(p.mark.c));
+  // the mark's changes, every one where they nest (inserted, then deleted)
+  const marks: number[] = [];
+  for (let r = p.mark; r !== undefined; r = r.under) if (r.c >= 0) marks.push(env.wid(r.c));
+  if (marks.length > 0) el.dataset["mark"] = marks.join(" ");
   if (p.num !== undefined) {
     const n = document.createElement("span");
     n.className = "wn";
@@ -568,10 +581,11 @@ function paragraph(p: Para, env: Env): HTMLElement {
       el.append(node);
       continue;
     }
-    if (wrap === null || wrapRev?.c !== rev.c || wrapRev.t !== rev.t) {
-      wrap = revWrap(rev, env);
+    if (wrap === null || !sameRev(wrapRev, rev)) {
+      const w = revWrap(rev, env);
+      wrap = w.inner;
       wrapRev = rev;
-      el.append(wrap);
+      el.append(w.outer);
     }
     wrap.append(node);
   }

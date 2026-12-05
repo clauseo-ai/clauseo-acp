@@ -10,8 +10,11 @@ type Joined = { from: HTMLElement; into: HTMLElement; nodes: Node[] };
 /** Whether `p` stays a paragraph of its own in `view`. */
 const stays = (p: Element, view: View) =>
   p.classList.contains("wp") &&
-  (p as HTMLElement).dataset["join"] !== view &&
-  (p as HTMLElement).dataset["gone"] !== view;
+  !in_((p as HTMLElement).dataset["join"], view) &&
+  !in_((p as HTMLElement).dataset["gone"], view);
+
+/** Whether a paragraph's views (one, or "final original") include `view`. */
+const in_ = (views: string | undefined, view: View) => views?.split(" ").includes(view) === true;
 
 export class Joins {
   #done: Joined[] = [];
@@ -32,7 +35,7 @@ export class Joins {
   /** Joins every paragraph that joins the next in `view`, within `scope`; returns the paragraphs that took words. */
   apply(scope: HTMLElement, view: View): HTMLElement[] {
     if (view === "changes") return [];
-    const list = [...scope.querySelectorAll<HTMLElement>(`.wp[data-join="${view}"]`)];
+    const list = [...scope.querySelectorAll<HTMLElement>(`.wp[data-join~="${view}"]`)];
     const touched: HTMLElement[] = [];
     // from the last, so a run of joining paragraphs lands in the one they all join, in order
     for (const from of list.reverse()) {

@@ -95,8 +95,13 @@ export type Float = {
   dist: [number, number, number, number];
 };
 
-/** A tracked change as the text carries it: its kind and the change's index in Doc.changes. */
-export type Rev = { t: "ins" | "del" | "mf" | "mt"; c: number };
+/** A tracked change as the text carries it: its kind and the change's index in Doc.changes; `under`, the change it
+ * sits inside, where changes nest (words one author inserted and another deleted are a deletion under an insertion:
+ * gone in Final, never there in Original, each change its own in Changes). */
+export type Rev = { t: "ins" | "del" | "mf" | "mt"; c: number; under?: Rev };
+
+/** A view a paragraph is hidden in or joined to the next in: Final, Original, or both (inserted, then deleted). */
+export type Views = "final" | "original" | "final original";
 
 /** A number's text in each view: Changes, Final (every change accepted) and Original (every change rejected). Null
  * where the paragraph has no number in that view. */
@@ -192,9 +197,10 @@ export type Para = {
    * another): absent when it stands alone or has no border. */
   box?: "first" | "middle" | "last";
   /** Hidden in a view: every bit of it is inserted (Original) or deleted (Final), mark included. */
-  gone?: "final" | "original";
-  /** Its mark alone was deleted (it joins the next paragraph in Final) or inserted (it joins it in Original). */
-  join?: "final" | "original";
+  gone?: Views;
+  /** Its mark alone was deleted (it joins the next paragraph in Final) or inserted (it joins it in Original); both,
+   * where the mark was inserted and then deleted. */
+  join?: Views;
   /** The changes in it, for the margin bar. */
   ch?: number[];
   /** A formatting change on the paragraph itself (pPrChange), and the look it had before. */

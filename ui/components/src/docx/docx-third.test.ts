@@ -5,7 +5,7 @@ import type { MathNode } from "./math.ts";
 import type { Block, Inline, Para } from "./model.ts";
 import { formatNumber } from "./numfmt.ts";
 import { docx, para } from "./samples-build.ts";
-import { effects, equations, pageNumbers, tableLooks } from "./samples-third.ts";
+import { effects, equations, nested, pageNumbers, tableLooks } from "./samples-third.ts";
 
 const paras = (blocks: readonly Block[]): Para[] =>
   blocks.flatMap((b) =>
@@ -308,4 +308,50 @@ test("a border is as thin as Word draws it: eighths of a point, a quarter point 
   );
   const t = doc.body[0];
   expect(t?.k === "tbl" && t.rows[0]?.cells.map((c) => c.bd?.t?.w)).toEqual([0.33, 0.67, 2]);
+});
+
+test("changes inside changes are each their own change, a move's two sides one, as stetdoc's check lists them", async () => {
+  const doc = await parseDocx(await nested());
+  // stetdoc check on this file: [1] [2] [3, 4] [5] [6] [7] [8] [9] [10]
+  expect(doc.changes.map((c) => c.ids)).toEqual([[1], [2], [3, 4], [5], [6], [7], [8], [9], [10]]);
+  expect(doc.changes.map((c) => c.kind)).toEqual([
+    "insert",
+    "delete",
+    "move",
+    "insert",
+    "delete",
+    "insert",
+    "delete",
+    "insert",
+    "format",
+  ]);
+  const paras = doc.body.filter((b): b is Para => b.k === "p");
+  // the words Asha inserted and Ben deleted: a deletion under an insertion
+  const fee = paras[0]!.r.find((x) => x.k === "t" && x.x === "plus interest ");
+  expect(fee !== undefined && "rev" in fee && fee.rev).toMatchObject({
+    t: "del",
+    c: 1,
+    under: { t: "ins", c: 0 },
+  });
+  // in the landing, Ben's insertion that Chitra deleted, under the move; the move's own words keep the move
+  const landing = paras[2]!.r
+    .filter((x) => x.k === "t")
+    .map((x) => ("rev" in x ? x.rev : undefined));
+  expect(landing.map((r) => r?.c)).toEqual([undefined, 2, 4, 2]);
+  expect(landing[2]?.under).toMatchObject({ t: "ins", c: 3, under: { t: "mt", c: 2 } });
+  // a mark inserted and then deleted: the paragraph joins the next in both Final and Original
+  expect(paras[3]?.mark).toMatchObject({ t: "del", c: 6, under: { t: "ins", c: 5 } });
+  expect(paras[3]?.join).toBe("final original");
+  expect(paras[3]?.gone).toBeUndefined();
+});
+
+test("every run of an insertion keeps its change, however many looks its words take", async () => {
+  const doc = await parseDocx(
+    await docx({
+      body: `<w:p><w:ins w:id="1" w:author="A"><w:r><w:t>plain </w:t></w:r><w:r><w:rPr><w:b/></w:rPr><w:t>bold </w:t></w:r><w:r><w:tab/></w:r></w:ins></w:p>`,
+    }),
+  );
+  const p = doc.body[0];
+  const revs = p?.k === "p" ? p.r.map((x) => ("rev" in x ? x.rev?.c : "none")) : [];
+  expect(revs).toEqual([0, 0, 0]);
 });

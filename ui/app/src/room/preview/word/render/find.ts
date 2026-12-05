@@ -6,9 +6,9 @@
 const HIDDEN: Readonly<Record<string, string>> = {
   changes: ".wv-marks, .wv-pins, .wn, sup.wnr, .wobj-kind, .wobj-open, rt",
   final:
-    ".wv-marks, .wv-pins, .wobj-kind, .wobj-open, rt, .r-del, .r-mf, .wp[data-gone='final'], tr.r-row-del, [data-off].r-del, [data-off].r-mf",
+    ".wv-marks, .wv-pins, .wobj-kind, .wobj-open, rt, .r-del, .r-mf, .wp[data-gone~='final'], tr.r-row-del, [data-off].r-del, [data-off].r-mf",
   original:
-    ".wv-marks, .wv-pins, .wobj-kind, .wobj-open, .r-ins, .r-mt, .wp[data-gone='original'], tr.r-row-ins",
+    ".wv-marks, .wv-pins, .wobj-kind, .wobj-open, .r-ins, .r-mt, .wp[data-gone~='original'], tr.r-row-ins",
 };
 
 /** Words folded the way Find matches them. */

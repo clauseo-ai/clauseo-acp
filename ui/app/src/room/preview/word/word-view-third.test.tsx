@@ -7,6 +7,7 @@ import { afterEach, beforeEach, expect, test } from "vitest";
 import {
   effects,
   equations,
+  nested,
   pageNumbers,
   repairing,
 } from "@clauseo/components/docx/samples-third.ts";
@@ -384,4 +385,23 @@ test("a paragraph's lines stand as high as their words, not its own larger size;
   expect(
     Number.parseFloat(empty?.querySelector<HTMLElement>(".wm")?.style.fontSize ?? ""),
   ).toBeCloseTo(18.667, 2);
+});
+
+test("changes inside changes: each is drawn, one inside another, so every step rings something; a move is one step", async () => {
+  await mount(await nested());
+  expect($("[data-testid=wv-review-said]")?.textContent).toBe("Change 1 of 9");
+  // every change the bar can hold has words or a mark on the page carrying it
+  const drawn = new Set([
+    ...$$("[data-r]").map((e) => e.dataset["r"]),
+    ...$$("[data-ids]").flatMap((e) => e.dataset["ids"]!.split(" ")),
+  ]);
+  for (const id of [1, 2, 3, 5, 6, 7, 8, 9, 10])
+    expect(drawn.has(String(id)), `change ${id} drawn`).toBe(true);
+  // Ben's deletion of Asha's insertion: the deletion's mark inside the insertion's
+  const del = $("ins.r-ins > del.r-del");
+  expect(del?.textContent).toBe("plus interest ");
+  expect([del?.parentElement?.dataset["r"], del?.dataset["r"]]).toEqual(["1", "2"]);
+  // the mark inserted and deleted joins its paragraph to the next in both other views
+  expect($$(".wv-sbody > .wp")[3]?.dataset["join"]).toBe("final original");
+  expect($$(".wv-sbody > .wp")[3]?.dataset["mark"]).toBe("8 7");
 });

@@ -520,7 +520,7 @@
     display: none;
   }
   /* a paragraph deleted whole: its number goes with it */
-  .wv[data-view="changes"] .wp[data-gone="final"] > .wn {
+  .wv[data-view="changes"] .wp[data-gone~="final"] > .wn {
     color: var(--ink);
     text-decoration: line-through 1.2px var(--ink);
   }
@@ -827,8 +827,8 @@
   [data-ch="9"] {
     --ink: var(--wv-ink-9);
   }
-  .wv[data-view="final"] :is(.r-del, .r-mf, .wp[data-gone="final"], tr.r-row-del),
-  .wv[data-view="original"] :is(.r-ins, .r-mt, .wp[data-gone="original"], tr.r-row-ins) {
+  .wv[data-view="final"] :is(.r-del, .r-mf, .wp[data-gone~="final"], tr.r-row-del),
+  .wv[data-view="original"] :is(.r-ins, .r-mt, .wp[data-gone~="original"], tr.r-row-ins) {
     display: none;
   }
   .wv:not([data-view="changes"]) :is(.r-ins, .r-mt, .r-del, .r-mf),

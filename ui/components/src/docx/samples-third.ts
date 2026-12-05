@@ -261,6 +261,40 @@ export function pageNumbers(): Promise<Uint8Array> {
   });
 }
 
+/** Changes inside changes, as files from more than one reviewer carry them: words one author inserted and another
+ * deleted; a move whose landing holds an insertion a third deleted; a paragraph mark inserted and then deleted; a
+ * formatting change on inserted words. Each change drawn and decided on its own; Final and Original from the stack. */
+export function nested(): Promise<Uint8Array> {
+  const at = (id: number, who: string) =>
+    `w:id="${id}" w:author="${who}" w:date="2026-12-05T20:39:00Z"`;
+  const [A, B, C] = ["Asha Rao", "Ben Cole", "Chitra Iyer"];
+  const gone = (id: number, who: string, text: string) =>
+    `<w:del ${at(id, who)}><w:r><w:delText xml:space="preserve">${text}</w:delText></w:r></w:del>`;
+  const body = [
+    p(
+      r("1. Fee: ") +
+        `<w:ins ${at(1, A)}>${gone(2, B, "plus interest ")}</w:ins>` +
+        r("payable monthly."),
+    ),
+    p(
+      r("2. Old place: ") +
+        `<w:moveFromRangeStart w:id="20" w:name="move1" ${at(20, A).slice(9)}/><w:moveFrom ${at(3, A)}>${r("Notice period of thirty days.")}</w:moveFrom><w:moveFromRangeEnd w:id="20"/>`,
+    ),
+    p(
+      r("3. New place: ") +
+        `<w:moveToRangeStart w:id="21" w:name="move1" ${at(21, A).slice(9)}/><w:moveTo ${at(4, A)}>${r("Notice period of ")}<w:ins ${at(5, B)}>${gone(6, C, "thirty ")}</w:ins>${r("days.")}</w:moveTo><w:moveToRangeEnd w:id="21"/>`,
+    ),
+    `<w:p><w:pPr><w:rPr><w:ins ${at(7, A)}/><w:del ${at(8, B)}/></w:rPr></w:pPr>${r("4. A mark inserted, then deleted.")}</w:p>`,
+    p(r("5. The next paragraph.")),
+    p(
+      r("6. ") +
+        `<w:ins ${at(9, A)}><w:r><w:rPr><w:b/><w:rPrChange ${at(10, B)}><w:rPr/></w:rPrChange></w:rPr><w:t>Bold insert.</w:t></w:r></w:ins>`,
+    ),
+    `<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708"/></w:sectPr>`,
+  ].join("");
+  return docx({ ...base(""), body });
+}
+
 export const THIRD: Readonly<Record<string, () => Promise<Uint8Array>>> = {
   objects,
   smartArt,
@@ -271,4 +305,5 @@ export const THIRD: Readonly<Record<string, () => Promise<Uint8Array>>> = {
   typefaces,
   repairing,
   pageNumbers,
+  nested,
 };

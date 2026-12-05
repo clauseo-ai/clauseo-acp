@@ -3,7 +3,7 @@
 // it); each table's grid, borders, shading and merged cells resolved per cell, so the renderer draws what it is given.
 import type { Ctx } from "./ctx.ts";
 import { MAX_BLOCKS, MAX_NEST } from "./ctx.ts";
-import type { Block, Borders, Cell, Para, Row, Side, Table } from "./model.ts";
+import type { Block, Borders, Cell, Para, Rev, Row, Side, Table } from "./model.ts";
 import {
   mergePara,
   mergeRun,
@@ -74,12 +74,15 @@ function paragraph(el: El, ctx: Ctx, layer: CellLayer | null): Para {
     ins: 0,
     del: 0,
   };
+  // a mark inserted and then deleted keeps both: the deletion under the insertion
   for (const m of MARK) {
     const e = child(markPr, m);
-    if (e !== undefined) {
-      para.mark = ctx.changes.rev(MARK_T[m], e.a);
-      state.ids.add(para.mark.c);
-    }
+    if (e === undefined) continue;
+    const r = ctx.changes.rev(MARK_T[m], e.a);
+    const was = para.mark;
+    const out = r.t === "del" || r.t === "mf";
+    para.mark = was === undefined ? r : out ? { ...r, under: was } : { ...was, under: r };
+    state.ids.add(r.c);
   }
   const markChange = child(markPr, "w:rPrChange");
   if (markChange !== undefined) state.ids.add(ctx.changes.rev("ins", markChange.a, "format").c);
@@ -102,14 +105,26 @@ function paragraph(el: El, ctx: Ctx, layer: CellLayer | null): Para {
   // a mark alone deleted joins the paragraph to the next in Final, a mark alone inserted joins it in Original
   const mark = para.mark;
   if (mark !== undefined) {
-    const deleted = mark.t === "del" || mark.t === "mf";
-    if (deleted && state.del === state.content) {
-      ctx.changes.join([mark.c, ...state.delIds]);
-      para.gone = "final";
-    } else if (!deleted && state.ins === state.content) {
-      ctx.changes.join([mark.c, ...state.insIds]);
-      para.gone = "original";
-    } else para.join = deleted ? "final" : "original";
+    const kinds = new Set<string>();
+    for (let r: Rev | undefined = mark; r !== undefined; r = r.under) kinds.add(r.t);
+    const deleted = kinds.has("del") || kinds.has("mf");
+    const inserted = kinds.has("ins") || kinds.has("mt");
+    const markIds = (out: boolean) => {
+      const ids: number[] = [];
+      for (let r: Rev | undefined = mark; r !== undefined; r = r.under)
+        if ((r.t === "del" || r.t === "mf") === out) ids.push(r.c);
+      return ids;
+    };
+    const goneFinal = deleted && state.del === state.content;
+    const goneOriginal = inserted && state.ins === state.content;
+    if (goneFinal) ctx.changes.join([...markIds(true), ...state.delIds]);
+    if (goneOriginal) ctx.changes.join([...markIds(false), ...state.insIds]);
+    const views = (f: boolean, o: boolean) =>
+      f && o ? "final original" : f ? "final" : o ? "original" : undefined;
+    const gone = views(goneFinal, goneOriginal);
+    if (gone !== undefined) para.gone = gone;
+    const join = views(deleted && !goneFinal, inserted && !goneOriginal);
+    if (join !== undefined) para.join = join;
   }
   if (state.ids.size > 0) para.ch = [...state.ids];
   const shown = list ?? before;
@@ -466,6 +481,12 @@ export function walk(
           }
           break;
         }
+        case "w:moveFromRangeStart":
+        case "w:moveToRangeStart":
+        case "w:moveFromRangeEnd":
+        case "w:moveToRangeEnd":
+          ctx.changes.moveRange(c.n.endsWith("Start"), c.a);
+          break;
         case "w:tbl":
           ctx.blocks++;
           prev = undefined;

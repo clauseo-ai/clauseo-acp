@@ -6,7 +6,17 @@ import { boxes } from "./boxes.ts";
 import { walk } from "./blocks.ts";
 import { Changes, renumber } from "./changes.ts";
 import { table, type Ctx, type Rel } from "./ctx.ts";
-import type { Block, Comment, Doc, Inline, Note, ParaFmt, ParseFailure, RunFmt } from "./model.ts";
+import type {
+  Block,
+  Comment,
+  Doc,
+  Inline,
+  Note,
+  ParaFmt,
+  ParseFailure,
+  Rev,
+  RunFmt,
+} from "./model.ts";
 import { Counter, Numbering } from "./numbering.ts";
 import { mergeRun, runFmt, tw } from "./props.ts";
 import { pageOf, readSections } from "./sections.ts";
@@ -391,9 +401,10 @@ async function read(bytes: Uint8Array): Promise<Doc> {
   for (const blocks of stories.values()) boxes(blocks, pfmts);
   for (const n of notes) boxes(n.blocks, pfmts);
   const { list, index } = changes.finish();
-  renumber(body, index);
-  for (const blocks of stories.values()) renumber(blocks, index);
-  for (const n of notes) renumber(n.blocks, index);
+  const done = new WeakSet<Rev>();
+  renumber(body, index, done);
+  for (const blocks of stories.values()) renumber(blocks, index, done);
+  for (const n of notes) renumber(n.blocks, index, done);
   for (const c of comments) renumber(c.blocks, index);
   return {
     page,

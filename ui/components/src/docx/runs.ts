@@ -2,6 +2,7 @@
 // read into the model's inlines. A field shows its stored result, as Word prints it until fields are updated; its
 // instructions are read only for a HYPERLINK's target. Pictures are asked for by part name and filled in after the
 // walk; a picture the file links to outside itself is never fetched and stands as its words.
+import { sameRev } from "./revs.ts";
 import type { Ctx } from "./ctx.ts";
 import { partOf } from "./ctx.ts";
 import { cropOf, floatOf, vmlFloat } from "./anchor.ts";
@@ -91,17 +92,20 @@ function push(p: Para, x: Inline, ctx: Ctx): void {
     (x as { rev?: Rev }).rev = rev;
   if (x.k !== "pm" && x.k !== "bm" && x.k !== "cref") {
     p.content++;
-    const r = (x as { rev?: Rev }).rev;
-    if (r !== undefined) {
+    let inserted = false;
+    let deleted = false;
+    for (let r = (x as { rev?: Rev }).rev; r !== undefined; r = r.under) {
       p.ids.add(r.c);
       if (r.t === "ins" || r.t === "mt") {
-        p.ins++;
+        inserted = true;
         p.insIds.add(r.c);
       } else {
-        p.del++;
+        deleted = true;
         p.delIds.add(r.c);
       }
     }
+    if (inserted) p.ins++;
+    if (deleted) p.del++;
   }
   if (x.k === "t" || x.k === "tab") {
     if (ctx.open.size > 0) x.cm = [...ctx.open].sort((a, b) => a - b);
@@ -112,8 +116,7 @@ function push(p: Para, x: Inline, ctx: Ctx): void {
     x.k === "t" &&
     last?.k === "t" &&
     last.f === x.f &&
-    last.rev?.c === x.rev?.c &&
-    last.rev?.t === x.rev?.t &&
+    sameRev(last.rev, x.rev) &&
     last.link === x.link &&
     last.fc === x.fc &&
     last.fw === x.fw &&
@@ -138,7 +141,7 @@ function text(
   // C0 controls other than tab and line breaks never reach the page
   const clean = withoutControls(s);
   if (clean === "") return;
-  if (p.rev !== undefined) ctx.changes.words(p.rev, clean);
+  for (let r = p.rev; r !== undefined; r = r.under) ctx.changes.words(r, clean);
   push(p, { k: "t", x: clean, f, ...extra }, ctx);
 }
 
@@ -530,7 +533,8 @@ function hyperlinkInstr(instr: string): string | undefined {
 
 function withRev(p: Para, rev: Rev, els: readonly (El | string)[], ctx: Ctx): void {
   const saved = p.rev;
-  p.rev = rev;
+  // a change inside another keeps it: the stack, innermost first, is what each view is drawn from
+  p.rev = saved === undefined ? rev : { ...rev, under: saved };
   inline(p, els, ctx);
   p.rev = saved;
 }
@@ -624,6 +628,14 @@ export function inline(p: Para, els: readonly (El | string)[], ctx: Ctx): void {
         if (name !== undefined && name !== "_GoBack") push(p, { k: "bm", name }, ctx);
         break;
       }
+      case "w:moveFromRangeStart":
+      case "w:moveToRangeStart":
+        ctx.changes.moveRange(true, c.a);
+        break;
+      case "w:moveFromRangeEnd":
+      case "w:moveToRangeEnd":
+        ctx.changes.moveRange(false, c.a);
+        break;
       case "w:commentRangeStart": {
         const cm = ctx.comments.get(c.a["w:id"] ?? "");
         if (cm !== undefined) {
