@@ -16,6 +16,8 @@
 //! - The private address `clauseo-browser` (`browser_scheme.rs`) is registered on the builder:
 //!   the browser panel's frames, state and the lawyer's asks, from the panel hub the host's
 //!   config gets (decision record 0065).
+//! - The private address `clauseo-paper` (`paper_scheme.rs`) is registered on the builder: a
+//!   paper's bytes for its preview, by its file ref, in ranges (decision record 0068).
 //! - Setup opens the window first, then starts the host on a thread of its own
 //!   (`host_start.rs`), so the webview never waits for the store; a command sent before the host
 //!   is ready waits for it, and after a failed start gets that start's error. That thread starts
@@ -139,6 +141,7 @@ mod navigation;
 mod no_webrtc;
 mod open;
 mod page_scheme;
+mod paper_scheme;
 mod permissions;
 mod picked;
 mod pre_write_guard;
@@ -236,9 +239,10 @@ fn window_state<R: Runtime>() -> tauri::plugin::TauriPlugin<R> {
 }
 
 /// `builder` with the app's private addresses: the views' `clauseo-page` (`page_scheme.rs`) and
-/// the browser panel's `clauseo-browser` with its hub (`browser_scheme.rs`, decision record 0065).
+/// the browser panel's `clauseo-browser` with its hub (`browser_scheme.rs`, decision record 0065),
+/// and the previews' `clauseo-paper` (`paper_scheme.rs`, decision record 0068).
 fn with_schemes<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
-    browser_scheme::register(page_scheme::register(builder))
+    paper_scheme::register(browser_scheme::register(page_scheme::register(builder)))
 }
 
 /// Builds the app and runs it until it exits.

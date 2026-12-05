@@ -34,7 +34,7 @@ use serde::{Deserialize, Serialize};
 use crate::dialogs::BoxFuture;
 
 pub(crate) use ask::needs_confirm;
-pub(crate) use bounded::FOLDER_WAIT;
+pub(crate) use bounded::{FOLDER_WAIT, bounded};
 
 pub(crate) use gate::{AFTER_DECLINE, BETWEEN_OPENS, Now, OpenGates, now};
 pub(crate) use known_page::open_known_page;

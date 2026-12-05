@@ -87,10 +87,7 @@ pub(crate) fn route(
     if webview != MAIN_WINDOW || !uri.host().is_some_and(|host| HOSTS.contains(&host)) {
         return Err(Refused::NotFound);
     }
-    let dev_origin = dev.map(|dev| dev.origin().ascii_serialization());
-    let allowed = origin.is_some_and(|origin| {
-        APP_ORIGINS.contains(&origin) || dev_origin.as_deref() == Some(origin)
-    });
+    let allowed = from_app(origin, dev);
     let query = |name: &str| {
         uri.query()?
             .split('&')
@@ -116,6 +113,17 @@ pub(crate) fn route(
         return Err(Refused::Forbidden);
     }
     route.ok_or(Refused::NotFound)
+}
+
+/// Whether a request's `Origin` is exactly the app's own: [`APP_ORIGINS`], or a development
+/// build's `devUrl` origin. An interactive view's frame (`null`), another page and no origin at
+/// all are not. The private addresses that answer the main window alone share this rule
+/// (`paper_scheme.rs` too).
+pub(crate) fn from_app(origin: Option<&str>, dev: Option<&Url>) -> bool {
+    let dev_origin = dev.map(|dev| dev.origin().ascii_serialization());
+    origin.is_some_and(|origin| {
+        APP_ORIGINS.contains(&origin) || dev_origin.as_deref() == Some(origin)
+    })
 }
 
 /// `builder` with the scheme registered and the panels managed.

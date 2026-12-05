@@ -58,7 +58,7 @@ const PLATFORMS: [&str; 5] = ["macos", "windows", "linux", "ios", "android"];
 
 /// The one CSP `app.security.csp` may hold. The policy is decided, so a change to it is an edit
 /// here too, which puts it in front of a reviewer.
-pub(crate) const PINNED_CSP: &str = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: clauseo-file: http://clauseo-file.localhost https://clauseo-file.localhost; font-src 'self'; connect-src ipc: http://ipc.localhost https://ipc.localhost clauseo-browser: https://clauseo-browser.localhost; worker-src 'self'; frame-src 'self' clauseo-page: https://clauseo-page.localhost; child-src 'self' clauseo-page: https://clauseo-page.localhost; object-src 'none'; media-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types clauseo-sanitize";
+pub(crate) const PINNED_CSP: &str = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: clauseo-file: http://clauseo-file.localhost https://clauseo-file.localhost; font-src 'self'; connect-src ipc: http://ipc.localhost https://ipc.localhost clauseo-browser: https://clauseo-browser.localhost clauseo-paper: https://clauseo-paper.localhost; worker-src 'self'; frame-src 'self' clauseo-page: https://clauseo-page.localhost; child-src 'self' clauseo-page: https://clauseo-page.localhost; object-src 'none'; media-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types clauseo-sanitize";
 
 /// Fails on every unsafe setting in `tauri.conf.json` and on a `build.rs` without an `AppManifest`.
 pub(crate) const CHECK: StaticCheck = StaticCheck {

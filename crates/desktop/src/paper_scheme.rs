@@ -1,0 +1,223 @@
+//! The private address `clauseo-paper` (decision record 0068): how a paper's bytes reach the
+//! main window for its preview (a PDF, a Word document). A file of many megabytes stays off the
+//! window's `ipc::Channel` (decision record 0019's 8 KB messages) and off Tauri's events, and no
+//! command reads a file into the page.
+//!
+//! Contract:
+//! - Registered once on the builder with `register_asynchronous_uri_scheme_protocol`
+//!   ([`register`]): `clauseo-paper://localhost/...` on macOS and Linux,
+//!   `https://clauseo-paper.localhost/...` on Windows. It is not a plugin and adds no command
+//!   and no permission. The app's CSP names it in `connect-src` only.
+//! - It answers the `main` webview alone, and only a request whose `Origin` is exactly the app's
+//!   own (`browser_scheme::from_app`): an interactive view's sealed frame (origin `null`) and any
+//!   other window get 404 and 403 as an unknown address would (`route.rs`).
+//! - `GET /file?ref=<file ref>[&tag=<tag>]`, with or without one `Range: bytes=...`. A paper is
+//!   named by the file ref its matter's papers list gave it, as `open_file` names one, never by
+//!   a path: the host refuses a ref it did not issue, and the file must still be inside its
+//!   matter's folder, that folder still the matter's (its marker), and of a type that previews
+//!   (`read::PREVIEW_TYPES`). Every refusal of that kind is 404 with no body, so an answer
+//!   never tells a page whether a path exists.
+//! - A range is answered 206 with `Content-Range`; no range, 200 with the whole file up to
+//!   [`read::WHOLE_MAX`]. Only the bytes asked for are read, so a 1,000-page PDF opens without
+//!   the whole file read. Every answer carries `ETag`, the file's tag (its length and
+//!   modification time); a request with `tag` that no longer matches gets 412, so a view never
+//!   joins bytes of two versions of a file.
+//! - The reads run on a thread of their own for at most `open::FOLDER_WAIT` (a share that does
+//!   not answer gets 503), never on the async runtime.
+//! - Every answer: `Access-Control-Allow-Origin` with the app's origin, the headers a reader
+//!   needs exposed, `Cache-Control: no-store`, `nosniff`, `no-referrer`. Nothing is logged: not a
+//!   name, a path or a byte.
+
+mod read;
+mod route;
+#[cfg(test)]
+mod tests;
+
+use std::borrow::Cow;
+use std::time::Duration;
+
+use clauseo_protocol::ErrorCode;
+use tauri::http::header::{
+    ACCEPT_RANGES, ACCESS_CONTROL_ALLOW_ORIGIN, ACCESS_CONTROL_EXPOSE_HEADERS, CACHE_CONTROL,
+    CONTENT_RANGE, CONTENT_TYPE, ETAG, HeaderValue, ORIGIN, RANGE, REFERRER_POLICY, VARY,
+    X_CONTENT_TYPE_OPTIONS,
+};
+use tauri::http::{Response, StatusCode};
+use tauri::{Manager as _, Runtime};
+
+use crate::bridge::Bridge;
+use crate::open::Locate;
+
+use read::{Failed, Served};
+use route::Asked;
+
+/// The scheme's name.
+pub(crate) const SCHEME: &str = "clauseo-paper";
+
+/// Why a request gets no answer of its own.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Refused {
+    /// 404: another host, another webview, an unknown path or a bad query.
+    NotFound,
+    /// 403: not the app's origin.
+    Forbidden,
+    /// 405: the path with another method.
+    Method,
+    /// 416: a `Range` that is not one range of bytes.
+    BadRange,
+}
+
+/// `builder` with the scheme registered.
+pub(crate) fn register<R: Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
+    builder.register_asynchronous_uri_scheme_protocol(SCHEME, move |context, request, responder| {
+        let app = context.app_handle().clone();
+        let dev = crate::navigation::dev_url(app.config().build.dev_url.as_ref()).cloned();
+        let header = |name| {
+            request
+                .headers()
+                .get(name)
+                .and_then(|value: &HeaderValue| value.to_str().ok())
+                .map(str::to_owned)
+        };
+        let origin = header(ORIGIN);
+        let routed = route::route(
+            request.method().as_str(),
+            request.uri(),
+            origin.as_deref(),
+            context.webview_label(),
+            dev.as_ref(),
+            header(RANGE).as_deref(),
+        );
+        let origin = origin.unwrap_or_default();
+        match routed {
+            Err(refused) => responder.respond(refusal(refused, &origin)),
+            Ok(asked) => {
+                drop(tauri::async_runtime::spawn(async move {
+                    let bridge = app.state::<Bridge>();
+                    let answer = match bridge.host().await {
+                        Ok(host) => answer(host, &asked, crate::open::FOLDER_WAIT).await,
+                        Err(_late) => Err(Failed::Late),
+                    };
+                    responder.respond(respond(answer, &origin));
+                }));
+            }
+        }
+    })
+}
+
+/// What `asked` gets: the file located by the host, then read off the async runtime for at most
+/// `wait`.
+pub(crate) async fn answer(
+    locate: &dyn Locate,
+    asked: &Asked,
+    wait: Duration,
+) -> Result<Served, Failed> {
+    let located = locate
+        .locate_file(asked.file)
+        .await
+        .map_err(|_refused| Failed::Gone)?;
+    let check = locate.marker_check();
+    let owned = asked.clone();
+    let read = crate::open::bounded(
+        "paper read",
+        wait,
+        ErrorCode::MatterFolderMissing,
+        move || Ok(read::read(&located, &check, &owned)),
+    )
+    .await;
+    match read {
+        Ok(read) => read,
+        Err(_late) => Err(Failed::Late),
+    }
+}
+
+/// The response to an answer.
+pub(crate) fn respond(
+    answer: Result<Served, Failed>,
+    origin: &str,
+) -> Response<Cow<'static, [u8]>> {
+    let served = match answer {
+        Ok(served) => served,
+        Err(failed) => {
+            let status = match failed {
+                Failed::Gone => StatusCode::NOT_FOUND,
+                Failed::NotPreviewed => StatusCode::UNSUPPORTED_MEDIA_TYPE,
+                Failed::Changed => StatusCode::PRECONDITION_FAILED,
+                Failed::BadRange(_) => StatusCode::RANGE_NOT_SATISFIABLE,
+                Failed::TooLarge => StatusCode::PAYLOAD_TOO_LARGE,
+                Failed::Late => StatusCode::SERVICE_UNAVAILABLE,
+            };
+            let mut response = base(status, Cow::Borrowed(&[]), origin);
+            if let Failed::BadRange(len) = failed
+                && let Ok(value) = HeaderValue::from_str(&format!("bytes */{len}"))
+            {
+                response.headers_mut().insert(CONTENT_RANGE, value);
+            }
+            return response;
+        }
+    };
+    let Served {
+        media,
+        len,
+        tag,
+        range,
+        bytes,
+    } = served;
+    let status = if range.is_some() {
+        StatusCode::PARTIAL_CONTENT
+    } else {
+        StatusCode::OK
+    };
+    let mut response = base(status, Cow::Owned(bytes), origin);
+    let headers = response.headers_mut();
+    headers.insert(CONTENT_TYPE, HeaderValue::from_static(media));
+    headers.insert(ACCEPT_RANGES, HeaderValue::from_static("bytes"));
+    if let Ok(value) = HeaderValue::from_str(&format!("\"{tag}\"")) {
+        headers.insert(ETAG, value);
+    }
+    if let Some((start, end)) = range
+        && let Ok(value) = HeaderValue::from_str(&format!("bytes {start}-{end}/{len}"))
+    {
+        headers.insert(CONTENT_RANGE, value);
+    }
+    response
+}
+
+/// A refusal's response: no body, and no origin named back.
+fn refusal(refused: Refused, origin: &str) -> Response<Cow<'static, [u8]>> {
+    let status = match refused {
+        Refused::NotFound => StatusCode::NOT_FOUND,
+        Refused::Forbidden => StatusCode::FORBIDDEN,
+        Refused::Method => StatusCode::METHOD_NOT_ALLOWED,
+        Refused::BadRange => StatusCode::RANGE_NOT_SATISFIABLE,
+    };
+    let mut response = base(status, Cow::Borrowed(&[]), origin);
+    if refused != Refused::BadRange {
+        response.headers_mut().remove(ACCESS_CONTROL_ALLOW_ORIGIN);
+    }
+    response
+}
+
+/// A response with the headers every answer carries; the origin is echoed as the router checked
+/// it.
+fn base(
+    status: StatusCode,
+    body: Cow<'static, [u8]>,
+    origin: &str,
+) -> Response<Cow<'static, [u8]>> {
+    let mut response = Response::new(body);
+    *response.status_mut() = status;
+    let headers = response.headers_mut();
+    headers.insert(X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
+    headers.insert(REFERRER_POLICY, HeaderValue::from_static("no-referrer"));
+    headers.insert(CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    headers.insert(VARY, HeaderValue::from_static("Origin"));
+    headers.insert(
+        ACCESS_CONTROL_EXPOSE_HEADERS,
+        HeaderValue::from_static("content-range, etag, accept-ranges"),
+    );
+    if let Ok(origin) = HeaderValue::from_str(origin) {
+        headers.insert(ACCESS_CONTROL_ALLOW_ORIGIN, origin);
+    }
+    response
+}
