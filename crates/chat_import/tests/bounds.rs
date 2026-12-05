@@ -394,3 +394,42 @@ fn codex_attachments_are_named_and_each_message_keeps_its_own_time() {
     );
     assert!(doc.contains("3 messages."), "{doc}");
 }
+
+#[test]
+fn an_answer_whose_first_piece_is_thinking_only_stays_its_own_message() {
+    let home = Scratch::new("bounds-thinking-first");
+    let line = |uuid: &str, parent: Option<&str>, id: &str, content: Value| {
+        format!(
+            "{}\n",
+            json!({"type": "assistant", "sessionId": "s1", "uuid": uuid,
+            "parentUuid": parent, "timestamp": "2025-06-01T09:00:00Z",
+            "message": {"id": id, "role": "assistant", "content": content}})
+        )
+    };
+    let mut text = cc("user", "u1", None, &json!("Review the lease"), &json!({}));
+    text += &line(
+        "a1",
+        Some("u1"),
+        "m1",
+        json!([{"type": "text", "text": "Answer A."}]),
+    );
+    // B's first piece is thinking only, its second its words
+    text += &line(
+        "b1",
+        Some("a1"),
+        "m2",
+        json!([{"type": "thinking", "thinking": "hmm"}]),
+    );
+    text += &line(
+        "b2",
+        Some("b1"),
+        "m2",
+        json!([{"type": "text", "text": "Answer B."}]),
+    );
+    let folder = app_folder(App::ClaudeCode, home.path(), &|_| None);
+    home.put(".claude/projects/p/s1.jsonl", text.as_bytes());
+    let (files, _) = session_files(App::ClaudeCode, &folder, &|_| false);
+    let (_, chats) = collect(|each| read_sessions(App::ClaudeCode, &folder, &files, each));
+    let said: Vec<&str> = chats[0].messages.iter().map(|m| m.text.as_str()).collect();
+    assert_eq!(said, ["Review the lease", "Answer A.", "Answer B."]);
+}

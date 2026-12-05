@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 use std::ffi::OsString;
 use std::fs::File;
-use std::io::{BufReader, Read, Seek, SeekFrom};
+use std::io::{BufReader, Read, Seek};
 use std::path::Path;
 
 use serde::Deserialize;
@@ -97,22 +97,26 @@ pub fn read_zip<R: Read + Seek>(
     read_zip_within(reader, Limits::DEFAULT, each)
 }
 
-/// [`read_zip`] under `limits`: the end record's entry count and directory size are checked
-/// before the zip is indexed, a name listed twice is [`ReadError::Unsafe`], and the entries
-/// read share one budget of [`Limits::bytes`].
+/// [`read_zip`] under `limits`: the end records must have the one layout `zip_end.rs` accepts,
+/// their entry count and directory size within `limits`, before the zip is indexed, and the zip
+/// reader must index that very directory; a name listed twice is [`ReadError::Unsafe`]; the
+/// entries read share one budget of [`Limits::bytes`].
 pub fn read_zip_within<R: Read + Seek>(
     mut reader: R,
     limits: Limits,
     each: &mut dyn FnMut(Chat) -> Flow,
 ) -> Result<Report, ReadError> {
-    preflight(&mut reader, limits)?;
+    let directory = crate::zip_end::check(&mut reader, limits)?;
     let mut archive = ZipArchive::new(reader).map_err(|error| zip_error(&error))?;
-    if archive.len() as u64 > limits.entries {
-        return Err(ReadError::TooBig);
-    }
     if archive.has_duplicate_names() {
         return Err(ReadError::Unsafe);
     }
+    crate::zip_end::confirm(
+        directory,
+        archive.offset(),
+        archive.central_directory_start(),
+        archive.len(),
+    )?;
     let mut found: Vec<(String, usize)> = Vec::new();
     for index in 0..archive.len() {
         let name = archive
@@ -147,91 +151,6 @@ pub fn read_zip_within<R: Read + Seek>(
         }
     }
     finish(report)
-}
-
-/// The end of central directory signature, and the zip64 locator's and record's.
-const EOCD: [u8; 4] = [0x50, 0x4b, 0x05, 0x06];
-const EOCD64_LOCATOR: [u8; 4] = [0x50, 0x4b, 0x06, 0x07];
-const EOCD64: [u8; 4] = [0x50, 0x4b, 0x06, 0x06];
-
-/// How far back from a zip's end its end record may start: its 22 bytes and a 64 KiB comment,
-/// as the zip reader searches.
-const EOCD_SEARCH: u64 = 22 + 4 + (1 << 16);
-
-/// Refuses a zip whose end record (any candidate the zip reader might take, zip64's included)
-/// says more than [`Limits::entries`] entries or a central directory past
-/// [`Limits::directory_bytes`], before anything is indexed.
-fn preflight<R: Read + Seek>(reader: &mut R, limits: Limits) -> Result<(), ReadError> {
-    let io = |error: std::io::Error| io_error(&error);
-    let len = reader.seek(SeekFrom::End(0)).map_err(io)?;
-    let start = len.saturating_sub(EOCD_SEARCH);
-    reader.seek(SeekFrom::Start(start)).map_err(io)?;
-    let mut tail = Vec::new();
-    reader
-        .by_ref()
-        .take(EOCD_SEARCH)
-        .read_to_end(&mut tail)
-        .map_err(io)?;
-    let u16_at = |b: &[u8], at: usize| {
-        b.get(at..at + 2)
-            .and_then(|s| s.try_into().ok())
-            .map_or(0, |s| u64::from(u16::from_le_bytes(s)))
-    };
-    let u32_at = |b: &[u8], at: usize| {
-        b.get(at..at + 4)
-            .and_then(|s| s.try_into().ok())
-            .map_or(0, |s| u64::from(u32::from_le_bytes(s)))
-    };
-    let u64_at = |b: &[u8], at: usize| {
-        b.get(at..at + 8)
-            .and_then(|s| s.try_into().ok())
-            .map_or(0, u64::from_le_bytes)
-    };
-    for at in (0..tail.len().saturating_sub(21)).rev() {
-        if tail.get(at..at + 4) != Some(&EOCD[..]) {
-            continue;
-        }
-        let record = tail.get(at..).unwrap_or_default();
-        let (on_disk, total) = (u16_at(record, 8), u16_at(record, 10));
-        let (size, offset) = (u32_at(record, 12), u32_at(record, 16));
-        let mut entries = on_disk.max(total);
-        let mut directory = size;
-        if on_disk == 0xFFFF || total == 0xFFFF || size == 0xFFFF_FFFF || offset == 0xFFFF_FFFF {
-            let here = start + at as u64;
-            if let Some((count, bytes)) = zip64_end(reader, here, &u64_at).map_err(io)? {
-                entries = entries.max(count);
-                directory = directory.max(bytes);
-            }
-        }
-        if entries > limits.entries || directory > limits.directory_bytes {
-            return Err(ReadError::TooBig);
-        }
-    }
-    Ok(())
-}
-
-/// The zip64 end record's entry count and directory size, through the locator just before the
-/// end record at `eocd`; `None` when there is none.
-fn zip64_end<R: Read + Seek>(
-    reader: &mut R,
-    eocd: u64,
-    u64_at: &dyn Fn(&[u8], usize) -> u64,
-) -> std::io::Result<Option<(u64, u64)>> {
-    let Some(at) = eocd.checked_sub(20) else {
-        return Ok(None);
-    };
-    let mut locator = [0u8; 20];
-    reader.seek(SeekFrom::Start(at))?;
-    if reader.read_exact(&mut locator).is_err() || locator.get(..4) != Some(&EOCD64_LOCATOR[..]) {
-        return Ok(None);
-    }
-    let mut record = [0u8; 56];
-    reader.seek(SeekFrom::Start(u64_at(&locator, 8)))?;
-    if reader.read_exact(&mut record).is_err() || record.get(..4) != Some(&EOCD64[..]) {
-        return Ok(None);
-    }
-    let entries = u64_at(&record, 24).max(u64_at(&record, 32));
-    Ok(Some((entries, u64_at(&record, 40))))
 }
 
 /// The chats of an unzipped export's folder: its conversations files at the top or one folder

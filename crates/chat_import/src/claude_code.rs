@@ -129,14 +129,19 @@ pub(crate) fn chat(
         std::mem::take(&mut got.in_order)
     };
     let mut messages: Vec<Message> = Vec::new();
-    let mut last_part: Option<String> = None;
+    // The message id of the last message kept: a piece joins it only when it is that message's.
+    // A piece that said nothing (thinking only) is dropped, so it never names what came last.
+    let mut emitted: Option<String> = None;
     for Shown { message, part_of } in shown {
-        if part_of.is_some() && part_of == last_part {
+        if part_of.is_some() && part_of == emitted {
             push_part(&mut messages, message);
         } else {
+            let before = messages.len();
             push(&mut messages, message);
+            if messages.len() > before {
+                emitted = part_of;
+            }
         }
-        last_part = part_of;
     }
     let Some(id) = got.id.or_else(|| fallback_id.map(str::to_owned)) else {
         return Ok((None, skipped));

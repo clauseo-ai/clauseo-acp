@@ -18,9 +18,11 @@
 //!   hundreds of MB never sits in memory. One chat past [`CHAT_MAX`] bytes of JSON is skipped
 //!   and counted, never parsed. A session file is read line by line, a line past [`LINE_MAX`]
 //!   skipped.
-//! - A zip is read in place: its end record first, whose entry count and directory size must be
-//!   within [`ZIP_ENTRIES_MAX`] and [`ZIP_DIRECTORY_MAX`] before anything is indexed
-//!   ([`ReadError::TooBig`]); then its central directory, then only the `conversations*.json`
+//! - A zip is read in place: its end records first, which must have the one layout exports
+//!   have (one end record ending the file, no bytes prepended, a ZIP64 record with no extensible
+//!   data; else [`ReadError::Damaged`]) and an entry count and directory size within
+//!   [`ZIP_ENTRIES_MAX`] and [`ZIP_DIRECTORY_MAX`] ([`ReadError::TooBig`]) before anything is
+//!   indexed; then its central directory, then only the `conversations*.json`
 //!   entries, streamed. A zip whose names include one that would land outside a folder (`..`,
 //!   a root, a drive, a `\`) or one listed twice is refused whole ([`ReadError::Unsafe`]), as
 //!   is an encrypted entry. Past [`EXPORT_MAX`] bytes read out of the whole export, every file
@@ -47,6 +49,7 @@ mod codex;
 mod jsonl;
 mod nofollow;
 mod text;
+mod zip_end;
 
 /// The most bytes of one chat's JSON in an export: one past it is skipped, never parsed.
 pub const CHAT_MAX: usize = 64 * 1024 * 1024;
