@@ -356,7 +356,7 @@ pub use handle::{
 #[cfg(feature = "test-support")]
 pub use ids::SequentialIds;
 pub use ids::{IdSource, RandomV7};
-pub use matter_marker::check_matter_folder;
+pub use matter_marker::{check_matter_folder, marker_names};
 #[cfg(feature = "test-support")]
 pub use search::SearchHold;
 pub use update::{

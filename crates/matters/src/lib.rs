@@ -188,7 +188,8 @@ pub use locks::{
 pub use matter::backups::recover_backups;
 pub use matter::leftovers::recover_leftovers;
 pub use matter::{
-    Matter, check_marker, history_exists, read_marker, remove_marker_of, set_aside_marker,
+    Matter, check_marker, history_exists, marker_names, read_marker, remove_marker_of,
+    set_aside_marker,
 };
 pub use papers::{Paper, PaperList};
 pub use place::{Place, SyncService, place};

@@ -11,7 +11,7 @@ mod documents;
 pub(crate) mod leftovers;
 pub use discard::remove_marker_of;
 pub(crate) mod json;
-pub use json::{check_marker, read_marker};
+pub use json::{check_marker, marker_names, read_marker};
 mod restores;
 
 use discard::Fresh;

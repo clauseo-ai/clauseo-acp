@@ -28,5 +28,12 @@ pub fn check_matter_folder(folder: &Path, matter: MatterId) -> Result<(), HostEr
     }
 }
 
+/// The matter a `.clauseo/matter.json`'s bytes name, or `None` when they do not read as one; for
+/// a reader that opened the marker itself and refuses whatever does not read (the desktop's
+/// paper scheme).
+pub fn marker_names(bytes: &[u8]) -> Option<MatterId> {
+    clauseo_matters::marker_names(bytes)
+}
+
 #[cfg(test)]
 mod tests;

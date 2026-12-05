@@ -193,6 +193,7 @@ fn admit_main(bridge: &Bridge, command: &HostCommand) -> Result<(), HostError> {
         // A comment thread of the same Word file replied to, resolved or reopened, by Word's
         // comment id; the host checks the file holds it. Writes as a decision does.
         | HostCommand::WriteComment(_)
+        | HostCommand::UndoWordEdit(_)
         // Bringing a file or folder in: a matter and a preview's token. The host copies only
         // after its native confirm, drawn here in Rust (`bring_in.rs`), names each item.
         | HostCommand::BringIn { .. }

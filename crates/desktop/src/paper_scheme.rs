@@ -15,25 +15,30 @@
 //!   named by the file ref its matter's papers list gave it, as `open_file` names one, never by
 //!   a path: the host refuses a ref it did not issue, and the file must still be inside its
 //!   matter's folder, that folder still the matter's (its marker), and of a type that previews
-//!   (`read::PREVIEW_TYPES`). Every refusal of that kind is 404 with no body, so an answer
+//!   (`read::PREVIEW_TYPES`). The folder, its marker and the file are opened once and checked
+//!   on what was opened (`held.rs`): no symlink below the folder is followed, and a marker that
+//!   cannot be read is a refusal. Every refusal of that kind is 404 with no body, so an answer
 //!   never tells a page whether a path exists.
 //! - A range is answered 206 with `Content-Range`; no range, 200 with the whole file up to
 //!   [`read::WHOLE_MAX`]. Only the bytes asked for are read, so a 1,000-page PDF opens without
-//!   the whole file read. Every answer carries `ETag`, the file's tag (its length and
-//!   modification time); a request with `tag` that no longer matches gets 412, so a view never
-//!   joins bytes of two versions of a file.
+//!   the whole file read. Every answer carries `ETag`, the open file's identity (`held.rs`), read
+//!   before and after its bytes; a request with `tag` that no longer matches gets 412, and so
+//!   does a read the file changed under, so a view never joins bytes of two versions of a file.
 //! - The reads run on a thread of their own for at most `open::FOLDER_WAIT` (a share that does
-//!   not answer gets 503), never on the async runtime.
+//!   not answer gets 503), never on the async runtime, at most [`READS_MAX`] at once counted
+//!   until each thread ends.
 //! - Every answer: `Access-Control-Allow-Origin` with the app's origin, the headers a reader
 //!   needs exposed, `Cache-Control: no-store`, `nosniff`, `no-referrer`. Nothing is logged: not a
 //!   name, a path or a byte.
 
+mod held;
 mod read;
 mod route;
 #[cfg(test)]
 mod tests;
 
 use std::borrow::Cow;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use clauseo_protocol::ErrorCode;
@@ -95,7 +100,7 @@ pub(crate) fn register<R: Runtime>(builder: tauri::Builder<R>) -> tauri::Builder
                 drop(tauri::async_runtime::spawn(async move {
                     let bridge = app.state::<Bridge>();
                     let answer = match bridge.host().await {
-                        Ok(host) => answer(host, &asked, crate::open::FOLDER_WAIT).await,
+                        Ok(host) => answer(host, &asked, crate::open::FOLDER_WAIT, &READS).await,
                         Err(_late) => Err(Failed::Late),
                     };
                     responder.respond(respond(answer, &origin));
@@ -105,24 +110,65 @@ pub(crate) fn register<R: Runtime>(builder: tauri::Builder<R>) -> tauri::Builder
     })
 }
 
+/// The most paper reads at once, counting each until its thread has truly finished, not until
+/// its answer stopped being waited for: a share that stalls ties up at most these threads, and a
+/// request past them is answered 503 at once.
+pub(crate) const READS_MAX: usize = 4;
+
+/// The paper reads running, against [`READS_MAX`]: the app's one ([`READS`]), or a test's own.
+pub(crate) struct Reads(AtomicUsize);
+
+impl Reads {
+    pub(crate) const fn new() -> Self {
+        Self(AtomicUsize::new(0))
+    }
+
+    /// A place among [`READS_MAX`], or none when every one is taken.
+    fn take(&'static self) -> Option<Reading> {
+        self.0
+            .try_update(Ordering::AcqRel, Ordering::Acquire, |now| {
+                (now < READS_MAX).then_some(now + 1)
+            })
+            .ok()
+            .map(|_was| Reading(self))
+    }
+}
+
+/// The app's paper reads.
+pub(crate) static READS: Reads = Reads::new();
+
+/// One running read's place, given back when the read's own thread drops it.
+struct Reading(&'static Reads);
+
+impl Drop for Reading {
+    fn drop(&mut self) {
+        self.0.0.fetch_sub(1, Ordering::AcqRel);
+    }
+}
+
 /// What `asked` gets: the file located by the host, then read off the async runtime for at most
-/// `wait`.
+/// `wait`, by at most [`READS_MAX`] reads at once.
 pub(crate) async fn answer(
     locate: &dyn Locate,
     asked: &Asked,
     wait: Duration,
+    reads: &'static Reads,
 ) -> Result<Served, Failed> {
     let located = locate
         .locate_file(asked.file)
         .await
         .map_err(|_refused| Failed::Gone)?;
-    let check = locate.marker_check();
+    let place = reads.take().ok_or(Failed::Late)?;
     let owned = asked.clone();
     let read = crate::open::bounded(
         "paper read",
         wait,
         ErrorCode::MatterFolderMissing,
-        move || Ok(read::read(&located, &check, &owned)),
+        move || {
+            // held by the read's own thread: a read the waiter gave up on still counts
+            let _place = place;
+            Ok(read::read(&located, &owned))
+        },
     )
     .await;
     match read {

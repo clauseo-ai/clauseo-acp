@@ -258,6 +258,19 @@ impl Scratch {
         path
     }
 
+    /// Sets the file `rel`'s modification time, as a sync client that keeps a file's time does.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "test set-up writes its scratch folder; the desktop crate has no write module"
+    )]
+    pub(crate) fn set_modified(&self, rel: &str, time: std::time::SystemTime) {
+        let file = std::fs::File::options()
+            .write(true)
+            .open(self.root.join(rel))
+            .unwrap();
+        file.set_modified(time).unwrap();
+    }
+
     /// The launcher the app's own start-up path (`host_config`) gives a host on the folder.
     pub(crate) fn app_launcher(&self) -> Arc<dyn clauseo_process::Launcher> {
         let effective = Effective::load(&Locations::under_home(&self.root), &SystemFiles, &[]);

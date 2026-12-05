@@ -8,7 +8,7 @@ use uuid::Uuid;
 
 use super::read::{Failed, RANGE_MAX};
 use super::route::{Asked, Want, route, want};
-use super::{Refused, answer, respond};
+use super::{READS_MAX, Reads, Refused, answer, respond};
 use crate::dialogs::BoxFuture;
 use crate::open::{Locate, LocatedFile, MarkerCheck};
 use crate::test_support::Scratch;
@@ -164,21 +164,18 @@ impl Locate for OneRef {
     }
 }
 
-fn host(folder: &Path, path: &Path, marker: bool) -> OneRef {
-    let check: MarkerCheck = Arc::new(move |_: &Path, _| {
-        if marker {
-            Ok(())
-        } else {
-            Err(HostError::new(
-                ErrorCode::MatterFolderNotAMatter,
-                "no marker",
-            ))
-        }
+fn host(folder: &Path, path: &Path, matter: MatterId) -> OneRef {
+    // the opener's check, which the paper scheme does not use: it reads the marker itself
+    let check: MarkerCheck = Arc::new(|_: &Path, _| {
+        Err(HostError::new(
+            ErrorCode::Internal,
+            "the scheme asked the opener's check",
+        ))
     });
     OneRef {
         file: file_ref(),
         located: LocatedFile {
-            matter: MatterId::new(Uuid::now_v7()).unwrap(),
+            matter,
             folder: folder.to_owned(),
             path: path.to_owned(),
         },
@@ -200,25 +197,39 @@ fn run<T>(future: impl Future<Output = T>) -> T {
 
 const WAIT: Duration = Duration::from_secs(10);
 
-/// A matter folder holding `name` with `bytes`, and a file beside the folder.
-fn matter(name: &str, bytes: &[u8]) -> (Scratch, PathBuf, PathBuf) {
-    let root = Scratch::folder(&format!("paper-{}", Uuid::now_v7()), &["Matter"]);
+/// A count of reads of its own: the tests run at once, and the app's count is the app's.
+fn own() -> &'static Reads {
+    Box::leak(Box::new(Reads::new()))
+}
+
+/// A matter folder, with its marker, holding `name` with `bytes`, and a file beside the folder;
+/// the matter its marker names.
+fn matter(name: &str, bytes: &[u8]) -> (Scratch, PathBuf, PathBuf, MatterId) {
+    let root = Scratch::folder(
+        &format!("paper-{}", Uuid::now_v7()),
+        &["Matter", "Matter/.clauseo"],
+    );
+    let id = MatterId::new(Uuid::now_v7()).unwrap();
+    root.file(
+        "Matter/.clauseo/matter.json",
+        format!(r#"{{"version":1,"matter_id":"{id}","created_at":1760000000000}}"#).as_bytes(),
+    );
     let folder = root.path().join("Matter");
     let path = root.file(&format!("Matter/{name}"), bytes);
     root.file("outside.pdf", b"%PDF-outside");
-    (root, folder, path)
+    (root, folder, path, id)
 }
 
 #[test]
 fn a_range_reads_only_its_bytes_and_carries_the_files_tag() {
     let body: Vec<u8> = (0..=255u8).cycle().take(4096).collect();
-    let (_root, folder, path) = matter("Lease deed.pdf", &body);
-    let host = host(&folder, &path, true);
+    let (_root, folder, path, id) = matter("Lease deed.pdf", &body);
+    let host = host(&folder, &path, id);
     let range = Some(Want::From {
         start: 100,
         end: Some(199),
     });
-    let served = run(answer(&host, &asked(&host, range, None), WAIT)).unwrap();
+    let served = run(answer(&host, &asked(&host, range, None), WAIT, own())).unwrap();
     assert_eq!(served.bytes, body[100..200]);
     assert_eq!(served.len, 4096);
     assert_eq!(served.range, Some((100, 199)));
@@ -232,7 +243,7 @@ fn a_range_reads_only_its_bytes_and_carries_the_files_tag() {
     assert_eq!(headers["cache-control"], "no-store");
     assert!(headers["etag"].to_str().unwrap().starts_with("\"1000-"));
     // the whole file, with no range
-    let whole = run(answer(&host, &asked(&host, None, None), WAIT)).unwrap();
+    let whole = run(answer(&host, &asked(&host, None, None), WAIT, own())).unwrap();
     assert_eq!(whole.bytes, body);
     assert_eq!(
         respond(Ok(whole), "tauri://localhost").status(),
@@ -242,13 +253,23 @@ fn a_range_reads_only_its_bytes_and_carries_the_files_tag() {
 
 #[test]
 fn a_file_changed_since_its_tag_was_taken_is_412() {
-    let (root, folder, path) = matter("Lease deed.pdf", b"%PDF-1.7 first");
-    let host = host(&folder, &path, true);
-    let first = run(answer(&host, &asked(&host, None, None), WAIT)).unwrap();
-    let same = run(answer(&host, &asked(&host, None, Some(&first.tag)), WAIT));
+    let (root, folder, path, id) = matter("Lease deed.pdf", b"%PDF-1.7 first");
+    let host = host(&folder, &path, id);
+    let first = run(answer(&host, &asked(&host, None, None), WAIT, own())).unwrap();
+    let same = run(answer(
+        &host,
+        &asked(&host, None, Some(&first.tag)),
+        WAIT,
+        own(),
+    ));
     assert!(same.is_ok());
     root.file("Matter/Lease deed.pdf", b"%PDF-1.7 second, longer");
-    let after = run(answer(&host, &asked(&host, None, Some(&first.tag)), WAIT));
+    let after = run(answer(
+        &host,
+        &asked(&host, None, Some(&first.tag)),
+        WAIT,
+        own(),
+    ));
     assert_eq!(after.unwrap_err(), Failed::Changed);
     assert_eq!(
         respond(Err(Failed::Changed), "tauri://localhost").status(),
@@ -258,36 +279,43 @@ fn a_file_changed_since_its_tag_was_taken_is_412() {
 
 #[test]
 fn a_ref_not_issued_a_path_outside_the_matter_or_a_lost_marker_is_404() {
-    let (root, folder, path) = matter("Lease deed.pdf", b"%PDF-1.7");
-    let issued = host(&folder, &path, true);
+    let (root, folder, path, id) = matter("Lease deed.pdf", b"%PDF-1.7");
+    let issued = host(&folder, &path, id);
     let other = Asked {
         file: file_ref(),
         want: None,
         tag: None,
     };
     assert_eq!(
-        run(answer(&issued, &other, WAIT)).unwrap_err(),
+        run(answer(&issued, &other, WAIT, own())).unwrap_err(),
         Failed::Gone
     );
     // the host's ref names a file beside the matter's folder, and one through `..`
-    let outside = host(&folder, &root.path().join("outside.pdf"), true);
+    let outside = host(&folder, &root.path().join("outside.pdf"), id);
     assert_eq!(
-        run(answer(&outside, &asked(&outside, None, None), WAIT)).unwrap_err(),
+        run(answer(&outside, &asked(&outside, None, None), WAIT, own())).unwrap_err(),
         Failed::Gone
     );
-    let climbed = host(&folder, &folder.join("..").join("outside.pdf"), true);
+    let climbed = host(&folder, &folder.join("..").join("outside.pdf"), id);
     assert_eq!(
-        run(answer(&climbed, &asked(&climbed, None, None), WAIT)).unwrap_err(),
+        run(answer(&climbed, &asked(&climbed, None, None), WAIT, own())).unwrap_err(),
         Failed::Gone
     );
-    let unmarked = host(&folder, &path, false);
+    // a marker naming another matter
+    let unmarked = host(&folder, &path, MatterId::new(Uuid::now_v7()).unwrap());
     assert_eq!(
-        run(answer(&unmarked, &asked(&unmarked, None, None), WAIT)).unwrap_err(),
+        run(answer(
+            &unmarked,
+            &asked(&unmarked, None, None),
+            WAIT,
+            own()
+        ))
+        .unwrap_err(),
         Failed::Gone
     );
-    let gone = host(&folder, &folder.join("Deleted.pdf"), true);
+    let gone = host(&folder, &folder.join("Deleted.pdf"), id);
     assert_eq!(
-        run(answer(&gone, &asked(&gone, None, None), WAIT)).unwrap_err(),
+        run(answer(&gone, &asked(&gone, None, None), WAIT, own())).unwrap_err(),
         Failed::Gone
     );
     let response = respond(Err(Failed::Gone), "tauri://localhost");
@@ -297,34 +325,34 @@ fn a_ref_not_issued_a_path_outside_the_matter_or_a_lost_marker_is_404() {
 
 #[test]
 fn a_type_no_preview_reads_is_415_and_a_bad_range_416() {
-    let (_root, folder, path) = matter("Costs.xlsx", b"PK");
-    let sheet = host(&folder, &path, true);
+    let (_root, folder, path, id) = matter("Costs.xlsx", b"PK");
+    let sheet = host(&folder, &path, id);
     assert_eq!(
-        run(answer(&sheet, &asked(&sheet, None, None), WAIT)).unwrap_err(),
+        run(answer(&sheet, &asked(&sheet, None, None), WAIT, own())).unwrap_err(),
         Failed::NotPreviewed
     );
-    let (_root, folder, path) = matter("Lease deed.pdf", b"%PDF-1.7");
-    let pdf = host(&folder, &path, true);
+    let (_root, folder, path, id) = matter("Lease deed.pdf", b"%PDF-1.7");
+    let pdf = host(&folder, &path, id);
     let past = Some(Want::From {
         start: 50,
         end: None,
     });
     assert_eq!(
-        run(answer(&pdf, &asked(&pdf, past, None), WAIT)).unwrap_err(),
+        run(answer(&pdf, &asked(&pdf, past, None), WAIT, own())).unwrap_err(),
         Failed::BadRange(8)
     );
     let response = respond(Err(Failed::BadRange(8)), "tauri://localhost");
     assert_eq!(response.status(), StatusCode::RANGE_NOT_SATISFIABLE);
     assert_eq!(response.headers()["content-range"], "bytes */8");
     // a range longer than one answer serves
-    let (_root, folder, path) = matter("Big.pdf", &[0; 16]);
-    let big = host(&folder, &path, true);
+    let (_root, folder, path, id) = matter("Big.pdf", &[0; 16]);
+    let big = host(&folder, &path, id);
     let long = Some(Want::From {
         start: 0,
         end: Some(RANGE_MAX),
     });
     // the file is shorter than the range, so it is held to the file and served
-    assert!(run(answer(&big, &asked(&big, long, None), WAIT)).is_ok());
+    assert!(run(answer(&big, &asked(&big, long, None), WAIT, own())).is_ok());
 }
 
 #[test]
@@ -345,4 +373,115 @@ fn every_preview_type_is_a_document_type_open_file_opens() {
     for (kind, _) in super::read::PREVIEW_TYPES {
         assert!(crate::open::DOCUMENT_TYPES.contains(&kind), "{kind}");
     }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_symlink_below_the_folder_is_never_followed_out_of_the_matter() {
+    let (root, folder, _path, id) = matter("Lease deed.pdf", b"%PDF-1.7 inside");
+    // the file itself a link to a file beside the matter
+    let linked = root.link(&root.path().join("outside.pdf"), "Matter/Linked.pdf");
+    let link = host(&folder, &linked, id);
+    assert_eq!(
+        run(answer(&link, &asked(&link, None, None), WAIT, own())).unwrap_err(),
+        Failed::Gone
+    );
+    // a folder of the matter swapped for a link to a folder outside it, after the host located
+    // the file below it: the bytes beside the matter never come back
+    let outside = root.dir("Elsewhere");
+    root.file("Elsewhere/Notice.pdf", b"%PDF-outside the matter");
+    root.link(&outside, "Matter/Pleadings");
+    let swapped = host(&folder, &folder.join("Pleadings").join("Notice.pdf"), id);
+    assert_eq!(
+        run(answer(&swapped, &asked(&swapped, None, None), WAIT, own())).unwrap_err(),
+        Failed::Gone
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn a_marker_that_is_a_link_or_cannot_be_read_is_a_refusal_not_a_pass() {
+    let id = MatterId::new(Uuid::now_v7()).unwrap();
+    let root = Scratch::folder(
+        &format!("paper-{}", Uuid::now_v7()),
+        &[
+            "Other",
+            "Other/.clauseo",
+            "Linked",
+            "Linked/.clauseo",
+            "Dir",
+            "Dir/.clauseo",
+        ],
+    );
+    let marker = format!(r#"{{"version":1,"matter_id":"{id}","created_at":1760000000000}}"#);
+    let other = root.file("Other/.clauseo/matter.json", marker.as_bytes());
+    // the marker a link to another folder's marker that names the matter
+    root.link(&other, "Linked/.clauseo/matter.json");
+    let paper = root.file("Linked/Lease deed.pdf", b"%PDF-1.7");
+    let linked = host(&root.path().join("Linked"), &paper, id);
+    assert_eq!(
+        run(answer(&linked, &asked(&linked, None, None), WAIT, own())).unwrap_err(),
+        Failed::Gone
+    );
+    // a marker that is there but does not read (here a folder in its place): the opener lets
+    // that through, the scheme does not
+    root.dir("Dir/.clauseo/matter.json");
+    let paper = root.file("Dir/Lease deed.pdf", b"%PDF-1.7");
+    let unread = host(&root.path().join("Dir"), &paper, id);
+    assert_eq!(
+        run(answer(&unread, &asked(&unread, None, None), WAIT, own())).unwrap_err(),
+        Failed::Gone
+    );
+    // and one that does not read as a marker
+    root.file("Other/Lease deed.pdf", b"%PDF-1.7");
+    root.file("Other/.clauseo/matter.json", b"not json");
+    let other = host(
+        &root.path().join("Other"),
+        &root.path().join("Other/Lease deed.pdf"),
+        id,
+    );
+    assert_eq!(
+        run(answer(&other, &asked(&other, None, None), WAIT, own())).unwrap_err(),
+        Failed::Gone
+    );
+}
+
+#[test]
+fn other_bytes_of_the_same_length_and_time_are_another_version() {
+    let (root, _folder, path, id) = matter("Lease deed.pdf", b"%PDF-1.7 first!");
+    let folder = path.parent().unwrap().to_owned();
+    let host = host(&folder, &path, id);
+    let first = run(answer(&host, &asked(&host, None, None), WAIT, own())).unwrap();
+    let modified = std::fs::metadata(&path).unwrap().modified().unwrap();
+    // a sync client writes other bytes of the same length in place and keeps the time
+    root.file("Matter/Lease deed.pdf", b"%PDF-1.7 other!");
+    root.set_modified("Matter/Lease deed.pdf", modified);
+    let range = Some(Want::From {
+        start: 9,
+        end: Some(14),
+    });
+    let after = run(answer(
+        &host,
+        &asked(&host, range, Some(&first.tag)),
+        WAIT,
+        own(),
+    ));
+    assert_eq!(after.unwrap_err(), Failed::Changed);
+}
+
+#[test]
+fn reads_past_the_limit_are_503_until_a_running_one_ends() {
+    let (_root, folder, path, id) = matter("Lease deed.pdf", b"%PDF-1.7");
+    let host = host(&folder, &path, id);
+    let mine = own();
+    let busy: Vec<_> = std::iter::from_fn(|| mine.take())
+        .take(READS_MAX + 1)
+        .collect();
+    assert_eq!(busy.len(), READS_MAX);
+    assert_eq!(
+        run(answer(&host, &asked(&host, None, None), WAIT, mine)).unwrap_err(),
+        Failed::Late
+    );
+    drop(busy);
+    assert!(run(answer(&host, &asked(&host, None, None), WAIT, mine)).is_ok());
 }

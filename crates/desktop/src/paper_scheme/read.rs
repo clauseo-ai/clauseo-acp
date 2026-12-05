@@ -1,15 +1,15 @@
-//! The blocking part of an answer: the matter's marker, the file inside its folder and of a
-//! type that previews, its tag, and the bytes asked for. Runs on a thread of its own, bounded
-//! (`open::bounded`), never on the async runtime.
+//! The blocking part of an answer: the file opened once inside its matter's folder, checked on
+//! the open handle (`held.rs`), its tag, and the bytes asked for. Runs on a thread of its own,
+//! bounded (`open::bounded`), never on the async runtime.
 
 use std::io::{Read as _, Seek as _, SeekFrom};
-use std::time::UNIX_EPOCH;
 
+use super::held;
 use super::route::Asked;
-use crate::open::{LocatedFile, MarkerCheck, check_document};
+use crate::open::LocatedFile;
 
 /// The types a preview reads, lower case, without the dot, with the media type each is served
-/// as. Every one is also in `open::DOCUMENT_TYPES`, which `check_document` holds a file to.
+/// as. Every one is also in `open::DOCUMENT_TYPES`, the types `open_file` opens.
 /// The window's own list (`ui/app/src/room/preview/which.ts`) is checked against this one.
 pub(crate) const PREVIEW_TYPES: [(&str, &str); 2] = [
     ("pdf", "application/pdf"),
@@ -53,35 +53,12 @@ pub(crate) enum Failed {
     Late,
 }
 
-/// The file's tag: its length and its modification time in nanoseconds, in hex. A save, an
-/// accept or the agent's edit changes it.
-pub(crate) fn tag_of(len: u64, modified_ns: u128) -> String {
-    format!("{len:x}-{modified_ns:x}")
-}
-
-/// Reads what `asked` wants of the located file, after `check` (the matter's marker).
-pub(crate) fn read(
-    located: &LocatedFile,
-    check: &MarkerCheck,
-    asked: &Asked,
-) -> Result<Served, Failed> {
-    check(&located.folder, located.matter).map_err(|_refused| Failed::Gone)?;
-    let document =
-        check_document(&located.path, &located.folder).map_err(|_refused| Failed::Gone)?;
-    let media = PREVIEW_TYPES
-        .iter()
-        .find(|(kind, _)| *kind == document.kind)
-        .map(|(_, media)| *media)
-        .ok_or(Failed::NotPreviewed)?;
-    let mut file = std::fs::File::open(&document.path).map_err(|_refused| Failed::Gone)?;
-    let metadata = file.metadata().map_err(|_refused| Failed::Gone)?;
-    let len = metadata.len();
-    let modified_ns = metadata
-        .modified()
-        .ok()
-        .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
-        .map_or(0, |since| since.as_nanos());
-    let tag = tag_of(len, modified_ns);
+/// Reads what `asked` wants of the located file: opened once and checked on the open handle
+/// (`held.rs`), its tag taken from the handle before the bytes and again after them, so a file
+/// changed while it was read is [`Failed::Changed`], never a mix of two versions.
+pub(crate) fn read(located: &LocatedFile, asked: &Asked) -> Result<Served, Failed> {
+    let held = held::open(&located.folder, &located.path, located.matter)?;
+    let (mut file, len, tag) = (held.file, held.len, held.tag);
     if asked.tag.as_ref().is_some_and(|asked| *asked != tag) {
         return Err(Failed::Changed);
     }
@@ -103,8 +80,12 @@ pub(crate) fn read(
     // a file cut short since its length was read has changed under the window
     file.read_exact(&mut bytes)
         .map_err(|_refused| Failed::Changed)?;
+    // and one written to while it was read has another identity now
+    if held::tag_of(&file)? != tag {
+        return Err(Failed::Changed);
+    }
     Ok(Served {
-        media,
+        media: held.media,
         len,
         tag,
         range,

@@ -28,6 +28,15 @@ struct MatterJson {
     created_at: Timestamp,
 }
 
+/// The matter a `matter.json`'s bytes name, or `None` when they do not read as one. For a reader
+/// that opened the marker itself (the desktop's paper scheme, which reads it through the folder
+/// it holds open).
+pub fn marker_names(bytes: &[u8]) -> Option<MatterId> {
+    serde_json::from_slice::<MatterJson>(bytes)
+        .ok()
+        .map(|json| json.matter_id)
+}
+
 /// `<folder>/.clauseo/matter.json`.
 pub(crate) fn path(folder: &Path) -> PathBuf {
     folder.join(DIR).join(FILE)
