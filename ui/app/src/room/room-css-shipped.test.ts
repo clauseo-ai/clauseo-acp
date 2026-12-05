@@ -33,6 +33,8 @@ const NOT_SHIPPED: Record<string, string> = {
     "the judgment reader and its pane: the parts gallery only, not in the app yet",
   "components/src/clauseo/turned-page.css":
     "the turned page over the thread: the parts gallery only, not in the app yet",
+  "app/src/room/preview/word/word-view.css":
+    "the Word preview's sheet: the dev page (word.html) and the copy review only, until the document tabs load word-chunk.ts",
 };
 
 /** Every file under `dir` but node_modules, as an absolute path. */
