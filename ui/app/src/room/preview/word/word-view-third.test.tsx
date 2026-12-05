@@ -5,6 +5,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { effects } from "@clauseo/components/docx/samples-third.ts";
+import { notice } from "@clauseo/components/docx/samples.ts";
 import { WordView, type WordViewProps } from "./word-view.tsx";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -52,6 +53,9 @@ async function mount(bytes: Uint8Array, more: Partial<WordViewProps> = {}) {
     ),
   );
   for (let i = 0; i < 6; i++) await act(async () => new Promise((r) => setTimeout(r, 20)));
+  // on while the file is still being read, however long a loaded machine takes
+  for (let i = 0; i < 500 && document.querySelector(".wv-blank") !== null; i++)
+    await act(async () => new Promise((r) => setTimeout(r, 20)));
 }
 
 const $ = (sel: string) => host!.querySelector<HTMLElement>(sel);
@@ -74,4 +78,39 @@ test("words at a character scale are drawn scaled, a word at a time; ruby stands
   // (happy-dom keeps no -webkit-text-* or text-emphasis property: the outline and the dots are checked in the browser)
   // the words between them carry none of it
   expect($$(".wp").some((p) => p.style.textShadow !== "")).toBe(false);
+});
+
+async function unmount() {
+  await act(async () => root?.unmount());
+  host?.remove();
+}
+
+test("marks: each found is numbered in the margin and pressed by its number; one not found draws nothing; the file and its changes are untouched", async () => {
+  const pressed: number[] = [];
+  const bytes = await notice();
+  await mount(bytes);
+  const before = $(".wv-panel")!.innerHTML;
+  const changesBefore = $$("[data-r]").length;
+  await unmount();
+  await mount(bytes, {
+    marks: [
+      { n: 1, words: "leave the Premises clean" },
+      { n: 2, words: "words this notice never says" },
+      { n: 3, words: "“Landlord”" },
+    ],
+    markNow: 3,
+    onMark: (n) => pressed.push(n),
+  });
+  const pins = $$(".wv-pin");
+  expect(
+    pins.map((p) => [p.textContent, p.getAttribute("aria-label"), p.hasAttribute("data-now")]),
+  ).toEqual([
+    ["1", "Mark 1", false],
+    ["3", "Mark 3", true],
+  ]);
+  await act(async () => pins[0]!.click());
+  expect(pressed).toEqual([1]);
+  // the page's own elements are as they were, and no change was added
+  expect($(".wv-panel")!.innerHTML).toBe(before);
+  expect($$("[data-r]").length).toBe(changesBefore);
 });

@@ -55,4 +55,6 @@ export const HI = {
   Picture: "चित्र",
   Chart: "चार्ट",
   "SmartArt diagram": "SmartArt आरेख",
+  // a numbered mark over quoted words
+  "Mark {n}": "चिह्न {n}",
 } satisfies Hindi<string>;

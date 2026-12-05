@@ -61,6 +61,7 @@ const ENTRIES: Entry[] = [
   ["Picture", { make: objects }],
   ["Chart", { make: objects }],
   ["SmartArt diagram", { make: smartArt }],
+  ["Mark {n}", { marks: [{ n: 1, words: "leave the Premises clean" }] }],
 ].map(([key, state], i) => ({
   id: `DOCX-${String(i + 1).padStart(2, "0")}`,
   words: docxWords(key as Parameters<typeof docxWords>[0]),

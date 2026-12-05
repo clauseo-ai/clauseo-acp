@@ -65,6 +65,9 @@ async function mount(bytes: Uint8Array) {
     ),
   );
   for (let i = 0; i < 6; i++) await act(async () => new Promise((r) => setTimeout(r, 20)));
+  // on while the file is still being read, however long a loaded machine takes
+  for (let i = 0; i < 500 && document.querySelector(".wv-blank") !== null; i++)
+    await act(async () => new Promise((r) => setTimeout(r, 20)));
 }
 
 const $ = (sel: string) => host!.querySelector<HTMLElement>(sel);

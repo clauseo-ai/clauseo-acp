@@ -21,6 +21,9 @@ export function WordPage() {
   const [decided, setDecided] = useState<"accept" | "reject" | null>(null);
   const [ready, setReady] = useState(false);
   const [asked, setAsked] = useState("");
+  // ?mark=words, as many as wanted: numbered marks, the pressed one in hand
+  const [marks] = useState(() => q.getAll("mark").map((words, i) => ({ n: i + 1, words })));
+  const [markNow, setMarkNow] = useState<number | null>(null);
   // open and close the preview: by hand, or ?cycle=N times on its own (8 s open, 4 s closed), for memory checks
   const [shown, setShown] = useState(true);
   const [cycles, setCycles] = useState(0);
@@ -129,6 +132,9 @@ export function WordPage() {
             clauseoAuthor="Clauseo"
             onAsk={setAsked}
             onOpenLink={(u) => console.info(`link ${u}`)}
+            marks={marks}
+            markNow={markNow}
+            onMark={setMarkNow}
           />
         </div>
       )}

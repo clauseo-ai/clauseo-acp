@@ -40,6 +40,8 @@ export class Page {
   #view: View = "changes";
   /** Runs after the page changed shape: the view lays out its margin lane again. */
   onLayout: () => void = () => {};
+  /** The layer the host's marks put their numbered pins in (render/marks.ts), over the page. */
+  readonly pins: HTMLElement;
 
   constructor(root: HTMLElement, desk: HTMLElement, sheet: HTMLElement) {
     this.#root = root;
@@ -50,7 +52,9 @@ export class Page {
     this.#marks = document.createElement("div");
     this.#marks.className = "wv-marks";
     this.#marks.setAttribute("aria-hidden", "true");
-    sheet.append(this.#marks);
+    this.pins = document.createElement("div");
+    this.pins.className = "wv-pins";
+    sheet.append(this.#marks, this.pins);
     root.dataset["view"] = this.#view;
   }
 
@@ -140,7 +144,7 @@ export class Page {
     const last = this.#panels[this.#panels.length - 1];
     if (last !== undefined) last.el.insertBefore(this.#notes, last.body.nextSibling);
     if (first) {
-      this.#sheet.replaceChildren(...this.#panels.map((p) => p.el), this.#marks);
+      this.#sheet.replaceChildren(...this.#panels.map((p) => p.el), this.#marks, this.pins);
       this.#build(doc, env, 0, ready);
       return;
     }
@@ -157,7 +161,7 @@ export class Page {
       (b, i) => (reuse ? old.get(doc.hashes[i] ?? "")?.shift() : undefined) ?? buildBlock(b, env),
     );
     for (const p of this.#panels) p.body.append(...els.slice(p.s.from, p.s.to));
-    this.#sheet.replaceChildren(...this.#panels.map((p) => p.el), this.#marks);
+    this.#sheet.replaceChildren(...this.#panels.map((p) => p.el), this.#marks, this.pins);
     this.#els = els;
     this.#hashes = doc.hashes;
     this.#settle([this.#sheet]);

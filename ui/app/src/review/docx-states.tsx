@@ -27,6 +27,7 @@ export function DocxState({
   make,
   review,
   failLoad = false,
+  marks,
 }: {
   expanded?: boolean;
   press?: DocxPress;
@@ -34,6 +35,7 @@ export function DocxState({
   make?: () => Promise<Uint8Array>;
   review?: Partial<WordReviewProps>;
   failLoad?: boolean;
+  marks?: readonly { n: number; words: string }[];
 }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -97,6 +99,7 @@ export function DocxState({
         }}
         clauseoAuthor="Clauseo"
         onAsk={noop}
+        {...(marks !== undefined && { marks, markNow: marks[0]?.n ?? null })}
       />
     </div>
   );

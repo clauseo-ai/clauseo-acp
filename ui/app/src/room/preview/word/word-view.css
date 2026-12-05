@@ -1010,6 +1010,49 @@
     margin-top: var(--s3);
   }
 
+  /* the host's marks: quoted words in the relied tone, the mark in hand stronger, never court yellow, red or green */
+  ::highlight(wv-quote) {
+    background-color: var(--relied-mark);
+    /* dotted beneath, so a mark is never taken for a comment's tint */
+    text-decoration: underline dotted 1.5px var(--relied);
+    text-underline-offset: 2px;
+  }
+  ::highlight(wv-quote-now) {
+    background-color: color-mix(in oklab, var(--relied) 32%, var(--relied-mark));
+    text-decoration: underline 1.5px var(--relied);
+    text-underline-offset: 2px;
+  }
+  .wv-pins {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  /* a mark's number, a small tab in the left margin beside its first line, so it never covers the words */
+  .wv-pin {
+    position: absolute;
+    transform: translate(-50%, 1px);
+    min-width: 15px;
+    height: 15px;
+    padding: 0 3px;
+    border: 0;
+    border-radius: 7.5px;
+    background: var(--relied);
+    color: #ffffff;
+    font: 600 10px/15px var(--font);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    pointer-events: auto;
+    cursor: pointer;
+  }
+  .wv-pin[data-now] {
+    box-shadow:
+      0 0 0 2px #ffffff,
+      0 0 0 3.5px var(--relied);
+  }
+  .wv-pin:focus-visible {
+    outline: 2px solid var(--relied);
+    outline-offset: 2px;
+  }
   ::highlight(wv-find) {
     background-color: #f7e3a1;
     color: #000000;

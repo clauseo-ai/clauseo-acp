@@ -28,12 +28,15 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-/** Lets the worker's stand-in, the page's frames and React all settle. */
+/** Lets the worker's stand-in, the page's frames and React all settle: some rounds, then on while the file is still
+ * being read (its blank sheet up), however long a loaded machine takes. */
 async function settle(rounds = 6) {
-  for (let i = 0; i < rounds; i++)
-    await act(async () => {
+  const round = () =>
+    act(async () => {
       await new Promise((r) => setTimeout(r, 20));
     });
+  for (let i = 0; i < rounds; i++) await round();
+  for (let i = 0; i < 500 && document.querySelector(".wv-blank") !== null; i++) await round();
 }
 
 type Calls = {

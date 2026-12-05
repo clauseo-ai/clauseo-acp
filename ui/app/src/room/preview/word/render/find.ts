@@ -4,11 +4,11 @@
 // window lacks the API the hit in hand is selected instead.
 
 const HIDDEN: Readonly<Record<string, string>> = {
-  changes: ".wv-marks, .wn, sup.wnr, .wobj-kind, .wobj-open, rt",
+  changes: ".wv-marks, .wv-pins, .wn, sup.wnr, .wobj-kind, .wobj-open, rt",
   final:
-    ".wv-marks, .wobj-kind, .wobj-open, rt, .r-del, .r-mf, .wp[data-gone='final'], tr.r-row-del, [data-off].r-del, [data-off].r-mf",
+    ".wv-marks, .wv-pins, .wobj-kind, .wobj-open, rt, .r-del, .r-mf, .wp[data-gone='final'], tr.r-row-del, [data-off].r-del, [data-off].r-mf",
   original:
-    ".wv-marks, .wobj-kind, .wobj-open, .r-ins, .r-mt, .wp[data-gone='original'], tr.r-row-ins",
+    ".wv-marks, .wv-pins, .wobj-kind, .wobj-open, .r-ins, .r-mt, .wp[data-gone='original'], tr.r-row-ins",
 };
 
 /** Words folded the way Find matches them. */
@@ -19,7 +19,7 @@ export const fold = (s: string): string =>
     .replace(/[“”‟]/g, '"')
     .replace(/ /g, " ");
 
-type Index = { text: string; nodes: Text[]; starts: number[] };
+export type Index = { text: string; nodes: Text[]; starts: number[] };
 
 /** The page's words in one string, with where each text node starts in it. */
 export function indexOf(scope: HTMLElement, view: string): Index {
@@ -28,8 +28,13 @@ export function indexOf(scope: HTMLElement, view: string): Index {
   const starts: number[] = [];
   let text = "";
   let block: Element | null = null;
-  const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+  const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
   for (let n = walker.nextNode(); n !== null; n = walker.nextNode()) {
+    // a line break is a space between the words on its two sides
+    if (n.nodeType === Node.ELEMENT_NODE) {
+      if ((n as Element).tagName === "BR" && text !== "" && !text.endsWith(" ")) text += " ";
+      continue;
+    }
     const parent = n.parentElement;
     if (parent === null || parent.closest(hidden) !== null) continue;
     if (parent.style.display === "none") continue;
@@ -76,7 +81,7 @@ function locate(index: Index, offset: number, end: boolean): [Text, number] | nu
   return [node, Math.min(offset - index.starts[found]!, node.data.length)];
 }
 
-function rangeOf(index: Index, from: number, to: number): Range | null {
+export function rangeOf(index: Index, from: number, to: number): Range | null {
   const a = locate(index, from, false);
   const b = locate(index, to, true);
   if (a === null || b === null) return null;

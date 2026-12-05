@@ -25,6 +25,11 @@
 // - clauseoAuthor: the author Clauseo's own changes carry, so they take the court-yellow bar.
 // - onAsk(words): Ask about this, with the selected words as they read in the view in front.
 // - onOpenLink(url): a link to the web pressed in the document; without it such links are drawn but do nothing.
+// - marks: numbered marks over quoted words, [{ n, words }] (an answer's citations, numbered as the answer numbers
+//   them). Each is found in the view in front, loosely (curly and straight quotes, dashes, spaces and line breaks
+//   alike), painted in the relied tone with its number by its first line; one that isn't found draws nothing. Marks
+//   never touch the file and never count as changes. markNow: the mark in hand, drawn stronger and brought into view.
+//   onMark(n): a mark's number pressed.
 import {
   useCallback,
   useEffect,
@@ -46,6 +51,8 @@ import { indexOf, mark, Paint, search } from "./render/find.ts";
 import { useFind } from "./use-find.ts";
 import { usePop } from "./use-pop.ts";
 import { INKS, inks } from "./render/inks.ts";
+import type { MarkAsk } from "./render/marks.ts";
+import { useMarks } from "./use-marks.ts";
 import {
   canvasMeasure,
   canvasSame,
@@ -84,6 +91,9 @@ export type WordViewProps = {
   clauseoAuthor?: string | null;
   onAsk: (words: string) => void;
   onOpenLink?: (url: string) => void;
+  marks?: readonly MarkAsk[];
+  markNow?: number | null;
+  onMark?: (n: number) => void;
 };
 
 type Failure = ParseFailure | "load";
@@ -251,7 +261,9 @@ export function WordView(props: WordViewProps) {
   );
 
   /** Once the page is all there: open where asked, the first time; keep the change in hand after a reload. */
+  const [arrived, setArrived] = useState(0);
   const arrive = (d: Doc) => {
+    setArrived((a) => a + 1);
     const at = openAt.current;
     openAt.current = null;
     if (at !== null && "change" in at) {
@@ -415,8 +427,12 @@ export function WordView(props: WordViewProps) {
         el.classList.add("wv-cm-on");
   };
   useLayoutEffect(() => {
-    if (page.current !== null) page.current.onLayout = layoutLane;
-    layoutLane();
+    const both = () => {
+      layoutLane();
+      placeMarks();
+    };
+    if (page.current !== null) page.current.onLayout = both;
+    both();
   });
 
   const {
@@ -426,6 +442,19 @@ export function WordView(props: WordViewProps) {
     onStep: onFindStep,
     onClose: closeFind,
   } = useFind(sheet, root, view, doc, (r) => scrollToRect(r), painter);
+  const { placePins: placeMarks } = useMarks({
+    sheet,
+    page,
+    view,
+    doc,
+    arrived,
+    marks: props.marks,
+    now: props.markNow,
+    onMark: props.onMark,
+    paint: painter,
+    scrollToRect: (r) => scrollToRect(r),
+    label: (n) => dw(lang, "Mark {n}", { n }),
+  });
 
   const ask = () => {
     if (pop === null) return;
