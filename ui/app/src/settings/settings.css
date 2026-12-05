@@ -23,6 +23,8 @@
 @import "./workspace.css";
 /* Settings › Skills' Add a skill (library/add-skill.tsx): its body is a bare chunk too */
 @import "../library/add-skill.css";
+/* Settings › Bring over from other apps (decision record 0066): its body is a bare chunk too */
+@import "./sections/bring-over.css";
 /* Settings › Skills' dialogs: a suggested skill's question, and Write a skill (library/skill-dialog.tsx) */
 @import "@clauseo/components/clauseo/wide-dialog.css";
 @source ".";

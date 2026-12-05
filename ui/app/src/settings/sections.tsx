@@ -9,6 +9,7 @@ import {
   IconAppearance,
   IconCommand,
   IconConversation,
+  IconImported,
   IconLanguage,
   IconPhone,
   IconPlanLimit,
@@ -53,6 +54,8 @@ import { carriesSetup } from "./sections/plans-shown.ts";
 import { ToolsSection } from "./sections/mcp-tools-load.tsx";
 import { toolsShown } from "./sections/tools-model.ts";
 import { SkillsSection } from "./sections/skills-load.tsx";
+import { BringOverSection } from "./sections/bring-over-load.tsx";
+import { bo } from "@clauseo/components/lib/words-bring-over.ts";
 import { skillsShown } from "./sections/skills-shown.ts";
 import { WorkspaceSection } from "./sections/workspace-load.tsx";
 import { carriesProtectionWire } from "./sections/workspace-shown.ts";
@@ -64,6 +67,7 @@ export const SECTION_ORDER = [
   "usage",
   "tools",
   "skills",
+  "bring-over",
   "web",
   "matters",
   "workspace",
@@ -185,6 +189,20 @@ export const SECTIONS: readonly SectionEntry[] = [
       ),
     shown: (ctx) => skillsShown(ctx.transport),
     Body: SkillsSection,
+  },
+  {
+    // decision record 0066: old chats, skills and tools from other apps; only where the transport has the native export
+    // picker (the desktop's), as Skills shows only with its own. Home's card opens it (room/home/bring-over-line.tsx)
+    id: "bring-over",
+    name: (lang) => bo(lang, "Bring over from other apps"),
+    icon: IconImported,
+    lead: (lang) =>
+      bo(
+        lang,
+        "Bring your old chats, skills and tools over from ChatGPT, Claude, Claude Code and Codex. Nothing changes in those apps.",
+      ),
+    shown: (ctx) => ctx.transport.pickExport !== undefined,
+    Body: BringOverSection,
   },
   {
     // run 3: what Claude and ChatGPT may reach beyond the papers (web.tsx), out of Privacy, which keeps what's about

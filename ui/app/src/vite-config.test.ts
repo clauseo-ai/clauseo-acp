@@ -123,29 +123,46 @@ test(
     expect(settings[0]!.code).not.toContain("room-window");
     // Connectors' body (U15) and Plans' (UD2) are chunks of their own, imported bare: no preload helper, so their CSS
     // is the entry's
+    // by its whole name, the name then the hash: a part two bodies share is a chunk named for its first module
+    // (mcp-tools-refusal, which Tools and Bring over from other apps both import), never one of the bodies
+    const isChunk = (c: Rolldown.OutputChunk, name: string) =>
+      new RegExp(`^assets/${name}-[\\w-]{8}\\.js$`).test(c.fileName);
     const lazy = pages["settings.html"]!.chunks.filter((c) =>
-      SETTINGS_BARE_CHUNKS.some((name) => c.fileName.startsWith(`assets/${name}-`)),
+      SETTINGS_BARE_CHUNKS.some((name) => isChunk(c, name)),
     );
     expect(lazy.map((c) => c.isDynamicEntry)).toEqual(SETTINGS_BARE_CHUNKS.map(() => true));
     // Connectors' body is Clauseo connectors' panel now, inside Tools (UC-1600 on): Tools' chunk imports it
-    const tools = lazy.find((c) => c.fileName.startsWith("assets/mcp-tools-"))!;
+    const tools = lazy.find((c) => isChunk(c, "mcp-tools"))!;
     for (const name of SETTINGS_BARE_CHUNKS) {
-      const chunk = lazy.find((c) => c.fileName.startsWith(`assets/${name}-`));
+      const chunk = lazy.find((c) => isChunk(c, name));
       const importer = name === "connectors" ? tools : settings[0]!;
       expect(importer.dynamicImports).toContain(chunk!.fileName);
       // bare, so it owns no stylesheet: nothing would link it
       expect([...(chunk!.viteMetadata?.importedCss ?? [])], chunk!.fileName).toEqual([]);
       expect(importer.code).not.toContain(`__vitePreload(() => import("./${name}-`);
       expect(importer.code).toMatch(new RegExp(`import\\(.\\./${name}-`));
-      // each imports the first load, and at most a part the two share (TextField), which only they import
-      for (const file of chunk!.imports) {
-        if (file === settings[0]!.fileName) continue;
-        const importers = pages["settings.html"]!.chunks.filter((c) => c.imports.includes(file));
-        expect(
-          importers.every((c) => lazy.includes(c)),
-          file,
-        ).toBe(true);
+    }
+    // each imports the first load, and at most parts they share (TextField; Add a skill's flow and Tools' import lines,
+    // which Bring over from other apps reuses), which only they and those parts import: the first load imports none
+    const all = pages["settings.html"]!.chunks;
+    const byName = new Map(all.map((c) => [c.fileName, c] as const));
+    const shared = new Set<string>();
+    const walk = (c: Rolldown.OutputChunk) => {
+      for (const file of c.imports) {
+        if (file === settings[0]!.fileName || shared.has(file)) continue;
+        shared.add(file);
+        const part = byName.get(file);
+        if (part !== undefined) walk(part);
       }
+    };
+    lazy.forEach(walk);
+    for (const file of shared) {
+      const importers = all.filter((c) => c.imports.includes(file));
+      expect(
+        importers.every((c) => lazy.includes(c) || shared.has(c.fileName)),
+        file,
+      ).toBe(true);
+      expect(settings[0]!.imports, file).not.toContain(file);
     }
     expect(modules(settings[0]!)).not.toContain("settings/sections/connectors.tsx");
     for (const lazyPart of ["settings/sections/plans.tsx", "store/setup.ts"])

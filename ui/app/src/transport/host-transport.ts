@@ -80,6 +80,12 @@ export interface HostTransport {
    * .zip or a SKILL.md file; its path, or `null` when the lawyer cancels. Only the desktop's; Settings › Skills shows
    * only where it is, and the library's Add a skill offers Choose a zip and Choose a folder only with it. */
   pickSkill?: ((files?: boolean) => Promise<string | null>) | undefined;
+  /** Bring over from other apps (decision record 0066): the native picker for ChatGPT's or Claude's data export, a .zip
+   * or a .json; its path, which only `preview_chats` reads, or `null` when the lawyer cancels. Only the desktop's. */
+  pickExport?: (() => Promise<string | null>) | undefined;
+  /** Bring over from other apps: the native folder dialog for where a new matter of imported chats goes; the folder's
+   * ref and display (as `pickFolder` answers), or `null`. Only the desktop's. */
+  pickChatsFolder?: (() => Promise<PickedFolder | null>) | undefined;
   /** Sends the room's start-up marks to host.log, once, in the background (start-marks.ts); only the desktop's. */
   pageMarks?: SendMarks | undefined;
   /** Tells the desktop whether the room's sidebar and papers stand shown, so the Mac's View menu says Hide or Show for

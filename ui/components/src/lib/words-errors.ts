@@ -296,6 +296,9 @@ export const ERROR_WORDS: Record<WordedCode, ErrorKey> = {
   "matter.bring_in_failed":
     "Clauseo couldn't finish copying it into the matter. The computer may be out of space, or the original couldn't be read. Try again.",
   "matter.bring_in_declined": "Nothing was brought in.",
+  // bringing old chats over from other apps (settings/sections/bring-over): the list is over 30 minutes old
+  "chats.preview_expired":
+    "This list of chats is out of date. Look again to see what the file holds now.",
   // a code from a newer Clauseo: as internal reads, since this version can say nothing truer
   unknown: "Something went wrong inside Clauseo.",
 };

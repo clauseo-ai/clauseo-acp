@@ -235,7 +235,12 @@ PickedFolder | null, HostError>(__TAURI_INVOKE("pick_skill", { files, what })),
  *  The Web and views section: web search, the browser, interactive views and the unsafe
  *  sites the lawyer let through.
  */
-"web" | null) => typedError<null, HostError>(__TAURI_INVOKE("open_settings", { section })),
+"web" | 
+/**
+ *  Bring over from other apps: tools, skills and old chats from ChatGPT, Claude, Claude
+ *  Code and Codex (decision record 0066); Home's card opens it.
+ */
+"bring_over" | null) => typedError<null, HostError>(__TAURI_INVOKE("open_settings", { section })),
 	/**
 	 *  Counts one of the events only the webview sees (`counts/ui.rs`, 0036). Granted to `main`
 	 *  alone, by its own capability (`capabilities/counts.json`). The counts open before the host
@@ -7927,7 +7932,12 @@ export type SettingsSection =
  *  The Web and views section: web search, the browser, interactive views and the unsafe
  *  sites the lawyer let through.
  */
-"web";
+"web" | 
+/**
+ *  Bring over from other apps: tools, skills and old chats from ChatGPT, Claude, Claude
+ *  Code and Codex (decision record 0066); Home's card opens it.
+ */
+"bring_over";
 
 /**  What `GetSettings` answers and `SettingsChanged` carries. */
 export type SettingsView = {

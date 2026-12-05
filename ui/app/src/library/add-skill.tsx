@@ -130,7 +130,9 @@ function Field({ flow }: { flow: AddSkill }) {
   );
 }
 
-function Preview({
+/** A preview's skills, each with a tick when there are several, where they go, and Add: the flow's panel's, and Settings
+ * › Bring over from other apps' for an app's skills. */
+export function SkillPreviewPanel({
   flow,
   preview,
   p,
@@ -313,7 +315,7 @@ export function AddSkillPanel(p: AddSkillProps) {
           )}
         </div>
       )}
-      {preview !== null && <Preview flow={flow} preview={preview} p={p} />}
+      {preview !== null && <SkillPreviewPanel flow={flow} preview={preview} p={p} />}
     </div>
   );
 }

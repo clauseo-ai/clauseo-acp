@@ -463,7 +463,18 @@ export class TauriTransport
   }
   /** "Add a skill"'s picker (`pick_skill`): a folder, or with `files` a .zip or SKILL.md; its path, or null when cancelled. */
   async pickSkill(files = false): Promise<string | null> {
-    return call(commands.pickSkill(files));
+    const picked = await call(commands.pickSkill(files, null));
+    return typeof picked === "string" ? picked : null;
+  }
+  /** Bring over from other apps' export picker (`pick_skill`, `export`): a .zip or .json; its path, or null. */
+  async pickExport(): Promise<string | null> {
+    const picked = await call(commands.pickSkill(true, "export"));
+    return typeof picked === "string" ? picked : null;
+  }
+  /** The folder a new matter for imported chats goes in (`pick_skill`, `matter_folder`): its ref and display, or null. */
+  async pickChatsFolder(): Promise<PickedFolder | null> {
+    const picked = await call(commands.pickSkill(false, "matter_folder"));
+    return picked === null || typeof picked === "string" ? null : picked;
   }
   subscribe(stream: StreamId, after: ViewPosition | null, subscriber: BatchSubscriber): () => void {
     return this.#subs.add(stream, after, subscriber);

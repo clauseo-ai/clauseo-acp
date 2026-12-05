@@ -69,11 +69,15 @@ pub(crate) enum SettingsSection {
     /// The Web and views section: web search, the browser, interactive views and the unsafe
     /// sites the lawyer let through.
     Web,
+    /// Bring over from other apps: tools, skills and old chats from ChatGPT, Claude, Claude
+    /// Code and Codex (decision record 0066); Home's card opens it.
+    BringOver,
 }
 
 impl SettingsSection {
     /// The page's fragment for it: `settings.html#connectors`, `settings.html#protection`,
-    /// `settings.html#usage`, `settings.html#privacy`, `settings.html#tools`, `settings.html#web`.
+    /// `settings.html#usage`, `settings.html#privacy`, `settings.html#tools`, `settings.html#web`,
+    /// `settings.html#bring-over`.
     fn fragment(self) -> &'static str {
         match self {
             Self::Connectors => "connectors",
@@ -82,6 +86,7 @@ impl SettingsSection {
             Self::Privacy => "privacy",
             Self::Tools => "tools",
             Self::Web => "web",
+            Self::BringOver => "bring-over",
         }
     }
 }

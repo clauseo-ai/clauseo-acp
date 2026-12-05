@@ -412,6 +412,8 @@ export const HI = {
   "Clauseo couldn't finish copying it into the matter. The computer may be out of space, or the original couldn't be read. Try again.":
     "Clauseo इसे मामले में कॉपी करना पूरा नहीं कर सका। हो सकता है कंप्यूटर में जगह न हो, या मूल पढ़ा न जा सका हो। फिर से कोशिश करें।",
   "Nothing was brought in.": "कुछ भी नहीं लाया गया।",
+  // chats.preview_expired: hi: later
+  "This list of chats is out of date. Look again to see what the file holds now.": null,
 } as const;
 
 /** The sentences' Hindi, for the copy review to tell hi: later from Hindi. */

@@ -18,6 +18,7 @@ import type { MattersView } from "../matters.ts";
 import { taskFillOf } from "../thread/task-fill.ts";
 import { firstTasks, type FirstTask } from "./tasks.ts";
 import { ToolsLine } from "./tools-line.tsx";
+import { BringOverLine } from "./bring-over-line.tsx";
 import { openConversation } from "../open-conversation.ts";
 import type { HomeProps } from "./home-place.ts";
 
@@ -135,6 +136,7 @@ export function HomeRecent({
           </section>
         )}
         <ToolsLine transport={transport} />
+        <BringOverLine transport={transport} />
       </div>
     </div>
   );

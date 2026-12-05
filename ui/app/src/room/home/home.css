@@ -119,6 +119,27 @@
     gap: var(--s1) var(--s3);
     @apply text-small text-quiet;
   }
+  /* the card to Bring over from other apps (bring-over-line.tsx): a task's tile in its quiet voice, one line and its
+     way there, the button dropping under the words in a narrow column */
+  .home-bring {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s2) var(--s3);
+    padding: var(--s3) var(--s4);
+    border-radius: var(--r-tile);
+    border: var(--hairline) solid var(--inset);
+    background: var(--surface);
+  }
+  .home-bring-icon {
+    display: flex;
+    @apply text-muted;
+  }
+  .home-bring-words {
+    flex: 1 1 16rem;
+    min-width: 0;
+    @apply text-small text-primary;
+  }
 }
 /* the thread's empty box goes: unlayered, so it wins over the box's own display utility (work.tsx's flex), which
    Tailwind's utilities layer would otherwise keep over a components rule */

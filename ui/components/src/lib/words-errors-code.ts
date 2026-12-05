@@ -148,4 +148,5 @@ export type ErrorCode =
   | "matter.bring_in_stale"
   | "matter.bring_in_failed"
   | "matter.bring_in_declined"
+  | "chats.preview_expired"
   | "unknown";

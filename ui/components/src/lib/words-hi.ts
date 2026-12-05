@@ -5,6 +5,7 @@ import { registerHindi } from "./words-core.ts";
 import { HI as blocklist } from "./words-blocklist.hi.ts";
 import { HI as breaks } from "./words-breaks.hi.ts";
 import { HI as bringIn } from "./words-bring-in.hi.ts";
+import { HI as bringOver } from "./words-bring-over.hi.ts";
 import { HI as connectors } from "./words-connectors.hi.ts";
 import { HI as connectorsRoom } from "./words-connectors-room.hi.ts";
 import { HI as errors } from "./words-errors.hi.ts";
@@ -55,6 +56,7 @@ export const HINDI = {
   blocklist,
   breaks,
   "bring-in": bringIn,
+  "bring-over": bringOver,
   connectors,
   "connectors-room": connectorsRoom,
   errors,

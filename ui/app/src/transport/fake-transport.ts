@@ -80,6 +80,8 @@ export type FakeCall =
     }
   | { call: "pick_folder"; start?: StartHint }
   | { call: "pick_skill"; files: boolean }
+  | { call: "pick_export" }
+  | { call: "pick_chats_folder" }
   | FakeChooserCall
   | { call: "open_external"; url: string; shown?: string; alwaysAsk?: true }
   | { call: "quit_app" }
@@ -138,6 +140,10 @@ export type FakeHost = FakeDisplayHost & {
   /** With it, the fake has Settings › Skills' picker (`pickSkill`), and this answers each pick: a path, or null for
    * Cancel; throwing refuses. Without it the fake has no `pickSkill`, like a host without skills. Read when made. */
   pickSkill?: (files?: boolean) => string | null | Promise<string | null>;
+  /** With it, the fake has Bring over from other apps' export picker (`pickExport`): a path, or null for Cancel. */
+  pickExport?: () => string | null | Promise<string | null>;
+  /** With it, the fake has Bring over from other apps' folder picker (`pickChatsFolder`): a folder, or null. */
+  pickChatsFolder?: () => PickedFolder | null | Promise<PickedFolder | null>;
   /** With it, the fake has the settings window (`openSettings`), and this answers each open; throwing refuses. Without
    * it the fake has no `openSettings`, like a host without the window. Read when the fake is made. */
   openSettings?: () => void | Promise<void>;
@@ -191,6 +197,9 @@ export class FakeTransport implements HostTransport, NextHostSource, LimitsSourc
   readonly openSettings: ((section?: SettingsSection | null) => Promise<void>) | undefined;
   /** Settings › Skills' picker, when `host.pickSkill` scripts it. */
   readonly pickSkill: ((files?: boolean) => Promise<string | null>) | undefined;
+  /** Bring over from other apps' pickers, when `host.pickExport` and `host.pickChatsFolder` script them. */
+  readonly pickExport: (() => Promise<string | null>) | undefined;
+  readonly pickChatsFolder: (() => Promise<PickedFolder | null>) | undefined;
   /** The setup wire, when `host.setup` scripts it (store/setup.ts's SetupSource). */
   readonly onSetup: ((listener: (event: SetupEvent) => void) => () => void) | undefined;
   readonly setup: ((command: SetupCommand) => Promise<void>) | undefined;
@@ -222,6 +231,20 @@ export class FakeTransport implements HostTransport, NextHostSource, LimitsSourc
         : async (files = false) => {
             this.calls.push({ call: "pick_skill", files });
             return (await this.#answer(() => this.host.pickSkill?.(files))) ?? null;
+          };
+    this.pickExport =
+      host.pickExport === undefined
+        ? undefined
+        : async () => {
+            this.calls.push({ call: "pick_export" });
+            return (await this.#answer(() => this.host.pickExport?.())) ?? null;
+          };
+    this.pickChatsFolder =
+      host.pickChatsFolder === undefined
+        ? undefined
+        : async () => {
+            this.calls.push({ call: "pick_chats_folder" });
+            return (await this.#answer(() => this.host.pickChatsFolder?.())) ?? null;
           };
     const setup = host.setup;
     this.onSetup =
