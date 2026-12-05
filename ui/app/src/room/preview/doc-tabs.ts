@@ -83,7 +83,12 @@ export type RoomDocs = {
   readonly expanded: string | null;
   readonly live: ReadonlySet<string>;
   /** Opens a paper's preview at `at`; false for a paper with none (the caller opens it as before). */
-  readonly preview: (file: string, path: string, at?: Omit<OpenAt, "n">) => boolean;
+  readonly preview: (
+    file: string,
+    path: string,
+    at?: Omit<OpenAt, "n">,
+    matter?: MatterId,
+  ) => boolean;
   readonly close: (file: string) => void;
   readonly setExpanded: (file: string | null) => void;
   /** Each tab's kept place, by file, for its view to start from. */
@@ -110,17 +115,10 @@ export function useRoomDocs(
   }, [reveal]);
   const { setTab } = pane;
   const held = (matter === null ? undefined : all.get(matter)) ?? EMPTY;
-  const update = useCallback(
-    (change: (h: Held) => Held) => {
-      if (matter === null) return;
-      setAll((now) => new Map(now).set(matter, change(now.get(matter) ?? EMPTY)));
-    },
-    [matter],
-  );
   const preview = useCallback(
-    (file: string, path: string, at?: Omit<OpenAt, "n">) => {
+    (file: string, path: string, at?: Omit<OpenAt, "n">, into: MatterId | null = matter) => {
       const kind = previewOf(path);
-      if (kind === null || matter === null) return false;
+      if (kind === null || into === null) return false;
       const name = path.slice(path.replace(/\\/g, "/").lastIndexOf("/") + 1);
       presses.current++;
       const tab: DocTab = {
@@ -130,12 +128,12 @@ export function useRoomDocs(
         kind,
         at: at === undefined ? null : { ...at, n: presses.current },
       };
-      update((h) => opened(h, tab));
+      setAll((now) => new Map(now).set(into, opened(now.get(into) ?? EMPTY, tab)));
       setTab(docTab(file));
       revealing.current();
       return true;
     },
-    [matter, update, setTab],
+    [matter, setTab],
   );
   const close = useCallback(
     (file: string) => {

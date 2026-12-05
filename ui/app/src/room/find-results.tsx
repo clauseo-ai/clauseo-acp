@@ -36,6 +36,7 @@ import type { Matters, MattersView } from "./matters.ts";
 import { openConversation } from "./open-conversation.ts";
 import type { AllThreadsView } from "./all-threads.ts";
 import { clearJump, jumpTo } from "./thread/jump-entry.ts";
+import type { PreviewPress } from "./open.ts";
 
 export type FindResultsProps = {
   transport: HostTransport;
@@ -52,6 +53,8 @@ export type FindResultsProps = {
   onMoved: () => void;
   /** A conversation was opened. */
   onConversation: () => void;
+  /** Opens a paper with a preview as a tab of the pane (preview/which.ts); a paper with none opens as before. */
+  preview?: PreviewPress | undefined;
 };
 
 /** How near the rail's foot, in px, the next page is asked for. */
@@ -160,6 +163,7 @@ export function FindResults({
   every,
   onMoved,
   onConversation,
+  preview,
 }: FindResultsProps) {
   const { lang } = useDisplay();
   const [search] = useState(() => new Search(transport));
@@ -213,7 +217,10 @@ export function FindResults({
     // (act-refusals.ts)
     const opened = papers.listPapers(paper.matter).then(({ papers: listed }) => {
       const found = listed.find((p) => p.path === paper.path);
-      return found === undefined ? undefined : transport.openFile(found.file);
+      if (found === undefined) return undefined;
+      // a paper with a preview opens as a tab, in the matter it belongs to
+      if (preview?.(found.file, found.path, undefined, paper.matter) === true) return undefined;
+      return transport.openFile(found.file);
     });
     void matters.refusals.track("open", paper.matter, opened);
   };

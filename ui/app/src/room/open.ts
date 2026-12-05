@@ -138,8 +138,14 @@ export class AnswerHost implements MarkdownHost {
   }
 }
 
-/** Opens a paper's preview as a tab of the pane, at `at` (preview/doc-tabs.ts); false for a paper with none. */
-export type PreviewPress = (file: string, path: string, at?: PaperPoint) => boolean;
+/** Opens a paper's preview as a tab of the pane, at `at` (preview/doc-tabs.ts), among `matter`'s tabs when named (a
+ * paper Find found in a matter it is opening), else the open matter's; false for a paper with none. */
+export type PreviewPress = (
+  file: string,
+  path: string,
+  at?: PaperPoint,
+  matter?: MatterId,
+) => boolean;
 
 /** The file ref of the paper at a matter-relative path, or undefined. */
 const fileAt = (papers: Papers, path: string): string | undefined =>

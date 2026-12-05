@@ -29,7 +29,10 @@ export type PreviewPressOf = {
 
 export function usePreviewPress(): PreviewPressOf {
   const target = useRef<PreviewPress>(() => false);
-  const press = useCallback<PreviewPress>((file, path, at) => target.current(file, path, at), []);
+  const press = useCallback<PreviewPress>(
+    (file, path, at, matter) => target.current(file, path, at, matter),
+    [],
+  );
   const bind = useCallback((to: PreviewPress) => {
     target.current = to;
   }, []);

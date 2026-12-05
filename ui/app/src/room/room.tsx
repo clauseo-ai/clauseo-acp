@@ -502,6 +502,7 @@ function RoomFrame({
           place={library.row}
           beside={library.homeRow}
           browserWaits={browser.waiting}
+          preview={hosts.press}
         />
       )}
       {newMounted && (

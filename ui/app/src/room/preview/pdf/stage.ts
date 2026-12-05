@@ -26,6 +26,10 @@ export const FIT_WIDTH = "fit";
 /** The space either side of the widest page at fit width, in CSS px. */
 const GUTTER = 16;
 
+/** The widest page's width at reading size, in CSS px: over the whole window, fit width would blow a page up to the
+ * window's width, so the page opens at this, centred, and Fit width is one press away. About an A4 page at 113%. */
+export const READING_PX = 900;
+
 /** What the find says: its state, the hit in hand (1-based, 0 for none) and how many. */
 export type Found = {
   readonly state: "found" | "not-found" | "pending" | "wrapped";
@@ -76,6 +80,8 @@ export class Stage {
   /** Fit width: the widest page fills the box. pdf.js's own "page-width" fits the page in view, so a wider page
    * further on would spill sideways. */
   #fit = true;
+  /** Over the whole window, while the zoom is the automatic one: the page at reading size, not the box's width. */
+  #reading = false;
   /** The widest page known, at scale 1, as it is turned. */
   #widest = 0;
   /** The place asked for, held while the boxes above it take their sizes: until it is reached, the place on the
@@ -114,7 +120,7 @@ export class Stage {
       events.page(e.pageNumber, this.#viewer.pagesCount),
     );
     bus.on("scalechanging", (e: { scale: number }) =>
-      events.zoom(Math.round(e.scale * 100), this.#fit),
+      events.zoom(Math.round(e.scale * 100), this.#fit && !this.#reading),
     );
     bus.on("pagerendered", (e: { pageNumber: number }) => events.drawn(e.pageNumber));
     const counted = (e: { state?: number; matchesCount: { current: number; total: number } }) =>
@@ -174,8 +180,9 @@ export class Stage {
   /** At fit width, the scale at which the widest page fills the box, its gutter aside. */
   #applyFit(): void {
     if (!this.#fit || this.#widest <= 0) return;
-    const room = this.box.clientWidth - 2 * GUTTER;
-    if (room <= 0) return;
+    const box = this.box.clientWidth - 2 * GUTTER;
+    if (box <= 0) return;
+    const room = this.#reading ? Math.min(box, READING_PX) : box;
     // a scale of 1 draws a PDF point as 96/72 CSS pixels, as pdf.js's own page-width reckons it
     const scale = Math.max(0.1, room / (this.#widest * PixelsPerInch.PDF_TO_CSS_UNITS));
     if (Math.abs(this.#viewer.currentScale - scale) <= 0.001) return;
@@ -283,11 +290,23 @@ export class Stage {
     if (this.#document === null) return;
     if (to === "fit") {
       this.#fit = true;
+      this.#reading = false;
       this.#applyFit();
+      this.#bus.dispatch("scalechanging", { source: this, scale: viewer.currentScale });
       return;
     }
     this.#fit = false;
     viewer.currentScale = nextZoom(viewer.currentScale, to === "in" ? 1 : -1);
+  }
+
+  /** Over the whole window (`on`) the automatic zoom opens a page at reading size; in the pane, at the box's width. A
+   * zoom set by hand stays as it is. */
+  setReading(on: boolean): void {
+    if (this.#reading === on) return;
+    this.#reading = on && this.#fit;
+    if (!this.#fit || this.#document === null) return;
+    this.#applyFit();
+    this.#bus.dispatch("scalechanging", { source: this, scale: this.#viewer.currentScale });
   }
 
   /** A pinch or Command-wheel zoom by `factor`, around the point `origin` in the window. */
@@ -300,6 +319,7 @@ export class Stage {
   /** Finds `query` from the page in view: every hit marked, the next (or with `previous`, the one before) in hand. */
   find(query: string, again: boolean, previous = false): void {
     this.#query = query;
+    delete this.box.dataset["marking"];
     this.#bus.dispatch("find", {
       source: this,
       type: again ? "again" : "",
@@ -315,6 +335,7 @@ export class Stage {
   /** Ends the find: no hit marked. */
   endFind(): void {
     this.#query = "";
+    delete this.box.dataset["marking"];
     this.#bus.dispatch("findbarclose", { source: this });
   }
 
@@ -328,6 +349,8 @@ export class Stage {
     const content = await page.getTextContent();
     const text = content.items.map((item) => ("str" in item ? item.str : "")).join(" ");
     if (!looselyHas(text, words)) return false;
+    // the answer's words, in the relied tone (pdf.css), until a find of the lawyer's own
+    this.box.dataset["marking"] = "";
     this.#bus.dispatch("find", {
       source: this,
       type: "",

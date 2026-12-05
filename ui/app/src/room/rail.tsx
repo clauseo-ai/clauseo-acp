@@ -61,6 +61,7 @@ import { matterSnooze, snoozedShelf, splitConversations, useSnooze } from "./rai
 import { preloadSnooze } from "./snooze-load.ts";
 import { useRailClock } from "./sweep.ts";
 import { notProtected } from "./protection/causes.ts";
+import type { PreviewPress } from "./open.ts";
 
 /** A row's status as MatterRow takes it: the state, and its moment as words. Working never names a time (no end
  * estimates), so it says "Answering."; a stop or a reset on another day gives its day. */
@@ -170,6 +171,7 @@ export function RoomRail({
   place,
   beside,
   browserWaits,
+  preview,
 }: {
   /** For Find's search inside the matters, and opening a paper it finds. */
   transport: HostTransport;
@@ -208,6 +210,8 @@ export function RoomRail({
   /** Optional: the threads whose browser waits on the lawyer (browser/use-browser.ts): their rows, and their matters'
    * rows, ask as a question does, in court yellow. */
   browserWaits?: ReadonlySet<string> | undefined;
+  /** A paper Find found opens as a tab of the pane when it has a preview (preview/which.ts). */
+  preview?: PreviewPress | undefined;
 }) {
   const w = useWords();
   const every = useSyncExternalStore(threads.subscribe, threads.view, threads.view);
@@ -420,6 +424,7 @@ export function RoomRail({
         every={every}
         onMoved={onMoved}
         onConversation={onConversation}
+        preview={preview}
       />
     </Suspense>
   );

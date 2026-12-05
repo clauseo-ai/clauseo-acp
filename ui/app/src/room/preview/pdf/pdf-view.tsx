@@ -75,6 +75,8 @@ export default function PdfView(props: DocViewProps) {
   const field = useRef<HTMLInputElement>(null);
   const password = useRef<((given: string | null) => void) | null>(null);
   const tries = useRef(0);
+  // whether the view is over the whole window, for a stage made after it changed (pdf-view's reading size)
+  const expandedNow = useRef(expanded);
 
   // the latest callbacks, read by the stage's events without opening the file again
   const latest = useRef({ onKeep, onLinkOut });
@@ -142,6 +144,7 @@ export default function PdfView(props: DocViewProps) {
           { passive: true },
         );
         openings.current.set(next, now);
+        next.setReading(expandedNow.current);
         const at = shown?.place() ?? place.current;
         await next.show(doc, at);
         if (!live) return;
@@ -181,6 +184,12 @@ export default function PdfView(props: DocViewProps) {
     },
     [keep, retire],
   );
+
+  // over the whole window the automatic zoom opens a page at reading size; back in the pane, at its width
+  useEffect(() => {
+    expandedNow.current = expanded;
+    stage.current?.setReading(expanded);
+  }, [expanded]);
 
   // the place a press asked for, once the document stands; each press once
   const at = props.at;

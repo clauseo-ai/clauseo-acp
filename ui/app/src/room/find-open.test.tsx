@@ -142,7 +142,7 @@ test("a conversation found in something said opens at that entry: paged back to 
   expect(shown.mock.contexts.map((el) => (el as HTMLElement).dataset["entryId"])).toContain(target);
 });
 
-test("a paper found by its file name opens its matter and the paper, by its FileRefId", async () => {
+test("a paper found by its file name opens its matter and the paper, by its FileRefId: a PDF as its tab (preview/which.ts)", async () => {
   const FILE = uuid(17, 8);
   h = await mountRoom({
     next: fakeNext({
@@ -182,7 +182,8 @@ test("a paper found by its file name opens its matter and the paper, by its File
   expect(row?.querySelector(".room-find-hit")?.closest("bdi")?.textContent).toBe("Surety bond.pdf");
   await act(async () => row?.click());
   await h.settle();
-  expect(h.transport.only("open_file")).toEqual([{ call: "open_file", file: FILE }]);
+  expect(h.transport.only("open_file")).toEqual([]);
+  expect(h.host.querySelector(`[data-testid="doc-tab"][data-file="${FILE}"]`)).not.toBeNull();
 });
 
 /** An archived conversation's found entry and its thread's window: its header, a question (order 2), its answer (3). */

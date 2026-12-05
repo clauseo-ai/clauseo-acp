@@ -267,8 +267,7 @@
 
 /* pdf.js's own parts, outside the layers as its sheet is, so these win over it: the pages on the desk with a gutter
    (fit width leaves it, stage.ts), white in both looks, its loading icon gone (the place is drawn, then the page); the
-   hits a find marks in a warm tint and the one in hand stronger, never pdf.js's magenta and green; words chosen in a
-   quiet blue. */
+   marks below; words chosen in a quiet blue. */
 .pv-scroll .pdfViewer {
   padding: 12px 0 24px;
 }
@@ -281,9 +280,21 @@
 .pv-scroll .pdfViewer .page .loadingIcon {
   display: none;
 }
+/* Colours keep their meanings: yellow is the lawyer's to act on, red and green a change's; none of them marks words
+   here. Find's hits are a cool grey-blue, the one in hand deeper and ringed, plain on the white page in both looks. The
+   words an answer pointed to take the relied tone, the tint and the line the reader gives relied-on words: the light
+   look's --relied-mark and --relied, since the paper is white in both looks. */
 .pv-scroll .textLayer .highlight {
-  --highlight-bg-color: oklch(85% 0.09 85 / 0.45);
-  --highlight-selected-bg-color: oklch(78% 0.15 75 / 0.6);
+  --highlight-bg-color: oklch(88% 0.025 250 / 0.6);
+  --highlight-selected-bg-color: oklch(76% 0.07 250 / 0.6);
+}
+.pv-scroll .textLayer .highlight.selected {
+  box-shadow: 0 0 0 1.5px oklch(45% 0.11 250);
+}
+.pv-scroll[data-marking] .textLayer .highlight.selected {
+  --highlight-selected-bg-color: oklch(90.84% 0.0162 82.79);
+  box-shadow: 0 1.5px 0 oklch(46.33% 0.0162 78.15);
+  border-radius: 0;
 }
 .pv-scroll .textLayer ::selection {
   background: oklch(70% 0.09 250 / 0.35);
