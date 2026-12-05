@@ -41,7 +41,7 @@ export function loadVersions(): Promise<Chunk> {
 }
 
 /** A mid window, where the rail folds behind Matters and Versions' panel opens over the work (responsive.css). */
-const MID = "(min-width: 1000px) and (max-width: 1199px)";
+const MID = "(min-width: 640px) and (max-width: 1199px)";
 const midQuery = () => (typeof matchMedia === "function" ? matchMedia(MID) : null);
 const onMid = (fn: () => void) => {
   const q = midQuery();

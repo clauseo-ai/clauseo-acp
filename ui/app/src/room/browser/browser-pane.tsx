@@ -13,6 +13,7 @@
 // Not now leaves the browser the lawyer's, and Clauseo waits: the card in the conversation stays until Done, carry on.
 // The page's tabs are listed when there is more than one; choosing one shows it here and opens nothing in the browser.
 import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { useDisplay } from "@clauseo/components/lib/display.ts";
 import { bw } from "@clauseo/components/lib/words-browser.ts";
 import { IconExpand, IconPadlock } from "@clauseo/components/icons/icons.tsx";
@@ -27,18 +28,31 @@ import "./browser.css";
 /** How long the window's size settles before the browser is asked to lay the page out at it. */
 const SIZE_SETTLE_MS = 150;
 
-/** The room's Browser tab: the open conversation's panel, while it runs. */
+/** The room's Browser tab: the open conversation's panel, while it runs. Over the whole window it stands in the
+ * page's body, out of the pane, so a hidden pane (the papers' toggle, or the panel over the work from 640 to 999 px
+ * starting closed) never hides it, and no key inside it reaches the pane's own. Leaving it gives the focus to the
+ * card's Open the browser, or with no card to the composer, never to the page's body. */
 export function RoomBrowserTab({ browser }: { browser: RoomBrowser }) {
   if (browser.panel === null) return null;
-  return (
+  const collapse = () => {
+    browser.setFull(false);
+    requestAnimationFrame(() =>
+      (
+        document.querySelector<HTMLElement>('[data-testid="browser-open"]') ??
+        document.querySelector<HTMLElement>(".room-composer textarea")
+      )?.focus({ preventScroll: true }),
+    );
+  };
+  const pane = (
     <BrowserPane
       feed={browser.feed}
       panel={browser.panel}
       expanded={browser.full}
       onExpand={browser.open}
-      onCollapse={() => browser.setFull(false)}
+      onCollapse={collapse}
     />
   );
+  return browser.full ? createPortal(pane, document.body) : pane;
 }
 
 export function BrowserPane({
@@ -67,21 +81,36 @@ export function BrowserPane({
     if (expanded) heading.current?.focus({ preventScroll: true });
   }, [expanded, lawyer]);
 
-  // the page laid out at the window's size while the lawyer holds the browser over it, once the size settles
+  // the page laid out at the window's size while the lawyer holds the browser over it, once the size settles: at each
+  // new size, and when the hold starts with the window already open (Take over, or Clauseo asking), at the size known
   const timer = useRef(0);
   const asked = useRef("");
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-  useEffect(() => {
-    if (!lawyer) asked.current = "";
-  }, [lawyer]);
-  const onStage = (size: { w: number; h: number }) => {
+  const stage = useRef<{ w: number; h: number } | null>(null);
+  const holds = lawyer && expanded;
+  const settle = () => {
     window.clearTimeout(timer.current);
+    const size = stage.current;
+    if (!holds || size === null) return;
     timer.current = window.setTimeout(() => {
       const key = `${size.w}x${size.h}`;
       if (key === asked.current) return;
       asked.current = key;
       void feed.send(thread, { size });
     }, SIZE_SETTLE_MS);
+  };
+  const settling = useRef(settle);
+  useEffect(() => {
+    settling.current = settle;
+  });
+  useEffect(() => {
+    // a hold that ends forgets what it asked: the hand back cleared the size in the browser
+    if (!lawyer) asked.current = "";
+    settling.current();
+  }, [lawyer, holds]);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const onStage = (size: { w: number; h: number }) => {
+    stage.current = size;
+    settle();
   };
 
   const take = () => {
@@ -90,6 +119,8 @@ export function BrowserPane({
   };
   // handing back gives the room back too
   const give = () => {
+    window.clearTimeout(timer.current);
+    asked.current = "";
     void feed.send(thread, { give: {} });
     onCollapse();
   };
@@ -175,13 +206,7 @@ export function BrowserPane({
             </Button>
           </div>
         )}
-        <PageInput
-          feed={feed}
-          panel={panel}
-          fit="contain"
-          leaveTo={done}
-          {...(lawyer ? { onStage } : {})}
-        />
+        <PageInput feed={feed} panel={panel} fit="contain" leaveTo={done} onStage={onStage} />
       </section>
     );
 

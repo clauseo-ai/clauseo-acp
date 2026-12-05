@@ -10,7 +10,8 @@
 // would do, so the page tells it the two shown flags whenever they change: below 1200 px the sidebar's is the panel's.
 // From 640 to 999 px the papers stand as a panel over the work (rail-shown.ts's usePapersOver): their toggle opens and
 // closes that panel, the room's own `paneOpen`, which starts closed and leaves the kept choice alone, as the folded
-// rail's does; Escape inside it closes it and gives the focus back to the toggle.
+// rail's does: the focus goes into it as it opens, Escape inside it closes it and gives the focus back to the toggle,
+// and it and the folded rail's panel never stand open together.
 import { usePapersOver, useRailShown } from "@clauseo/components/clauseo/rail-shown.ts";
 import type { RoomScope } from "@clauseo/components/clauseo/room-scope.ts";
 import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
@@ -65,6 +66,13 @@ export function useRoomLayout({
   const wide = useRailShown();
   const over = usePapersOver();
   const [paneOpen, setPaneOpen] = useState(false);
+  // the panel belongs to the width that has it: leaving it, and coming back, finds it closed (state set while
+  // rendering, as React's guide has it for state that follows another)
+  const [wasOver, setWasOver] = useState(over);
+  if (wasOver !== over) {
+    setWasOver(over);
+    setPaneOpen(false);
+  }
   const papersToggle = useRef<HTMLButtonElement>(null);
   const keep = (next: Layout) => {
     writeLayout(label, next);
@@ -90,7 +98,11 @@ export function useRoomLayout({
     if (!wide) {
       // closed by its key or the menu from inside the panel, the focus would drop to the page: fold() gives it back
       if (railOpen) fold();
-      else setRailOpen(true);
+      else {
+        // one panel over the work at a time: the matters' opening closes the papers'
+        setPaneOpen(false);
+        setRailOpen(true);
+      }
       return;
     }
     if (layout.sidebar && holds("rail", ".ver-panel")) railToggle.current?.focus();
@@ -99,6 +111,16 @@ export function useRoomLayout({
   const togglePapers = () => {
     if (over) {
       if (paneOpen && holds("pane")) papersToggle.current?.focus();
+      if (!paneOpen) {
+        // one panel over the work at a time, and the focus goes into it: it comes last in the page's order
+        setRailOpen(false);
+        requestAnimationFrame(() =>
+          document
+            .getElementById(room.id("pane"))
+            ?.querySelector<HTMLElement>("button, a[href], input, [tabindex='0']")
+            ?.focus(),
+        );
+      }
       setPaneOpen(!paneOpen);
       return;
     }
@@ -114,7 +136,10 @@ export function useRoomLayout({
   const papersShown = over ? paneOpen : layout.papers;
   const openRail = () => {
     if (wide && !layout.sidebar) keep({ ...layout, sidebar: true });
-    else setRailOpen(true);
+    else {
+      setPaneOpen(false);
+      setRailOpen(true);
+    }
   };
   const sidebarShown = wide ? layout.sidebar : railOpen;
   // the Mac's View menu says Hide or Show by what a press would do; the desktop does nothing off the Mac
@@ -139,7 +164,10 @@ export function useRoomLayout({
     closePane,
     paneKeys: {
       onKeyDown: (e) => {
-        if (e.key === "Escape" && !e.defaultPrevented && closePane()) e.preventDefault();
+        // a key from the browser over the window, which React passes up its tree from outside the pane, is not
+        // the pane's
+        const inside = e.target instanceof Node && e.currentTarget.contains(e.target);
+        if (e.key === "Escape" && inside && !e.defaultPrevented && closePane()) e.preventDefault();
       },
     },
     attrs: {

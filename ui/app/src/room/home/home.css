@@ -125,7 +125,7 @@
 .room-work[data-home] .room-transcript {
   display: none;
 }
-/* under 1000 px the centre and the work are boxes no more (responsive.css) and the page scrolls: the head, the field
+/* under 640 px the centre and the work are boxes no more (responsive.css) and the page scrolls: the head, the field
    and the list follow the window's order (the thread 1, the composer 3), the field standing in the page, not docked */
 @variant max-mid {
   .room-work[data-home]::before,

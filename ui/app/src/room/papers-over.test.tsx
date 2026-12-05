@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 // From 640 to 999 px the papers stand as a panel over the work (room-layout.ts, responsive.css; its rules are
 // components/clauseo/papers-over.test.ts's). Here, in a window 760 px wide: the panel starts closed whatever the kept
-// choice, the papers' toggle opens and closes it, and Escape inside it closes it and gives the focus back to the toggle.
+// choice, the papers' toggle opens and closes it, Escape inside it closes it and gives the focus back to the toggle,
+// and it and the matters' panel never stand open together.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test } from "vitest";
@@ -91,4 +92,19 @@ test("at 760 px Escape in the open papers closes them, and the focus goes back t
   );
   expect(room()?.getAttribute("data-wall")).toBe("hidden");
   expect(document.activeElement).toBe(toggle());
+});
+
+test("at 760 px the papers' panel and the matters' panel close each other", async () => {
+  await mount();
+  const railToggle = () =>
+    host?.querySelector<HTMLButtonElement>("[data-testid=rail-toggle]") ?? null;
+  const railOpen = () => host?.querySelector("nav.room-rail")?.hasAttribute("data-open") === true;
+  await act(async () => railToggle()?.click());
+  expect(railOpen()).toBe(true);
+  await act(async () => toggle()?.click());
+  expect(room()?.hasAttribute("data-wall")).toBe(false);
+  expect(railOpen()).toBe(false);
+  await act(async () => railToggle()?.click());
+  expect(railOpen()).toBe(true);
+  expect(room()?.getAttribute("data-wall")).toBe("hidden");
 });

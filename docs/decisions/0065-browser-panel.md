@@ -51,8 +51,12 @@ What forced the shape:
 - **Size.** While the lawyer holds the browser over the whole window, the window asks for the
   watched tab to be laid out at the size of the box that shows it (`size`, held to 240 to 2560
   CSS pixels), so the page fills the window instead of a 1280 by 720 picture scaled into it. The
-  guard sets `Emulation.setDeviceMetricsOverride` on its own session of that tab, moves it with
-  the watched tab, and clears it at Hand back, so the agent gets its own size again.
+  guard sets `Emulation.setDeviceMetricsOverride` on its own session of that tab and moves it with
+  the watched tab. Chrome ends every session's override when any one clears its own (tried on
+  Chrome 157: another session's 1280 by 520 came back as the window's 1280 by 633), so before it
+  first sets one the guard reads the page's size (`Page.getLayoutMetrics`), and at Hand back it
+  clears its own and lays the page out at that size again, waiting for both answers before the
+  agent hears the hand back.
 - **Dialogs.** `Page.javascriptDialogOpening` reaches the guard's sessions as agent-browser's;
   agent-browser accepts alerts and `beforeunload` itself. A confirm or prompt brings the panel
   forward, and the lawyer's answer goes as `Page.handleJavaScriptDialog`.
@@ -122,7 +126,8 @@ typed there, and Open the browser brings it over the whole window. The composer'
 says "Waiting for you in the browser.", the Browser tab and the papers' toggle carry the court
 yellow dot, and the rail shows another conversation or matter whose browser waits as it shows a
 question. Only a question the page asks that only a person answers (a confirm or a prompt) opens
-the browser over the window on its own. Over the window: a row beside the window's controls (back
+the browser over the window on its own; it stands over the whole window in the page's body, so a
+hidden pane never hides it. Over the window: a row beside the window's controls (back
 to the conversation, the address with the site first and a padlock for https, Back, Forward and
 Reload), the request (Not now, which leaves the browser the lawyer's and the card standing, and
 Done, carry on, which hands it back), and the page as large as the window allows, its edge court
@@ -151,7 +156,9 @@ overtakes the last keys typed. Done, carry on (Hand back) gives the room back.
   the rail as a question and opens when the lawyer goes there, and the agent's ask waits. While
   the lawyer holds the browser over the window the page is laid out at the window's size, so a
   page the agent reads right after the hand back may reflow to its own size again. The lawyer's
-  hold ends only with Hand back or the browser's stop. While the panel fills the window the room
+  hold ends only with Hand back or the browser's stop. A desktop window from 640 to 999 px wide
+  has no column for the pane: the Browser tab, with the documents, opens as a panel over the
+  conversation from the papers' toggle (`responsive.css`, pane-over). While the panel fills the window the room
   behind it stays in the tab order.
 - No JS-visible effect of `Runtime.enable` was found in Chrome 157 (the stack, element-id, getter
   and timing probes were tried), so the gate is tested at the routing level, not against a page.

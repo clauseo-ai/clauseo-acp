@@ -1,5 +1,5 @@
-// The page the lawyer can act in (decision record 0065): its picture (page-picture.tsx) with who holds it on its edge,
-// and, while the lawyer holds the browser, their mouse, wheel, keys, paste and an input method's typing (Hindi and
+// The page the lawyer can act in (decision record 0065): its picture (page-picture.tsx), and while the lawyer holds the
+// browser "You're in control" on its edge and their mouse, wheel, keys, paste and an input method's typing (Hindi and
 // other Indian languages included) straight into the page. A question the page asks (alert, confirm, prompt) stands
 // as a card over the picture.
 //
@@ -122,9 +122,11 @@ export function PageInput({
       {...(onStage === undefined ? {} : { onStage })}
       {...(lawyer ? { className: "bp-yours" } : {})}
     >
-      <span className="bp-holder" data-testid="browser-holder">
-        {bw(lang, lawyer ? "You're in control" : "Clauseo is browsing")}
-      </span>
+      {lawyer && (
+        <span className="bp-holder" data-testid="browser-holder">
+          {bw(lang, "You're in control")}
+        </span>
+      )}
       {lawyer && (
         <textarea
           ref={keys}

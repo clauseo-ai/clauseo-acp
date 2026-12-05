@@ -1,4 +1,4 @@
-/* The room at other widths. A mid window folds the rail behind the sidebar's toggle; under 1000 px the room is one
+/* The room at other widths. A mid window folds the rail behind the sidebar's toggle; under 640 px the room is one
    column, the composer docked to the bottom, and the toggle opens the list over it. These rules stand outside
    the cascade layers on purpose: at these widths they override the primitives' own classes, such as the search
    field's width and the Ask button's sides. */
@@ -116,7 +116,7 @@
 .room-window[data-wall="hidden"] .room-pane {
   display: none;
 }
-/* from 1000 px their column goes to nothing, and the work stands 12 px in from the window's right, as from its left
+/* from 640 px their column goes to nothing, and the work stands 12 px in from the window's right, as from its left
    on a mid window */
 @variant mid {
   .room-window[data-wall="hidden"] {
@@ -225,7 +225,7 @@
     align-items: center;
     column-gap: var(--s3);
   }
-  /* The sidebar's toggle opens the list as a panel over the work, as the folded rail does from 1000 px: nothing under
+  /* The sidebar's toggle opens the list as a panel over the work, as the folded rail does from 640 px: nothing under
      it moves and the page grows by nothing (D-061; at 960 px the list once ran inline and pushed the work below the fold). It stands
      fixed under the toolbar, which keeps the window's top where the window draws its own frame, and its list scrolls
      inside it. Escape in it folds it, as in the folded rail */
@@ -494,97 +494,37 @@
 }
 
 /* ---------- 640 to 999 px: a desktop window turned portrait or dragged narrow (rail-shown.ts's usePapersOver). The
-   one-column room above, but the room keeps the window's height: the conversation scrolls in its own surface, from
-   under the toolbar down to the composer, which stays at the window's foot, and the papers (and the browser, their
-   tab) stand as a panel over the work from the right, as the matters do from the left, opened and closed by their
-   toggle (room-layout.ts). Under 640 px, a phone's width, the page scrolls whole, as above. ---------- */
-@variant side {
-  @variant max-mid {
-    .room-window,
-    :root .room-window[data-wall="hidden"] {
-      height: var(--view-h);
-      height: var(--view-dh);
-      min-height: 0;
-      overflow: hidden;
-    }
-    .room-centre {
-      display: flex;
-      flex: 1;
-      min-height: 0;
-      margin: 0 var(--s2) var(--s2);
-      background: var(--surface);
-      border-radius: var(--r-surface);
-      box-shadow: var(--e2);
-    }
-    .room-work {
-      display: flex;
-    }
-    .room-thread {
-      overflow-y: auto;
-      background: transparent;
-      border-radius: 0;
-      box-shadow: none;
-      margin: 0;
-      contain: strict;
-    }
-    /* the composer at the work's foot, inside its surface, as on a wide window */
-    .room-composer,
-    .room-centre[data-more] .room-composer {
-      position: static;
-      margin: 0;
-      padding: var(--s2) var(--s3) var(--s3);
-      border-radius: 0;
-      background: transparent;
-      box-shadow: none;
-    }
-    /* its parts stand in the reading column, centred, as the conversation's do above it */
-    .room-composer > * {
-      max-width: var(--measure);
-      margin-inline: auto;
-    }
-    /* the pinned question and a turned page stand over the work, as on a wide window: the pin at the work's top, not
-     under the toolbar as the frame contract puts it for a page that scrolls whole */
-    :root .room-pin,
-    :root[data-frame="own"] .room-pin {
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      padding: var(--pin-pad-y) var(--s4);
-      border-radius: var(--r-surface) var(--r-surface) 0 0;
-    }
-    .turn {
-      position: absolute;
-      left: 0;
-      right: 0;
-      top: 0;
-      bottom: var(--composer-h, var(--composer-h-rest));
-      z-index: 3;
-      margin: 0;
-      border-radius: var(--r-surface) var(--r-surface) 0 0;
-      box-shadow: none;
-    }
-    .turn-scroll {
-      overflow-y: auto;
-    }
-    /* the papers' panel, over the work from the right; the browser's tab takes more of the window */
-    .room-pane {
-      position: fixed;
-      z-index: 10;
-      top: var(--top-h, var(--toolbar));
-      right: calc(var(--s3) + env(safe-area-inset-right));
-      bottom: calc(var(--s3) + env(safe-area-inset-bottom));
-      width: min(var(--pane-over-w), calc(var(--view-w) - 2 * var(--s3)));
-      padding: var(--s3) var(--s4) var(--s4);
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      border-radius: var(--r-card);
-      background: var(--ground);
-      box-shadow: var(--e3);
-    }
-    .room-pane[data-pane-tab="browser"],
-    .room-pane[data-pane-tab="view"] {
-      width: min(var(--pane-over-w-wide), calc(var(--view-w) - 2 * var(--s3)));
-    }
+   desktop room, the rail folded behind its toggle, but the papers have no column: the work takes the window's
+   width, and the papers (and the browser, their tab) stand as a panel over it from the right, as the matters do from
+   the left, opened and closed by their toggle (room-layout.ts). ---------- */
+@variant pane-over {
+  .room-window {
+    --pane-w: 0px;
+    --wall-reach: calc(-1 * var(--s3));
+  }
+  .room-centre {
+    margin-right: var(--s3);
+  }
+  /* the papers' panel, under the toolbar at the right, its list scrolling inside it; above the folded rail's panel,
+     which the room closes as this one opens */
+  .room-pane {
+    position: fixed;
+    z-index: 11;
+    top: var(--top-h, var(--toolbar));
+    right: calc(var(--s3) + env(safe-area-inset-right));
+    bottom: calc(var(--s3) + env(safe-area-inset-bottom));
+    width: min(var(--pane-over-w), calc(var(--view-w) - 2 * var(--s3)));
+    margin: 0;
+    padding: var(--s3) var(--s4) var(--s4);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: var(--r-card);
+    background: var(--ground);
+    box-shadow: var(--e3);
+  }
+  /* the browser's tab and a view's take more of the window */
+  .room-pane[data-pane-tab="browser"],
+  .room-pane[data-pane-tab="view"] {
+    width: min(var(--pane-over-w-wide), calc(var(--view-w) - 2 * var(--s3)));
   }
 }

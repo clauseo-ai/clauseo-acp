@@ -117,7 +117,7 @@ pub(crate) fn handed_back(page: &str) -> String {
 /// One piece of work for the panel's worker.
 pub(crate) enum Job {
     /// A browser started; its pages, to discover.
-    Started(Pages),
+    Started(Box<Pages>),
     /// The browser stopped.
     Stopped,
     /// A message on the guard's sessions.
@@ -207,7 +207,7 @@ impl Panel {
         match Pages::attach(devtools.commander()) {
             Ok(pages) => {
                 self.running.store(true, Ordering::SeqCst);
-                self.send(Job::Started(pages));
+                self.send(Job::Started(Box::new(pages)));
             }
             Err(error) => note(&format!("the browser panel could not attach: {error}")),
         }
@@ -286,7 +286,7 @@ impl Worker {
             Job::Started(mut pages) => {
                 pages.discover();
                 pages.set_watching(self.watching);
-                self.pages = Some(pages);
+                self.pages = Some(*pages);
             }
             Job::Stopped => {
                 self.typed.end();

@@ -19,8 +19,10 @@
 //! While the lawyer holds the browser, the window may ask for the watched tab to be laid out at
 //! the size of the panel that shows it ([`viewport`], `Emulation.setDeviceMetricsOverride`), so
 //! the page fills the panel instead of a 1280 by 720 picture scaled into it. The size follows the
-//! watched tab, and [`Pages::unsize`] clears it at the hand back, so the agent gets its own size
-//! again.
+//! watched tab. A clear from any session ends every session's override of the page (agent-browser
+//! sets its own viewport), so the guard reads the page's size before it first sets one, and
+//! [`Pages::unsize`] at the hand back clears its own and lays the page out at that size again:
+//! the agent finds the page as it left it.
 
 use std::time::Duration;
 
@@ -83,8 +85,8 @@ pub(crate) struct Pages {
     dialog: Option<Dialog>,
     /// The size the window asked for, in CSS pixels, while the lawyer holds the browser.
     size: Option<(u64, u64)>,
-    /// The session the size is set on.
-    sized: Option<String>,
+    /// The session the size is set on, and the page's own size there before it was.
+    sized: Option<(String, Option<(u64, u64)>)>,
 }
 
 impl Pages {
@@ -256,7 +258,11 @@ impl Pages {
                 if self.cast.as_deref() == Some(child) {
                     self.cast = None;
                 }
-                if self.sized.as_deref() == Some(child) {
+                if self
+                    .sized
+                    .as_ref()
+                    .is_some_and(|(session, _)| session == child)
+                {
                     self.sized = None;
                 }
             }
@@ -346,47 +352,93 @@ impl Pages {
             return;
         }
         self.size = Some((width, height));
-        // a new size on the same session: set it again
-        self.sized = None;
         self.apply_size();
     }
 
-    /// Clears the size the window asked for, so the page goes back to the browser's own.
+    /// Clears the size the window asked for, the page laid out at its own size again before the
+    /// hand back goes on: the agent's next look at the page sees what it left.
     pub(crate) fn unsize(&mut self) {
         self.size = None;
-        self.apply_size();
+        if let Some((old, own)) = self.sized.take() {
+            self.give_back(&old, own);
+        }
     }
 
     /// Whether a size is set, and on which session (tests).
     #[cfg(test)]
     pub(crate) fn sized(&self) -> (Option<(u64, u64)>, Option<&str>) {
-        (self.size, self.sized.as_deref())
+        (
+            self.size,
+            self.sized.as_ref().map(|(session, _)| session.as_str()),
+        )
     }
 
-    /// Puts the asked size on the watched tab's session and clears it from any other.
+    /// Puts the asked size on the watched tab's session and gives any other its own back.
     fn apply_size(&mut self) {
         let wanted = self
             .size
             .and_then(|_| self.watched_tab().and_then(|tab| tab.session.clone()));
-        if wanted.is_some() && wanted == self.sized {
-            return;
-        }
-        if let Some(old) = self.sized.take()
-            && Some(&old) != wanted.as_ref()
+        let current = self.sized.as_ref().map(|(session, _)| session.clone());
+        // the same tab at a new size: set it, keeping the page's own size read before
+        if let (Some(session), Some((width, height))) = (&wanted, self.size)
+            && wanted == current
         {
-            self.commander.send(
-                "Emulation.clearDeviceMetricsOverride",
-                json!({}),
-                Some(&old),
-            );
-        }
-        if let (Some(session), Some((width, height))) = (&wanted, self.size) {
             let params = json!({"width": width, "height": height, "deviceScaleFactor": 0,
                 "mobile": false});
             self.commander
                 .send("Emulation.setDeviceMetricsOverride", params, Some(session));
+            return;
         }
-        self.sized = wanted;
+        if let Some((old, own)) = self.sized.take()
+            && Some(&old) != wanted.as_ref()
+        {
+            self.give_back(&old, own);
+        }
+        if let (Some(session), Some((width, height))) = (&wanted, self.size) {
+            let own = self.own_size(session);
+            let params = json!({"width": width, "height": height, "deviceScaleFactor": 0,
+                "mobile": false});
+            self.commander
+                .send("Emulation.setDeviceMetricsOverride", params, Some(session));
+            self.sized = Some((session.clone(), own));
+        }
+    }
+
+    /// The size `session`'s page is laid out at now, in CSS pixels; none when it does not say.
+    fn own_size(&self, session: &str) -> Option<(u64, u64)> {
+        let metrics = self
+            .commander
+            .call(
+                "Page.getLayoutMetrics",
+                json!({}),
+                Some(session),
+                HISTORY_WAIT,
+            )
+            .ok()?;
+        let viewport = metrics.get("cssLayoutViewport")?;
+        let side = |name: &str| viewport.get(name).and_then(Value::as_u64);
+        Some((side("clientWidth")?, side("clientHeight")?))
+    }
+
+    /// Ends the guard's size on `session` and, where the page's own size was read, lays it out
+    /// at that size again; each waits for the browser's answer.
+    fn give_back(&self, session: &str, own: Option<(u64, u64)>) {
+        let _cleared = self.commander.call(
+            "Emulation.clearDeviceMetricsOverride",
+            json!({}),
+            Some(session),
+            HISTORY_WAIT,
+        );
+        if let Some((width, height)) = own {
+            let params = json!({"width": width, "height": height, "deviceScaleFactor": 0,
+                "mobile": false});
+            let _restored = self.commander.call(
+                "Emulation.setDeviceMetricsOverride",
+                params,
+                Some(session),
+                HISTORY_WAIT,
+            );
+        }
     }
 
     fn watched_tab(&self) -> Option<&Tab> {

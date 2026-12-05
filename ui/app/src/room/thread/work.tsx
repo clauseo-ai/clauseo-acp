@@ -344,7 +344,7 @@ export function Work({
         </Suspense>
       )}
       <ThreadActionsContext value={session.actions}>
-        {/* the list's box, holding Thread, whose .room-thread is the scroller inside it; below 1000 px it takes the
+        {/* the list's box, holding Thread, whose .room-thread is the scroller inside it; below 640 px it takes the
             thread's place in the one column (responsive.css orders the thread first); Home hides it (home.css) */}
         <div
           data-testid="transcript"

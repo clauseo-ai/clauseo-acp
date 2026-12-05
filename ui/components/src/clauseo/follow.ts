@@ -5,7 +5,7 @@
 // Coming back down to the end follows again, and so does Latest (`end`) and a question sent.
 //
 // The place is read and set through `FollowPlace`, so the logic knows nothing of which element scrolls: the thread
-// itself on a wide window, the page under 1000 px (thread.tsx gives both). Nothing here runs a timer or a frame of its
+// itself on a wide window, the page under 640 px (thread.tsx gives both). Nothing here runs a timer or a frame of its
 // own: it acts when the thread tells it something happened, once a frame at most for a scroll, and after layout for a
 // change of size (a ResizeObserver), so a streamed line costs a few reads of what layout has already worked out and,
 // at most, one write.
@@ -18,7 +18,7 @@ export const GLIDE_MS = 1000;
 /** Where the thread's end is, and how to go there. */
 export type FollowPlace = {
   /** Px from the end of the thread to the bottom of what shows: 0 at the end, more above it, less past it (the page
-   * under 1000 px can scroll on past the thread, into the papers). */
+   * under 640 px can scroll on past the thread, into the papers). */
   gap(): number;
   /** The scroll position, which grows going down: only its changes are read, to tell an upward move. */
   top(): number;

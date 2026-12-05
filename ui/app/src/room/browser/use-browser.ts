@@ -80,18 +80,26 @@ export function useRoomBrowser(
     setTab("browser");
     setFullFor(thread);
   };
-  // the page's own question opens the browser once each time it comes
-  const asking = panel !== null && pageAsks(panel);
-  const was = useRef(false);
+  // the page's own question opens the browser once each time it comes, in each conversation
+  const asking = panel !== null && pageAsks(panel) ? panel.thread : null;
+  const was = useRef<string | null>(null);
   const opening = useRef(open);
   // the latest open, which sees the latest thread
   useEffect(() => {
     opening.current = open;
   });
   useEffect(() => {
-    if (asking && !was.current) opening.current();
+    if (asking !== null && asking !== was.current) opening.current();
     was.current = asking;
   }, [asking]);
+  // a browser that stops leaves the window: started again later, it opens nothing on its own
+  // (state set while rendering, as React's guide has it for state that follows a prop)
+  const running = panel !== null;
+  const [ran, setRan] = useState(running);
+  if (ran !== running) {
+    setRan(running);
+    if (!running) setFullFor(null);
+  }
   const waiting = useMemo(() => waitingThreads(panels), [panels]);
   const inFront = tab === "browser" && panel === null ? "papers" : tab;
   const full = panel !== null && fullFor === panel.thread;

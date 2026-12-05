@@ -47,26 +47,20 @@ export function PagePicture({
   const [picture, setPicture] = useState<Size | null>(null);
   const [room, setRoom] = useState<Size | null>(null);
 
-  useEffect(() => {
-    let painting = Promise.resolve();
-    return listenFrames(feed, thread, (next) => {
-      painting = painting
-        .then(async () => {
-          const c = drawOn.current;
-          if (c === null) return;
-          const bitmap = await createImageBitmap(next.image);
-          if (c.width !== bitmap.width) c.width = bitmap.width;
-          if (c.height !== bitmap.height) c.height = bitmap.height;
-          c.getContext("2d")?.drawImage(bitmap, 0, 0);
-          bitmap.close();
-          if (meta !== undefined) meta.current = next.meta;
-          const drawn = { w: c.width, h: c.height };
-          setPicture((was) => (was?.w === drawn.w && was.h === drawn.h ? was : drawn));
-        })
-        // a frame that would not decode is skipped; the next one draws
-        .catch(() => {});
-    });
-  }, [feed, thread, drawOn, meta]);
+  useEffect(
+    () =>
+      listenFrames(feed, thread, ({ meta: frameMeta, bitmap }) => {
+        const c = drawOn.current;
+        if (c === null) return;
+        if (c.width !== bitmap.width) c.width = bitmap.width;
+        if (c.height !== bitmap.height) c.height = bitmap.height;
+        c.getContext("2d")?.drawImage(bitmap, 0, 0);
+        if (meta !== undefined) meta.current = frameMeta;
+        const drawn = { w: c.width, h: c.height };
+        setPicture((was) => (was?.w === drawn.w && was.h === drawn.h ? was : drawn));
+      }),
+    [feed, thread, drawOn, meta],
+  );
 
   useEffect(() => {
     const box = stage.current;

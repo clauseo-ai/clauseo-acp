@@ -130,7 +130,7 @@ test(
 );
 
 test(
-  "in one column, a matter open, it heads the work before the thread, where the docked composer cannot cover it",
+  "at 800 px, a matter open, it heads the work before the thread: the papers there are a panel that starts closed",
   async () => {
     await mount(800, [A]);
     expect(document.querySelector('[data-testid="open-folder"]')).toBeNull();

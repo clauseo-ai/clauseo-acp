@@ -14,7 +14,8 @@ import type {
   BrowserPanel,
   PanelInput,
 } from "../../transport/browser-feed.ts";
-import { BrowserPane } from "./browser-pane.tsx";
+import { BrowserPane, RoomBrowserTab } from "./browser-pane.tsx";
+import type { RoomBrowser } from "./use-browser.ts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -84,7 +85,7 @@ test("while the agent holds it, Take over goes and opens the browser over the wi
   await mount(feed, PANEL, () => {}, { onExpand: () => (expanded = true) });
   expect(asks).toContainEqual({ watch: true });
   expect(get("browser-keys")).toBeNull();
-  expect(get("browser-holder")?.textContent).toBe("Clauseo is browsing");
+  expect(get("browser-holder")).toBeNull();
   expect(get("browser-back")).toBeNull();
   await act(async () => get("browser-take")?.click());
   expect(asks).toContainEqual({ take: {} });
@@ -185,4 +186,27 @@ test("taken over unasked, the request says the browser is the lawyer's and Claus
   const line = get("browser-line");
   expect(line?.textContent).toContain("You have the browser");
   expect(line?.querySelector("h2")?.textContent).toBe("Clauseo waits until you're done.");
+});
+
+test("over the window the browser stands in the page's body, so a hidden pane never hides it", async () => {
+  const { feed } = recorder();
+  const browser: RoomBrowser = {
+    feed,
+    panel: { ...PANEL, holder: "lawyer", asked: "Sign in" },
+    full: true,
+    setFull: () => {},
+    open: () => {},
+    tab: "browser",
+    waiting: new Set(["t1"]),
+    waits: true,
+    othersWait: false,
+  };
+  host = document.createElement("div");
+  host.hidden = true;
+  document.body.append(host);
+  root = createRoot(host);
+  await act(async () => root?.render(<RoomBrowserTab browser={browser} />));
+  const pane = document.querySelector<HTMLElement>('[data-testid="browser-pane"]');
+  expect(pane?.parentElement).toBe(document.body);
+  expect(host.contains(pane)).toBe(false);
 });

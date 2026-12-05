@@ -1,7 +1,7 @@
 // The room's frame, as the approved room composes it (design/03-system/src/pages/room/room.tsx): one RoomScopeProvider
 // with Base UI's CSP mode inside, then the window: the toolbar, the rail, the work and the wall, laid out by shell.css
 // and responsive.css. Three columns from 1200 px, the rail folded behind the sidebar's toggle as a floating panel from
-// 1000 px, one column below; the sidebar and the papers each hide on their toggle (room-layout.ts). The rail is U2's (rail.tsx over matters.ts); the work is the live thread (thread/work.tsx). The window
+// 640 px, one column below (a phone's width); the sidebar and the papers each hide on their toggle (room-layout.ts). The rail is U2's (rail.tsx over matters.ts); the work is the live thread (thread/work.tsx). The window
 // draws its own frame (H19): the toolbar is the title bar, with the caption buttons wired to the window off the Mac and macOS's own traffic
 // lights over the corner lights' place on it, inside the desktop app; elsewhere (tests, the probe, a browser) the
 // buttons log their presses and the lights are painted. The plan is the open conversation's agent's (limits/live-plan.tsx, U12); until a host query no search, and
