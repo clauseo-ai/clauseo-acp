@@ -1,0 +1,61 @@
+// The PDF preview's strings and its tabs' (room/preview/, words-preview.ts): ids PDF-nn, a prefix of their own, apart
+// from the Word preview's DOCX-nn. Each in the real parts (pdf-states.tsx): the view over a sample lease at a pane's
+// width or expanded, Find's row, words chosen, the password's ask, each failure, and the pane's head with two documents
+// open. Every one is new copy for Rohan; the Hindi is provisional.
+import type { Entry } from "../entry.ts";
+import {
+  PdfFailedState,
+  PdfFindState,
+  PdfPasswordState,
+  PdfState,
+  PdfTabsState,
+} from "../pdf-states.tsx";
+import { previewWords } from "../words.ts";
+
+const SCREEN = "room/preview";
+const pane = { width: 1100, height: 760 };
+const ENTRIES: Entry[] = (
+  [
+    ["Page {n} of {count}", () => <PdfState />],
+    ["Previous page", () => <PdfState />],
+    ["Next page", () => <PdfState />],
+    ["Zoom out", () => <PdfState />],
+    ["Zoom in", () => <PdfState />],
+    ["Fit width", () => <PdfState />],
+    ["Find", () => <PdfState />],
+    ["Open", () => <PdfState />],
+    ["Pages", () => <PdfState expanded />],
+    ["Page {n}", () => <PdfState expanded />],
+    ["Find in this document", () => <PdfFindState found={3} />],
+    ["{n} of {count}", () => <PdfFindState found={3} />],
+    ["Previous match", () => <PdfFindState found={3} />],
+    ["Next match", () => <PdfFindState found={3} />],
+    ["Close find", () => <PdfFindState found={3} />],
+    ["No matches", () => <PdfFindState found={0} />],
+    ["A scan: its words can't be searched.", () => <PdfFindState found={0} scan />],
+    ["Ask about this", () => <PdfState press="select" />],
+    ["Copy", () => <PdfState press="select" />],
+    ["Opening {name}", () => <PdfState opening />],
+    ["This document is locked with a password.", () => <PdfPasswordState again={false} />],
+    ["Password", () => <PdfPasswordState again={false} />],
+    ["Open it", () => <PdfPasswordState again={false} />],
+    ["That password didn't open it. Try again.", () => <PdfPasswordState again />],
+    [
+      "This PDF is damaged, so Clauseo can't show it. Another program may still open it.",
+      () => <PdfFailedState failure="broken" />,
+    ],
+    ["This document is no longer in the matter's folder.", () => <PdfFailedState failure="gone" />],
+    ["The matter's folder didn't answer in time.", () => <PdfFailedState failure="late" />],
+    ["Clauseo couldn't show this document.", () => <PdfFailedState failure="unknown" />],
+    ["Try again", () => <PdfFailedState failure="late" />],
+    ["Close {name}", () => <PdfTabsState />],
+    ["Documents and open files", () => <PdfTabsState />],
+  ] as const
+).map(([key, render], i) => ({
+  id: `PDF-${String(i + 1).padStart(2, "0")}`,
+  words: previewWords(key),
+  screen: SCREEN,
+  ...pane,
+  render,
+}));
+export default ENTRIES;

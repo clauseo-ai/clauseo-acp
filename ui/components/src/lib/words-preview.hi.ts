@@ -1,45 +1,46 @@
 // The Hindi of words-preview.ts, keyed by its English. Loaded only for a Hindi display: words-hi.ts gathers every words
-// file's Hindi into one lazy chunk, and words-preview.ts imports this file's type alone. The Hindi is to come (null:
-// the English shows).
+// file's Hindi into one lazy chunk, and words-preview.ts imports this file's type alone. Provisional (5 Dec): the
+// formal आप, the danda, English names in Latin script.
 import type { Hindi } from "./words-core.ts";
 
 export const HI = {
   // a document's tab: the pane's close for it, and the row of tabs' name while documents are open
-  "Close {name}": null,
-  "Documents and open files": null,
+  "Close {name}": "{name} बंद करें",
+  "Documents and open files": "दस्तावेज़ और खुली फ़ाइलें",
   // the PDF's bar
-  "Page {n} of {count}": null,
-  "Previous page": null,
-  "Next page": null,
-  "Zoom out": null,
-  "Zoom in": null,
-  "Fit width": null,
-  Find: null,
-  Open: null,
+  "Page {n} of {count}": "पेज {n} / {count}",
+  "Previous page": "पिछला पेज",
+  "Next page": "अगला पेज",
+  "Zoom out": "ज़ूम आउट करें",
+  "Zoom in": "ज़ूम इन करें",
+  "Fit width": "चौड़ाई में फ़िट करें",
+  Find: "खोजें",
+  Open: "खोलें",
   // the find's row
-  "Find in this document": null,
-  "{n} of {count}": null,
-  "No matches": null,
-  "Previous match": null,
-  "Next match": null,
-  "Close find": null,
-  "A scan: its words can't be searched.": null,
+  "Find in this document": "इस दस्तावेज़ में खोजें",
+  "{n} of {count}": "{n} / {count}",
+  "No matches": "कुछ नहीं मिला",
+  "Previous match": "पिछला मिलान",
+  "Next match": "अगला मिलान",
+  "Close find": "खोज बंद करें",
+  "A scan: its words can't be searched.": "यह स्कैन है: इसके शब्द खोजे नहीं जा सकते।",
   // the pages down the side, over the whole window
-  Pages: null,
-  "Page {n}": null,
+  Pages: "पेज",
+  "Page {n}": "पेज {n}",
   // opening, and a password
-  "Opening {name}": null,
-  "This document is locked with a password.": null,
-  Password: null,
-  "Open it": null,
-  "That password didn't open it. Try again.": null,
+  "Opening {name}": "{name} खुल रहा है",
+  "This document is locked with a password.": "यह दस्तावेज़ पासवर्ड से बंद है।",
+  Password: "पासवर्ड",
+  "Open it": "इसे खोलें",
+  "That password didn't open it. Try again.": "उस पासवर्ड से यह नहीं खुला। फिर से कोशिश करें।",
   // what went wrong, and the way on
-  "This PDF is damaged, so Clauseo can't show it. Another program may still open it.": null,
-  "This document is no longer in the matter's folder.": null,
-  "The matter's folder didn't answer in time.": null,
-  "Clauseo couldn't show this document.": null,
-  "Try again": null,
+  "This PDF is damaged, so Clauseo can't show it. Another program may still open it.":
+    "यह PDF ख़राब है, इसलिए Clauseo इसे नहीं दिखा सकता। कोई दूसरा प्रोग्राम शायद इसे खोल ले।",
+  "This document is no longer in the matter's folder.": "यह दस्तावेज़ अब मामले के फ़ोल्डर में नहीं है।",
+  "The matter's folder didn't answer in time.": "मामले के फ़ोल्डर ने समय पर जवाब नहीं दिया।",
+  "Clauseo couldn't show this document.": "Clauseo यह दस्तावेज़ नहीं दिखा सका।",
+  "Try again": "फिर से कोशिश करें",
   // words chosen in a document
-  "Ask about this": null,
-  Copy: null,
+  "Ask about this": "इसके बारे में पूछें",
+  Copy: "कॉपी करें",
 } satisfies Hindi<string>;
