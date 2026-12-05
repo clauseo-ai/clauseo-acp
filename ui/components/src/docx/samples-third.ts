@@ -2,7 +2,14 @@
 // SmartArt diagram), a picture with no name, a table style with every condition. Never imported by shipped code.
 import { CHART } from "./samples-pictures.ts";
 import { base, p, r, STYLES } from "./samples.ts";
-import { anchoredDrawing, docx, inlineDrawing, picture, textBoxShape } from "./samples-build.ts";
+import {
+  anchoredDrawing,
+  docx,
+  inlineDrawing,
+  NAMESPACES,
+  picture,
+  textBoxShape,
+} from "./samples-build.ts";
 
 const T = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 const D = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
@@ -295,6 +302,31 @@ export function nested(): Promise<Uint8Array> {
   return docx({ ...base(""), body });
 }
 
+/** A letter with its letterhead on the first page only: a tracked change in the later pages' header, one inside a
+ * comment's words, and one in the body. The view draws the first page's header and not the later pages', and a
+ * comment's words in the lane: only the body's change is one the bar steps to; the other two are counted as not shown
+ * here. */
+export function unshown(): Promise<Uint8Array> {
+  const at = (id: number) => `w:id="${id}" w:author="Asha Rao" w:date="2026-12-05T20:39:00Z"`;
+  const add = (id: number, words: string) => `<w:ins ${at(id)}>${r(words)}</w:ins>`;
+  const body = [
+    p(r("Dear Ms Rao,")),
+    p(
+      `<w:commentRangeStart w:id="5"/>${r("We enclose the draft ")}${add(1, "for signature ")}${r("as agreed.")}<w:commentRangeEnd w:id="5"/><w:r><w:commentReference w:id="5"/></w:r>`,
+    ),
+    `<w:sectPr><w:headerReference w:type="default" r:id="rIdH"/><w:headerReference w:type="first" r:id="rIdH2"/><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708"/><w:titlePg/></w:sectPr>`,
+  ].join("");
+  const head2 = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ${NAMESPACES}>${p(r("Northgate Estates LLP"))}</w:hdr>`;
+  return docx({
+    ...base(""),
+    body,
+    header: p(r("Northgate Estates LLP ") + add(2, "Without prejudice")),
+    comments: `<w:comment ${at(5)} w:initials="AR"><w:p>${r("Check the ")}${add(3, "final ")}${r("wording.")}</w:p></w:comment>`,
+    rels: `<Relationship Id="rIdH" Type="${T}/header" Target="header1.xml"/><Relationship Id="rIdH2" Type="${T}/header" Target="header2.xml"/>`,
+    extra: [{ name: "word/header2.xml", data: head2 }],
+  });
+}
+
 export const THIRD: Readonly<Record<string, () => Promise<Uint8Array>>> = {
   objects,
   smartArt,
@@ -306,4 +338,5 @@ export const THIRD: Readonly<Record<string, () => Promise<Uint8Array>>> = {
   repairing,
   pageNumbers,
   nested,
+  unshown,
 };

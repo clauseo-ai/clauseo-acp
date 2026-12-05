@@ -518,5 +518,15 @@
     "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)",
     "hi_at": "2026-12-06",
     "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
+  },
+  "DOCX-53": {
+    "en": "Changes not shown here: {n}",
+    "hi": "यहाँ न दिखाए गए बदलाव: {n}",
+    "status": "provisional",
+    "hi_status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
   }
 }

@@ -24,6 +24,8 @@ export function WordReview({
   onReject,
   onAcceptAll,
   from = null,
+  unshown = 0,
+  onOpenInWord,
   onUndo,
 }: {
   index: number;
@@ -42,6 +44,9 @@ export function WordReview({
   onAcceptAll: () => void;
   /** Filtered to one person: Accept all names how many of theirs it decides, and whose. */
   from?: { n: number; name: string } | null;
+  /** How many changes are in parts the view doesn't draw (never steps here), and the way to see them. */
+  unshown?: number;
+  onOpenInWord?: () => void;
   onUndo: () => void;
 }) {
   const { lang } = useDisplay();
@@ -79,6 +84,20 @@ export function WordReview({
         <span className="wv-dot" aria-hidden="true" />
         {line}
         {held && refused == null && <> · {dw(lang, "Word has this file open")}</>}
+        {unshown > 0 && refused == null && (
+          <>
+            {" · "}
+            <button
+              type="button"
+              className="wv-unshown"
+              title={rdt(lang, "Open in Word")}
+              onClick={onOpenInWord}
+              data-testid="wv-unshown"
+            >
+              {dw(lang, "Changes not shown here: {n}", { n: unshown })}
+            </button>
+          </>
+        )}
       </span>
       {refused?.way !== undefined && (
         <Button kind="tone" size="small" onClick={refused.way.onPress} data-testid="wv-refused-way">

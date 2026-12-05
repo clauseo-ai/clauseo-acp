@@ -27,6 +27,7 @@ import { usePop } from "./use-pop.ts";
 import { INKS, inks } from "./render/inks.ts";
 import type { WordViewProps } from "./word-props.ts";
 import { onPage } from "./keys.ts";
+import { drawnIds } from "./render/drawn.ts";
 import { useDecide } from "./use-decide.ts";
 import { useKeep } from "./use-keep.ts";
 import { useMarks } from "./use-marks.ts";
@@ -90,13 +91,19 @@ export function WordView(props: WordViewProps) {
     (author: string) => clauseoAuthor != null && clauseoAuthor !== "" && author === clauseoAuthor,
     [clauseoAuthor],
   );
-  /** The changes the review bar steps through: every one, or one person's. */
+  // the ids the page draws, once it is all there: a change it doesn't draw is never a step (render/drawn.ts)
+  const [shown, setShown] = useState<ReadonlySet<number> | null>(null);
+  const drawnHere = (c: Change) => shown === null || c.ids.some((id) => shown.has(id));
+  /** The changes the review bar steps through: every one drawn, or one person's. */
   const steps = useMemo(
     () =>
       doc === null
         ? []
-        : doc.changes.map((c, i) => ({ c, i })).filter((x) => only === null || x.c.author === only),
-    [doc, only],
+        : doc.changes
+            .map((c, i) => ({ c, i }))
+            .filter((x) => (only === null || x.c.author === only) && drawnHere(x.c)),
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    [doc, only, shown],
   );
   const threads = useMemo(
     () =>
@@ -250,6 +257,7 @@ export function WordView(props: WordViewProps) {
     setArrived((a) => a + 1);
     // the document now on screen, and the identity every write carries
     setDrawn(v);
+    setShown(sheet.current === null ? null : drawnIds(sheet.current));
     props.onDrawn?.(v);
     const at = openAt.current;
     openAt.current = null;
@@ -649,6 +657,8 @@ export function WordView(props: WordViewProps) {
         <WordReview
           index={active}
           total={steps.length}
+          unshown={doc === null ? 0 : doc.changes.filter((c) => !drawnHere(c)).length}
+          onOpenInWord={props.onOpenInWord}
           said={said}
           busy={review.busy || stale}
           held={review.held}

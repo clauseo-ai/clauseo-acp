@@ -73,4 +73,6 @@ export const HI = {
   // Accept all while the changes are filtered to one person: that person's only
   "Accept all {n} from {name}": "{name} के सभी {n} स्वीकार करें",
   "Clauseo couldn't undo that. Try again.": "Clauseo इसे पूर्ववत नहीं कर सका। फिर से प्रयास करें।",
+  // changes in parts the view doesn't draw (a first-page header, a comment's words): never stepped through here
+  "Changes not shown here: {n}": "यहाँ न दिखाए गए बदलाव: {n}",
 } satisfies Hindi<string>;

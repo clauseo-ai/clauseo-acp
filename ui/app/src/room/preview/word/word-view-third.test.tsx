@@ -10,6 +10,7 @@ import {
   nested,
   pageNumbers,
   repairing,
+  unshown,
 } from "@clauseo/components/docx/samples-third.ts";
 import { docx, para } from "@clauseo/components/docx/samples-build.ts";
 import { notice } from "@clauseo/components/docx/samples.ts";
@@ -409,4 +410,20 @@ test("changes inside changes: each is drawn, one inside another, so every step r
   // the mark inserted and deleted joins its paragraph to the next in both other views
   expect($$(".wv-sbody > .wp")[3]?.dataset["join"]).toBe("final original");
   expect($$(".wv-sbody > .wp")[3]?.dataset["mark"]).toBe("8 7");
+});
+
+test("a change the page doesn't draw is never the change in hand: the bar counts it as not shown here, with Word", async () => {
+  const opened: string[] = [];
+  await mount(await unshown(), { onOpenInWord: () => opened.push("word") });
+  // the body's insertion is the one step; the later pages' header and the comment's words are not drawn
+  expect($("[data-testid=wv-review-said]")?.textContent).toBe(
+    "Change 1 of 1 · Changes not shown here: 2",
+  );
+  expect(
+    $$("[data-r]")
+      .filter((e) => e.closest(".wv-lane") === null)
+      .map((e) => e.dataset["r"]),
+  ).toEqual(["1"]);
+  await act(async () => $("[data-testid=wv-unshown]")!.click());
+  expect(opened).toEqual(["word"]);
 });
