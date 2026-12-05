@@ -332,15 +332,27 @@ fn clean_up(
 /// which process listens on it (`SO_PEERCRED` on Linux, `LOCAL_PEERPID` on macOS). That process
 /// holds the socket open, so it is alive and its pid not reused. No listener, no kill: a daemon
 /// that already exited (after the guard's close, or at its idle timeout) is left alone.
+///
+/// macOS answers `LOCAL_PEERPID` only while the connection is open: a daemon that accepts and
+/// closes the connection before the pid is read leaves it unanswered, and the daemon lived on (the
+/// lifecycle stub does that, and under load its late daemon outlived the reaper's last kill). So
+/// a connection whose listener is not told is made again, up to [`PEER_TRIES`] times in all.
 pub(crate) fn kill_daemon(socket_dir: &Path, session: &str) {
-    let Ok(stream) = UnixStream::connect(socket_dir.join(format!("{session}.sock"))) else {
-        return;
-    };
-    if let Some(pid) = listener_pid(&stream).filter(|pid| *pid > 1) {
-        // It may have exited since; nothing is left to kill then.
-        if kill(Pid::from_raw(pid), Signal::SIGKILL).is_err() {}
+    let socket = socket_dir.join(format!("{session}.sock"));
+    for _ in 0..PEER_TRIES {
+        let Ok(stream) = UnixStream::connect(&socket) else {
+            return;
+        };
+        if let Some(pid) = listener_pid(&stream) {
+            // It may have exited since; nothing is left to kill then.
+            if pid > 1 && kill(Pid::from_raw(pid), Signal::SIGKILL).is_err() {}
+            return;
+        }
     }
 }
+
+/// How many connections [`kill_daemon`] makes to learn the listener's pid.
+const PEER_TRIES: usize = 3;
 
 /// The pid of the process at the other end of `stream`: the one that listens.
 #[cfg(any(target_os = "linux", target_os = "android"))]
