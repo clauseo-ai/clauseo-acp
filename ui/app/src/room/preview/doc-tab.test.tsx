@@ -5,6 +5,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, test, vi } from "vitest";
+import { FakeTransport } from "../../transport/fake-transport.ts";
 import { memoryPaperBytes } from "../../transport/paper-bytes.ts";
 import type { DocTabActs } from "./doc-tab.tsx";
 import type { DocTab } from "./doc-tabs.ts";
@@ -29,6 +30,7 @@ test("a view mounted again is given the press it went to as again; a new press g
   const given = new Map<string, number>();
   const noop = () => {};
   const acts: DocTabActs = {
+    transport: new FakeTransport(),
     bytes: memoryPaperBytes(new Map()),
     onOpenOutside: noop,
     onLinkOut: noop,

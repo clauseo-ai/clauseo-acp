@@ -4,6 +4,7 @@
 // head with two documents open.
 import { RoomScopeProvider } from "@clauseo/components/clauseo/room-scope-provider.tsx";
 import { useEffect, useMemo, useRef } from "react";
+import { FakeTransport } from "../transport/fake-transport.ts";
 import { memoryPaperBytes, type PaperReader } from "../transport/paper-bytes.ts";
 import { DocTabPanel } from "../room/preview/doc-tab.tsx";
 import type { DocTab } from "../room/preview/doc-tabs.ts";
@@ -16,6 +17,8 @@ import { samplePdf } from "./pdf-sample.ts";
 export type PdfPress = "find" | "select";
 
 const noop = () => {};
+/** The panel's transport, unused: the samples' bytes are given as `bytes`. */
+const SAMPLE_TRANSPORT = new FakeTransport();
 const FILE = "0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a51";
 const TAB: DocTab = {
   file: FILE,
@@ -71,6 +74,7 @@ export function PdfState({
   );
   const acts = useMemo(
     () => ({
+      transport: SAMPLE_TRANSPORT,
       bytes,
       onOpenOutside: noop,
       onLinkOut: noop,

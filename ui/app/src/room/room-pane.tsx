@@ -20,7 +20,6 @@ import { IconBrowser, IconCross, IconDocuments } from "@clauseo/components/icons
 import { fileToneOf, fileTypeIcon } from "@clauseo/components/icons/file-type.ts";
 import { chipLabel } from "@clauseo/components/clauseo/composer-papers.ts";
 import { pw } from "@clauseo/components/lib/words-preview.ts";
-import { DocMenu } from "./preview/doc-menu.tsx";
 import { useOverflows } from "./preview/overflow.ts";
 import { useDisplay } from "@clauseo/components/lib/display.ts";
 import { rt } from "@clauseo/components/lib/words-room.ts";
@@ -30,6 +29,8 @@ import { Tabs, TabsList, TabsPanel, type TabOption } from "@clauseo/components/u
 import { Tooltip } from "@clauseo/components/ui/tooltip.tsx";
 import {
   createElement,
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -38,6 +39,9 @@ import {
 } from "react";
 import type { EntryId } from "../transport/protocol.ts";
 import type { HelperShown, PaneTab } from "./thread/helper-pane.ts";
+
+// the menu of the tabs the row cannot show loads the first time the row overflows
+const DocMenu = lazy(async () => ({ default: (await import("./preview/doc-menu.tsx")).DocMenu }));
 
 /** Scrolls the row of tabs so the tab in front stands in view beside Documents, pinned at the row's start; with
  * Documents in front, the row goes back to its start. */
@@ -305,7 +309,11 @@ export function RoomPane({
                 }
                 tabs={tabs}
               />
-              {overflows && <DocMenu docs={docs} onPick={(file) => onTab(`doc:${file}`)} />}
+              {overflows && (
+                <Suspense fallback={null}>
+                  <DocMenu docs={docs} onPick={(file) => onTab(`doc:${file}`)} />
+                </Suspense>
+              )}
               {closes !== null && (
                 <Tooltip content={closeWords} side="bottom">
                   <Button

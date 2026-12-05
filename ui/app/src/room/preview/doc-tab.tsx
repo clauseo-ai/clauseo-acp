@@ -2,13 +2,18 @@
 // its own chunk on the first open, given the tab's plain props (view.ts). Until the chunk is in, the panel draws a
 // blank page where the first page will stand, so the tab shows its place in the frame it opens in.
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import type { PaperBytes } from "../../transport/paper-bytes.ts";
+import { useDisplay } from "@clauseo/components/lib/display.ts";
+import {
+  PaperError,
+  paperOrigin,
+  schemePaperBytes,
+  type PaperBytes,
+} from "../../transport/paper-bytes.ts";
 import type { HostTransport } from "../../transport/host-transport.ts";
 import type { MatterId } from "../../transport/protocol.ts";
 import type { DocTab } from "./doc-tabs.ts";
 import type { DocView, Quote } from "./view.ts";
 import type { PreviewKind } from "./which.ts";
-import "./preview.css";
 
 /** Each kind's view, as its lazy chunk. The Word view joins here. */
 const VIEWS: Readonly<Record<PreviewKind, DocView>> = {
@@ -24,8 +29,17 @@ const VIEWS: Readonly<Record<PreviewKind, DocView>> = {
   }),
 };
 
+/** Papers that read as gone: a transport with no way to a paper's bytes. */
+const NO_BYTES: PaperBytes = () => {
+  const gone = () => Promise.reject(new PaperError("gone"));
+  return { head: gone, range: gone, whole: gone };
+};
+
 export type DocTabActs = {
-  readonly bytes: PaperBytes;
+  /** Where the papers' bytes are read: the desktop's address, or the transport's own (the probe's fake). */
+  readonly transport: HostTransport;
+  /** The bytes' reader to use in place of the transport's (the copy review's samples). */
+  readonly bytes?: PaperBytes;
   readonly onOpenOutside: (tab: DocTab) => void;
   readonly onLinkOut: (url: string, shown: string) => void;
   readonly onAsk?: (tab: DocTab, quote: Quote) => void;
@@ -52,8 +66,18 @@ export function DocTabPanel({
   const View = VIEWS[tab.kind];
   const { file } = tab;
   // the reader follows the file alone: a new acts object (a matter's hosts made again) never reads the file again
-  const { bytes } = acts;
-  const reader = useMemo(() => bytes(file), [bytes, file]);
+  const { platform } = useDisplay();
+  const { transport, bytes } = acts;
+  const reader = useMemo(
+    () =>
+      (
+        bytes ??
+        (transport.kind === "tauri"
+          ? schemePaperBytes(paperOrigin(platform))
+          : (transport.paperBytes ?? NO_BYTES))
+      )(file),
+    [bytes, transport, platform, file],
+  );
   const { onAsk, host } = acts;
   // a press the view was already given before it was put away and mounted again: its marks, not its going there
   const [given] = useState(() => acts.gone(file));

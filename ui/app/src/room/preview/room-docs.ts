@@ -5,24 +5,21 @@
 // The press is made before the pane's tab state exists, so it is one stable function for the room's life that reaches
 // the tabs once they do (usePreviewPress). Ask about this puts the words chosen in the open conversation's composer as a
 // quote's chip (ask-quote.ts), the reading size giving the conversation back first.
-import { useDisplay } from "@clauseo/components/lib/display.ts";
-import { createElement, useCallback, useEffect, useMemo, useRef } from "react";
-import type { HostTransport } from "../../transport/host-transport.ts";
+import { createElement, lazy, Suspense, useCallback, useEffect, useMemo, useRef } from "react";
 import type { MatterId, ThreadId } from "../../transport/protocol.ts";
-import {
-  PaperError,
-  paperOrigin,
-  schemePaperBytes,
-  type PaperBytes,
-} from "../../transport/paper-bytes.ts";
 import { quietly, type PreviewPress } from "../open.ts";
 import type { RoomHosts } from "../room-hosts.ts";
 import type { DocShown } from "../room-pane.tsx";
 import type { PaneTab } from "../thread/helper-pane.ts";
 import { askQuote, useCanQuote } from "./ask-quote.ts";
-import { DocTabPanel, type DocTabActs } from "./doc-tab.tsx";
+import type { DocTabActs } from "./doc-tab.tsx";
 import { fileOfTab, useRoomDocs, versionOf, type DocTab, type RoomDocs } from "./doc-tabs.ts";
 import type { Quote } from "./view.ts";
+// the tab row's look stands with the room from the first frame; a tab's panel, its view and its way to the bytes
+// load the first time a document opens (doc-tab.tsx)
+import "./preview.css";
+
+const DocTabPanel = lazy(async () => ({ default: (await import("./doc-tab.tsx")).DocTabPanel }));
 
 /** The press, stable for the room's life, and where the tabs bind to it. */
 export type PreviewPressOf = {
@@ -40,24 +37,6 @@ export function usePreviewPress(): PreviewPressOf {
     target.current = to;
   }, []);
   return useMemo(() => ({ press, bind }), [press, bind]);
-}
-
-/** Papers that read as gone: a transport with no way to a paper's bytes. */
-const NO_BYTES: PaperBytes = () => {
-  const gone = () => Promise.reject(new PaperError("gone"));
-  return { head: gone, range: gone, whole: gone };
-};
-
-/** How this room reads papers: the desktop's address, or the transport's own (the probe's fake). */
-function usePaperBytes(transport: HostTransport): PaperBytes {
-  const { platform } = useDisplay();
-  return useMemo(
-    () =>
-      transport.kind === "tauri"
-        ? schemePaperBytes(paperOrigin(platform))
-        : (transport.paperBytes ?? NO_BYTES),
-    [transport, platform],
-  );
 }
 
 export type RoomDocPane = {
@@ -146,12 +125,11 @@ export function useRoomDocPane(
       }),
     [bind, preview, transport, backToWork, conversations, matter],
   );
-  const bytes = usePaperBytes(transport);
   const canQuote = useCanQuote(transport);
   const { kept, keep, gone, went } = docs;
   const acts = useMemo<DocTabActs>(
     () => ({
-      bytes,
+      transport,
       onOpenOutside: (tab: DocTab) => {
         const opened = transport.openFile(tab.file);
         void (matter === null
@@ -182,7 +160,6 @@ export function useRoomDocPane(
       went,
     }),
     [
-      bytes,
       transport,
       matter,
       refusals,
@@ -202,12 +179,18 @@ export function useRoomDocPane(
         file: tab.file,
         name: tab.name,
         live: docs.live.has(tab.file),
-        panel: createElement(DocTabPanel, {
-          tab,
-          version: versionOf(listed, tab.file),
-          expanded: docs.expanded === tab.file,
-          acts,
-        }),
+        // a blank page where the first page will stand while the panel's chunk loads, as the panel itself draws
+        // while its view's loads
+        panel: createElement(
+          Suspense,
+          { fallback: createElement("div", { className: "dt-blank", "aria-hidden": true }) },
+          createElement(DocTabPanel, {
+            tab,
+            version: versionOf(listed, tab.file),
+            expanded: docs.expanded === tab.file,
+            acts,
+          }),
+        ),
       })),
     [docs.tabs, docs.live, docs.expanded, listed, acts],
   );
