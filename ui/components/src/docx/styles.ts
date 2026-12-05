@@ -121,7 +121,9 @@ export class Styles {
     let pp = this.defaultPara;
     let rp = this.defaultRun;
     for (const el of layer?.pPr ?? []) pp = mergePara(pp, el, this.theme);
-    for (const el of layer?.rPr ?? []) rp = mergeRun(rp, el, this.theme, true);
+    // the table style's layers (its own and its conditions') are one level to Word: within it a later layer sets a
+    // toggle, it never flips it, so a header cell in the first column stays bold
+    for (const el of layer?.rPr ?? []) rp = mergeRun(rp, el, this.theme, false);
     const chain = this.#chain(sid === "" ? undefined : sid);
     // a missing style falls back to the default paragraph style, as Word does
     const use = chain.length === 0 && id !== undefined ? this.#chain(this.defaultParaStyle) : chain;

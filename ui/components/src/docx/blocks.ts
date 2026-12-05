@@ -170,15 +170,23 @@ function edges(el: El | undefined, ctx: Ctx, into: Edges): Edges {
   return out;
 }
 
-/** The table conditions a cell is under, weakest first, as tblLook turns them on. */
+/** A cell's border sides and the elements that set each. */
+const CELL_SIDES: readonly (readonly [string, readonly string[]])[] = [
+  ["t", ["w:top"]],
+  ["b", ["w:bottom"]],
+  ["l", ["w:left", "w:start"]],
+  ["r", ["w:right", "w:end"]],
+];
+
+/** The table conditions a cell is under, weakest first, as tblLook turns them on, in Word's order: the whole table,
+ * column bands, row bands, the last column, the first, the last row, the first, then the corner cells. Bands count
+ * past the header rows and the first column, in runs of the style's band sizes. */
 function conditions(
   look: El | undefined,
-  row: number,
-  rows: number,
-  col: number,
-  cols: number,
-  header: number,
+  at: { row: number; rows: number; col: number; cols: number; header: number },
+  band: { rows: number; cols: number },
 ): string[] {
+  const { row, rows, col, cols, header } = at;
   const a = look?.a ?? {};
   const bits = Number.parseInt(a["w:val"] ?? "0", 16) || 0;
   const flag = (name: string, bit: number, dflt: boolean) => {
@@ -195,14 +203,25 @@ function conditions(
   const lastCol = flag("lastColumn", 0x100, false);
   const hBand = !flag("noHBand", 0x200, false);
   const vBand = !flag("noVBand", 0x400, true);
+  const top = firstRow && row < header;
+  const bottom = lastRow && row === rows - 1;
+  const left = firstCol && col === 0;
+  const right = lastCol && col === cols - 1;
   const out = ["wholeTable"];
+  const dataCol = col - (firstCol ? 1 : 0);
   const dataRow = row - (firstRow ? header : 0);
-  if (vBand) out.push(col % 2 === 0 ? "band1Vert" : "band2Vert");
-  if (hBand && dataRow >= 0) out.push(dataRow % 2 === 0 ? "band1Horz" : "band2Horz");
-  if (firstCol && col === 0) out.push("firstCol");
-  if (lastCol && col === cols - 1) out.push("lastCol");
-  if (firstRow && row < header) out.push("firstRow");
-  if (lastRow && row === rows - 1) out.push("lastRow");
+  if (vBand && dataCol >= 0)
+    out.push(Math.floor(dataCol / band.cols) % 2 === 0 ? "band1Vert" : "band2Vert");
+  if (hBand && dataRow >= 0)
+    out.push(Math.floor(dataRow / band.rows) % 2 === 0 ? "band1Horz" : "band2Horz");
+  if (right) out.push("lastCol");
+  if (left) out.push("firstCol");
+  if (bottom) out.push("lastRow");
+  if (top) out.push("firstRow");
+  if (bottom && left) out.push("swCell");
+  if (bottom && right) out.push("seCell");
+  if (top && left) out.push("nwCell");
+  if (top && right) out.push("neCell");
   return out;
 }
 
@@ -225,6 +244,16 @@ function table(el: El, ctx: Ctx): Table {
     if (val(l, "w:tblLayout") === "fixed") fixed = true;
   }
   const look = child(tblPr, "w:tblLook");
+  // the style's band sizes (rows and columns each band takes), the table's own over its style's
+  const bandOf = (name: string) =>
+    Math.min(
+      Math.max(
+        Number(layers.map((l) => val(l, name)).findLast((v) => v !== undefined) ?? "1") || 1,
+        1,
+      ),
+      50,
+    );
+  const band = { rows: bandOf("w:tblStyleRowBandSize"), cols: bandOf("w:tblStyleColBandSize") };
   const cols = kids(child(el, "w:tblGrid"), "w:gridCol").map((g) =>
     Math.min(tw(g.a["w:w"]) ?? 0, 3000),
   );
@@ -287,15 +316,26 @@ function table(el: El, ctx: Ctx): Table {
       const span = Math.min(Math.max(Number(val(tcPr, "w:gridSpan") ?? "1") || 1, 1), 64);
       const vm = child(tcPr, "w:vMerge");
       const cont = vm !== undefined && (vm.a["w:val"] ?? "continue") === "continue";
-      const conds = conditions(look, ri, trs.length, col, Math.max(cols.length, 1), header);
+      const conds = conditions(
+        look,
+        { row: ri, rows: trs.length, col, cols: Math.max(cols.length, 1), header },
+        band,
+      );
       const rPr: El[] = [];
       const pPr: El[] = [];
       let cellEdges: Edges = { ...e };
       let bg: string | undefined;
       let cpad = pad;
+      // the sides a cell's own borders set (its style's, its conditions', its own), which beat the table's inside lines
+      const own = new Set<string>();
+      const note = (tcBorders: El | undefined) => {
+        for (const [side, names] of CELL_SIDES)
+          if (names.some((n) => child(tcBorders, n) !== undefined)) own.add(side);
+      };
       for (const layer of style.tcPr) {
         bg = shade(theme, child(layer, "w:shd")) ?? bg;
         cellEdges = edges(child(layer, "w:tcBorders"), ctx, cellEdges);
+        note(child(layer, "w:tcBorders"));
       }
       for (const name of conds) {
         const c = style.cond.get(name);
@@ -304,9 +344,11 @@ function table(el: El, ctx: Ctx): Table {
         if (c.pPr) pPr.push(c.pPr);
         bg = shade(theme, child(c.tcPr, "w:shd")) ?? bg;
         cellEdges = edges(child(c.tcPr, "w:tcBorders"), ctx, cellEdges);
+        note(child(c.tcPr, "w:tcBorders"));
       }
       bg = shade(theme, child(tcPr, "w:shd")) ?? bg;
       cellEdges = edges(child(tcPr, "w:tcBorders"), ctx, cellEdges);
+      note(child(tcPr, "w:tcBorders"));
       cpad = margins(child(tcPr, "w:tcMar"), cpad);
       const tcChange = child(tcPr, "w:tcPrChange");
       if (tcChange !== undefined) ids.add(ctx.changes.rev("ins", tcChange.a, "format").c);
@@ -323,31 +365,11 @@ function table(el: El, ctx: Ctx): Table {
         });
         const lastRow = ri === trs.length - 1;
         const bd: Borders = {};
-        const top =
-          ri === 0
-            ? cellEdges.t
-            : child(child(tcPr, "w:tcBorders"), "w:top")
-              ? cellEdges.t
-              : (cellEdges.h ?? cellEdges.t);
-        const bottom = lastRow
-          ? cellEdges.b
-          : child(child(tcPr, "w:tcBorders"), "w:bottom")
-            ? cellEdges.b
-            : (cellEdges.h ?? cellEdges.b);
-        const left =
-          col === 0
-            ? cellEdges.l
-            : (child(child(tcPr, "w:tcBorders"), "w:left") ??
-                child(child(tcPr, "w:tcBorders"), "w:start"))
-              ? cellEdges.l
-              : (cellEdges.v ?? cellEdges.l);
+        const top = ri === 0 || own.has("t") ? cellEdges.t : (cellEdges.h ?? cellEdges.t);
+        const bottom = lastRow || own.has("b") ? cellEdges.b : (cellEdges.h ?? cellEdges.b);
+        const left = col === 0 || own.has("l") ? cellEdges.l : (cellEdges.v ?? cellEdges.l);
         const right =
-          col + span >= cols.length
-            ? cellEdges.r
-            : (child(child(tcPr, "w:tcBorders"), "w:right") ??
-                child(child(tcPr, "w:tcBorders"), "w:end"))
-              ? cellEdges.r
-              : (cellEdges.v ?? cellEdges.r);
+          col + span >= cols.length || own.has("r") ? cellEdges.r : (cellEdges.v ?? cellEdges.r);
         if (top) bd.t = top;
         if (bottom) bd.b = bottom;
         if (left) bd.l = left;

@@ -5,7 +5,7 @@
 import type { Entry } from "../entry.ts";
 import { DocxState } from "../docx-states.tsx";
 import { docxWords } from "../words.ts";
-import { objects } from "@clauseo/components/docx/samples-third.ts";
+import { objects, smartArt } from "@clauseo/components/docx/samples-third.ts";
 
 const OLE = new Uint8Array(1024);
 OLE.set([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
@@ -60,7 +60,7 @@ const ENTRIES: Entry[] = [
   ],
   ["Picture", { make: objects }],
   ["Chart", { make: objects }],
-  ["SmartArt diagram", { make: objects }],
+  ["SmartArt diagram", { make: smartArt }],
 ].map(([key, state], i) => ({
   id: `DOCX-${String(i + 1).padStart(2, "0")}`,
   words: docxWords(key as Parameters<typeof docxWords>[0]),

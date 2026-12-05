@@ -1,7 +1,7 @@
 // The third round's samples, for the gallery, the tests and comparing with Word: what Word draws itself (a chart, a
-// SmartArt diagram), a picture with no name. Never imported by shipped code.
+// SmartArt diagram), a picture with no name, a table style with every condition. Never imported by shipped code.
 import { CHART } from "./samples-pictures.ts";
-import { base, p, r } from "./samples.ts";
+import { base, p, r, STYLES } from "./samples.ts";
 import { docx, inlineDrawing, picture } from "./samples-build.ts";
 
 const T = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
@@ -43,8 +43,8 @@ function diagram(): { name: string; data: string }[] {
   ];
 }
 
-/** What Word draws itself, as its placeholders: a chart with its title and series, a SmartArt diagram's words, and a
- * picture with no name that the file only links to. */
+/** What Word draws itself, as its placeholder: a chart with its title and series; and a picture with no name that the
+ * file only links to. Word opens this one. */
 export function objects(): Promise<Uint8Array> {
   const chart = graphicFrame(
     `http://schemas.openxmlformats.org/drawingml/2006/chart`,
@@ -54,6 +54,24 @@ export function objects(): Promise<Uint8Array> {
     "",
     11,
   );
+  const linked = inlineDrawing(picture("rIdW", 160, 90, { link: true, name: "" }), 160, 90, "");
+  const body = [
+    p(r("The rent, as the landlord's chart has it:")),
+    p(chart),
+    p(r("A picture the file only links to, with no name: ") + linked),
+  ].join("");
+  return docx(
+    base(body, {
+      rels: `<Relationship Id="rIdC" Type="${T}/chart" Target="charts/chart1.xml"/><Relationship Id="rIdW" Type="${T}/image" Target="https://example.invalid/stamp.png" TargetMode="External"/>`,
+      extra: [{ name: "word/charts/chart1.xml", data: CHART }],
+    }),
+  );
+}
+
+/** A SmartArt diagram's placeholder, with its steps' words. Its parts are the least the reader reads: Word itself
+ * refuses the file, as it needs a full layout to draw the diagram, so this sample is for the preview and its tests
+ * only, never for comparing with Word. */
+export function smartArt(): Promise<Uint8Array> {
   const smart = graphicFrame(
     D,
     `<dgm:relIds xmlns:dgm="${D}" r:dm="rIdD" r:lo="rIdL" r:qs="rIdQ" r:cs="rIdS"/>`,
@@ -62,20 +80,39 @@ export function objects(): Promise<Uint8Array> {
     "",
     12,
   );
-  const linked = inlineDrawing(picture("rIdW", 160, 90, { link: true, name: "" }), 160, 90, "");
-  const body = [
-    p(r("The rent, as the landlord's chart has it:")),
-    p(chart),
-    p(r("The steps, as the firm's SmartArt has them:")),
-    p(smart),
-    p(r("A picture the file only links to, with no name: ") + linked),
-  ].join("");
+  const body = [p(r("The steps, as the firm's SmartArt has them:")), p(smart)].join("");
   return docx(
     base(body, {
-      rels: `<Relationship Id="rIdC" Type="${T}/chart" Target="charts/chart1.xml"/><Relationship Id="rIdD" Type="${T}/diagramData" Target="diagrams/data1.xml"/><Relationship Id="rIdL" Type="${T}/diagramLayout" Target="diagrams/layout1.xml"/><Relationship Id="rIdQ" Type="${T}/diagramQuickStyle" Target="diagrams/quickStyle1.xml"/><Relationship Id="rIdS" Type="${T}/diagramColors" Target="diagrams/colors1.xml"/><Relationship Id="rIdW" Type="${T}/image" Target="https://example.invalid/stamp.png" TargetMode="External"/>`,
-      extra: [{ name: "word/charts/chart1.xml", data: CHART }, ...diagram()],
+      rels: `<Relationship Id="rIdD" Type="${T}/diagramData" Target="diagrams/data1.xml"/><Relationship Id="rIdL" Type="${T}/diagramLayout" Target="diagrams/layout1.xml"/><Relationship Id="rIdQ" Type="${T}/diagramQuickStyle" Target="diagrams/quickStyle1.xml"/><Relationship Id="rIdS" Type="${T}/diagramColors" Target="diagrams/colors1.xml"/>`,
+      extra: diagram(),
     }),
   );
 }
 
-export const THIRD: Readonly<Record<string, () => Promise<Uint8Array>>> = { objects };
+const cond = (type: string, inner: string) =>
+  `<w:tblStylePr w:type="${type}">${inner}</w:tblStylePr>`;
+const fill = (hex: string) =>
+  `<w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="${hex}"/></w:tcPr>`;
+
+/** A table style with every condition: header and total rows, first and last columns, row bands, two corners, so
+ * Word's order shows (the first row over the last column, the last row over the first column, a corner over both). */
+export const TABLE_LOOKS = `<w:style w:type="table" w:styleId="Ledger"><w:name w:val="Ledger"/><w:tblPr><w:tblStyleRowBandSize w:val="1"/><w:tblBorders><w:top w:val="single" w:sz="4" w:color="8EAADB"/><w:bottom w:val="single" w:sz="4" w:color="8EAADB"/><w:insideH w:val="single" w:sz="4" w:color="8EAADB"/></w:tblBorders></w:tblPr>${cond("band1Horz", fill("D9E2F3"))}${cond("firstRow", `<w:rPr><w:b/><w:color w:val="FFFFFF"/></w:rPr>${fill("4472C4")}`)}${cond("lastRow", `<w:rPr><w:b/></w:rPr><w:tcPr><w:tcBorders><w:top w:val="double" w:sz="4" w:color="4472C4"/></w:tcBorders><w:shd w:val="clear" w:color="auto" w:fill="E7E6E6"/></w:tcPr>`)}${cond("firstCol", `<w:rPr><w:b/></w:rPr>${fill("F2F2F2")}`)}${cond("lastCol", fill("FFF2CC"))}${cond("nwCell", fill("1F3864"))}${cond("seCell", fill("7F7F7F"))}</w:style>`;
+
+/** A ledger in the style above: four rows of three, every look on but column bands. */
+export function tableLooks(): Promise<Uint8Array> {
+  const tc = (t: string) =>
+    `<w:tc><w:tcPr><w:tcW w:w="2400" w:type="dxa"/></w:tcPr>${p(r(t))}</w:tc>`;
+  const tr = (cells: string[]) => `<w:tr>${cells.map(tc).join("")}</w:tr>`;
+  const table = `<w:tbl><w:tblPr><w:tblStyle w:val="Ledger"/><w:tblW w:w="7200" w:type="dxa"/><w:tblLook w:firstRow="1" w:lastRow="1" w:firstColumn="1" w:lastColumn="1" w:noHBand="0" w:noVBand="1"/></w:tblPr><w:tblGrid>${'<w:gridCol w:w="2400"/>'.repeat(3)}</w:tblGrid>${tr(["Instalment", "Due", "Amount"])}${tr(["First", "1 Jan", "₹1,25,000"])}${tr(["Second", "1 Feb", "₹1,25,000"])}${tr(["Total", "", "₹2,50,000"])}</w:tbl>`;
+  return docx(
+    base(`${p(r("The ledger, in its table style:"))}${table}${p(r("After the ledger."))}`, {
+      styles: STYLES + TABLE_LOOKS,
+    }),
+  );
+}
+
+export const THIRD: Readonly<Record<string, () => Promise<Uint8Array>>> = {
+  objects,
+  smartArt,
+  tableLooks,
+};

@@ -4,6 +4,7 @@ import { parseDocx } from "./docx.ts";
 import type { Block, Inline, Para } from "./model.ts";
 import { formatNumber } from "./numfmt.ts";
 import { docx, para } from "./samples-build.ts";
+import { tableLooks } from "./samples-third.ts";
 
 const paras = (blocks: readonly Block[]): Para[] =>
   blocks.flatMap((b) =>
@@ -145,4 +146,40 @@ test("contextual spacing set by a style closes the gap between list items, and o
     [0, 0],
     [0, 13],
   ]);
+});
+
+test("a table style's conditions stack in Word's order: bands, last column, first column, last row, first row, corners", async () => {
+  const doc = await parseDocx(await tableLooks());
+  const t = doc.body.find((b) => b.k === "tbl");
+  expect(t?.k).toBe("tbl");
+  if (t?.k !== "tbl") return;
+  const bg = t.rows.map((row) => row.cells.map((c) => (c.bg ?? "").toLowerCase()));
+  expect(bg).toEqual([
+    ["#1f3864", "#4472c4", "#4472c4"],
+    ["#f2f2f2", "#d9e2f3", "#fff2cc"],
+    ["#f2f2f2", "", "#fff2cc"],
+    ["#e7e6e6", "#e7e6e6", "#7f7f7f"],
+  ]);
+  // the header row's words are white and bold; the first column's bold
+  const cellWords = (ri: number, ci: number) => {
+    const p = t.rows[ri]?.cells[ci]?.blocks[0];
+    const x = p?.k === "p" ? p.r.find((i) => i.k === "t") : undefined;
+    return x?.k === "t" ? doc.fmts[x.f] : undefined;
+  };
+  expect([cellWords(0, 1)?.b, cellWords(0, 1)?.col?.toLowerCase()]).toEqual([true, "#ffffff"]);
+  expect([cellWords(2, 0)?.b, cellWords(2, 1)?.b ?? false]).toEqual([true, false]);
+  // the total row's double rule above it
+  expect(t.rows[3]?.cells[1]?.bd?.t?.s).toBe("double");
+});
+
+test("a header cell in the first column stays bold: a table style's conditions set a toggle, never flip it", async () => {
+  const doc = await parseDocx(await tableLooks());
+  const t = doc.body.find((b) => b.k === "tbl");
+  if (t?.k !== "tbl") throw new Error("no table");
+  const bold = (ri: number, ci: number) => {
+    const p = t.rows[ri]?.cells[ci]?.blocks[0];
+    const x = p?.k === "p" ? p.r.find((i) => i.k === "t") : undefined;
+    return x?.k === "t" ? (doc.fmts[x.f]?.b ?? false) : null;
+  };
+  expect([bold(0, 0), bold(3, 0), bold(3, 2)]).toEqual([true, true, true]);
 });
