@@ -488,5 +488,15 @@
     "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)",
     "hi_at": "2026-12-06",
     "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
+  },
+  "DOCX-50": {
+    "en": "Word will offer to repair this file when it opens it.",
+    "hi": "इसे खोलते समय Word इस फ़ाइल की मरम्मत करने की पेशकश करेगा।",
+    "status": "provisional",
+    "hi_status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
   }
 }

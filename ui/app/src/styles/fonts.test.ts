@@ -4,7 +4,7 @@ import { expect, test } from "vitest";
 
 // The faces, by the sha256 of each file in public/fonts. A changed or added font file fails here until its hash is
 // recorded on purpose. The Anek files came from the Anek release the design was approved on, with the Devanagari
-// face's metric fixes. Carlito and Caladea (the Word preview's stand-ins for Calibri and Cambria, declared in
+// face's metric fixes. Carlito and PT Sans (the Word preview's stand-ins for Calibri and Aptos, declared in
 // room/preview/word/word-view.css) are Google Fonts' latin and latin-ext files of each family's four styles.
 const FACES: Record<string, string> = {
   "AnekLatin-var-latin.woff2": "99c0f2f774792af80ebde21c1b83743f3a32761474eac25c261eea90e1b581f2",
@@ -12,19 +12,6 @@ const FACES: Record<string, string> = {
     "8fa33be6be56691748703c3198cf09d1373c54d34f21b4980164049666ed9ef3",
   "AnekDevanagari-var-devanagari.woff2":
     "04c5b4f109c124a20aa45ec221ad5dcae085198c80f656a3ca6c4c2846ef3668",
-  "Caladea-Bold-latin-ext.woff2":
-    "b54bb1726fa1c6da4a1927f6cfdc606fad134dac805c6f66809af7cd7d12da21",
-  "Caladea-Bold-latin.woff2": "d194dd15b80f8bf375961774ae918fc5ac4b5f79423ab4f8452025db12f2cd6d",
-  "Caladea-BoldItalic-latin-ext.woff2":
-    "1b6ba7233ae4e3fe3e071aad0232746d783dfc8079809aafcd0fd9ec77a3d17d",
-  "Caladea-BoldItalic-latin.woff2":
-    "06b466440368d198360e0ae9e82ba5965c8e9c0a7a3f501628664345e8e015f6",
-  "Caladea-Italic-latin-ext.woff2":
-    "7312869ac6d6580f046a0c95ebbfe02834cc8a74c3d9e516112a7fe02dbfc06c",
-  "Caladea-Italic-latin.woff2": "190e6a69c5cc85d17c30e01402453af378b24fa8384ec1c86805977f362c4ee9",
-  "Caladea-Regular-latin-ext.woff2":
-    "5920182d67d8f99ff7e3bb0da692cafa66ec8e7e6ce510ea233230ef60e19abc",
-  "Caladea-Regular-latin.woff2": "f888be2ef5578de28d56093313ab9cd256a9b2f352e54bd6f23dfbff48c8d13c",
   "Carlito-Bold-latin-ext.woff2":
     "3a1a33c3f2a8d1b98f01f867a73a2085ada27df402678a4cd6d1f5016edcf670",
   "Carlito-Bold-latin.woff2": "3943703a3d692300418f3958be8eff99dd1aa5e5334eac6a9ea9285b07931012",
@@ -38,13 +25,25 @@ const FACES: Record<string, string> = {
   "Carlito-Regular-latin-ext.woff2":
     "9691734199298cca3ceda3f6971824ac28a23d208b7fcb47028f41a7f52ac88f",
   "Carlito-Regular-latin.woff2": "e1bd1446e398916b97b3bb073491d4ff13fe334a0bef7c40aafc01beac2bd5f7",
+  "PTSans-Bold-latin-ext.woff2": "94a9333684b6f860dfd07dff784428fc20b448b0f8986fe0bf53acda0fdbffff",
+  "PTSans-Bold-latin.woff2": "38d3aa3b6c9ccdc9af1bc44aacdecdffb11be2ce4febaa1e93eed68b612243fd",
+  "PTSans-BoldItalic-latin-ext.woff2":
+    "fc9b0102380fbc087ac0170fae2a729d4f48120ca33a841470b3debe6557c8e3",
+  "PTSans-BoldItalic-latin.woff2":
+    "d42f17fa9370fcab056ceae141a24e6fb7e79a9e0ff25c9a8caab7d26bf720c2",
+  "PTSans-Italic-latin-ext.woff2":
+    "9a6043702e6d0140510ba518f2b329541d12cc842bd5b2e877409d33e006a263",
+  "PTSans-Italic-latin.woff2": "9f8b910d2a205364fa203d6a542069a36e501a108e5c3cc919b8985eafd1cf17",
+  "PTSans-Regular-latin-ext.woff2":
+    "707577b546ffdc2403e67f16f4aa538adf998a2aca3493fce499caf11976d2c6",
+  "PTSans-Regular-latin.woff2": "5f81586551e5053bf4206d763f65ebbf2e49b7525cb996eeeeba4a53a8af461a",
 };
 /** The faces fonts.css loads; the rest are the Word preview's. */
 const APP_FACES = Object.keys(FACES).filter((f) => f.startsWith("Anek"));
 /** Each carried face's licence, shipped beside it and kept in LICENSES/. */
 const DOC_LICENCES: Record<string, string> = {
   "OFL-carlito.txt": "OFL-1.1-carlito.txt",
-  "OFL-caladea.txt": "OFL-1.1-caladea.txt",
+  "OFL-ptsans.txt": "OFL-1.1-ptsans.txt",
 };
 /** The Anek licence, shipped with the faces so the built app carries it; LICENSES/ is its home. */
 const NOTICE = "OFL.txt";
@@ -69,7 +68,7 @@ test("fonts.css loads only the recorded faces, as files from the app's own origi
   for (const u of urls) expect(APP_FACES.map((f) => `/fonts/${f}`)).toContain(u);
 });
 
-test("the Word preview's sheet loads every Carlito and Caladea file, and only those", () => {
+test("the Word preview's sheet loads every Carlito and PT Sans file, and only those", () => {
   const css = readFileSync(new URL("../room/preview/word/word-view.css", import.meta.url), "utf8");
   const urls = [...css.matchAll(/url\(["']?([^"')]*)["']?\)/g)]
     .map((m) => m[1] ?? "")

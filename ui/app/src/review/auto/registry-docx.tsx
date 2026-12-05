@@ -5,7 +5,7 @@
 import type { Entry } from "../entry.ts";
 import { DocxState } from "../docx-states.tsx";
 import { docxWords } from "../words.ts";
-import { objects, smartArt } from "@clauseo/components/docx/samples-third.ts";
+import { objects, repairing, smartArt } from "@clauseo/components/docx/samples-third.ts";
 
 const OLE = new Uint8Array(1024);
 OLE.set([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
@@ -69,6 +69,7 @@ const ENTRIES: Entry[] = [
   ["Clauseo couldn't add your reply. Try again.", { comments: "fail", press: "reply" }],
   ["Clauseo couldn't resolve this comment. Try again.", { comments: "fail", press: "resolve" }],
   ["Clauseo couldn't reopen this comment. Try again.", { comments: "fail", press: "reopen" }],
+  ["Word will offer to repair this file when it opens it.", { make: repairing }],
 ].map(([key, state], i) => ({
   id: `DOCX-${String(i + 1).padStart(2, "0")}`,
   words: docxWords(key as Parameters<typeof docxWords>[0]),

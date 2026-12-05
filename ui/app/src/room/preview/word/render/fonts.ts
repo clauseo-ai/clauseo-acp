@@ -4,65 +4,68 @@
 // breaks them. Every family is a local one, so nothing loads late and no line moves after the page is drawn; the line
 // pitch comes from the original font's own metrics (Word's single spacing), whatever face draws it.
 //
-// The widths are each face's advance over SAMPLE in em, and `line` its single line height in em, read from the fonts'
-// own tables (hmtx, OS/2 and hhea) on 5 December 2026: Word for Mac's bundled faces, and macOS 27's system faces.
-// Metric-compatible clones (Carlito, Caladea, Liberation, Tinos, Arimo, Cousine) carry their originals' numbers.
+// The widths are each face's advance over SAMPLE in em as macOS's CoreText sets it, kerning included as a browser sets
+// it (6 December 2026: Word for Mac's bundled faces, and macOS 27's system faces), and `line` its single line height
+// in em from the font's own tables (OS/2 and hhea). Faces neither has (Segoe UI, Nirmala UI, Consolas's kin) keep the
+// numbers read from their tables. Metric-compatible clones (Carlito, Liberation, Tinos, Arimo, Cousine) carry
+// their originals' numbers.
 
 import { isSymbolFont } from "./symbols.ts";
 
 type Kind = "serif" | "sans" | "mono" | "deva";
-type Face = { kind: Kind; width: number; line: number };
+/** A face: its kind, its width over SAMPLE (em), its single line (em), and for a Devanagari face its width over
+ * HINDI (em), which is what a Devanagari stand-in is matched by. */
+type Face = { kind: Kind; width: number; line: number; dw?: number };
 
 /** The text the widths were measured over. */
 export const SAMPLE =
   "The quick brown fox jumps over the lazy dog. Section 4.2(b) shall apply, 1234567890";
 
 const FACES: Readonly<Record<string, Face>> = {
-  "times new roman": { kind: "serif", width: 34.549, line: 1.15 },
-  times: { kind: "serif", width: 34.549, line: 1.15 },
-  tinos: { kind: "serif", width: 34.549, line: 1.15 },
-  "liberation serif": { kind: "serif", width: 34.549, line: 1.15 },
-  cambria: { kind: "serif", width: 36.316, line: 1.1724 },
-  caladea: { kind: "serif", width: 36.316, line: 1.1724 },
+  "times new roman": { kind: "serif", width: 34.484, line: 1.15 },
+  times: { kind: "serif", width: 34.484, line: 1.15 },
+  tinos: { kind: "serif", width: 34.484, line: 1.15 },
+  "liberation serif": { kind: "serif", width: 34.484, line: 1.15 },
+  cambria: { kind: "serif", width: 36.132, line: 1.1724 },
   georgia: { kind: "serif", width: 37.384, line: 1.1362 },
-  garamond: { kind: "serif", width: 32.996, line: 1.125 },
+  garamond: { kind: "serif", width: 32.807, line: 1.125 },
   "book antiqua": { kind: "serif", width: 37.159, line: 1.2427 },
-  "palatino linotype": { kind: "serif", width: 37.159, line: 1.3491 },
-  palatino: { kind: "serif", width: 37.159, line: 1.2427 },
+  "palatino linotype": { kind: "serif", width: 37.142, line: 1.3491 },
+  palatino: { kind: "serif", width: 37.031, line: 1.2427 },
   "century schoolbook": { kind: "serif", width: 38.916, line: 1.2017 },
   "bookman old style": { kind: "serif", width: 41.679, line: 1.125 },
-  constantia: { kind: "serif", width: 36.342, line: 1.2207 },
-  baskerville: { kind: "serif", width: 34.223, line: 1.17 },
-  "hoefler text": { kind: "serif", width: 35.247, line: 1.25 },
-  charter: { kind: "serif", width: 37.586, line: 1.1987 },
-  "iowan old style": { kind: "serif", width: 38.107, line: 1.2749 },
-  "pt serif": { kind: "serif", width: 37.418, line: 1.294 },
-  athelas: { kind: "serif", width: 34.322, line: 1.134 },
-  marion: { kind: "serif", width: 34.525, line: 1.133 },
-  calibri: { kind: "sans", width: 34.289, line: 1.2207 },
+  constantia: { kind: "serif", width: 35.739, line: 1.2207 },
+  baskerville: { kind: "serif", width: 33.924, line: 1.17 },
+  "hoefler text": { kind: "serif", width: 35.13, line: 1.25 },
+  charter: { kind: "serif", width: 37.453, line: 1.1987 },
+  "iowan old style": { kind: "serif", width: 38.021, line: 1.2749 },
+  "pt serif": { kind: "serif", width: 37.297, line: 1.294 },
+  athelas: { kind: "serif", width: 34.069, line: 1.134 },
+  marion: { kind: "serif", width: 34.376, line: 1.133 },
+  calibri: { kind: "sans", width: 34.122, line: 1.2207 },
   "calibri light": { kind: "sans", width: 33.915, line: 1.2207 },
-  carlito: { kind: "sans", width: 34.289, line: 1.2207 },
-  arial: { kind: "sans", width: 37.689, line: 1.15 },
-  arimo: { kind: "sans", width: 37.689, line: 1.15 },
-  "liberation sans": { kind: "sans", width: 37.689, line: 1.15 },
-  helvetica: { kind: "sans", width: 37.689, line: 1.15 },
-  "helvetica neue": { kind: "sans", width: 38.963, line: 1.192 },
-  aptos: { kind: "sans", width: 35.975, line: 1.2207 },
-  verdana: { kind: "sans", width: 43.475, line: 1.2153 },
-  tahoma: { kind: "sans", width: 37.838, line: 1.207 },
+  carlito: { kind: "sans", width: 34.122, line: 1.2207 },
+  arial: { kind: "sans", width: 37.615, line: 1.15 },
+  arimo: { kind: "sans", width: 37.615, line: 1.15 },
+  "liberation sans": { kind: "sans", width: 37.615, line: 1.15 },
+  helvetica: { kind: "sans", width: 37.615, line: 1.15 },
+  "helvetica neue": { kind: "sans", width: 37.862, line: 1.192 },
+  aptos: { kind: "sans", width: 35.842, line: 1.2207 },
+  verdana: { kind: "sans", width: 43.356, line: 1.2153 },
+  tahoma: { kind: "sans", width: 37.708, line: 1.207 },
   "segoe ui": { kind: "sans", width: 36.5, line: 1.33 },
-  "trebuchet ms": { kind: "sans", width: 38.161, line: 1.1611 },
-  "franklin gothic book": { kind: "sans", width: 36.122, line: 1.1338 },
-  "gill sans mt": { kind: "sans", width: 34.458, line: 1.1597 },
-  "gill sans": { kind: "sans", width: 34.458, line: 1.1484 },
+  "trebuchet ms": { kind: "sans", width: 38.039, line: 1.1611 },
+  "franklin gothic book": { kind: "sans", width: 35.96, line: 1.1338 },
+  "gill sans mt": { kind: "sans", width: 34.069, line: 1.1597 },
+  "gill sans": { kind: "sans", width: 34.069, line: 1.1484 },
   candara: { kind: "sans", width: 35.33, line: 1.2207 },
-  corbel: { kind: "sans", width: 34.456, line: 1.2207 },
+  corbel: { kind: "sans", width: 34.314, line: 1.2207 },
   "century gothic": { kind: "sans", width: 40.251, line: 1.1914 },
   "lucida sans": { kind: "sans", width: 41.856, line: 1.1387 },
-  avenir: { kind: "sans", width: 37.826, line: 1.325 },
-  optima: { kind: "sans", width: 37.131, line: 1.187 },
-  "pt sans": { kind: "sans", width: 36.402, line: 1.295 },
-  seravek: { kind: "sans", width: 35.505, line: 1.093 },
+  avenir: { kind: "sans", width: 37.716, line: 1.325 },
+  optima: { kind: "sans", width: 36.94, line: 1.187 },
+  "pt sans": { kind: "sans", width: 35.982, line: 1.295 },
+  seravek: { kind: "sans", width: 35.376, line: 1.093 },
   "microsoft sans serif": { kind: "sans", width: 37.571, line: 1.1318 },
   "courier new": { kind: "mono", width: 49.808, line: 1.1328 },
   courier: { kind: "mono", width: 49.808, line: 1.1328 },
@@ -70,17 +73,18 @@ const FACES: Readonly<Record<string, Face>> = {
   "liberation mono": { kind: "mono", width: 49.808, line: 1.1328 },
   menlo: { kind: "mono", width: 49.97, line: 1.1641 },
   "pt mono": { kind: "mono", width: 49.8, line: 1.12 },
-  consolas: { kind: "mono", width: 45.4, line: 1.1709 },
-  mangal: { kind: "deva", width: 41.838, line: 1.6797 },
+  consolas: { kind: "mono", width: 45.634, line: 1.1709 },
+  "anek devanagari": { kind: "deva", width: 37.217, line: 1.7055, dw: 130.438 },
+  mangal: { kind: "deva", width: 41.838, line: 1.6797, dw: 163.225 },
   "nirmala ui": { kind: "deva", width: 38.2, line: 1.33 },
   kokila: { kind: "deva", width: 33.6, line: 1.4 },
   aparajita: { kind: "deva", width: 35.2, line: 1.4 },
   utsaah: { kind: "deva", width: 36.0, line: 1.4 },
-  "kohinoor devanagari": { kind: "deva", width: 37.586, line: 1.5 },
-  "devanagari mt": { kind: "deva", width: 38.54, line: 1.603 },
+  "kohinoor devanagari": { kind: "deva", width: 37.505, line: 1.5, dw: 138.507 },
+  "devanagari mt": { kind: "deva", width: 35.923, line: 1.603, dw: 142.915 },
   "shree devanagari 714": { kind: "deva", width: 39.554, line: 1.4435 },
-  "itf devanagari": { kind: "deva", width: 50.042, line: 1.5 },
-  "noto sans devanagari": { kind: "deva", width: 38.0, line: 1.5 },
+  "itf devanagari": { kind: "deva", width: 34.122, line: 1.5, dw: 131.029 },
+  "noto sans devanagari": { kind: "deva", width: 38.0, line: 1.5, dw: 124.924 },
 };
 
 /** The families a missing face may become, by kind, each with its width. */
@@ -88,7 +92,6 @@ const STAND_INS: Readonly<Record<Kind, readonly string[]>> = {
   serif: [
     "Tinos",
     "Liberation Serif",
-    "Caladea",
     "Times New Roman",
     "Times",
     "Cambria",
@@ -268,9 +271,11 @@ export function canvasSame(): (font: string, a: string, b: string) => boolean {
 const TEXT = `${SAMPLE} ॐ क्ष`;
 const PUA = "\uF0B7\uF0FC\uF06C\uF0A7\uF0D8\uF061";
 
-/** Open faces the app carries (word-view.css declares them, from public/fonts), drawn to the same numbers as the two
- * families most Word files use, Calibri and Cambria, which a Mac has only inside Office. They count as installed. */
-export const CARRIED: readonly string[] = ["Carlito", "Caladea"];
+/** Open faces the app carries (word-view.css declares them, from public/fonts): Carlito, drawn to Calibri's numbers,
+ * which a Mac has only inside Office; PT Sans, the nearest to Aptos (PREFER), which a Mac has and Windows hasn't. They
+ * count as installed. (Caladea, carried a round for Cambria, measured 6% narrower than it, and kept a third of its line
+ * breaks even scaled: Georgia, scaled, keeps 85%.) */
+export const CARRIED: readonly string[] = ["Carlito", "PT Sans"];
 
 /** `installed`, with the carried faces counted in. */
 export function withCarried(installed: (family: string) => boolean): (family: string) => boolean {
@@ -278,14 +283,16 @@ export function withCarried(installed: (family: string) => boolean): (family: st
   return (family) => carried.has(family.toLowerCase()) || installed(family);
 }
 
-/** Loads the carried faces a file's stacks use, in the four styles, before the page is laid out: a face that arrives
- * later would move every line. Resolves at once where the window has no font loading (tests). */
+/** Loads the carried faces and scaled stand-ins a file's stacks use, in the four styles, before the page is laid out:
+ * a face that arrives later would move every line. Resolves at once where the window has no font loading (tests). */
 export async function loadCarried(stacks: readonly string[]): Promise<void> {
   const set = (
     globalThis.document as { fonts?: { load: (font: string) => Promise<unknown> } } | undefined
   )?.fonts;
   if (set === undefined) return;
-  const used = CARRIED.filter((f) => stacks.some((s) => s.startsWith(`"${f}"`)));
+  // the carried faces and the scaled stand-ins (aliases, "wv …") the stacks name
+  const named = new Set(stacks.flatMap((s) => [...s.matchAll(/"([^"]+)"/g)].map((m) => m[1]!)));
+  const used = [...named].filter((f) => CARRIED.includes(f) || f.startsWith("wv "));
   await Promise.all(
     used.flatMap((f) =>
       ["", "bold ", "italic ", "italic bold "].map((st) =>
@@ -295,8 +302,81 @@ export async function loadCarried(stacks: readonly string[]): Promise<void> {
   );
 }
 
-/** The families for one file, decided once: every face it names is looked up before the page is drawn. */
-export function fontMap(installed: (family: string) => boolean): FontMap {
+/** The stand-ins that, scaled to the original's width, put most line breaks where Word puts them, measured on long
+ * paragraphs from the kit by breaking them as Word does (first fit, 11 pt over 6.5 in) in the original and in each
+ * candidate (6 December 2026). Share of the original's line starts kept: Cambria by Georgia 85%, Aptos by PT Sans
+ * 73% (the next, Avenir,
+ * 66%; Helvetica 49%), Garamond by Baskerville 77%, Book Antiqua by Palatino 92%, Century Schoolbook by PT Serif 75%,
+ * Mangal's Devanagari by Devanagari MT 92% (Anek Devanagari, which the app carries, 77%). Calibri has a clone of its
+ * own (CARRIED). A face named here that is missing too falls to the width rule. */
+const PREFER: Readonly<Record<string, readonly string[]>> = {
+  aptos: ["PT Sans", "Avenir", "Seravek"],
+  cambria: ["Georgia", "Charter"],
+  "aptos display": ["PT Sans", "Avenir"],
+  garamond: ["Baskerville", "Times New Roman"],
+  "book antiqua": ["Palatino", "Palatino Linotype"],
+  "century schoolbook": ["PT Serif", "Georgia"],
+  mangal: ["Devanagari MT", "Anek Devanagari", "Kohinoor Devanagari"],
+};
+
+/** How much a stand-in is scaled to its original's width (CSS size-adjust), by the widths above: over HINDI for
+ * Devanagari faces, over SAMPLE for the rest; 1 where either is unknown or they already match. */
+export function scaleOf(original: string, stand: string): number {
+  const o = FACES[original.toLowerCase()];
+  const t = FACES[stand.toLowerCase()];
+  if (o === undefined || t === undefined) return 1;
+  // Palatino is Book Antiqua's own design: scaled, it kept fewer of Word's line breaks (89% against 92%)
+  if (original.toLowerCase() === "book antiqua") return 1;
+  const k = o.dw !== undefined && t.dw !== undefined ? o.dw / t.dw : o.width / t.width;
+  return k > 0.8 && k < 1.35 && Math.abs(k - 1) > 0.002 ? Math.round(k * 1000) / 1000 : 1;
+}
+
+/** Where the window can declare a face (FontFace, with size-adjust): a stand-in scaled to its original's width,
+ * under an alias of its own ("wv Aptos"), drawn from the installed family's four styles; false where it can't, and
+ * the stand-in is then used as it is. */
+export type Scaler = (alias: string, family: string, k: number) => boolean;
+
+const STYLES: readonly [string, string, string][] = [
+  ["normal", "400", ""],
+  ["normal", "700", " Bold"],
+  ["italic", "400", " Italic"],
+  ["italic", "700", " Bold Italic"],
+];
+const declared = new Set<string>();
+
+/** The window's scaler: a FontFace per style, from local() sources only, so nothing is fetched. */
+export function fontFaceScaler(): Scaler {
+  const g = globalThis as {
+    FontFace?: new (family: string, src: string, d: Record<string, string>) => unknown;
+    document?: { fonts?: { add: (f: unknown) => void } };
+  };
+  const Face = g.FontFace;
+  const set = g.document?.fonts;
+  if (Face === undefined || set === undefined) return () => false;
+  return (alias, family, k) => {
+    if (declared.has(alias)) return true;
+    for (const [style, weight, suffix] of STYLES) {
+      const names = [
+        `${family}${suffix}`,
+        `${family.replace(/\s+/g, "")}-${suffix.trim() === "" ? "Regular" : suffix.trim().replace(/\s+/g, "")}`,
+      ];
+      if (suffix === " Italic" || suffix === " Bold Italic")
+        names.push(`${family}${suffix.replace("Italic", "Oblique")}`);
+      const src = names.map((n) => `local("${n.replace(/["\\]/g, "")}")`).join(", ");
+      set.add(new Face(alias, src, { style, weight, sizeAdjust: `${(k * 100).toFixed(1)}%` }));
+    }
+    declared.add(alias);
+    return true;
+  };
+}
+
+/** The families for one file, decided once: every face it names is looked up before the page is drawn. A missing
+ * face takes its measured stand-in (PREFER), else the installed one of its kind nearest its width, scaled to its
+ * width where the window can (`scale`). */
+export function fontMap(
+  installed: (family: string) => boolean,
+  scale: Scaler = () => false,
+): FontMap {
   const chosen = new Map<string, string>();
   const weights = new Map<string, number>();
   const pick = (name: string): string => {
@@ -319,11 +399,20 @@ export function fontMap(installed: (family: string) => boolean): FontMap {
       weights.set(key, split.weight);
     } else {
       const width = face?.width ?? (kind === "mono" ? 49.8 : kind === "serif" ? 35 : 37);
-      const stand = STAND_INS[kind]
-        .filter((f) => installed(f))
-        .map((f) => ({ f, d: Math.abs((FACES[f.toLowerCase()]?.width ?? width) - width) }))
-        .sort((a, b) => a.d - b.d)[0];
-      out = stand === undefined ? GENERIC[kind] : quote(stand.f);
+      const preferred = PREFER[key]?.find((f) => installed(f));
+      const stand =
+        preferred ??
+        STAND_INS[kind]
+          .filter((f) => installed(f))
+          .map((f) => ({ f, d: Math.abs((FACES[f.toLowerCase()]?.width ?? width) - width) }))
+          .sort((a, b) => a.d - b.d)[0]?.f;
+      if (stand === undefined) out = GENERIC[kind];
+      else {
+        // scaled to the original's width under an alias, the stand-in as it is behind it
+        const k = scaleOf(name, stand);
+        const alias = `wv ${name}`;
+        out = k !== 1 && scale(alias, stand, k) ? `${quote(alias)}, ${quote(stand)}` : quote(stand);
+      }
     }
     chosen.set(key, out);
     return out;

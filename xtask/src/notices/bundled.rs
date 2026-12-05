@@ -34,10 +34,10 @@ const ITEMS: [Item; 8] = [
         note: "Word files' Calibri on a Mac, from https://github.com/googlefonts/carlito.",
     },
     Item {
-        name: "Caladea font",
+        name: "PT Sans font",
         licence: "OFL-1.1",
-        texts: &["LICENSES/OFL-1.1-caladea.txt"],
-        note: "Word files' Cambria on a Mac, from https://github.com/huertatipografica/Caladea.",
+        texts: &["LICENSES/OFL-1.1-ptsans.txt"],
+        note: "Word files' Aptos, from https://github.com/google/fonts/tree/main/ofl/ptsans.",
     },
     Item {
         name: "Lucide icons",

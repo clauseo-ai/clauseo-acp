@@ -24,8 +24,8 @@ Clauseo, and the fonts, icons and code it carries
   The typeface, from https://github.com/EkType/Anek.
 - Carlito font (OFL-1.1): text 3
   Word files' Calibri on a Mac, from https://github.com/googlefonts/carlito.
-- Caladea font (OFL-1.1): text 4
-  Word files' Cambria on a Mac, from https://github.com/huertatipografica/Caladea.
+- PT Sans font (OFL-1.1): text 4
+  Word files' Aptos, from https://github.com/google/fonts/tree/main/ofl/ptsans.
 - Lucide icons (ISC): text 5
   Icon shapes, from https://github.com/lucide-icons/lucide.
 - micromark-extension-gfm-strikethrough (MIT): text 6
@@ -2456,15 +2456,15 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 --------------------------------------------------------------------------------
 
-[4] sha256 a58ac7a264134c55f746910a1184ecc9f0107f263eee8299caa05a1188913c7e, used by:
-    Caladea font: LICENSES/OFL-1.1-caladea.txt
+[4] sha256 11e0876912a209caa307a479a230570dce3fe3bb0cc45b999c6ea3c220ec2542, used by:
+    PT Sans font: LICENSES/OFL-1.1-ptsans.txt
 --------------------------------------------------------------------------------
-Copyright 2012 The Caladea Project Authors (https://github.com/huertatipografica/Caladea)
+﻿Copyright (c) 2010, ParaType Ltd. (http://www.paratype.com/public),
+with Reserved Font Names "PT Sans" and "ParaType".
 
-This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This Font Software is licensed under the SIL Open Font License, Version 1.1
 This license is copied below, and is also available with a FAQ at:
 http://scripts.sil.org/OFL
-
 
 -----------------------------------------------------------
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007

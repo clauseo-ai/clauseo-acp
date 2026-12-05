@@ -16,11 +16,10 @@ import {
 } from "react";
 import { readDocx } from "@clauseo/components/docx/client.ts";
 import { DocxError } from "@clauseo/components/docx/docx.ts";
-import type { Change, Doc, ParseFailure } from "@clauseo/components/docx/model.ts";
+import type { Change, Doc } from "@clauseo/components/docx/model.ts";
 import { useDisplay } from "@clauseo/components/lib/display.ts";
-import { dw, type DocxKey } from "@clauseo/components/lib/words-docx.ts";
+import { dw } from "@clauseo/components/lib/words-docx.ts";
 import { rdt } from "@clauseo/components/lib/words-reader.ts";
-import { Button } from "@clauseo/components/ui/button.tsx";
 import type { Env } from "./render/build.ts";
 import { indexOf, Paint, search } from "./render/find.ts";
 import { useFind } from "./use-find.ts";
@@ -32,35 +31,29 @@ import { useMarks } from "./use-marks.ts";
 import {
   canvasMeasure,
   canvasSame,
+  fontFaceScaler,
   fontMap,
   installedBy,
   loadCarried,
   withCarried,
+  type Scaler,
 } from "./render/fonts.ts";
 import { fitOf } from "./render/fit.ts";
 import { changeAnchor, commentAnchor, placeCards, placeFlags } from "./render/lane.ts";
 import { Page, type View } from "./render/page.ts";
 import { WordBar } from "./word-bar.tsx";
 import { WordLane } from "./word-lane.tsx";
+import { WordFailed, WordRepair, type Failure } from "./word-notice.tsx";
 import { WordReview, type Said } from "./word-review.tsx";
 
 export type { WordReviewProps, WordViewProps } from "./word-props.ts";
 
-type Failure = ParseFailure | "load";
-
 /** The pane's width under which the lane folds into flags in the page's margin. */
 const FOLD_UNDER = 560;
 
-const FAILED: Readonly<Record<Failure, DocxKey>> = {
-  load: "Clauseo couldn't open this file.",
-  not_docx: "This file isn't a Word document Clauseo can read.",
-  protected: "This document is protected with a password. Open it in Word to read it.",
-  too_large: "This document is too large to show here. Open it in Word to read it.",
-  broken: "This document is damaged, so Clauseo can't show it. Word may still open it.",
-};
-
 let installed: ((family: string) => boolean) | null = null;
 let measure: ((font: string, text: string) => number) | null = null;
+let scaler: Scaler | null = null;
 
 export function WordView(props: WordViewProps) {
   const { lang } = useDisplay();
@@ -142,7 +135,7 @@ export function WordView(props: WordViewProps) {
         if (!live || root.current === null || desk.current === null || sheet.current === null)
           return;
         installed ??= withCarried(installedBy(canvasMeasure(), canvasSame()));
-        const fonts = fontMap(installed);
+        const fonts = fontMap(installed, (scaler ??= fontFaceScaler()));
         await loadCarried(d.fonts.map((f) => fonts.stack(f, undefined)));
         if (!live || root.current === null || desk.current === null || sheet.current === null)
           return;
@@ -579,6 +572,9 @@ export function WordView(props: WordViewProps) {
         findField={findField}
       />
       <div ref={desk} className="wv-desk" data-testid="wv-desk">
+        {doc?.repair === true && failed === null && (
+          <WordRepair onOpenInWord={props.onOpenInWord} />
+        )}
         <div className="wv-stage">
           {loading && (
             <div
@@ -624,19 +620,11 @@ export function WordView(props: WordViewProps) {
             />
           )}
           {failed !== null && (
-            <div className="wv-said-line" role="alert" data-testid="wv-failed" data-why={failed}>
-              <p>{dw(lang, FAILED[failed])}</p>
-              <div className="wv-acts">
-                {failed === "load" && (
-                  <Button kind="tone" size="small" onClick={() => setAttempt((n) => n + 1)}>
-                    {dw(lang, "Try again")}
-                  </Button>
-                )}
-                <Button kind="primary" size="small" onClick={props.onOpenInWord}>
-                  {rdt(lang, "Open in Word")}
-                </Button>
-              </div>
-            </div>
+            <WordFailed
+              failed={failed}
+              onAgain={() => setAttempt((n) => n + 1)}
+              onOpenInWord={props.onOpenInWord}
+            />
           )}
         </div>
       </div>

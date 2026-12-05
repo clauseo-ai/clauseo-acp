@@ -4,7 +4,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { effects, equations } from "@clauseo/components/docx/samples-third.ts";
+import { effects, equations, repairing } from "@clauseo/components/docx/samples-third.ts";
 import { notice } from "@clauseo/components/docx/samples.ts";
 import { WordView, type WordViewProps } from "./word-view.tsx";
 
@@ -282,4 +282,18 @@ test("equations are drawn as MathML, built element by element, the display one o
   expect(maths[1]?.querySelector("mroot")?.textContent).toBe("y3");
   expect(maths[2]?.querySelector("munderover > mo")?.textContent).toBe("∑");
   expect(maths[3]?.querySelectorAll("mtable mtd")).toHaveLength(4);
+});
+
+test("a file Word must repair still opens, with one quiet line saying so and Open in Word", async () => {
+  const opened: string[] = [];
+  await mount(await repairing(), { onOpenInWord: () => opened.push("word") });
+  expect($(".wv-sbody")?.textContent).toContain("Commitment letter");
+  expect($("[data-testid=wv-repair]")?.textContent).toBe(
+    "Word will offer to repair this file when it opens it.Open in Word",
+  );
+  await act(async () => $("[data-testid=wv-repair] button")!.click());
+  expect(opened).toEqual(["word"]);
+  await unmount();
+  await mount(await notice());
+  expect($("[data-testid=wv-repair]")).toBeNull();
 });

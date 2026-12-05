@@ -55,6 +55,9 @@ export const HI = {
   Picture: "चित्र",
   Chart: "चार्ट",
   "SmartArt diagram": "SmartArt आरेख",
+  // a file the preview draws that Word calls damaged
+  "Word will offer to repair this file when it opens it.":
+    "इसे खोलते समय Word इस फ़ाइल की मरम्मत करने की पेशकश करेगा।",
   // a numbered mark over quoted words
   "Mark {n}": "चिह्न {n}",
   // a comment thread's controls, where the host can write them
