@@ -13,9 +13,9 @@
 use clauseo_counts::schema::Feature;
 use clauseo_matters::{CheckpointOutcome, RefusedBecause, Restored};
 use clauseo_protocol::{
-    CheckpointId, CheckpointKind, CheckpointRecorded, CommandOutcome, DomainEvent, ErrorCode,
-    HostCommand, InterruptedKind, MatterId, MatterPath, RestoreRequest, StreamId, ThreadId,
-    VersionRestored,
+    CheckpointId, CheckpointKind, CheckpointRecorded, CommandOutcome, DocVersion, DomainEvent,
+    ErrorCode, HostCommand, InterruptedKind, MatterId, MatterPath, RestoreRequest, StreamId,
+    ThreadId, UndoWordEdit, VersionRestored,
 };
 
 use super::super::commands::{AfterCommand, CommandCtx};
@@ -46,15 +46,39 @@ pub(crate) struct RestoreAsk {
     undoes: Option<CheckpointId>,
     /// The conversation whose stream records it.
     thread: Option<ThreadId>,
+    /// `UndoWordEdit`'s file and the bytes it must still be.
+    unchanged: Option<(MatterPath, DocVersion)>,
 }
 
 /// Takes the matter alone (`matter.turn_running` while a turn runs in it, an undo holds it or turns
 /// wait for it), then checks the version, and the restore it undoes, against the matter's log. A
 /// conversation that is not the matter's is refused as `command.invalid`.
+/// `UndoWordEdit`: `RestoreVersion` of the write's `before` for its one Word file, while that file
+/// is still the bytes the write left (checked on the matter's thread, before anything is recorded
+/// or written, by both of the restore's jobs).
+pub(crate) fn undo_word_edit(actor: &mut Actor, ctx: CommandCtx, undo: UndoWordEdit) {
+    if !crate::revisions::is_docx(&undo.path) {
+        let refused = Error::refused(ErrorCode::WordNotDocx, "the file is not a .docx");
+        actor.finish_command(ctx.id, Err(refused));
+        return;
+    }
+    let scope = RestoreRequest::Files {
+        paths: vec![undo.path.clone()],
+    };
+    let unchanged = Some((undo.path, undo.left));
+    restore(
+        actor,
+        ctx,
+        (undo.matter, undo.before, scope, None, None),
+        unchanged,
+    );
+}
+
+/// `RestoreVersion`, as [`restore`] does it.
 pub(crate) fn restore_version(actor: &mut Actor, ctx: CommandCtx, command: HostCommand) {
     let HostCommand::RestoreVersion {
         matter,
-        checkpoint: from,
+        checkpoint,
         scope,
         undoes,
         thread,
@@ -63,6 +87,31 @@ pub(crate) fn restore_version(actor: &mut Actor, ctx: CommandCtx, command: HostC
         actor.finish_command(ctx.id, Err(lost("a restore command")));
         return;
     };
+    restore(
+        actor,
+        ctx,
+        (matter, checkpoint, scope, undoes, thread),
+        None,
+    );
+}
+
+/// What a restore puts back: its matter, version, scope, the restore it undoes and the
+/// conversation it was asked from.
+type Wanted = (
+    MatterId,
+    CheckpointId,
+    RestoreRequest,
+    Option<CheckpointId>,
+    Option<ThreadId>,
+);
+
+fn restore(
+    actor: &mut Actor,
+    ctx: CommandCtx,
+    wanted: Wanted,
+    unchanged: Option<(MatterPath, DocVersion)>,
+) {
+    let (matter, from, scope, undoes, thread) = wanted;
     if let Err(error) = own_thread(actor, matter, thread).and_then(|()| take_writer(actor, matter))
     {
         actor.finish_command(ctx.id, Err(error));
@@ -75,6 +124,7 @@ pub(crate) fn restore_version(actor: &mut Actor, ctx: CommandCtx, command: HostC
         scope,
         undoes,
         thread,
+        unchanged,
     };
     let stream = StreamId::Matter(matter);
     actor.with_loaded(
@@ -179,6 +229,7 @@ fn job(actor: &mut Actor, ask: &RestoreAsk) -> Result<RestoreJob, Error> {
         checkpoint: actor.ids.mint(now)?,
         at: now,
         undoes: ask.undoes,
+        unchanged: ask.unchanged.clone(),
     })
 }
 

@@ -267,7 +267,8 @@ impl HostCommand {
             Self::Mcp(command) => command.check(),
             // The ids' count and repeats, a reply's words; the `.docx` name, the ids' and the
             // comment's existence are state.
-            Self::DecideRevisions(_) | Self::WriteComment(_) => word(self),
+            // an undo's file type and bytes are the host's check
+            Self::DecideRevisions(_) | Self::WriteComment(_) | Self::UndoWordEdit(_) => word(self),
             Self::SetAddonScope(_) | Self::SetAddonOn(_) | Self::RemoveAddon(_) => ids(self),
             // The token's and keys' sizes; whether the preview holds them is the host's.
             Self::ImportChats(import) => import.check(),

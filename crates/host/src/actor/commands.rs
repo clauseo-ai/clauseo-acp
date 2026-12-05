@@ -291,6 +291,7 @@ fn run_command(actor: &mut Actor, ctx: &CommandCtx, command: HostCommand) {
         | HostCommand::SendQueuedNow { .. }
         | HostCommand::ResumeQueue { .. }) => to_turn::run_turn_command(actor, ctx, command),
         restore @ HostCommand::RestoreVersion { .. } => turn::restore_version(actor, *ctx, restore),
+        HostCommand::UndoWordEdit(undo) => turn::undo_word_edit(actor, *ctx, undo),
         HostCommand::SetUiSettings { patch } => set_ui_settings(actor, ctx, &patch),
         HostCommand::SetToolSettings { patch } => set_tool_settings(actor, ctx, &patch),
         HostCommand::SetSkillPack { id, on } => set_skill_pack(actor, ctx, &id, on),

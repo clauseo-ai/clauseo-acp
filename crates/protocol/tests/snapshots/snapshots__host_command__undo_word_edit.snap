@@ -1,0 +1,12 @@
+---
+source: crates/protocol/tests/snapshots/host_command.rs
+expression: "HostCommand::UndoWordEdit(clauseo_protocol::UndoWordEdit\n{\n    matter: matter_id(1), path: path(\"Lease.docx\"), before: checkpoint_id(3),\n    left:\n    \"00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff\".parse().unwrap(),\n})"
+---
+{
+  "undo_word_edit": {
+    "matter": "01900000-0000-7000-8000-000000000001",
+    "path": "Lease.docx",
+    "before": "01900000-0000-7000-8000-000000000003",
+    "left": "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"
+  }
+}

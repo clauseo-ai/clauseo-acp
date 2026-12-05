@@ -204,6 +204,14 @@ golden! { HostCommand::name_of {
             text: "Agreed: two months.".to_owned(),
         },
     });
+    UndoWordEdit => undo_word_edit: HostCommand::UndoWordEdit(clauseo_protocol::UndoWordEdit {
+        matter: matter_id(1),
+        path: path("Lease.docx"),
+        before: checkpoint_id(3),
+        left: "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"
+            .parse()
+            .unwrap(),
+    });
     SetNetwork => set_network: HostCommand::SetNetwork { online: false };
     // Each `ConnectorCommand` has its own golden in `snapshots/connectors.rs`.
     Connector => connector: HostCommand::Connector(super::connectors::add_credits());

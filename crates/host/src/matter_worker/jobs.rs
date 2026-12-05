@@ -7,8 +7,10 @@ use clauseo_matters::{
     Card, Checkpoint, CheckpointOutcome, Matter, Restore, Restored, TimelineEntry,
 };
 use clauseo_protocol::{
-    CheckpointId, FileChange, FileDecision, MatterPath, RestoreRequest, ThreadId, Timestamp, TurnId,
+    CheckpointId, DocVersion, ErrorCode, FileChange, FileDecision, MatterPath, RestoreRequest,
+    ThreadId, Timestamp, TurnId,
 };
+use sha2::{Digest as _, Sha256};
 
 use super::MatterReply;
 use super::checkpoints::timeline_entry;
@@ -58,6 +60,28 @@ pub(crate) struct RestoreJob {
     pub(crate) at: Timestamp,
     /// The restore it takes back, whose added files go too.
     pub(crate) undoes: Option<CheckpointId>,
+    /// A Word file that must still be these exact bytes, or nothing is recorded or written
+    /// (`UndoWordEdit`: the bytes the write it takes back left).
+    pub(crate) unchanged: Option<(MatterPath, DocVersion)>,
+}
+
+/// Refused (`word.revisions_stale`) when `unchanged` names a file that is no longer those bytes:
+/// changed, gone, or unreadable.
+fn still(matter: &Matter, unchanged: Option<&(MatterPath, DocVersion)>) -> Result<(), Error> {
+    let Some((path, version)) = unchanged else {
+        return Ok(());
+    };
+    let now = matter
+        .read_local(path)
+        .ok()
+        .map(|bytes| DocVersion::from_bytes(Sha256::digest(&bytes).into()));
+    if now.as_ref() == Some(version) {
+        return Ok(());
+    }
+    Err(Error::refused(
+        ErrorCode::WordRevisionsStale,
+        "the file changed since the edit an undo takes back",
+    ))
 }
 
 impl RestoreJob {
@@ -103,6 +127,7 @@ fn reused(matter: &Matter, outcome: CheckpointOutcome) -> Option<TimelineEntry> 
 /// `MatterJob::Restore`: `Matter::restore`.
 pub(super) fn restore(matter: Result<&mut Matter, Error>, job: &RestoreJob) -> MatterReply {
     MatterReply::Restored(matter.and_then(|matter| {
+        still(matter, job.unchanged.as_ref())?;
         let restored = matter.restore(&job.request())?;
         let reused = reused(matter, restored.checkpoint.outcome);
         Ok(Box::new(RestoreDone { restored, reused }))
@@ -112,6 +137,7 @@ pub(super) fn restore(matter: Result<&mut Matter, Error>, job: &RestoreJob) -> M
 /// `MatterJob::RestoreRecord`: `Matter::restore_record`.
 pub(super) fn record(matter: Result<&mut Matter, Error>, job: &RestoreJob) -> MatterReply {
     MatterReply::RestoreRecorded(matter.and_then(|matter| {
+        still(matter, job.unchanged.as_ref())?;
         let checkpoint = matter.restore_record(&job.request())?;
         let reused = reused(matter, checkpoint.outcome);
         Ok(Box::new(RecordDone { checkpoint, reused }))

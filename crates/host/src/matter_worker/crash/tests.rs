@@ -238,6 +238,7 @@ fn an_undo_a_restore_and_a_revisions_job_that_panic_are_answered() {
         checkpoint: id(8),
         at: at(),
         undoes: None,
+        unchanged: None,
     }));
     assert!(internal(&restore), "{restore:?}");
     worker.before_turn_works(9);

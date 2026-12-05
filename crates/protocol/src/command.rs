@@ -20,7 +20,7 @@ use crate::{
     ElicitationId, ElicitationResponse, FieldChange, FileDecision, FolderRefId, ImportChats,
     InstallWhen, MatterId, PackId, PackList, PermissionRequestId, PrivacyPatch, PromptBlock,
     RemoveAddon, SetAddonOn, SetAddonScope, ThreadId, Timestamp, Title, ToolsPatch, TurnId,
-    UiPatch, UpdateMode, WriteComment, WrittenSkill,
+    UiPatch, UndoWordEdit, UpdateMode, WriteComment, WrittenSkill,
 };
 #[cfg(doc)]
 use crate::{FileChoice, MatterPath, RawPayload};
@@ -616,6 +616,11 @@ pub enum HostCommand {
     /// Word holds the file (`matter.file_locked`). Answers `CommentWritten`; undo it with
     /// `RestoreVersion` of its `before` for its one file. JSON: `{"write_comment": {..}}`.
     WriteComment(WriteComment),
+    /// Take back the last decision or comment write of a matter's Word file (`comments.rs`):
+    /// `RestoreVersion` of its `before` for that one file, refused (`word.revisions_stale`) when
+    /// the file is no longer the bytes it left. Answers what `RestoreVersion` answers.
+    /// JSON: `{"undo_word_edit": {..}}`.
+    UndoWordEdit(UndoWordEdit),
     /// The window's network signal (D-050): `false` at the webview's `offline` event, `true` at
     /// `online`, sent on change only. While offline, a running turn whose agent sends nothing for
     /// 30 s ends `agent.offline`. Answers `Done`, no receipt; only the main window sends it.

@@ -26,6 +26,8 @@ mod all;
 mod comments;
 #[path = "revisions_parts.rs"]
 mod parts;
+#[path = "revisions_undo.rs"]
+mod undo;
 
 /// How long stetdoc's edit may take (the host's `EDIT_LIMIT`).
 const EDIT_LIMIT: Duration = Duration::from_secs(30);

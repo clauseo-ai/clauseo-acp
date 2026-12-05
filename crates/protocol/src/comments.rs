@@ -125,3 +125,21 @@ impl WriteComment {
         Ok(())
     }
 }
+
+/// `HostCommand::UndoWordEdit`: takes back the last decision of tracked changes or comment write
+/// on a matter's Word file, as `RestoreVersion` of its `before` for that one file would, but only
+/// while the file is still the bytes that write left. A file Word or the agent changed since is
+/// refused (`word.revisions_stale`), and nothing is written.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct UndoWordEdit {
+    /// The matter.
+    pub matter: MatterId,
+    /// The Word file, which must end in `.docx` (any case): otherwise `word.not_docx`.
+    pub path: MatterPath,
+    /// The checkpoint the write answered as `before`.
+    pub before: crate::CheckpointId,
+    /// The version of the file the write left, as `ListRevisions` answered it right after.
+    pub left: DocVersion,
+}
