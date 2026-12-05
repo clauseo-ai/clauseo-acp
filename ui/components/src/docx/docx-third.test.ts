@@ -273,3 +273,29 @@ test("page-number fields are read as numbers the page fills in, never as their s
   expect([two?.pgStart, two?.pgFmt]).toEqual([1, "lowerRoman"]);
   expect(two?.page.h).toBe(1056);
 });
+
+test("where a space after meets a space before, the larger stands between the paragraphs, as Word draws them", async () => {
+  const sp = (t: string, before: number, after: number) =>
+    `<w:p><w:pPr><w:spacing w:before="${before}" w:after="${after}"/></w:pPr><w:r><w:t>${t}</w:t></w:r></w:p>`;
+  const doc = await parseDocx(
+    await docx({
+      body: [
+        sp("a", 0, 480),
+        sp("b", 120, 0),
+        sp("c", 0, 120),
+        sp("d", 480, 0),
+        sp("e", 0, 0),
+        sp("f", 360, 0),
+      ].join(""),
+    }),
+  );
+  const gaps: number[] = [];
+  const paras = doc.body.filter((b): b is Para => b.k === "p");
+  for (let i = 1; i < paras.length; i += 2) {
+    const a = doc.pfmts[paras[i - 1]!.pf]!;
+    const b = doc.pfmts[paras[i]!.pf]!;
+    gaps.push(Math.round((((a.mb ?? 0) + (b.mt ?? 0)) * 3) / 4));
+  }
+  // in points: 24 after 6 before, 6 after 24 before, nothing after 18 before
+  expect(gaps).toEqual([24, 24, 18]);
+});

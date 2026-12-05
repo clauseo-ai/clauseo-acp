@@ -447,6 +447,13 @@ export function walk(
             if (a.mb && ctx.contextual.has(prev)) prev.pf = ctx.pfmt({ ...a, mb: 0 });
             if (b.mt && ctx.contextual.has(p)) p.pf = ctx.pfmt({ ...b, mt: 0 });
           }
+          // where one paragraph's space after meets the next one's space before, Word leaves the larger of the two,
+          // not their sum (measured in Word: 24 pt after and 6 pt before stand 24 pt apart, 12 and 12 stand 12)
+          if (prev !== undefined) {
+            const after = ctx.pfmtOf(prev.pf).mb ?? 0;
+            const b = ctx.pfmtOf(p.pf);
+            if (after > 0 && b.mt) p.pf = ctx.pfmt({ ...b, mt: Math.max(b.mt - after, 0) });
+          }
           out.push(p);
           prev = p;
           prevStyle = style;
