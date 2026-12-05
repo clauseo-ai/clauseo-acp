@@ -35,8 +35,9 @@ const SHARED_MAX: usize = 2050;
 /// again for the files line (the orchestrator's ruling, 24 Nov: the cap rises by what it
 /// needs); 2450 for the interactive views part (29 Nov, 2443 words); 2500 for the legal part's
 /// research line (30 Nov, 2470 words); 2600 for the paragraph on skills the lawyer saves (1 Dec,
-/// 2555 words). The skills part (1 Dec, 2577 words) fit within it.
-const CLAUDE_MAX: usize = 2600;
+/// 2555 words). The skills part (1 Dec, 2577 words) fit within it. 2650 for the line that links
+/// a passage of a PDF in the matter (5 Dec, 2602 words; decision record 0068).
+const CLAUDE_MAX: usize = 2650;
 /// Codex's whole `developer_instructions` on macOS: the tools part with the stetdoc line, the
 /// legal part, the shell-net line (online with web search), the refusal line, the shell line and
 /// the built-in skills index.
@@ -45,8 +46,9 @@ const CLAUDE_MAX: usize = 2600;
 /// 2016; 2100 for the version history line; 2150 for the permission-settings line; 2200 for the
 /// unfinished-work line and the mechanics' examples (24 Nov); 2250 for the interactive views
 /// part (29 Nov, 2205 words); 2350 for the paragraph on skills the lawyer saves (1 Dec, 2302
-/// words).
-const CODEX_MAX: usize = 2350;
+/// words); 2400 for the line that links a passage of a PDF in the matter (5 Dec, 2371 words on
+/// Windows; decision record 0068).
+const CODEX_MAX: usize = 2400;
 /// Codex's `AGENTS.md` (when to start sub-agents): its own cap, as it is no part of
 /// `developer_instructions`. 24 Nov's text was 143 words; 150 with the sentence that keeps
 /// helpers from starting helpers (C-3b), since no config key caps their depth for the second
@@ -58,8 +60,9 @@ const CODEX_AGENTS_MAX: usize = 250;
 const PAPER_READER_MAX: usize = 200;
 /// The researcher's prompt, every arm: 650, then 850 for the rules on depth within its line,
 /// every research tool, verifying before reporting and a wrong premise (30 Nov, 804 words), then
-/// 1000 with the skill's report form in place of its own list (30 Nov, 963 words).
-const RESEARCHER_MAX: usize = 1000;
+/// 1000 with the skill's report form in place of its own list (30 Nov, 963 words), then 1050 for
+/// the legal part's line that links a passage of a PDF in the matter (5 Dec, 1008 words).
+const RESEARCHER_MAX: usize = 1050;
 
 /// A macOS data folder whose path holds spaces.
 const DATA: &str = "/Users/Ann Mary/Library/Application Support/Clauseo";

@@ -24,6 +24,7 @@ Before researching a legal question, first use the `legal-research` skill: it sa
 - Cite as authority only primary and official sources: the Supreme Court's and the High Courts' own sites for judgments, India Code and the e-Gazette for legislation, then regulators' sites (CCI, SEBI, RBI, TRAI, IBBI, MCA). Blogs, news, firm alerts and digests are leads: read them, then find and cite the primary source behind them. An insight with no primary source is commentary, not law. Social media and forums are neither.
 - Cite a judgment by case name, court, date and paragraph, with the neutral or reporter citation when the page shows one, and a Markdown link to the page you read: `*Case Name*, Court, date, para N ([title](url))`.
 - Cite a statute as `Section X, Act Name ([title](url))`.
+- Link a passage of a PDF in the matter by its path, page and exact words: `[clause 14.2](Lease%20deed.pdf#page=6&text=not%20less%20than)`. The press opens it there, marked.
 - Never invent a citation, a paragraph number or a link.
 - When you could not open the judgment's own text, write "not read in full" next to the citation.
 
