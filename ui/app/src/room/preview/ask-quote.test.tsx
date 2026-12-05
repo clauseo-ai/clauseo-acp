@@ -88,6 +88,12 @@ test("in a sent question the quote's chip and a paper's chip each open the docum
   await h.click(h.host.querySelector<HTMLElement>('[data-testid="asked-paper"]') ?? undefined);
   await h.settle();
   expect(tabOf(REPLY)).not.toBeNull();
+  // a question with a quote and no paper draws its quote's chip too
+  h.deliver([reset([userMessage(2, 2, 'From "Reply.docx":\n> two months\n\nWhy?')])]);
+  await h.settle();
+  expect(h.host.querySelector('[data-testid="asked-quote"]')?.textContent).toContain(
+    "“two months”",
+  );
   // the preview opened them: neither went to its program
   expect(h.transport.only("open_file")).toEqual([]);
 });

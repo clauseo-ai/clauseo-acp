@@ -118,10 +118,11 @@ function Question({
   const text = isFirstReadTurn(entry.turn) ? frd(w.lang, "Clauseo's first read") : asked;
   // the papers its words name show as chips in them, as the composer showed them, and need no line of their own, but
   // while the fold may hide a chip every paper keeps its line, so none is missing until Show all
-  const { drawn } = askedRuns(text, entry.content, useMatterFolder());
+  const { runs, drawn } = askedRuns(text, entry.content, useMatterFolder());
   const [folded, setFolded] = useState(() => text.length > FOLD_CHARS);
+  // and the words quoted from a document at its head, as their chips
   const render =
-    drawn.size === 0
+    drawn.size === 0 && !runs.some((run) => "quote" in run)
       ? undefined
       : (shown: string) => <AskedText text={shown} content={entry.content} />;
   const lined = (i: number) => !drawn.has(i) || folded;
