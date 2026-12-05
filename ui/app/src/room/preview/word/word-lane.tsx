@@ -1,8 +1,9 @@
 // The margin lane beside the page: each comment thread as a note with its author, time, words, replies and whether it
 // is resolved, and, wide, the change in hand with Reject and Accept. Narrow, the notes are compact and open on a
-// press. No Reply or Resolve: the host can't write them yet, and a control that does nothing is worse than none.
+// press. A resolved thread is folded to its first line, quiet, until pressed. Reply, Resolve and Reopen are drawn
+// only where the host can write them (word-thread.tsx): a control that does nothing is worse than none.
 // Where each card stands is render/lane.ts's work, after the page is laid out.
-import type { RefObject } from "react";
+import { useState, type RefObject } from "react";
 import type { Change, Doc } from "@clauseo/components/docx/model.ts";
 import { useDisplay, type Lang } from "@clauseo/components/lib/display.ts";
 import { dw } from "@clauseo/components/lib/words-docx.ts";
@@ -10,6 +11,7 @@ import { rdt } from "@clauseo/components/lib/words-reader.ts";
 import { Button } from "@clauseo/components/ui/button.tsx";
 import { initialsOf, piecesOf, whenOf, wordsOf } from "./said.ts";
 import type { Block } from "@clauseo/components/docx/model.ts";
+import { ThreadActs, type WordCommentProps } from "./word-thread.tsx";
 
 /** A comment's words, with a tracked change in them drawn as the page draws one. */
 function Words({ blocks }: { blocks: readonly Block[] }) {
@@ -82,6 +84,7 @@ export function WordLane({
   onAccept,
   onReject,
   now,
+  acts = null,
 }: {
   doc: Doc;
   compact: boolean;
@@ -99,8 +102,19 @@ export function WordLane({
   onAccept: (() => void) | null;
   onReject: (() => void) | null;
   now: number;
+  /** The threads' controls, where the host can write them. */
+  acts?: WordCommentProps | null;
 }) {
   const { lang } = useDisplay();
+  // the resolved threads unfolded by a press
+  const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(new Set());
+  const unfold = (id: string) =>
+    setUnfolded((u) => {
+      const next = new Set(u);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   const replies = new Map<number, number[]>();
   doc.comments.forEach((c, i) => {
     if (c.parent === null) return;
@@ -144,6 +158,7 @@ export function WordLane({
         const c = doc.comments[i]!;
         const isOpen = open === i;
         const kids = replies.get(i) ?? [];
+        const folded = c.done && !unfolded.has(c.id) && !isOpen;
         return (
           <div
             key={c.id}
@@ -152,6 +167,7 @@ export function WordLane({
             data-testid="wv-comment"
             {...(isOpen && { "data-on": "", "data-open": "" })}
             {...(c.done && { "data-done": "" })}
+            {...(folded && { "data-folded": "" })}
           >
             <Head
               who={c.author || dw(lang, "Unknown author")}
@@ -162,21 +178,40 @@ export function WordLane({
               lang={lang}
             />
             <Words blocks={c.blocks} />
-            {kids.map((k) => {
-              const r = doc.comments[k]!;
-              return (
-                <div key={r.id} className="wv-reply">
-                  <Head
-                    who={r.author || dw(lang, "Unknown author")}
-                    when={whenOf(r.at, now, lang)}
-                    ink={ink(r.author)}
-                    own={own(r.author)}
-                    lang={lang}
-                  />
-                  <Words blocks={r.blocks} />
-                </div>
-              );
-            })}
+            {!folded &&
+              kids.map((k) => {
+                const r = doc.comments[k]!;
+                return (
+                  <div key={r.id} className="wv-reply">
+                    <Head
+                      who={r.author || dw(lang, "Unknown author")}
+                      when={whenOf(r.at, now, lang)}
+                      ink={ink(r.author)}
+                      own={own(r.author)}
+                      lang={lang}
+                    />
+                    <Words blocks={r.blocks} />
+                  </div>
+                );
+              })}
+            {acts !== null && !folded && (!compact || isOpen) && (
+              <ThreadActs
+                id={c.id}
+                author={c.author || dw(lang, "Unknown author")}
+                done={c.done}
+                acts={acts}
+              />
+            )}
+            {c.done && !compact && (
+              <button
+                type="button"
+                className="wv-cardpress wv-fold"
+                aria-expanded={!folded}
+                aria-label={`${dw(lang, "Resolved")}. ${c.author}: ${wordsOf(c.blocks).slice(0, 80)}`}
+                onClick={() => unfold(c.id)}
+                data-testid="wv-fold"
+              />
+            )}
             {compact && (
               <button
                 type="button"

@@ -114,3 +114,64 @@ test("marks: each found is numbered in the margin and pressed by its number; one
   expect($(".wv-panel")!.innerHTML).toBe(before);
   expect($$("[data-r]").length).toBe(changesBefore);
 });
+
+test("comments: without the host's controls the threads are read only; with them, Reply, Resolve and Reopen name the thread's first w:id; a refused call says so", async () => {
+  const bytes = await notice();
+  await mount(bytes);
+  expect($$("[data-testid=wv-thread-acts]")).toHaveLength(0);
+  // a resolved thread is folded to its first line until pressed
+  const resolved = $$("[data-testid=wv-comment]").find((c) => c.hasAttribute("data-done"))!;
+  expect(resolved.hasAttribute("data-folded")).toBe(true);
+  expect(resolved.querySelector(".wv-reply")).toBeNull();
+  await unmount();
+  const calls: string[] = [];
+  let refuse = false;
+  const write =
+    (what: string) =>
+    (...args: string[]) => {
+      calls.push(`${what} ${args.join(" | ")}`);
+      return refuse ? Promise.reject(new Error("locked")) : Promise.resolve();
+    };
+  await mount(bytes, {
+    comments: {
+      reply: write("reply"),
+      resolve: write("resolve"),
+      reopen: write("reopen"),
+      busy: false,
+      held: false,
+    },
+  });
+  const field = $("[data-testid=wv-reply-field]") as HTMLInputElement;
+  expect(field.placeholder).toBe("Reply");
+  expect(field.getAttribute("aria-label")).toBe("Reply to Priya Nair");
+  await act(async () => $("[data-testid=wv-resolve]")!.click());
+  // typed words turn Resolve into Reply; the field empties once the host has them
+  // oxlint-disable-next-line typescript/unbound-method
+  const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+  await act(async () => {
+    set.call(field, "Checked: the receipts match.");
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  expect($("[data-testid=wv-resolve]")).toBeNull();
+  await act(async () => $("[data-testid=wv-reply-send]")!.click());
+  expect(field.value).toBe("");
+  // the resolved thread unfolds on a press, and offers Reopen
+  await act(async () => $("[data-testid=wv-fold]")!.click());
+  await act(async () => $("[data-testid=wv-reopen]")!.click());
+  expect(calls).toEqual(["resolve 10", "reply 10 | Checked: the receipts match.", "reopen 12"]);
+  // the host refuses: a sentence under the thread
+  refuse = true;
+  await act(async () => $("[data-testid=wv-resolve]")!.click());
+  expect($("[data-testid=wv-thread-failed]")?.textContent).toBe(
+    "Clauseo couldn't resolve this comment. Try again.",
+  );
+});
+
+test("comments: while Word holds the file the controls wait and say why", async () => {
+  await mount(await notice(), {
+    comments: { reply: noop, resolve: noop, reopen: noop, busy: false, held: true },
+  });
+  expect(($("[data-testid=wv-resolve]") as HTMLButtonElement).disabled).toBe(true);
+  expect(($("[data-testid=wv-reply-field]") as HTMLInputElement).disabled).toBe(true);
+  expect($(".wv-well-note")?.textContent).toBe("Word has this file open");
+});

@@ -418,5 +418,75 @@
     "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)",
     "hi_at": "2026-12-06",
     "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
+  },
+  "DOCX-43": {
+    "en": "Reply",
+    "hi": "जवाब दें",
+    "status": "provisional",
+    "hi_status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
+  },
+  "DOCX-44": {
+    "en": "Resolve",
+    "hi": "हल करें",
+    "status": "provisional",
+    "hi_status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
+  },
+  "DOCX-45": {
+    "en": "Reopen",
+    "hi": "फिर से खोलें",
+    "status": "provisional",
+    "hi_status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
+  },
+  "DOCX-46": {
+    "en": "Reply to {name}",
+    "hi": "{name} को जवाब दें",
+    "status": "provisional",
+    "hi_status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
+  },
+  "DOCX-47": {
+    "en": "Clauseo couldn't add your reply. Try again.",
+    "hi": "Clauseo आपका जवाब नहीं जोड़ सका। फिर से प्रयास करें।",
+    "status": "provisional",
+    "hi_status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
+  },
+  "DOCX-48": {
+    "en": "Clauseo couldn't resolve this comment. Try again.",
+    "hi": "Clauseo यह टिप्पणी हल नहीं कर सका। फिर से प्रयास करें।",
+    "status": "provisional",
+    "hi_status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
+  },
+  "DOCX-49": {
+    "en": "Clauseo couldn't reopen this comment. Try again.",
+    "hi": "Clauseo यह टिप्पणी फिर से नहीं खोल सका। फिर से प्रयास करें।",
+    "status": "provisional",
+    "hi_status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
   }
 }

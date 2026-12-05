@@ -10,6 +10,13 @@ import { loadSheet, WordView } from "../../room/preview/word/word-chunk.ts";
 
 const q = new URLSearchParams(globalThis.location.search);
 
+/** A comment write as the host would make it: a short while, then done (or refused with ?refuse=1). */
+const writeComment = (what: string) =>
+  new Promise<void>((done, refused) => {
+    console.info(what);
+    setTimeout(() => (q.get("refuse") === "1" ? refused(new Error("refused")) : done()), 300);
+  });
+
 export function WordPage() {
   const [bytes, setBytes] = useState<Uint8Array | null>(null);
   const [name, setName] = useState(q.get("sample") ?? "notice");
@@ -132,6 +139,14 @@ export function WordPage() {
             clauseoAuthor="Clauseo"
             onAsk={setAsked}
             onOpenLink={(u) => console.info(`link ${u}`)}
+            comments={{
+              // ?refuse=1: every write fails, as when the host can't save the file
+              reply: (id, text) => writeComment(`reply ${id} ${text}`),
+              resolve: (id) => writeComment(`resolve ${id}`),
+              reopen: (id) => writeComment(`reopen ${id}`),
+              busy,
+              held,
+            }}
             marks={marks}
             markNow={markNow}
             onMark={setMarkNow}

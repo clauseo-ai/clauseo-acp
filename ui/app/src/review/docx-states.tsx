@@ -14,9 +14,13 @@ export type DocxPress =
   | "accept"
   | "reject"
   | "comment"
-  | "select";
+  | "select"
+  | "reply"
+  | "resolve"
+  | "reopen";
 
 const noop = () => {};
+const fail = () => Promise.reject(new Error("the host could not write it"));
 
 /** The notice in the preview, `press` done once it is drawn; `bytes` stands in for the file where it can't be drawn,
  * and `make` for another sample. */
@@ -28,6 +32,7 @@ export function DocxState({
   review,
   failLoad = false,
   marks,
+  comments,
 }: {
   expanded?: boolean;
   press?: DocxPress;
@@ -36,12 +41,14 @@ export function DocxState({
   review?: Partial<WordReviewProps>;
   failLoad?: boolean;
   marks?: readonly { n: number; words: string }[];
+  /** The threads' controls: working, or each call failing. */
+  comments?: "ok" | "fail";
 }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const at = (sel: string) => box.current?.querySelector<HTMLElement>(sel) ?? null;
-    const typeInFind = (words: string) => {
-      const field = at("[data-testid=wv-find-field]") as HTMLInputElement | null;
+    const typeIn = (sel: string, words: string) => {
+      const field = at(sel) as HTMLInputElement | null;
       if (field === null) return;
       // React reads a field's value through the element's own setter
       // oxlint-disable-next-line typescript/unbound-method
@@ -57,7 +64,18 @@ export function DocxState({
       else if (press === "comment") at("[data-testid=wv-comment] button")?.click();
       else if (press === "find" || press === "find-none") {
         at("[data-testid=wv-find]")?.click();
-        window.setTimeout(() => typeInFind(press === "find" ? "the tenant" : "arbitration"), 50);
+        window.setTimeout(
+          () =>
+            typeIn("[data-testid=wv-find-field]", press === "find" ? "the tenant" : "arbitration"),
+          50,
+        );
+      } else if (press === "reply") {
+        typeIn("[data-testid=wv-reply-field]", "Checked: the receipts match.");
+        window.setTimeout(() => at("[data-testid=wv-reply-send]")?.click(), 50);
+      } else if (press === "resolve") at("[data-testid=wv-resolve]")?.click();
+      else if (press === "reopen") {
+        at("[data-testid=wv-fold]")?.click();
+        window.setTimeout(() => at("[data-testid=wv-reopen]")?.click(), 50);
       } else if (press === "select") {
         const p = at(".wv-sbody .wp:nth-child(3)");
         if (p === null) return;
@@ -100,6 +118,15 @@ export function DocxState({
         clauseoAuthor="Clauseo"
         onAsk={noop}
         {...(marks !== undefined && { marks, markNow: marks[0]?.n ?? null })}
+        {...(comments !== undefined && {
+          comments: {
+            reply: comments === "fail" ? fail : noop,
+            resolve: comments === "fail" ? fail : noop,
+            reopen: comments === "fail" ? fail : noop,
+            busy: false,
+            held: false,
+          },
+        })}
       />
     </div>
   );

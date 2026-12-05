@@ -62,6 +62,13 @@ const ENTRIES: Entry[] = [
   ["Chart", { make: objects }],
   ["SmartArt diagram", { make: smartArt }],
   ["Mark {n}", { marks: [{ n: 1, words: "leave the Premises clean" }] }],
+  ["Reply", { comments: "ok" }],
+  ["Resolve", { comments: "ok" }],
+  ["Reopen", { comments: "ok", press: "reopen" }],
+  ["Reply to {name}", { comments: "ok" }],
+  ["Clauseo couldn't add your reply. Try again.", { comments: "fail", press: "reply" }],
+  ["Clauseo couldn't resolve this comment. Try again.", { comments: "fail", press: "resolve" }],
+  ["Clauseo couldn't reopen this comment. Try again.", { comments: "fail", press: "reopen" }],
 ].map(([key, state], i) => ({
   id: `DOCX-${String(i + 1).padStart(2, "0")}`,
   words: docxWords(key as Parameters<typeof docxWords>[0]),

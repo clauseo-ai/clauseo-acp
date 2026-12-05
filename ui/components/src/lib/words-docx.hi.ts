@@ -57,4 +57,14 @@ export const HI = {
   "SmartArt diagram": "SmartArt आरेख",
   // a numbered mark over quoted words
   "Mark {n}": "चिह्न {n}",
+  // a comment thread's controls, where the host can write them
+  Reply: "जवाब दें",
+  Resolve: "हल करें",
+  Reopen: "फिर से खोलें",
+  "Reply to {name}": "{name} को जवाब दें",
+  "Clauseo couldn't add your reply. Try again.": "Clauseo आपका जवाब नहीं जोड़ सका। फिर से प्रयास करें।",
+  "Clauseo couldn't resolve this comment. Try again.":
+    "Clauseo यह टिप्पणी हल नहीं कर सका। फिर से प्रयास करें।",
+  "Clauseo couldn't reopen this comment. Try again.":
+    "Clauseo यह टिप्पणी फिर से नहीं खोल सका। फिर से प्रयास करें।",
 } satisfies Hindi<string>;

@@ -30,6 +30,11 @@
 //   alike), painted in the relied tone with its number by its first line; one that isn't found draws nothing. Marks
 //   never touch the file and never count as changes. markNow: the mark in hand, drawn stronger and brought into view.
 //   onMark(n): a mark's number pressed.
+// - comments: where the host can write comment threads, { reply(id, text), resolve(id), reopen(id), busy, held }
+//   (word-thread.tsx); without it the threads are read only. `id` is the thread's first comment's w:id in
+//   word/comments.xml, as the file writes it ("0", "11"): a reply answers that comment, Resolve and Reopen set that
+//   thread's done flag (commentsExtended's w15:done on its paragraph). A returned promise that rejects shows a sentence
+//   under the thread. busy: one is on its way; held: Word holds the file.
 import {
   useCallback,
   useEffect,
@@ -52,6 +57,7 @@ import { useFind } from "./use-find.ts";
 import { usePop } from "./use-pop.ts";
 import { INKS, inks } from "./render/inks.ts";
 import type { MarkAsk } from "./render/marks.ts";
+import type { WordCommentProps } from "./word-thread.tsx";
 import { useMarks } from "./use-marks.ts";
 import {
   canvasMeasure,
@@ -91,6 +97,7 @@ export type WordViewProps = {
   clauseoAuthor?: string | null;
   onAsk: (words: string) => void;
   onOpenLink?: (url: string) => void;
+  comments?: WordCommentProps | null;
   marks?: readonly MarkAsk[];
   markNow?: number | null;
   onMark?: (n: number) => void;
@@ -621,6 +628,7 @@ export function WordView(props: WordViewProps) {
               onAccept={review == null ? null : () => decide("accept")}
               onReject={review == null ? null : () => decide("reject")}
               now={now}
+              acts={props.comments ?? null}
             />
           )}
           {failed !== null && (

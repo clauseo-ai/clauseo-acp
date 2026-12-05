@@ -911,6 +911,75 @@
   .wv-card button.wv-cardpress:focus-visible {
     outline: 2px solid var(--primary);
   }
+  /* a resolved thread folds to its first line, quiet; unfolded, only its head folds it again, so Reopen stays free */
+  .wv-card[data-folded] .wv-said {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .wv-card:not([data-folded]) button.wv-fold {
+    bottom: auto;
+    height: 26px;
+  }
+  /* the thread's controls: a well with the reply field and one action, as the approved design draws it */
+  .wv-acts-thread {
+    margin-top: 7px;
+  }
+  .wv-well {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 4px 3px 8px;
+    border-radius: 7px;
+    background: var(--well);
+  }
+  .wv-well-gap {
+    flex: 1;
+  }
+  .wv-well-field {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--primary);
+    font: inherit;
+    outline: none;
+  }
+  .wv-well-field::placeholder {
+    color: var(--muted);
+  }
+  .wv-well-act {
+    padding: 2px 7px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-weight: 550;
+    cursor: pointer;
+  }
+  .wv-well-act[data-send] {
+    background: var(--primary);
+    color: var(--tile);
+  }
+  .wv-well-act:hover:not(:disabled) {
+    color: var(--primary);
+  }
+  .wv-well-act[data-send]:hover:not(:disabled) {
+    color: var(--tile);
+  }
+  .wv-well-act:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  .wv-well:focus-within {
+    box-shadow: 0 0 0 1.5px var(--primary);
+  }
+  .wv-well-note {
+    margin-top: 5px;
+    color: var(--muted);
+    font-size: 11px;
+  }
 
   /* ---------- the review bar, at the foot of the page ---------- */
   /* the review bar: a raised pill floating over the page's foot */
