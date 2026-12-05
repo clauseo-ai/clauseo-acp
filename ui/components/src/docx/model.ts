@@ -1,6 +1,7 @@
 // A Word file as the view draws it: plain data the worker makes from the file and posts to the window (structured
 // clone, no functions, no markup). Every length is in CSS px at 100% (a twip is 1/15 px, a point 4/3 px). Text is
 // text: the renderer only ever sets it as a text node's data, never as markup.
+import type { MathNode } from "./math.ts";
 
 /** A run's look, resolved through the styles; shared in Doc.fmts by index, so each look is sent once. */
 export type RunFmt = {
@@ -145,6 +146,8 @@ export type Inline =
   | { k: "box"; blocks: Block[]; w: number | null; h?: number; fl?: Float }
   /** A bookmark, which an internal link can go to. */
   | { k: "bm"; name: string }
+  /** An equation (Office Math), as MathML: inline, or a display equation on a line of its own. */
+  | { k: "math"; m: MathNode; display: boolean; f: number; rev?: Rev }
   /** Ruby: small words (a reading, a gloss) set over their base. */
   | {
       k: "ruby";

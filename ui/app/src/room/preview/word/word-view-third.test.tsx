@@ -4,7 +4,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { effects } from "@clauseo/components/docx/samples-third.ts";
+import { effects, equations } from "@clauseo/components/docx/samples-third.ts";
 import { notice } from "@clauseo/components/docx/samples.ts";
 import { WordView, type WordViewProps } from "./word-view.tsx";
 
@@ -270,4 +270,16 @@ test("a narrow pane folds the lane: a flag per note in the page's margin, and a 
   } finally {
     if (width !== undefined) Object.defineProperty(HTMLElement.prototype, "clientWidth", width);
   }
+});
+
+test("equations are drawn as MathML, built element by element, the display one on its own line", async () => {
+  await mount(await equations());
+  const maths = $$("math.wmath");
+  expect(maths).toHaveLength(4);
+  expect(maths.map((m) => m.getAttribute("display"))).toEqual([null, null, "block", null]);
+  expect(maths[0]?.namespaceURI).toBe("http://www.w3.org/1998/Math/MathML");
+  expect(maths[0]?.querySelector("mfrac")?.textContent).toBe("rn");
+  expect(maths[1]?.querySelector("mroot")?.textContent).toBe("y3");
+  expect(maths[2]?.querySelector("munderover > mo")?.textContent).toBe("∑");
+  expect(maths[3]?.querySelectorAll("mtable mtd")).toHaveLength(4);
 });

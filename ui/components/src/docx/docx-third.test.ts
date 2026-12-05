@@ -1,10 +1,11 @@
 // The reader at its interface, third round: what comparing with Word showed, and what the third round added.
 import { expect, test } from "vitest";
 import { parseDocx } from "./docx.ts";
+import type { MathNode } from "./math.ts";
 import type { Block, Inline, Para } from "./model.ts";
 import { formatNumber } from "./numfmt.ts";
 import { docx, para } from "./samples-build.ts";
-import { effects, tableLooks } from "./samples-third.ts";
+import { effects, equations, tableLooks } from "./samples-third.ts";
 
 const paras = (blocks: readonly Block[]): Para[] =>
   blocks.flatMap((b) =>
@@ -206,4 +207,22 @@ test("character effects are read: scale, ruby over its base, outline, shadow, em
     look(3, "emphasis")?.em,
   ]).toEqual([true, true, true, true, undefined, "dot"]);
   expect(doc.degraded).not.toContain("ruby text");
+});
+
+test("Office Math is read as MathML: fraction, power, roots, a sum with limits, brackets, matrix, accent, function", async () => {
+  const doc = await parseDocx(await equations());
+  const ms = paras(doc.body).flatMap((q) => q.r.filter((x) => x.k === "math"));
+  expect(ms.map((m) => m.k === "math" && m.display)).toEqual([false, false, true, false]);
+  const shape = (n: MathNode): string =>
+    n.c === undefined ? `${n.t}:${n.x ?? ""}` : `${n.t}(${n.c.map(shape).join(",")})`;
+  const [interest, roots, sum, rest] = ms.map((m) => (m.k === "math" ? shape(m.m) : ""));
+  expect(interest).toBe(
+    "mrow(mi:A,mo:=,mi:P,msup(mrow(mo:(,mrow(mn:1,mo:+,mfrac(mi:r,mi:n)),mo:)),mrow(mi:n,mi:t)))",
+  );
+  expect(roots).toBe("mrow(msqrt(mi:x),mo:+,mroot(mi:y,mn:3))");
+  expect(sum).toBe("mrow(mi:D,mo:=,munderover(mo:∑,mrow(mi:i,mo:=,mn:1),mi:n),msub(mi:d,mi:i))");
+  expect(rest).toContain("mtable(mtr(mtd(mi:a),mtd(mi:b)),mtr(mtd(mi:c),mtd(mi:d)))");
+  expect(rest).toContain("mover(mi:x,mo:̂)");
+  expect(rest).toContain("mtext:log,mo:\u2061,mspace:,mi:x");
+  expect(doc.degraded).not.toContain("equation");
 });

@@ -574,6 +574,19 @@
     border: 1px solid #c9c3b8;
     white-space: normal;
   }
+  /* an equation, in a maths face where the computer has one (Word's own, else STIX, else the window's) */
+  .wmath {
+    font-family: "Cambria Math", "STIX Two Math", math;
+    text-indent: 0;
+  }
+  .wmath mtd {
+    padding: 0.1em 0.4em;
+  }
+  .wmath[display="block"] {
+    display: block math;
+    margin: 0.25em 0;
+    text-align: center;
+  }
   /* a word at a character scale: drawn narrower or wider in place (render/build.ts sets its scale and room) */
   .wsc {
     display: inline-block;

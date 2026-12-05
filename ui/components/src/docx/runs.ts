@@ -7,6 +7,7 @@ import { partOf } from "./ctx.ts";
 import { cropOf, floatOf, vmlFloat } from "./anchor.ts";
 import type { Float, Inline, Rev } from "./model.ts";
 import { mergeRun, runFmt, type RP } from "./props.ts";
+import { mathOf } from "./math.ts";
 import { child, kids, textOf, type El } from "./xml.ts";
 
 type Frame = { instr: string; result: boolean; link?: string };
@@ -519,8 +520,13 @@ function withoutControls(s: string): string {
   return s;
 }
 
-/** Math as its own text, set apart: readable, not laid out as an equation. */
+/** An equation as MathML (math.ts); one that can't be read so stays as its words, set apart. */
 function math(p: Para, el: El, ctx: Ctx): void {
+  const drawn = mathOf(el);
+  if (drawn !== null) {
+    push(p, { k: "math", ...drawn, f: ctx.fmt(runFmt(p.rp, ctx.styles.theme)) }, ctx);
+    return;
+  }
   const parts: string[] = [];
   const walk = (e: El) => {
     for (const c of e.c) {

@@ -37,7 +37,8 @@ export function indexOf(scope: HTMLElement, view: string): Index {
     }
     const parent = n.parentElement;
     if (parent === null || parent.closest(hidden) !== null) continue;
-    if (parent.style.display === "none") continue;
+    // (an equation's elements are MathML, which may have no inline style)
+    if ((parent as Partial<HTMLElement>).style?.display === "none") continue;
     // a space between blocks, so words in two paragraphs never run together into a false hit
     const p = parent.closest(".wp");
     if (p !== block && text !== "") text += " ";

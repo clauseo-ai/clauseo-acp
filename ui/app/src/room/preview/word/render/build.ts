@@ -4,6 +4,7 @@
 // (CSSOM), which the app's CSP allows, never as a style attribute or a sheet. Tracked changes, comments, links, notes
 // and page marks are classes and data attributes the view's sheet and code read; the three views differ in the sheet
 // alone, apart from the few runs whose formatting changed.
+import type { MathNode } from "@clauseo/components/docx/math.ts";
 import type {
   Block,
   Doc,
@@ -379,6 +380,8 @@ function inlineEl(x: Inline, base: number, env: Env): Node | null {
     }
     case "obj":
       return objectEl(x, env);
+    case "math":
+      return mathEl(x.m, x.display);
     case "ruby": {
       // the base as the paragraph's own runs (a changed one in its change's mark), the ruby's words over it
       const r = document.createElement("ruby");
@@ -401,6 +404,27 @@ function inlineEl(x: Inline, base: number, env: Env): Node | null {
       return r;
     }
   }
+}
+
+const MATHML = "http://www.w3.org/1998/Math/MathML";
+
+/** An equation, built element by element from its MathML tree (docx/math.ts): never parsed from markup. */
+function mathEl(m: MathNode, display: boolean): Element {
+  const make = (n: MathNode): Element => {
+    const el = document.createElementNS(MATHML, n.t);
+    for (const [k, v] of Object.entries(n.a ?? {})) el.setAttribute(k, v);
+    if (n.x !== undefined) el.append(n.x);
+    for (const c of n.c ?? []) el.append(make(c));
+    return el;
+  };
+  const root = document.createElementNS(MATHML, "math");
+  root.setAttribute("class", "wmath");
+  if (display) {
+    root.setAttribute("display", "block");
+    root.setAttribute("displaystyle", "true");
+  }
+  root.append(make(m));
+  return root;
 }
 
 /** A chart's or diagram's placeholder: its size in the file, what it is, its title and words, and Open in Word. */

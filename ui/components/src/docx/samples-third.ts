@@ -138,9 +138,32 @@ export function effects(): Promise<Uint8Array> {
   return docx(base(body));
 }
 
+const M = "http://schemas.openxmlformats.org/officeDocument/2006/math";
+const mr = (t: string, plain = false) =>
+  `<m:r>${plain ? '<m:rPr><m:sty m:val="p"/></m:rPr>' : ""}<m:t>${t}</m:t></m:r>`;
+const e = (inner: string) => `<m:e>${inner}</m:e>`;
+
+/** Equations a schedule of damages or a valuation carries: interest as a fraction with a power, a square root, a sum
+ * with its limits, brackets, a matrix, an accent, a function, and one standing as its own line. */
+export function equations(): Promise<Uint8Array> {
+  const interest = `<m:oMath xmlns:m="${M}">${mr("A=P")}<m:sSup>${e(`<m:d>${e(`${mr("1+")}<m:f><m:num>${mr("r")}</m:num><m:den>${mr("n")}</m:den></m:f>`)}</m:d>`)}<m:sup>${mr("nt")}</m:sup></m:sSup></m:oMath>`;
+  const root = `<m:oMath xmlns:m="${M}"><m:rad><m:radPr><m:degHide m:val="1"/></m:radPr><m:deg/>${e(mr("x"))}</m:rad>${mr("+")}<m:rad><m:deg>${mr("3")}</m:deg>${e(mr("y"))}</m:rad></m:oMath>`;
+  const sum = `<m:oMathPara xmlns:m="${M}"><m:oMath>${mr("D=")}<m:nary><m:naryPr><m:chr m:val="∑"/></m:naryPr><m:sub>${mr("i=1")}</m:sub><m:sup>${mr("n")}</m:sup>${e(`<m:sSub>${e(mr("d"))}<m:sub>${mr("i")}</m:sub></m:sSub>`)}</m:nary></m:oMath></m:oMathPara>`;
+  const matrix = `<m:oMath xmlns:m="${M}"><m:d>${e(`<m:m><m:mr>${e(mr("a"))}${e(mr("b"))}</m:mr><m:mr>${e(mr("c"))}${e(mr("d"))}</m:mr></m:m>`)}</m:d>${mr("+")}<m:acc><m:accPr><m:chr m:val="̂"/></m:accPr>${e(mr("x"))}</m:acc>${mr("+")}<m:func><m:fName>${mr("log", true)}</m:fName>${e(mr("x"))}</m:func></m:oMath>`;
+  const body = [
+    `<w:p>${r("Compound interest: ")}${interest}${r(".")}</w:p>`,
+    `<w:p>${r("Roots: ")}${root}</w:p>`,
+    `<w:p>${r("The damages, summed:")}</w:p>`,
+    `<w:p>${sum}</w:p>`,
+    `<w:p>${r("A matrix, an accent and a function: ")}${matrix}</w:p>`,
+  ].join("");
+  return docx(base(body));
+}
+
 export const THIRD: Readonly<Record<string, () => Promise<Uint8Array>>> = {
   objects,
   smartArt,
   tableLooks,
   effects,
+  equations,
 };
