@@ -14,7 +14,8 @@ use std::sync::Arc;
 use clauseo_matters::{CheckpointOutcome, CommitId, Replaced, TimelineEntry};
 use clauseo_protocol::{
     CheckpointId, CheckpointKind, CheckpointRecorded, CommandOutcome, DecideRevisions,
-    InterruptedKind, MatterId, MatterPath, RevisionDecision, StreamId, WriteComment,
+    InterruptedKind, MatterId, MatterPath, RevisionDecision, StreamId, WordDid, WordEdit,
+    WriteComment,
 };
 
 use super::super::super::commands::CommandCtx;
@@ -35,6 +36,8 @@ pub(crate) struct RevisionsAsk {
     ctx: CommandCtx,
     matter: MatterId,
     kind: CheckpointKind,
+    /// The Word file and what the write does to it, which its checkpoint records.
+    word: WordEdit,
 }
 
 /// What a Word write asks for: a decision of tracked changes, or a comment written.
@@ -116,7 +119,7 @@ fn send(
     let now = actor.now().wall;
     let matter = decide.matter();
     let path = decide.path().clone();
-    let (act, kind) = match decide {
+    let (act, kind, did) = match decide {
         WordWrite::Decide(decide) => (
             Act::Decide {
                 version: decide.version,
@@ -131,12 +134,16 @@ fn send(
                 at: now,
             },
             CheckpointKind::Revisions,
+            match decide.decision {
+                RevisionDecision::Accept => WordDid::Accepted,
+                RevisionDecision::Reject => WordDid::Rejected,
+            },
         ),
         WordWrite::Comment(write) => (
             Act::Comment {
                 version: write.version,
                 comment: write.comment,
-                act: write.act,
+                act: write.act.clone(),
                 // the lawyer's name as the profile gives stetdoc, or "Clauseo"
                 author: actor
                     .wiring
@@ -148,7 +155,12 @@ fn send(
                 at: now,
             },
             CheckpointKind::Comments,
+            write.act.did(),
         ),
+    };
+    let word = WordEdit {
+        path: path.clone(),
+        did,
     };
     let job = RevisionsJob {
         path,
@@ -157,7 +169,12 @@ fn send(
         clock: Arc::clone(&actor.clock),
         act,
     };
-    let ask = RevisionsAsk { ctx, matter, kind };
+    let ask = RevisionsAsk {
+        ctx,
+        matter,
+        kind,
+        word,
+    };
     actor.matter_worker(matter)?.send(
         MatterJob::Revisions(Box::new(job)),
         MatterTag::Revisions(Box::new(ask)),
@@ -242,7 +259,9 @@ fn log(actor: &Actor, ask: &RevisionsAsk, decided: Decided) -> RestoreLog {
             }
             Some(id)
         }
-        CheckpointOutcome::Created(id) => match CheckpointRecorded::new(id, ask.kind, None, None) {
+        CheckpointOutcome::Created(id) => match CheckpointRecorded::new(id, ask.kind, None, None)
+            .and_then(|recorded| recorded.with_word(ask.word.clone()))
+        {
             Ok(recorded) => {
                 events.push(MatterEvent::checkpoint(recorded, checkpoint.commit));
                 Some(id)

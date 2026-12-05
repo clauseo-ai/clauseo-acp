@@ -5,8 +5,8 @@
 //! with nothing written and no edit run. The real stetdoc is at the end, when one is on `PATH`.
 
 use clauseo_protocol::{
-    CheckpointKind, CommandOutcome, CommentAct, ErrorCode, HostCommand, RestoreRequest,
-    WriteComment,
+    CheckpointKind, CommandOutcome, CommentAct, ErrorCode, HostCommand, RestoreRequest, WordDid,
+    WordEdit, WriteComment,
 };
 
 use super::{ORIGINAL, Rig, lease, version_of};
@@ -63,6 +63,14 @@ fn a_reply_writes_the_file_with_a_comments_checkpoint_and_a_restore_undoes_it() 
     let events = matter_events(&rig.host, rig.matter);
     assert_eq!(events.checkpoint(CheckpointKind::Comments), checkpoint);
     assert!(checkpoint.is_some());
+    // the version names the file and what was done, for the Versions list
+    assert_eq!(
+        events.word(CheckpointKind::Comments),
+        Some(WordEdit {
+            path: lease("Lease.docx"),
+            did: WordDid::Replied,
+        })
+    );
 
     let undo = HostCommand::RestoreVersion {
         thread: None,

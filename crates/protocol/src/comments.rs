@@ -10,7 +10,49 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::open_enum::open_unit_enum;
 use crate::{DocVersion, Error, MatterId, MatterPath};
+
+open_unit_enum! {
+    /// What a write from the Word preview did to its file, as the matter's version records it
+    /// ([`WordEdit`]).
+    pub enum WordDid {
+        /// Tracked changes accepted.
+        Accepted,
+        /// Tracked changes rejected.
+        Rejected,
+        /// A comment replied to.
+        Replied,
+        /// A comment thread resolved.
+        Resolved,
+        /// A resolved comment thread opened again.
+        Reopened,
+    }
+    test mod word_did;
+}
+
+/// The Word file a `revisions` or `comments` checkpoint followed, and what was done to it, so the
+/// Versions list can say so.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct WordEdit {
+    /// The Word file.
+    pub path: MatterPath,
+    /// What was done.
+    pub did: WordDid,
+}
+
+impl CommentAct {
+    /// What this act does, as a version records it.
+    pub const fn did(&self) -> WordDid {
+        match self {
+            Self::Reply { .. } => WordDid::Replied,
+            Self::Resolve => WordDid::Resolved,
+            Self::Reopen => WordDid::Reopened,
+        }
+    }
+}
 
 /// Most characters of a reply's text.
 pub const MAX_REPLY_CHARS: usize = 4_000;

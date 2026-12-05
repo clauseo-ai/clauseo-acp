@@ -360,7 +360,7 @@ wire_types! {
     },
     view::{ClauseoTool, ToolAvailability, ToolState, ToolsUnavailableReason},
     view::{QueueHoldReason},
-    comments::{CommentAct, WriteComment},
+    comments::{CommentAct, WordDid, WordEdit, WriteComment},
     revisions::{
         DecideRevisions, DocVersion, Revision, RevisionDecision, RevisionKind, RevisionList,
         RevisionPlace,

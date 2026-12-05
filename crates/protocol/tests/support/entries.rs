@@ -13,11 +13,12 @@ use clauseo_protocol::{
     Deliverable, Delivery, ElicitationEntry, ElicitationRequest, ElicitationState, Endpoint,
     ExpiryReason, HandoffEntry, HandoffEntryStatus, HeaderEntry, HelperEntry, HelperOutcome,
     HelperTextEntry, ImportSummary, InteractiveViewEntry, LimitStopEntry, LimitStopReason,
-    MarkerEntry, MarkerKind, MatterHeaderEntry, MatterKind, NamedChoice, NoticeEntry, NoticeKind,
-    NoticeLevel, PageVia, PermissionAbout, PermissionChoice, PermissionEntry, PermissionKind,
-    PermissionOption, PermissionState, Principal, QueueHoldReason, StepEntry, StopReason, TextKind,
-    TextOrBlob, ThreadStatus, Timestamp, ToolCallEntry, ToolCallPage, ToolCallSearch, ToolCallWeb,
-    UserMessageEntry, UserMessageStatus, VersionEntry, ViewChecked, ViewEntry, WebResult,
+    MarkerEntry, MarkerKind, MatterHeaderEntry, MatterKind, MatterPath, NamedChoice, NoticeEntry,
+    NoticeKind, NoticeLevel, PageVia, PermissionAbout, PermissionChoice, PermissionEntry,
+    PermissionKind, PermissionOption, PermissionState, Principal, QueueHoldReason, StepEntry,
+    StopReason, TextKind, TextOrBlob, ThreadStatus, Timestamp, ToolCallEntry, ToolCallPage,
+    ToolCallSearch, ToolCallWeb, UserMessageEntry, UserMessageStatus, VersionEntry, ViewChecked,
+    ViewEntry, WebResult, WordDid, WordEdit,
 };
 
 use crate::examples::helpers::helper_started;
@@ -296,6 +297,20 @@ fn matter_entries() -> Vec<ViewEntry> {
             turn: None,
             ts: Timestamp::new(1_760_000_000_000).unwrap(),
             files: file_changes(),
+            word: None,
+        }),
+        ViewEntry::Version(VersionEntry {
+            order: seq(4),
+            checkpoint: checkpoint_id(17),
+            kind: CheckpointKind::Comments,
+            thread: None,
+            turn: None,
+            ts: Timestamp::new(1_760_000_000_000).unwrap(),
+            files: Vec::new(),
+            word: Some(WordEdit {
+                path: MatterPath::new("Reply to the bank.docx").unwrap(),
+                did: WordDid::Replied,
+            }),
         }),
         ViewEntry::Handoff(HandoffEntry {
             order: seq(3),

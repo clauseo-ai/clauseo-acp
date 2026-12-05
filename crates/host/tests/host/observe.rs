@@ -7,7 +7,7 @@ use clauseo_host::{EncodedEvent, EventSubscription, Subscription};
 use clauseo_protocol::{
     CheckpointId, CheckpointKind, DetachReason, DomainEvent, Envelope, FilesChanged, HostEvent,
     PatchBatch, PermissionRequestId, Seq, StopReason, TextKind, TurnEnded, TurnId, TurnQueued,
-    ViewPatch, ViewPatchBody,
+    ViewPatch, ViewPatchBody, WordEdit,
 };
 use futures::{FutureExt, StreamExt};
 
@@ -152,6 +152,16 @@ impl Events {
         self.events().find_map(|event| match event {
             DomainEvent::CheckpointRecorded(recorded) if recorded.kind() == kind => {
                 Some(recorded.checkpoint())
+            }
+            _ => None,
+        })
+    }
+
+    /// The Word file and what was done, as the first checkpoint of `kind` records them.
+    pub(crate) fn word(&self, kind: CheckpointKind) -> Option<WordEdit> {
+        self.events().find_map(|event| match event {
+            DomainEvent::CheckpointRecorded(recorded) if recorded.kind() == kind => {
+                recorded.word().cloned()
             }
             _ => None,
         })

@@ -175,7 +175,10 @@ does not hold the file (`matter.file_locked`), and the file written between an o
 checkpoint and a `comments` one, which Undo restores from. A comment is named by Word's own id
 (`w:id`), which stetdoc names `c<id>`. A reply is under the lawyer's name as the profile gives
 stetdoc. The window's writer is `room/word/comments.ts`; the Word view binds it through its
-`comments` prop when its third round lands.
+`comments` prop when its third round lands. The `revisions` and `comments` checkpoints name the Word file and
+what was done (`CheckpointRecorded`'s optional `word`: accepted, rejected, replied, resolved,
+reopened), so the Versions list says "You replied to a comment in Reply to the bank.docx"; one an
+older Clauseo recorded names nothing and shows its time alone.
 
 ### A view's props (`ui/app/src/room/preview/view.ts`)
 

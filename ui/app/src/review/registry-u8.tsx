@@ -120,6 +120,8 @@ export type Matter = {
   revisions?: FileChange[];
   /** The lawyer replied to or resolved a comment in these files after the next turn: version cp8 (PDF-COMMENTS). */
   comments?: FileChange[];
+  /** What that comment version records was done, by the Word file it names (its `word`): PDF-39 to PDF-41. */
+  commented?: { path: string; did: "replied" | "resolved" | "reopened" };
   /** The newest version is a restore to the turn's version three days ago, cp7, marked by the host. */
   restored?: boolean;
   /** The restored version leaves the matter's window as the restore lands (UC-428). */
@@ -160,6 +162,9 @@ export function versionsHost(m: Matter): FakeTransport {
     version(4, "after_turn", today(10), [], uuid(3, 4)),
     ...(m.revisions === undefined ? [] : [version(6, "revisions", today(15), m.revisions)]),
     ...(m.comments === undefined ? [] : [version(8, "comments", today(17), m.comments)]),
+    ...(m.commented === undefined
+      ? []
+      : [{ version: { ...version(8, "comments", today(17)).version!, word: m.commented } }]),
     ...(m.restored === true
       ? [version(7, "restore", today(20)), restoreMarker(70, "cp2", "cp7")]
       : []),

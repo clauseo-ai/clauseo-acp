@@ -87,6 +87,24 @@ ENTRIES.push({
     />
   ),
 });
+// a comment's version as the host records it, naming the Word file and what was done: replied, resolved, reopened
+for (const [id, key, did] of [
+  ["PDF-39", "You replied to a comment in {file}", "replied"],
+  ["PDF-40", "You resolved a comment in {file}", "resolved"],
+  ["PDF-41", "You reopened a comment in {file}", "reopened"],
+] as const)
+  ENTRIES.push({
+    id,
+    words: versionWords(key),
+    screen: "room/versions",
+    ...pane,
+    render: () => (
+      <RoomClicking
+        host={() => versionsHost({ commented: { path: "Reply to the bank.docx", did } })}
+        clicks={[".room-pair button"]}
+      />
+    ),
+  });
 // words a preview asked about, as their quote's chip in the composer: its page and words, its name read aloud, and its
 // remove button focused
 const QUOTE =

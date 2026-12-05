@@ -51,6 +51,7 @@ pub(crate) fn fold(state: &mut MatterState, envelope: &Envelope, out: &mut Appli
                 turn: event.turn(),
                 ts: envelope.ts,
                 files: Vec::new(),
+                word: event.word().cloned(),
             });
             state.versions.insert(checkpoint, seq);
             out.changes

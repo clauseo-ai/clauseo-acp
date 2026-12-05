@@ -4,7 +4,7 @@
 
 use clauseo_protocol::{
     CheckpointKind, CommandOutcome, DomainEvent, ErrorCode, HostCommand, MAX_REVISIONS,
-    RestoreRequest,
+    RestoreRequest, WordDid,
 };
 
 use super::{ORIGINAL, Rig, lease, version_of};
@@ -131,6 +131,10 @@ fn accept_all_of_1200_edits_in_chunks_and_writes_once() {
             if recorded.kind() == CheckpointKind::Revisions)
     });
     assert_eq!(revisions.count(), 1, "one checkpoint for the three chunks");
+    assert_eq!(
+        events.word(CheckpointKind::Revisions).map(|word| word.did),
+        Some(WordDid::Accepted)
+    );
     assert_eq!(rig.list("Lease.docx").unwrap().total, 0);
 
     let undo = HostCommand::RestoreVersion {

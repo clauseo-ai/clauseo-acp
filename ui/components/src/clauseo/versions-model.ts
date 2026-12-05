@@ -49,8 +49,9 @@ export type Who =
   | { kind: "undoRestore"; of: string }
   /** The lawyer accepted or rejected tracked changes in these Word files, by path (one, as the host writes it). */
   | { kind: "revisions"; files: readonly string[] }
-  /** The lawyer replied to, resolved or reopened a comment in these Word files, by path, from the Word preview. */
-  | { kind: "comments"; files: readonly string[] }
+  /** The lawyer replied to, resolved or reopened a comment in these Word files, by path, from the Word preview;
+   * `did` says which, where the version records it. */
+  | { kind: "comments"; files: readonly string[]; did?: "replied" | "resolved" | "reopened" }
   /** A version made in a way this version of Clauseo doesn't know: it shows its time alone. */
   | { kind: "unknown" };
 
@@ -164,10 +165,13 @@ export function whoOf(lang: Lang, cal: Calendar, v: Version, all: readonly Versi
       return vt(lang, "You accepted or rejected tracked changes in {file}", {
         file: listOf(lang, w.files.map(fileName)),
       });
-    case "comments":
-      return vt(lang, "You replied to or resolved a comment in {file}", {
-        file: listOf(lang, w.files.map(fileName)),
-      });
+    case "comments": {
+      const file = listOf(lang, w.files.map(fileName));
+      if (w.did === "replied") return vt(lang, "You replied to a comment in {file}", { file });
+      if (w.did === "resolved") return vt(lang, "You resolved a comment in {file}", { file });
+      if (w.did === "reopened") return vt(lang, "You reopened a comment in {file}", { file });
+      return vt(lang, "You replied to or resolved a comment in {file}", { file });
+    }
     case "unknown":
       return "";
   }

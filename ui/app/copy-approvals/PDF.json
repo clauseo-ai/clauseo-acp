@@ -264,5 +264,26 @@
     "status": "provisional",
     "at": "2026-12-06",
     "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+  },
+  "PDF-39": {
+    "en": "You replied to a comment in {file}",
+    "hi": "आपने {file} में एक टिप्पणी का जवाब दिया",
+    "status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+  },
+  "PDF-40": {
+    "en": "You resolved a comment in {file}",
+    "hi": "आपने {file} में एक टिप्पणी सुलझाई",
+    "status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+  },
+  "PDF-41": {
+    "en": "You reopened a comment in {file}",
+    "hi": "आपने {file} में एक टिप्पणी फिर से खोली",
+    "status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   }
 }

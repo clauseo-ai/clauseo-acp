@@ -52,6 +52,10 @@ const OWN = {
   // a comment the lawyer replied to, resolved or reopened in a Word file, from its preview (provisional Hindi)
   "You replied to or resolved a comment in {file}":
     "आपने {file} में एक टिप्पणी का जवाब दिया या उसे सुलझाया",
+  // and the same, where the version says which it was (provisional Hindi)
+  "You replied to a comment in {file}": "आपने {file} में एक टिप्पणी का जवाब दिया",
+  "You resolved a comment in {file}": "आपने {file} में एक टिप्पणी सुलझाई",
+  "You reopened a comment in {file}": "आपने {file} में एक टिप्पणी फिर से खोली",
   // what a version did to the papers
   "Changed {papers}.": "बदले गए: {papers}।",
   "Added {papers}.": "जोड़े गए: {papers}।",

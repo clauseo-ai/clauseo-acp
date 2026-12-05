@@ -134,6 +134,44 @@ test("a revisions version says the lawyer accepted or rejected tracked changes i
   }
 });
 
+test("a Word file's version, as the host records it, names the file and says what was done, in either language", async () => {
+  const word = (did: "accepted" | "replied" | "resolved" | "reopened") => ({
+    word: { path: "drafts/Reply to the bank.docx", did },
+  });
+  const file = "\u2068Reply to the bank.docx\u2069";
+  for (const language of ["en", "hi"] as const) {
+    h = await mountVersions(
+      [
+        version(1, "import"),
+        version(2, "revisions", word("accepted")),
+        version(3, "comments", word("replied")),
+        version(4, "comments", word("resolved")),
+        version(5, "comments", word("reopened")),
+        // a comments version an older Clauseo recorded, naming nothing, shows its time alone
+        version(6, "comments"),
+      ],
+      [],
+      { display: { language } },
+    );
+    await h.openVersions();
+    expect(whoText(rowOf(h, "cp2"))).toBe(
+      vt(language, "You accepted or rejected tracked changes in {file}", { file }),
+    );
+    expect(whoText(rowOf(h, "cp3"))).toBe(
+      vt(language, "You replied to a comment in {file}", { file }),
+    );
+    expect(whoText(rowOf(h, "cp4"))).toBe(
+      vt(language, "You resolved a comment in {file}", { file }),
+    );
+    expect(whoText(rowOf(h, "cp5"))).toBe(
+      vt(language, "You reopened a comment in {file}", { file }),
+    );
+    expect(whoText(rowOf(h, "cp6"))).toBe("");
+    await h.unmount();
+    h = null;
+  }
+});
+
 test("a conversation is named as the rail names it: its header's title over list_threads' older one", async () => {
   h = await mountVersions(
     [version(1, "import"), version(2, "after_turn", { thread: THREAD, turn: turn(10) })],

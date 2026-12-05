@@ -1471,6 +1471,11 @@ export type CheckpointRecorded = {
 	thread?: ThreadId,
 	/**  The turn it was taken around, or the step an undo reverted. */
 	turn?: TurnId,
+	/**
+	 *  For a `revisions` or `comments` checkpoint, the Word file and what was done to it; `None`
+	 *  on any other, and on one an older Clauseo recorded.
+	 */
+	word?: WordEdit,
 };
 
 /**  A chooser session, open at once; where it may start comes from `chooser_starts`. */
@@ -10166,6 +10171,8 @@ export type VersionEntry = {
 	ts: Timestamp,
 	/**  For an outside-edits checkpoint, the files changed outside Clauseo. */
 	files: FileChange[],
+	/**  For a `revisions` or `comments` checkpoint, the Word file and what was done to it. */
+	word?: WordEdit,
 };
 
 /**  An earlier version was restored. */
@@ -10446,6 +10453,35 @@ export type WordBlackline = {
 	 *  as 0, and 0 is left out.
 	 */
 	changed_tables_total?: number,
+};
+
+/**
+ *  What a write from the Word preview did to its file, as the matter's version records it
+ *  ([`WordEdit`]).
+ */
+export type WordDid = 
+/**  Tracked changes accepted. */
+"accepted" | 
+/**  Tracked changes rejected. */
+"rejected" | 
+/**  A comment replied to. */
+"replied" | 
+/**  A comment thread resolved. */
+"resolved" | 
+/**  A resolved comment thread opened again. */
+"reopened" | 
+/**  A value from a newer Clauseo that this version does not know. */
+"unknown";
+
+/**
+ *  The Word file a `revisions` or `comments` checkpoint followed, and what was done to it, so the
+ *  Versions list can say so.
+ */
+export type WordEdit = {
+	/**  The Word file. */
+	path: MatterPath,
+	/**  What was done. */
+	did: WordDid,
 };
 
 /**  `HostCommand::WriteComment`: one act on one comment thread of a matter's Word file. */

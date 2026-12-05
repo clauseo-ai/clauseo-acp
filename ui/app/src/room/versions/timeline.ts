@@ -96,6 +96,10 @@ export type TimelineInput = {
   zone: string;
 };
 
+/** The Word file a revisions or comments version names (`word`), or the files it holds. */
+const wordFiles = (v: VersionEntry): string[] =>
+  v.word === undefined ? v.files.map((f) => f.path) : [v.word.path];
+
 /** Whether a version shows on the timeline: a before_turn only with files of its own. */
 export const shown = (v: VersionEntry): boolean => v.kind !== "before_turn" || v.files.length > 0;
 
@@ -125,16 +129,24 @@ function whoOf(v: VersionEntry, input: TimelineInput, afterTurn: ReadonlyMap<Tur
       return { kind: "restore", to: input.restores.get(v.checkpoint) ?? "" };
     case "import":
       return { kind: "import", n: input.header?.import?.files ?? null };
-    case "revisions":
-      // the Word file whose tracked changes the lawyer decided; with none named, its time alone
-      return v.files.length === 0
+    case "revisions": {
+      // the Word file whose tracked changes the lawyer decided, as the version names it; with none named, its
+      // time alone
+      const files = wordFiles(v);
+      return files.length === 0 ? { kind: "unknown" } : { kind: "revisions", files };
+    }
+    case "comments": {
+      // the Word file whose comment the lawyer wrote to, and what they did; with none named, its time alone
+      const files = wordFiles(v);
+      const did = v.word?.did;
+      return files.length === 0
         ? { kind: "unknown" }
-        : { kind: "revisions", files: v.files.map((f) => f.path) };
-    case "comments":
-      // the Word file whose comment the lawyer wrote to; with none named, its time alone
-      return v.files.length === 0
-        ? { kind: "unknown" }
-        : { kind: "comments", files: v.files.map((f) => f.path) };
+        : {
+            kind: "comments",
+            files,
+            ...(did === "replied" || did === "resolved" || did === "reopened" ? { did } : {}),
+          };
+    }
     default:
       return { kind: "unknown" };
   }

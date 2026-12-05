@@ -14,15 +14,15 @@ use clauseo_protocol::{
     CompactionChanged, CompactionStatus, ContentAppended, ContentBlock, ContentId, ContextHandoff,
     Cost, Delivery, DetachReason, DomainEvent, DoneBy, Endpoint, ErrorCode, FileChange,
     FilesChanged, HandoffSettled, HandoffStatus, HelperOutcome, ImportSummary,
-    InteractiveViewShown, LimitStopReason, MatterCreated, MatterKind, MatterRelocated, MessageId,
-    NamedChoice, Notice, NoticeLevel, OutsideEdits, PageVia, PageVisited, PromptCapabilities,
-    QueuedPromptEdited, RawFrom, RenameSource, RestoreScope, SessionCapabilities, SkippedFile,
-    SkippedFileReason, SnoozeBy, SteerOutcome, SteerResolved, SteeringCapability, StepUndone,
-    StopReason, TextAppended, TextKind, TextOrBlob, ThreadArchived, ThreadCreated, ThreadDone,
-    ThreadRenamed, ThreadSnoozed, Timestamp, ToolCallContent, ToolCallPatch, ToolCallStarted,
-    ToolCallStatus, ToolCallUpdated, ToolKind, ToolLocation, TurnEnded, TurnFailed, TurnQueued,
-    TurnStarted, TurnStoppedAtLimit, TurnUsage, UsageUpdated, UserMessage, VersionRestored,
-    ViewChecked, WebResult, WebSearchRecorded,
+    InteractiveViewShown, LimitStopReason, MatterCreated, MatterKind, MatterPath, MatterRelocated,
+    MessageId, NamedChoice, Notice, NoticeLevel, OutsideEdits, PageVia, PageVisited,
+    PromptCapabilities, QueuedPromptEdited, RawFrom, RenameSource, RestoreScope,
+    SessionCapabilities, SkippedFile, SkippedFileReason, SnoozeBy, SteerOutcome, SteerResolved,
+    SteeringCapability, StepUndone, StopReason, TextAppended, TextKind, TextOrBlob, ThreadArchived,
+    ThreadCreated, ThreadDone, ThreadRenamed, ThreadSnoozed, Timestamp, ToolCallContent,
+    ToolCallPatch, ToolCallStarted, ToolCallStatus, ToolCallUpdated, ToolKind, ToolLocation,
+    TurnEnded, TurnFailed, TurnQueued, TurnStarted, TurnStoppedAtLimit, TurnUsage, UsageUpdated,
+    UserMessage, VersionRestored, ViewChecked, WebResult, WebSearchRecorded, WordDid, WordEdit,
 };
 
 use crate::fixtures::{
@@ -230,17 +230,33 @@ pub fn later_variants() -> Vec<DomainEvent> {
     .collect()
 }
 
-/// The checkpoints a decision of a Word file's tracked changes and a comment written take.
+/// The checkpoints a decision of a Word file's tracked changes and a comment written take: one
+/// of each kind as an older Clauseo recorded it, naming no file, then one for each thing done.
 fn word_checkpoints() -> Vec<DomainEvent> {
-    [CheckpointKind::Revisions, CheckpointKind::Comments]
+    let bare = [CheckpointKind::Revisions, CheckpointKind::Comments]
         .into_iter()
         .zip(18..)
-        .map(|(kind, n)| {
-            CheckpointRecorded::new(checkpoint_id(n), kind, None, None)
-                .unwrap()
-                .into()
-        })
-        .collect()
+        .map(|(kind, n)| CheckpointRecorded::new(checkpoint_id(n), kind, None, None).unwrap());
+    let named = [
+        (CheckpointKind::Revisions, WordDid::Accepted),
+        (CheckpointKind::Revisions, WordDid::Rejected),
+        (CheckpointKind::Comments, WordDid::Replied),
+        (CheckpointKind::Comments, WordDid::Resolved),
+        (CheckpointKind::Comments, WordDid::Reopened),
+    ]
+    .into_iter()
+    .zip(40..)
+    .map(|((kind, did), n)| {
+        CheckpointRecorded::new(checkpoint_id(n), kind, None, None)
+            .and_then(|recorded| {
+                recorded.with_word(WordEdit {
+                    path: MatterPath::new("Reply to the bank.docx").unwrap(),
+                    did,
+                })
+            })
+            .unwrap()
+    });
+    bare.chain(named).map(Into::into).collect()
 }
 
 /// One example of every known event kind, in `DomainEvent::KINDS` order.

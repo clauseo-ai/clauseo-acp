@@ -12,7 +12,7 @@ use crate::{
     NoticeKind, NoticeLevel, PageVia, PermissionAbout, PermissionChoice, PermissionOption,
     PermissionRequestId, PlanEntry, Principal, RestoreScope, Seq, SkippedFile, SteerOutcome,
     StopReason, TextKind, TextOrBlob, ThreadId, Timestamp, ToolCallContent, ToolCallId,
-    ToolCallStatus, ToolKind, ToolLocation, TurnId, TurnUsage, UnsentCause, WebResult,
+    ToolCallStatus, ToolKind, ToolLocation, TurnId, TurnUsage, UnsentCause, WebResult, WordEdit,
 };
 
 /// The agent's wait to retry its service, as the header shows it ([`HeaderEntry::retrying`]).
@@ -654,4 +654,7 @@ pub struct VersionEntry {
     pub ts: Timestamp,
     /// For an outside-edits checkpoint, the files changed outside Clauseo.
     pub files: Vec<FileChange>,
+    /// For a `revisions` or `comments` checkpoint, the Word file and what was done to it.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub word: Option<WordEdit>,
 }
