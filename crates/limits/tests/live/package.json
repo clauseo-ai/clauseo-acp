@@ -6,9 +6,9 @@
   "license": "GPL-3.0-or-later",
   "dependencies": {
     "@agentclientprotocol/claude-agent-acp": "0.112.0",
-    "@agentclientprotocol/codex-acp": "2.12.0"
+    "@agentclientprotocol/codex-acp": "2.13.0"
   },
   "overrides": {
-    "@openai/codex": "0.171.0"
+    "@openai/codex": "0.172.0"
   }
 }
