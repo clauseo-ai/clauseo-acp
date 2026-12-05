@@ -68,6 +68,21 @@ export class Page {
     return this.#els[i];
   }
 
+  /** Where the reader is: the first block in view, by its index, and its top's distance below the window's top
+   * (screen px). */
+  place(): { i: number; o: number } | null {
+    const a = this.#anchor();
+    return a === null ? null : { i: this.#els.indexOf(a.el), o: a.top };
+  }
+
+  /** Scrolls so block `i` stands `o` screen px below the window's top; false while it isn't on the page. */
+  toBlock(i: number, o: number): boolean {
+    const el = this.#els[i];
+    if (el === undefined || !el.isConnected) return false;
+    this.#restore({ el, top: o });
+    return true;
+  }
+
   /** Whether every block of the file is on the page. */
   get done(): boolean {
     return this.#env !== null && this.#els.length === this.#total && this.#frame === 0;

@@ -33,6 +33,20 @@ export function WordPage() {
   const [markNow, setMarkNow] = useState<number | null>(null);
   // open and close the preview: by hand, or ?cycle=N times on its own (8 s open, 4 s closed), for memory checks
   const [shown, setShown] = useState(true);
+  // the place the view reports, kept while it is closed as a tab keeps it; closing hides it a moment first, as a tab
+  // put away is hidden before it goes
+  const [kept, setKept] = useState<unknown>(null);
+  const [hiding, setHiding] = useState(false);
+  const toggle = () => {
+    if (!shown) setShown(true);
+    else {
+      setHiding(true);
+      setTimeout(() => {
+        setHiding(false);
+        setShown(false);
+      }, 300);
+    }
+  };
   const [cycles, setCycles] = useState(0);
   useEffect(() => {
     const n = Number(q.get("cycle") ?? "0");
@@ -106,7 +120,7 @@ export function WordPage() {
         </button>
         <span data-testid="asked">{asked}</span>
       </div>
-      <button type="button" data-testid="toggle" onClick={() => setShown((x) => !x)}>
+      <button type="button" data-testid="toggle" onClick={toggle}>
         {shown ? "Close" : "Open"} ({cycles})
       </button>
       {ready && bytes !== null && shown && (
@@ -115,6 +129,7 @@ export function WordPage() {
           style={{
             width: expanded ? "100%" : width,
             height: expanded ? "calc(100vh - 80px)" : 720,
+            ...(hiding && { display: "none" }),
           }}
         >
           <WordView
@@ -137,6 +152,8 @@ export function WordPage() {
               held,
             }}
             clauseoAuthor="Clauseo"
+            kept={kept}
+            onKeep={setKept}
             onAsk={setAsked}
             onOpenLink={(u) => console.info(`link ${u}`)}
             comments={{

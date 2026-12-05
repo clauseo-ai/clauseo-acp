@@ -218,16 +218,71 @@ test("openAt: the words a press names are marked in the relied tone, and a secon
   expect(words(reg, "wv-open")).toEqual(["the Landlord"]);
 });
 
+/** The desk laid out (happy-dom lays nothing out): `shown` false stands for a tab put away, display none. */
+function laidOut(shown: () => boolean) {
+  const proto = HTMLElement.prototype;
+  const height = Object.getOwnPropertyDescriptor(proto, "clientHeight");
+  const rects = Object.getOwnPropertyDescriptor(Element.prototype, "getClientRects");
+  Object.defineProperty(proto, "clientHeight", {
+    configurable: true,
+    get: () => (shown() ? 600 : 0),
+  });
+  Object.defineProperty(Element.prototype, "getClientRects", {
+    configurable: true,
+    value: () => (shown() ? [new DOMRect(0, 0, 100, 600)] : []),
+  });
+  return () => {
+    if (height !== undefined) Object.defineProperty(proto, "clientHeight", height);
+    if (rects !== undefined) Object.defineProperty(Element.prototype, "getClientRects", rects);
+  };
+}
+
 test("kept: the place the view reports comes back when it mounts again: its view, its zoom", async () => {
-  const places: unknown[] = [];
-  const bytes = await notice();
-  await mount(bytes, { onKeep: (p) => places.push(p) });
-  await act(async () => $("[data-testid=wv-view-final]")!.click());
-  expect(places.at(-1)).toMatchObject({ v: "final", z: null });
-  await unmount();
-  await mount(bytes, { kept: places.at(-1), onKeep: (p) => places.push(p) });
-  expect($(".wv")?.dataset["view"]).toBe("final");
-  expect($("[data-testid=wv-view-final]")?.getAttribute("aria-pressed")).toBe("true");
+  const undo = laidOut(() => true);
+  try {
+    const places: unknown[] = [];
+    const bytes = await notice();
+    await mount(bytes, { onKeep: (p) => places.push(p) });
+    await act(async () => $("[data-testid=wv-view-final]")!.click());
+    expect(places.at(-1)).toMatchObject({ v: "final", z: null });
+    await unmount();
+    await mount(bytes, { kept: places.at(-1), onKeep: (p) => places.push(p) });
+    expect($(".wv")?.dataset["view"]).toBe("final");
+    expect($("[data-testid=wv-view-final]")?.getAttribute("aria-pressed")).toBe("true");
+  } finally {
+    undo();
+  }
+});
+
+test("kept: a view put away and hidden never reports itself at the top, before it goes or as it goes", async () => {
+  let shown = true;
+  const undo = laidOut(() => shown);
+  try {
+    const places: { y: number }[] = [];
+    await mount(await notice(), { onKeep: (p) => places.push(p as { y: number }) });
+    const desk = $(".wv-desk")!;
+    desk.scrollTop = 300;
+    await act(async () => {
+      desk.dispatchEvent(new Event("scroll"));
+      await new Promise((r) => setTimeout(r, 250));
+    });
+    // in page px: 300 screen px at the page's zoom
+    const y = places.at(-1)?.y ?? 0;
+    expect(y).toBeGreaterThan(0);
+    const told = places.length;
+    // put away: hidden, its scroll reads 0
+    shown = false;
+    desk.scrollTop = 0;
+    await act(async () => {
+      desk.dispatchEvent(new Event("scroll"));
+      await new Promise((r) => setTimeout(r, 250));
+    });
+    await unmount();
+    expect(places.length).toBe(told);
+    expect(places.at(-1)?.y).toBe(y);
+  } finally {
+    undo();
+  }
 });
 
 test("the review bar: a refusal in place of what it would say, with the way on; Undo kept after the last change; what it said dropped when the file changes again", async () => {

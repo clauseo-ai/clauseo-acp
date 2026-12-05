@@ -276,11 +276,13 @@ export function WordView(props: WordViewProps) {
     if (d === null || doc === null) return;
     const fit = () => {
       setNarrow(d.clientWidth > 0 && d.clientWidth < FOLD_UNDER);
-      if (!zoom.fit) return;
+      // the zoom as it is now, not as it was when this observer started: WebKit can bring an observation in after
+      // the lawyer's zoom (or a kept one) is set and before this effect is set up again
+      if (!zoomRef.current.fit) return;
       const f = fitOf(d, doc, showLane);
       page.current?.setFrame(f.zoom, f.width);
       const z = f.zoom;
-      setZoom((s) => (Math.abs(s.now - z) < 0.001 ? s : { now: z, fit: true }));
+      setZoom((s) => (!s.fit || Math.abs(s.now - z) < 0.001 ? s : { now: z, fit: true }));
     };
     fit();
     const ro = new ResizeObserver(() => {
@@ -298,6 +300,7 @@ export function WordView(props: WordViewProps) {
     if (to === "fit") setZoom((s) => ({ ...s, fit: true }));
     else {
       page.current?.setFrame(to, null);
+      zoomRef.current = { now: to, fit: false };
       setZoom({ now: to, fit: false });
     }
   };
@@ -313,6 +316,7 @@ export function WordView(props: WordViewProps) {
     onKeep: props.onKeep,
     desk,
     page,
+    hashes: doc?.hashes ?? null,
     view,
     zoom,
     arrived,
