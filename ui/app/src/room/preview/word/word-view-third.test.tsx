@@ -223,6 +223,9 @@ test("openAt: the words a press names are marked in the relied tone, and a secon
   expect(words(reg, "wv-find")).toEqual([]);
   await rerender(bytes, { openAt: { words: "the Landlord" } });
   expect(words(reg, "wv-open")).toEqual(["the Landlord"]);
+  // a press for the first change: the words marked before are marked no longer
+  await rerender(bytes, { openAt: { change: "first" } });
+  expect(words(reg, "wv-open")).toEqual([]);
 });
 
 /** The desk laid out (happy-dom lays nothing out): `shown` false stands for a tab put away, display none. */

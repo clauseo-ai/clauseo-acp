@@ -362,3 +362,29 @@ test("two blocks are never one across a reload: a pair FNV-1a's 32 bits cannot t
   expect(hash("declinate")).not.toBe(hash("macallums"));
   expect(hash("costarring")).toBe(hash("costarring"));
 });
+
+test("a toggle set again within a style's based-on chain stays on; between a paragraph and a character style it flips, as Word draws them", async () => {
+  const styles = `<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>
+<w:style w:type="paragraph" w:styleId="H1"><w:basedOn w:val="Normal"/><w:rPr><w:b/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="H2"><w:basedOn w:val="H1"/><w:rPr><w:b/></w:rPr></w:style>
+<w:style w:type="character" w:styleId="C1"><w:rPr><w:i/></w:rPr></w:style>
+<w:style w:type="character" w:styleId="C2"><w:basedOn w:val="C1"/><w:rPr><w:i/></w:rPr></w:style>
+<w:style w:type="character" w:styleId="CB"><w:rPr><w:b/></w:rPr></w:style>`;
+  const para = (style: string, rStyle = "") =>
+    `<w:p><w:pPr><w:pStyle w:val="${style}"/></w:pPr><w:r>${rStyle ? `<w:rPr><w:rStyle w:val="${rStyle}"/></w:rPr>` : ""}<w:t>x</w:t></w:r></w:p>`;
+  const doc = await parseDocx(
+    await docx({ styles, body: para("H1") + para("H2") + para("Normal", "C2") + para("H1", "CB") }),
+  );
+  const looks = doc.body.map((b) => {
+    const x = b.k === "p" ? b.r[0] : undefined;
+    const f = x !== undefined && "f" in x ? doc.fmts[x.f] : undefined;
+    return [f?.b === true, f?.i === true];
+  });
+  // Word for Mac on this file: bold, bold, italic, neither
+  expect(looks).toEqual([
+    [true, false],
+    [true, false],
+    [false, true],
+    [false, false],
+  ]);
+});

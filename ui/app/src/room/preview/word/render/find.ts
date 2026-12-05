@@ -134,6 +134,11 @@ export class Paint {
   }
 
   /** Takes back everything this view painted. */
+  /** The ranges painted under `name`, for whoever must check they still stand on the page. */
+  get(name: string): readonly Range[] {
+    return this.#own.get(name) ?? [];
+  }
+
   clear(): void {
     for (const name of this.#own.keys()) this.set(name, []);
     this.#own.clear();

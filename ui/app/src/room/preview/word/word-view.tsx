@@ -239,6 +239,8 @@ export function WordView(props: WordViewProps) {
 
   /** Goes where a press asked: the first change in hand, or the words an answer named, painted in the relied tone. */
   const go = (d: Doc, at: NonNullable<WordViewProps["openAt"]>) => {
+    // a new press: the words an earlier one marked are marked no longer
+    painter.set("wv-open", []);
     if ("change" in at) {
       if (d.changes.length > 0) {
         activeId.current = d.changes[0] ?? null;
@@ -262,6 +264,9 @@ export function WordView(props: WordViewProps) {
     setDrawn(v);
     setShown(sheet.current === null ? null : drawnIds(sheet.current));
     props.onDrawn?.(v);
+    // the words a press marked stay marked across a reload only while they still stand on the page
+    if (painter.get("wv-open").some((r) => !r.startContainer.isConnected))
+      painter.set("wv-open", []);
     const at = openAt.current;
     openAt.current = null;
     if (at !== null) go(d, at);

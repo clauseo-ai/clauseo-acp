@@ -1,6 +1,6 @@
 // The file's styles and theme: each style resolved down its basedOn chain once (a loop in the chain stops it), the
 // document defaults under all of them, and the theme's fonts and colours (the colour map in settings.xml applied).
-import { mergePara, mergeRun, type PP, type RP, type Theme } from "./props.ts";
+import { mergePara, mergeRun, styleLevel, type PP, type RP, type Theme } from "./props.ts";
 import { child, kids, val, type El } from "./xml.ts";
 
 /** Word's Normal template's paragraph, for a file with no styles part. */
@@ -124,14 +124,16 @@ export class Styles {
     for (const el of layer?.pPr ?? []) pp = mergePara(pp, el, this.theme);
     // the table style's layers (its own and its conditions') are one level to Word: within it a later layer sets a
     // toggle, it never flips it, so a header cell in the first column stays bold
-    for (const el of layer?.rPr ?? []) rp = mergeRun(rp, el, this.theme, false);
+    for (const el of layer?.rPr ?? []) rp = mergeRun(rp, el, this.theme);
     const chain = this.#chain(sid === "" ? undefined : sid);
     // a missing style falls back to the default paragraph style, as Word does
     const use = chain.length === 0 && id !== undefined ? this.#chain(this.defaultParaStyle) : chain;
-    for (const s of use) {
-      pp = mergePara(pp, s.pPr, this.theme);
-      rp = mergeRun(rp, s.rPr, this.theme, true);
-    }
+    for (const s of use) pp = mergePara(pp, s.pPr, this.theme);
+    rp = styleLevel(
+      rp,
+      use.map((s) => s.rPr),
+      this.theme,
+    );
     const out = { pp, rp };
     if (this.#paraCache.size < 20_000) this.#paraCache.set(key, out);
     return out;
@@ -160,9 +162,13 @@ export class Styles {
     }
     const cached = mine.get(sid);
     if (cached !== undefined) return cached;
-    let rp = base;
-    for (const s of this.#chain(sid))
-      if (s.type === "character") rp = mergeRun(rp, s.rPr, this.theme, true);
+    const rp = styleLevel(
+      base,
+      this.#chain(sid)
+        .filter((s) => s.type === "character")
+        .map((s) => s.rPr),
+      this.theme,
+    );
     mine.set(sid, rp);
     return rp;
   }

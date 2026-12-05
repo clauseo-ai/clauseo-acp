@@ -1,7 +1,9 @@
 // Run and paragraph properties as OOXML states them, merged layer by layer (document defaults, the style chain, the
-// numbering level, direct formatting) and turned into the model's looks. Direct formatting sets a toggle outright; a
-// style's toggle is read the same way, the way most files mean it (Word's toggle XOR between nested styles is rare
-// in practice and is not followed: listed in the fidelity table).
+// numbering level, direct formatting) and turned into the model's looks. Direct formatting sets a toggle outright.
+// A style level (a paragraph style's based-on chain, a character style's) is resolved on its own, each later style
+// setting what it states, and a toggle it sets on then flips what the level below gave (ECMA-376 17.7.3), as Word
+// draws it: a heading based on a bold heading that sets bold again is bold; a bold character style in a bold
+// paragraph style is not.
 import type { Borders, ParaFmt, RunFmt, Side, TabStop } from "./model.ts";
 import { child, kids, val, type El } from "./xml.ts";
 
@@ -140,16 +142,41 @@ const HIGHLIGHT: Readonly<Record<string, string>> = {
 };
 
 /** `base` with the run properties of `rPr` laid over it. */
-export function mergeRun(base: RP, rPr: El | undefined, theme: Theme, toggle = false): RP {
+const TOGGLES = [
+  "b",
+  "i",
+  "bCs",
+  "iCs",
+  "strike",
+  "dstrike",
+  "caps",
+  "smallCaps",
+  "vanish",
+  "outline",
+  "shadow",
+  "emboss",
+  "imprint",
+] as const;
+
+/** A style level's run properties (`rPrs`, its chain root first) laid over `base`: each later style sets what it
+ * states, as direct formatting does, and then every toggle the level sets on flips what `base` gave; one it sets off
+ * changes nothing. Measured in Word: H2 based on a bold H1 that sets bold again is bold, a bold character style in a
+ * bold paragraph style is not. */
+export function styleLevel(base: RP, rPrs: readonly (El | undefined)[], theme: Theme): RP {
+  let all = base;
+  let own: RP = {};
+  for (const el of rPrs) {
+    all = mergeRun(all, el, theme);
+    own = mergeRun(own, el, theme);
+  }
+  const out: RP = { ...all };
+  for (const k of TOGGLES) out[k] = own[k] === true ? !(base[k] ?? false) : base[k];
+  return out;
+}
+
+export function mergeRun(base: RP, rPr: El | undefined, theme: Theme): RP {
   if (rPr === undefined) return base;
   const r: RP = { ...base };
-  // a toggle property set on in a style flips what the levels below it gave (ECMA-376 17.7.3): Strong in a bold
-  // heading is not bold. Off in a style changes nothing; direct formatting sets it outright.
-  const set = (now: boolean | undefined, el: El): boolean | undefined => {
-    const v = on(el);
-    if (!toggle) return v;
-    return v ? !(now ?? false) : now;
-  };
   for (const p of rPr.c) {
     if (typeof p === "string") continue;
     switch (p.n) {
@@ -178,16 +205,16 @@ export function mergeRun(base: RP, rPr: El | undefined, theme: Theme, toggle = f
         r.szCs = Number(p.a["w:val"]) / 2;
         break;
       case "w:b":
-        r.b = set(r.b, p);
+        r.b = on(p);
         break;
       case "w:i":
-        r.i = set(r.i, p);
+        r.i = on(p);
         break;
       case "w:bCs":
-        r.bCs = set(r.bCs, p);
+        r.bCs = on(p);
         break;
       case "w:iCs":
-        r.iCs = set(r.iCs, p);
+        r.iCs = on(p);
         break;
       case "w:u": {
         r.u = p.a["w:val"] ?? "single";
@@ -196,16 +223,16 @@ export function mergeRun(base: RP, rPr: El | undefined, theme: Theme, toggle = f
         break;
       }
       case "w:strike":
-        r.strike = set(r.strike, p);
+        r.strike = on(p);
         break;
       case "w:dstrike":
-        r.dstrike = set(r.dstrike, p);
+        r.dstrike = on(p);
         break;
       case "w:caps":
-        r.caps = set(r.caps, p);
+        r.caps = on(p);
         break;
       case "w:smallCaps":
-        r.smallCaps = set(r.smallCaps, p);
+        r.smallCaps = on(p);
         break;
       case "w:color": {
         const c = themed(theme, p) ?? hex(p.a["w:val"]);
@@ -234,22 +261,22 @@ export function mergeRun(base: RP, rPr: El | undefined, theme: Theme, toggle = f
         r.csFlag = on(p);
         break;
       case "w:vanish":
-        r.vanish = set(r.vanish, p);
+        r.vanish = on(p);
         break;
       case "w:w":
         r.w = Number(p.a["w:val"]);
         break;
       case "w:outline":
-        r.outline = set(r.outline, p);
+        r.outline = on(p);
         break;
       case "w:shadow":
-        r.shadow = set(r.shadow, p);
+        r.shadow = on(p);
         break;
       case "w:emboss":
-        r.emboss = set(r.emboss, p);
+        r.emboss = on(p);
         break;
       case "w:imprint":
-        r.imprint = set(r.imprint, p);
+        r.imprint = on(p);
         break;
       case "w:em":
         r.em = p.a["w:val"];

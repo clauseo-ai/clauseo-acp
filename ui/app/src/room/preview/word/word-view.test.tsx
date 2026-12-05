@@ -187,8 +187,15 @@ test("Accept and Reject name the change in hand's ids; the keys step, accept and
   expect(calls.accept).toEqual([[1], [1]]);
   await press($("[data-testid=wv-accept-all]"));
   expect(calls.all).toBe(1);
-  // a key typed into Find never decides
+  // a key with Command held never decides
   await key("a", { metaKey: true });
+  expect(calls.accept).toHaveLength(2);
+  // nor one typed into Find's field
+  await key("f", { metaKey: true });
+  const field = host!.querySelector("[data-testid=wv-find-field]")!;
+  await act(async () =>
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "a", bubbles: true })),
+  );
   expect(calls.accept).toHaveLength(2);
 });
 
