@@ -4,37 +4,7 @@
 // a time (render/page.ts), and reloads in place when the file changes on disk. It imports nothing from the transport
 // or the host: everything comes in as props and goes out as callbacks.
 //
-// Props, for the one who binds them:
-// - name: the file's name, as the sentences say it.
-// - load(signal): the file's bytes. Called again, with a new signal, whenever `version` changes; a rejection that
-//   is not the signal's abort says "Clauseo couldn't open this file." with Try again.
-// - version: any string that changes when the file changed on disk (the agent's edit, an accept or a reject, a save
-//   from Word). The page then reloads in place and keeps its place.
-// - expanded, onExpand, onCollapse: whether it fills the window, and the two ways in and out (Escape collapses).
-// - onOpenInWord: what the Documents line's press did before; the bar's Open in Word and every failure offer it.
-// - openAt: null, or { change: "first" } (the Changes view, at the first change: the wall's Tracked changes), or
-//   { words } (the words an answer named: marked when found, else the page opens at its top with nothing marked).
-// - revisions: the host's list of changes as each Revision's `ids` (revisions.ts's RevisionsView.list), when it has
-//   been read. A decision then names every id of each host revision the change touches. Without it the view names
-//   the change's own ids, grouped as the host groups them (docx/changes.ts), which matched the host on every file
-//   tried.
-// - review: null where changes can't be decided here; else accept(ids), reject(ids), acceptAll(), undo(), with
-//   `decided` (the latest decision Undo can take back, or null), `busy` (one is on its way) and `held` (Word holds the
-//   file). Bind them to revisions.ts's Revisions: decide(ids, …), decideAll("accept"), undo(), s.last, s.sending,
-//   and s.locked !== null; its lock dialog (WordLockDialog) is the binder's to show, as changes-pane.tsx shows it.
-// - clauseoAuthor: the author Clauseo's own changes carry, so they take the court-yellow bar.
-// - onAsk(words): Ask about this, with the selected words as they read in the view in front.
-// - onOpenLink(url): a link to the web pressed in the document; without it such links are drawn but do nothing.
-// - marks: numbered marks over quoted words, [{ n, words }] (an answer's citations, numbered as the answer numbers
-//   them). Each is found in the view in front, loosely (curly and straight quotes, dashes, spaces and line breaks
-//   alike), painted in the relied tone with its number by its first line; one that isn't found draws nothing. Marks
-//   never touch the file and never count as changes. markNow: the mark in hand, drawn stronger and brought into view.
-//   onMark(n): a mark's number pressed.
-// - comments: where the host can write comment threads, { reply(id, text), resolve(id), reopen(id), busy, held }
-//   (word-thread.tsx); without it the threads are read only. `id` is the thread's first comment's w:id in
-//   word/comments.xml, as the file writes it ("0", "11"): a reply answers that comment, Resolve and Reopen set that
-//   thread's done flag (commentsExtended's w15:done on its paragraph). A returned promise that rejects shows a sentence
-//   under the thread. busy: one is on its way; held: Word holds the file.
+// Its props, and what to bind them to, are in word-props.ts.
 import {
   useCallback,
   useEffect,
@@ -52,12 +22,12 @@ import { dw, type DocxKey } from "@clauseo/components/lib/words-docx.ts";
 import { rdt } from "@clauseo/components/lib/words-reader.ts";
 import { Button } from "@clauseo/components/ui/button.tsx";
 import type { Env } from "./render/build.ts";
-import { indexOf, mark, Paint, search } from "./render/find.ts";
+import { indexOf, Paint, search } from "./render/find.ts";
 import { useFind } from "./use-find.ts";
 import { usePop } from "./use-pop.ts";
 import { INKS, inks } from "./render/inks.ts";
-import type { MarkAsk } from "./render/marks.ts";
-import type { WordCommentProps } from "./word-thread.tsx";
+import type { WordViewProps } from "./word-props.ts";
+import { useKeep } from "./use-keep.ts";
 import { useMarks } from "./use-marks.ts";
 import {
   canvasMeasure,
@@ -73,35 +43,7 @@ import { WordBar } from "./word-bar.tsx";
 import { WordLane } from "./word-lane.tsx";
 import { WordReview, type Said } from "./word-review.tsx";
 
-export type WordReviewProps = {
-  accept: (ids: readonly number[]) => void;
-  reject: (ids: readonly number[]) => void;
-  acceptAll: () => void;
-  undo: () => void;
-  decided: "accept" | "reject" | null;
-  busy: boolean;
-  held: boolean;
-};
-
-export type WordViewProps = {
-  name: string;
-  load: (signal: AbortSignal) => Promise<ArrayBuffer>;
-  version: string;
-  expanded: boolean;
-  onExpand: () => void;
-  onCollapse: () => void;
-  onOpenInWord: () => void;
-  openAt?: { change: "first" } | { words: string } | null;
-  revisions?: readonly (readonly number[])[] | null;
-  review?: WordReviewProps | null;
-  clauseoAuthor?: string | null;
-  onAsk: (words: string) => void;
-  onOpenLink?: (url: string) => void;
-  comments?: WordCommentProps | null;
-  marks?: readonly MarkAsk[];
-  markNow?: number | null;
-  onMark?: (n: number) => void;
-};
+export type { WordReviewProps, WordViewProps } from "./word-props.ts";
 
 type Failure = ParseFailure | "load";
 
@@ -161,7 +103,9 @@ export function WordView(props: WordViewProps) {
   const openAt = useRef(props.openAt ?? null);
   const compact = !expanded;
 
-  const ink = useMemo(() => (doc === null ? new Map<string, number>() : inks(doc)), [doc]);
+  // each author's ink, held for as long as the view is open
+  const held = useRef(new Map<string, number>());
+  const ink = useMemo(() => (doc === null ? held.current : inks(doc, held.current)), [doc]);
   const inkOf = useCallback((author: string) => ink.get(author) ?? INKS - 1, [ink]);
   const own = useCallback(
     (author: string) => clauseoAuthor != null && clauseoAuthor !== "" && author === clauseoAuthor,
@@ -188,7 +132,12 @@ export function WordView(props: WordViewProps) {
   const inHand = active >= 0 ? (steps[active] ?? null) : null;
   const showLane =
     doc !== null && view === "changes" && (threads.length > 0 || (!compact && inHand !== null));
-  const showReview = doc !== null && view === "changes" && steps.length > 0 && review != null;
+  // the bar stays while a decision can be undone or a refusal is to be read, even when no change is left
+  const showReview =
+    doc !== null &&
+    view === "changes" &&
+    review != null &&
+    (steps.length > 0 || review.decided !== null || said !== null || review.refused != null);
 
   // ---------- reading the file, and again whenever it changes on disk ----------
   useEffect(() => {
@@ -205,7 +154,7 @@ export function WordView(props: WordViewProps) {
         await loadCarried(d.fonts.map((f) => fonts.stack(f, undefined)));
         if (!live || root.current === null || desk.current === null || sheet.current === null)
           return;
-        const people = inks(d);
+        const people = new Map(inks(d, held.current));
         const e: Env = {
           doc: d,
           pfNow: { rf: 0 },
@@ -255,6 +204,19 @@ export function WordView(props: WordViewProps) {
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [props.version, attempt]);
 
+  // what the bar said goes stale when the file changes on disk: the decision's own write comes back and keeps it, the
+  // next change (someone else's, or Word's) drops it; a refusal drops it at once
+  const seenVersion = useRef(props.version);
+  useEffect(() => {
+    if (seenVersion.current === props.version) return;
+    seenVersion.current = props.version;
+    setSaid((s) => (s === null || s.kept === true ? null : { ...s, kept: true }));
+  }, [props.version]);
+  const refused = review?.refused ?? null;
+  useEffect(() => {
+    if (refused !== null) setSaid(null);
+  }, [refused]);
+
   // closed: the page, its model and its painted ranges go, so nothing holds the file once the view is gone
   const [painter] = useState(() => new Paint());
   useEffect(
@@ -267,30 +229,44 @@ export function WordView(props: WordViewProps) {
     [painter],
   );
 
-  /** Once the page is all there: open where asked, the first time; keep the change in hand after a reload. */
+  /** Goes where a press asked: the first change in hand, or the words an answer named, painted in the relied tone. */
+  const go = (d: Doc, at: NonNullable<WordViewProps["openAt"]>) => {
+    if ("change" in at) {
+      if (d.changes.length > 0) {
+        activeId.current = d.changes[0]!.ids[0] ?? null;
+        setActive(0);
+        page.current?.setView("changes");
+        setViewState("changes");
+        requestAnimationFrame(() => reveal(d.changes[0]!, true));
+      }
+      return;
+    }
+    if (sheet.current === null) return;
+    const found = search(indexOf(sheet.current, view), at.words, 50);
+    painter.set("wv-open", found.slice(0, 1));
+    if (found.length > 0) scrollToRect(found[0]!.getBoundingClientRect());
+  };
+  /** Once the page is all there: go where asked, if a press is waiting. */
   const [arrived, setArrived] = useState(0);
   const arrive = (d: Doc) => {
     setArrived((a) => a + 1);
     const at = openAt.current;
     openAt.current = null;
-    if (at !== null && "change" in at) {
-      if (d.changes.length > 0) {
-        activeId.current = d.changes[0]!.ids[0] ?? null;
-        setActive(0);
-        requestAnimationFrame(() => reveal(d.changes[0]!, true));
-      }
-    } else if (at !== null && "words" in at && sheet.current !== null) {
-      const found = search(
-        indexOf(sheet.current, page.current === null ? "changes" : view),
-        at.words,
-        50,
-      );
-      if (found.length > 0) {
-        mark(painter, found.slice(0, 1), null);
-        scrollToRect(found[0]!.getBoundingClientRect());
-      }
-    }
+    if (at !== null) go(d, at);
   };
+  // every new press goes there, not only the first: a second link into an open tab marks its words too
+  const asked = useRef(props.openAt ?? null);
+  const [askN, setAskN] = useState(0);
+  useEffect(() => {
+    const at = props.openAt ?? null;
+    if (at === asked.current) return;
+    asked.current = at;
+    setAskN((n) => n + 1);
+    if (at === null) return;
+    if (doc !== null && arrived > 0) go(doc, at);
+    else openAt.current = at;
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.openAt]);
 
   // after a reload, the change in hand is the same change if it is still there, else the one now in its place
   useEffect(() => {
@@ -345,6 +321,17 @@ export function WordView(props: WordViewProps) {
     setViewState(v);
     setPop(null);
   };
+  useKeep({
+    kept: props.kept,
+    onKeep: props.onKeep,
+    desk,
+    page,
+    view,
+    zoom,
+    arrived,
+    onView,
+    onZoom,
+  });
   useEffect(() => {
     const s = sheet.current;
     if (s === null || doc === null) return;
@@ -456,11 +443,12 @@ export function WordView(props: WordViewProps) {
     doc,
     arrived,
     marks: props.marks,
-    now: props.markNow,
+    now: props.hand,
     onMark: props.onMark,
     paint: painter,
     scrollToRect: (r) => scrollToRect(r),
     label: (n) => dw(lang, "Mark {n}", { n }),
+    asked: askN,
   });
 
   const ask = () => {
@@ -656,6 +644,8 @@ export function WordView(props: WordViewProps) {
           busy={review.busy}
           held={review.held}
           canUndo={review.decided !== null}
+          decided={review.decided}
+          refused={review.refused ?? null}
           onStep={step}
           onAccept={() => decide("accept")}
           onReject={() => decide("reject")}

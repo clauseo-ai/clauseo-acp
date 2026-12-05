@@ -148,7 +148,7 @@ export function WordPage() {
               held,
             }}
             marks={marks}
-            markNow={markNow}
+            hand={markNow}
             onMark={setMarkNow}
           />
         </div>

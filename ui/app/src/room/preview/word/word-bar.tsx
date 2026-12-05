@@ -1,12 +1,38 @@
 // The preview's bar: the three views, Find, Open in Word and Expand; expanded, also who's changes show and the zoom.
-// Find opens a field in the bar itself, so the page never moves when it opens.
+// Find opens a field in the bar itself, so the page never moves when it opens. One row at every width, as the PDF
+// view's bar: as the bar narrows, the acts' words give way to their icons (each named by its tooltip, its word still
+// its accessible name), then the views' words and the zoom tighten (word-view.css).
 import { useRef, type KeyboardEvent, type ReactNode } from "react";
 import { IconExpand, IconOpen, IconSearch } from "@clauseo/components/icons/icons.tsx";
 import { useDisplay } from "@clauseo/components/lib/display.ts";
 import { dw } from "@clauseo/components/lib/words-docx.ts";
 import { rdt } from "@clauseo/components/lib/words-reader.ts";
 import { Button } from "@clauseo/components/ui/button.tsx";
+import { Tooltip } from "@clauseo/components/ui/tooltip.tsx";
 import type { View } from "./render/page.ts";
+
+/** An act whose word gives way to its icon in a narrow bar: its word as its tooltip, so the icon alone is still named
+ * on hover. */
+function Act({
+  icon,
+  label,
+  onPress,
+  testId,
+}: {
+  icon: ReactNode;
+  label: string;
+  onPress: () => void;
+  testId: string;
+}) {
+  return (
+    <Tooltip content={label} side="bottom">
+      <Button kind="quiet" size="small" onClick={onPress} data-testid={testId}>
+        {icon}
+        <span className="wv-word">{label}</span>
+      </Button>
+    </Tooltip>
+  );
+}
 
 export type FindState = { open: boolean; query: string; hits: number; now: number };
 
@@ -64,10 +90,12 @@ export function WordBar({
     }
   };
   let findBox: ReactNode = (
-    <Button kind="quiet" size="small" onClick={() => onFind("")} data-testid="wv-find">
-      <IconSearch size={16} />
-      {dw(lang, "Find")}
-    </Button>
+    <Act
+      icon={<IconSearch size={16} />}
+      label={dw(lang, "Find")}
+      onPress={() => onFind("")}
+      testId="wv-find"
+    />
   );
   if (find.open)
     findBox = (
@@ -192,15 +220,19 @@ export function WordBar({
           </Button>
         </>
       )}
-      <Button kind="quiet" size="small" onClick={onOpenInWord} data-testid="wv-open-word">
-        <IconOpen size={16} />
-        {rdt(lang, "Open in Word")}
-      </Button>
+      <Act
+        icon={<IconOpen size={16} />}
+        label={rdt(lang, "Open in Word")}
+        onPress={onOpenInWord}
+        testId="wv-open-word"
+      />
       {!expanded && (
-        <Button kind="quiet" size="small" onClick={onExpand} data-testid="wv-expand">
-          <IconExpand size={16} />
-          {dw(lang, "Expand")}
-        </Button>
+        <Act
+          icon={<IconExpand size={16} />}
+          label={dw(lang, "Expand")}
+          onPress={onExpand}
+          testId="wv-expand"
+        />
       )}
     </div>
   );

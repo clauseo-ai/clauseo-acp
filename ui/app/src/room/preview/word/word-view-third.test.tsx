@@ -98,7 +98,7 @@ test("marks: each found is numbered in the margin and pressed by its number; one
       { n: 2, words: "words this notice never says" },
       { n: 3, words: "“Landlord”" },
     ],
-    markNow: 3,
+    hand: 3,
     onMark: (n) => pressed.push(n),
   });
   const pins = $$(".wv-pin");
@@ -174,4 +174,76 @@ test("comments: while Word holds the file the controls wait and say why", async 
   expect(($("[data-testid=wv-resolve]") as HTMLButtonElement).disabled).toBe(true);
   expect(($("[data-testid=wv-reply-field]") as HTMLInputElement).disabled).toBe(true);
   expect($(".wv-well-note")?.textContent).toBe("Word has this file open");
+});
+
+/** The window's highlights, stood in for: happy-dom has no CSS Custom Highlight API. */
+function highlights(): Map<string, Set<Range>> {
+  const reg = new Map<string, Set<Range>>();
+  (globalThis as { Highlight?: unknown }).Highlight = class extends Set<Range> {};
+  const css = (globalThis as { CSS?: object }).CSS ?? {};
+  Object.defineProperty(globalThis, "CSS", {
+    value: { escape: (s: string) => s.replace(/["\\]/g, "\\$&"), ...css, highlights: reg },
+    configurable: true,
+    writable: true,
+  });
+  return reg;
+}
+const words = (reg: Map<string, Set<Range>>, name: string) =>
+  [...(reg.get(name) ?? [])].map((r) => r.toString());
+
+async function rerender(bytes: Uint8Array, more: Partial<WordViewProps>) {
+  await act(async () =>
+    root!.render(
+      <WordView {...BASE} load={() => Promise.resolve(bytes.slice().buffer)} {...more} />,
+    ),
+  );
+  for (let i = 0; i < 6; i++) await act(async () => new Promise((r) => setTimeout(r, 20)));
+  for (let i = 0; i < 500 && document.querySelector(".wv-blank") !== null; i++)
+    await act(async () => new Promise((r) => setTimeout(r, 20)));
+}
+
+test("openAt: the words a press names are marked in the relied tone, and a second press into the open view marks its own", async () => {
+  const reg = highlights();
+  const bytes = await notice();
+  await mount(bytes, { openAt: { words: "leave the Premises clean" } });
+  expect(words(reg, "wv-open")).toEqual(["leave the Premises clean"]);
+  expect(words(reg, "wv-find")).toEqual([]);
+  await rerender(bytes, { openAt: { words: "the Landlord" } });
+  expect(words(reg, "wv-open")).toEqual(["the Landlord"]);
+});
+
+test("kept: the place the view reports comes back when it mounts again: its view, its zoom", async () => {
+  const places: unknown[] = [];
+  const bytes = await notice();
+  await mount(bytes, { onKeep: (p) => places.push(p) });
+  await act(async () => $("[data-testid=wv-view-final]")!.click());
+  expect(places.at(-1)).toMatchObject({ v: "final", z: null });
+  await unmount();
+  await mount(bytes, { kept: places.at(-1), onKeep: (p) => places.push(p) });
+  expect($(".wv")?.dataset["view"]).toBe("final");
+  expect($("[data-testid=wv-view-final]")?.getAttribute("aria-pressed")).toBe("true");
+});
+
+test("the review bar: a refusal in place of what it would say, with the way on; Undo kept after the last change; what it said dropped when the file changes again", async () => {
+  const bytes = await notice();
+  const tries: string[] = [];
+  const refused = {
+    sentence: "Word has the file open, so the change wasn't made.",
+    way: { label: "Try again", onPress: () => tries.push("again") },
+  };
+  await mount(bytes, { review: { ...BASE.review!, refused } });
+  expect($("[data-testid=wv-review-said]")?.textContent).toBe(refused.sentence);
+  await act(async () => $("[data-testid=wv-refused-way]")!.click());
+  expect(tries).toEqual(["again"]);
+  expect($("[data-testid=wv-undo]")).toBeNull();
+  // Accept all: the file comes back with no change left, and the bar stays with Undo
+  await rerender(bytes, { review: { ...BASE.review!, refused: null } });
+  await act(async () => $("[data-testid=wv-accept-all]")!.click());
+  const none = await effects();
+  await rerender(none, { version: "2", review: { ...BASE.review!, decided: "accept" } });
+  expect($("[data-testid=wv-review-said]")?.textContent).toBe("Accepted. No changes left");
+  expect($("[data-testid=wv-undo]")).not.toBeNull();
+  // someone else's change on disk: the file comes back with changes, and what the bar said goes
+  await rerender(bytes, { version: "3", review: { ...BASE.review!, decided: null } });
+  expect($("[data-testid=wv-review-said]")?.textContent).toMatch(/^Change 1 of \d+$/);
 });

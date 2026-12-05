@@ -2,7 +2,8 @@
 // the others and from the court colours (yellow, red, green), which mean something else in Clauseo.
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { INKS } from "./render/inks.ts";
+import type { Doc } from "@clauseo/components/docx/model.ts";
+import { INKS, inks as inksOf } from "./render/inks.ts";
 
 const css = readFileSync(new URL("./word-view.css", import.meta.url), "utf8");
 const inks = [...css.matchAll(/--wv-ink-(\d+): (#[0-9a-f]{6});/g)].map((m) => m[2]!);
@@ -60,4 +61,21 @@ test("ten inks, each 4.5:1 or more on white, each apart from the others and from
     expect(css).toContain(`[data-a="${i}"] {\n    --ink: var(--wv-ink-${i});`);
     expect(css).toContain(`[data-ch="${i}"] {\n    --ink: var(--wv-ink-${i});`);
   }
+});
+
+test("an author keeps their ink when another appears, and the same people get the same inks on a reload", () => {
+  const docOf = (...authors: string[]) =>
+    ({ changes: authors.map((author) => ({ author })), comments: [] }) as unknown as Doc;
+  const held = new Map<string, number>();
+  const first = new Map(inksOf(docOf("Priya Nair", "Ravi Menon"), held));
+  const later = inksOf(docOf("Priya Nair", "Ravi Menon", "Anil Rao"), held);
+  expect([later.get("Priya Nair"), later.get("Ravi Menon")]).toEqual([
+    first.get("Priya Nair"),
+    first.get("Ravi Menon"),
+  ]);
+  expect(new Set(later.values()).size).toBe(3);
+  // a new view of the same file: the same inks
+  const again = inksOf(docOf("Ravi Menon", "Priya Nair", "Anil Rao"));
+  const order = (a: [string, number], b: [string, number]) => a[0].localeCompare(b[0]);
+  expect([...again].sort(order)).toEqual([...later].sort(order));
 });

@@ -20,6 +20,8 @@ export function useMarks(o: {
   paint: Paint;
   scrollToRect: (r: DOMRect) => void;
   label: (n: number) => string;
+  /** Counts each press that asked the view to go somewhere: the mark in hand comes into view again on each. */
+  asked: number;
 }) {
   const found = useRef<Map<number, Range>>(new Map());
   const key = JSON.stringify(o.marks?.map((m) => [m.n, m.words]) ?? []);
@@ -53,7 +55,7 @@ export function useMarks(o: {
     const r = found.current.get(now);
     if (r !== undefined) o.scrollToRect(r.getBoundingClientRect());
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [now, o.arrived, key]);
+  }, [now, o.arrived, key, o.asked]);
 
   return { placePins: place };
 }

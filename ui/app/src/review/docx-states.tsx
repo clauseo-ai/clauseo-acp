@@ -117,7 +117,7 @@ export function DocxState({
         }}
         clauseoAuthor="Clauseo"
         onAsk={noop}
-        {...(marks !== undefined && { marks, markNow: marks[0]?.n ?? null })}
+        {...(marks !== undefined && { marks, hand: marks[0]?.n ?? null })}
         {...(comments !== undefined && {
           comments: {
             reply: comments === "fail" ? fail : noop,

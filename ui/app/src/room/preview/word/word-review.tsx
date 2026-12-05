@@ -6,7 +6,9 @@ import { dw } from "@clauseo/components/lib/words-docx.ts";
 import { rdt } from "@clauseo/components/lib/words-reader.ts";
 import { Button } from "@clauseo/components/ui/button.tsx";
 
-export type Said = { decision: "accept" | "reject"; left: number } | null;
+/** What the bar says after a decision: what it did and how many are left; `kept` once the file it changed has come
+ * back, so the next change on disk (someone else's) drops it. */
+export type Said = { decision: "accept" | "reject"; left: number; kept?: boolean } | null;
 
 export function WordReview({
   index,
@@ -15,6 +17,8 @@ export function WordReview({
   busy,
   held,
   canUndo,
+  decided,
+  refused,
   onStep,
   onAccept,
   onReject,
@@ -27,6 +31,10 @@ export function WordReview({
   busy: boolean;
   held: boolean;
   canUndo: boolean;
+  /** The latest decision Undo can take back, for the bar's words when no change is left to count. */
+  decided: "accept" | "reject" | null;
+  /** The host refused the latest decision: its sentence and the way on, shown in place of what it would have said. */
+  refused: { sentence: string; way?: { label: string; onPress: () => void } } | null;
   onStep: (by: 1 | -1) => void;
   onAccept: () => void;
   onReject: () => void;
@@ -35,16 +43,19 @@ export function WordReview({
 }) {
   const { lang } = useDisplay();
   let line: string;
-  if (said !== null) {
-    const n = { n: said.left };
-    if (said.decision === "accept")
+  // with no change left and nothing said yet, the latest decision speaks, so Undo stands beside its words
+  const spoken = said ?? (total === 0 && decided !== null ? { decision: decided, left: 0 } : null);
+  if (refused != null) line = refused.sentence;
+  else if (spoken !== null) {
+    const n = { n: spoken.left };
+    if (spoken.decision === "accept")
       line =
-        said.left === 0
+        spoken.left === 0
           ? dw(lang, "Accepted. No changes left")
           : dw(lang, "Accepted. {n} changes left", n);
     else
       line =
-        said.left === 0
+        spoken.left === 0
           ? dw(lang, "Rejected. No changes left")
           : dw(lang, "Rejected. {n} changes left", n);
   } else line = dw(lang, "Change {n} of {total}", { n: Math.max(index, 0) + 1, total });
@@ -56,12 +67,22 @@ export function WordReview({
       aria-label={rdt(lang, "Tracked changes")}
       data-testid="wv-review"
     >
-      <span className="wv-dot" aria-hidden="true" />
-      <span className="wv-review-said" aria-live="polite" data-testid="wv-review-said">
+      <span
+        className="wv-review-said"
+        aria-live="polite"
+        data-testid="wv-review-said"
+        {...(refused != null && { "data-refused": "" })}
+      >
+        <span className="wv-dot" aria-hidden="true" />
         {line}
-        {held && <> · {dw(lang, "Word has this file open")}</>}
+        {held && refused == null && <> · {dw(lang, "Word has this file open")}</>}
       </span>
-      {said !== null && canUndo ? (
+      {refused?.way !== undefined && (
+        <Button kind="tone" size="small" onClick={refused.way.onPress} data-testid="wv-refused-way">
+          {refused.way.label}
+        </Button>
+      )}
+      {refused == null && canUndo ? (
         <Button kind="quiet" size="small" disabled={busy} onClick={onUndo} data-testid="wv-undo">
           {dw(lang, "Undo")}
         </Button>

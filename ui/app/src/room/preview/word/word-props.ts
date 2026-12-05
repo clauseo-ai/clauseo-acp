@@ -1,0 +1,80 @@
+// What the Word preview (word-view.tsx) takes, for the one who binds it. It imports nothing from the transport or the
+// host: everything comes in as these props and goes out as their callbacks. The names follow the document tab's own
+// (room/preview/view.ts) where it has one: `marks`, `hand`, `onMark`, `kept`, `onKeep`.
+import type { MarkAsk } from "./render/marks.ts";
+import type { WordCommentProps } from "./word-thread.tsx";
+
+export type { WordCommentProps };
+
+/** Where changes can be decided: bind them to revisions.ts's Revisions: decide(ids, …), decideAll("accept"), undo(),
+ * s.last, s.sending and s.locked !== null; its lock dialog (WordLockDialog) is the binder's to show, as
+ * changes-pane.tsx shows it. */
+export type WordReviewProps = {
+  accept: (ids: readonly number[]) => void;
+  reject: (ids: readonly number[]) => void;
+  acceptAll: () => void;
+  undo: () => void;
+  /** The latest decision Undo can take back, or null. The bar stays up while there is one, so Undo can be reached
+   * after the last change is decided. */
+  decided: "accept" | "reject" | null;
+  /** A decision is on its way. */
+  busy: boolean;
+  /** Word holds the file. */
+  held: boolean;
+  /** The host refused the latest decision: its sentence, already in the lawyer's language, and the way on, if any
+   * (Try again, Open in Word). The bar shows it in place of what the decision would have said; null when none. */
+  refused?: { sentence: string; way?: { label: string; onPress: () => void } } | null;
+};
+
+export type WordViewProps = {
+  /** The file's name, as the sentences say it. */
+  name: string;
+  /** The file's bytes. Called again, with a new signal, whenever `version` changes; a rejection that is not the
+   * signal's abort says "Clauseo couldn't open this file." with Try again. */
+  load: (signal: AbortSignal) => Promise<ArrayBuffer>;
+  /** Any string that changes when the file changed on disk (the agent's edit, an accept or a reject, a save from
+   * Word). The page then reloads in place, keeps its place, and drops what the review bar last said. */
+  version: string;
+  /** Over the whole window: the view itself then stands over the window (fixed, as the PDF view does), its bar clear
+   * of the Mac's window buttons; the binder wraps nothing. onExpand, onCollapse: the two ways in and out (Escape
+   * collapses). */
+  expanded: boolean;
+  onExpand: () => void;
+  onCollapse: () => void;
+  /** What the Documents line's press did before; the bar's Open in Word and every failure offer it. */
+  onOpenInWord: () => void;
+  /** Where a press asked the file to open: { change: "first" } (the Changes view, at the first change), or { words }
+   * (the words an answer named, marked in the relied tone when found, else the page opens where it was). Applied
+   * every time a new object comes in, so a second link into an open tab goes there too. */
+  openAt?: { change: "first" } | { words: string } | null;
+  /** The host's list of changes as each Revision's `ids` (revisions.ts's RevisionsView.list), when it has been read.
+   * A decision then names every id of each host revision the change touches. Without it the view names the change's
+   * own ids, grouped as the host groups them (docx/changes.ts). */
+  revisions?: readonly (readonly number[])[] | null;
+  /** Null where changes can't be decided here. */
+  review?: WordReviewProps | null;
+  /** The author Clauseo's own changes carry, so they take the court-yellow bar. */
+  clauseoAuthor?: string | null;
+  /** Ask about this, with the selected words as they read in the view in front. */
+  onAsk: (words: string) => void;
+  /** A link to the web pressed in the document; without it such links are drawn but do nothing. */
+  onOpenLink?: (url: string) => void;
+  /** Where the host can write comment threads (word-thread.tsx); without it the threads are read only. Each call names
+   * the thread by its first comment's w:id in word/comments.xml, as the file writes it ("0", "11"): a reply answers
+   * that comment, Resolve and Reopen set that thread's done flag (commentsExtended's w15:done on its paragraph). A
+   * returned promise that rejects shows a sentence under the thread. */
+  comments?: WordCommentProps | null;
+  /** Numbered marks over quoted words, [{ n, words }] (an answer's links into the file, numbered as the answer numbers
+   * them; a page, where one comes, is a PDF's and is not read here). Each is found in the view in front, loosely
+   * (curly and straight quotes, dashes, spaces and line breaks alike), painted in the relied tone with its number in
+   * the margin; one that isn't found draws nothing. Marks never touch the file and never count as changes. */
+  marks?: readonly MarkAsk[];
+  /** The mark in hand: drawn stronger and brought into view each time it changes. */
+  hand?: number | null;
+  /** A mark's number pressed. */
+  onMark?: (n: number) => void;
+  /** The place the view last reported through onKeep, to start from when it mounts again (a tab put away comes back
+   * where it was: its view, zoom and scroll); null or absent the first time. The shape is the view's own. */
+  kept?: unknown;
+  onKeep?: (place: unknown) => void;
+};

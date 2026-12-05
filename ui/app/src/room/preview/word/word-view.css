@@ -212,13 +212,58 @@
   .wv[data-compact] {
     --wv-lane-w: 9.5rem;
   }
+  /* ---------- over the whole window, as the PDF view and the browser panel stand ---------- */
+  .wv[data-expanded] {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    padding: 0 var(--s6) var(--s4);
+    background: var(--ground);
+  }
+  :root:not(:has(.room-top[data-platform="mac"])) .wv[data-expanded] {
+    top: var(--lead-h);
+  }
+  .wv[data-expanded] .wv-bar {
+    min-height: var(--lead-h);
+  }
+  :root:has(.room-top[data-platform="mac"]:not([data-full-screen])) .wv[data-expanded] .wv-bar {
+    padding-left: calc(var(--lights-native-w) + var(--s5));
+  }
+  @variant max-mid {
+    .wv[data-expanded] {
+      padding: 0 var(--s4) var(--s4);
+    }
+  }
   .wv-bar {
+    container: wv-bar / inline-size;
     display: flex;
     align-items: center;
     gap: var(--s1);
     min-height: 2.5rem;
     flex: none;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+  .wv-bar > * {
+    flex: none;
+  }
+  .wv-bar > .wv-findbox {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  /* one row at every width: first the acts' words give way to their icons, then the views tighten */
+  @container wv-bar (width < 34rem) {
+    .wv-word {
+      @apply sr-only;
+    }
+  }
+  @container wv-bar (width < 22rem) {
+    .wv-seg button {
+      padding: 0.25rem 0.45rem;
+    }
+    .wv-findbox input {
+      width: 5rem;
+    }
   }
   .wv-seg {
     display: inline-flex;
@@ -831,7 +876,13 @@
     width: 14px;
     border-top: 1px solid var(--faint);
   }
+  /* the change in hand's card: court yellow, as it waits for the lawyer; an opened comment, the plain outline */
   .wv-card[data-on] {
+    box-shadow:
+      0 0 0 1.5px var(--edge-control),
+      var(--e1);
+  }
+  .wv-card[data-on][data-testid="wv-change-card"] {
     box-shadow:
       0 0 0 1.5px var(--yellow),
       var(--e1);
@@ -1004,17 +1055,34 @@
     transform: translateX(-50%);
   }
   .wv-dot {
+    display: inline-block;
     flex: none;
+    margin-right: 7px;
+    vertical-align: 1px;
     width: 7px;
     height: 7px;
     border-radius: 50%;
     background: var(--yellow);
   }
+  /* the bar's words are never cut: in a pane they stand on a line of their own above the buttons, wrapping if they
+     must, in either language */
   .wv-review-said {
     margin-right: var(--s1);
     font-variant-numeric: tabular-nums;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  }
+  .wv-review-said[data-refused] {
+    color: var(--primary);
+    font-weight: 550;
+  }
+  .wv[data-compact] .wv-review {
+    flex-wrap: wrap;
+    row-gap: 4px;
+    justify-content: flex-end;
+  }
+  .wv[data-compact] .wv-review-said {
+    flex: 1 0 100%;
+    padding-top: 2px;
+    white-space: normal;
   }
 
   /* ---------- selected words: Ask about this, Copy ---------- */
@@ -1086,7 +1154,8 @@
     text-decoration: underline dotted 1.5px var(--relied);
     text-underline-offset: 2px;
   }
-  ::highlight(wv-quote-now) {
+  ::highlight(wv-quote-now),
+  ::highlight(wv-open) {
     background-color: color-mix(in oklab, var(--relied) 32%, var(--relied-mark));
     text-decoration: underline 1.5px var(--relied);
     text-underline-offset: 2px;
@@ -1122,12 +1191,13 @@
     outline: 2px solid var(--relied);
     outline-offset: 2px;
   }
+  /* Find's hits: a calm blue, apart from the marks' relied tone and from court yellow, which means only what waits */
   ::highlight(wv-find) {
-    background-color: #f7e3a1;
+    background-color: #dbe6f3;
     color: #000000;
   }
   ::highlight(wv-find-now) {
-    background-color: #f2b800;
+    background-color: #a8c4e6;
     color: #000000;
   }
 
