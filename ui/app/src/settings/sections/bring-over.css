@@ -142,8 +142,7 @@
     display: flex;
     align-items: flex-start;
     gap: var(--s2);
-    padding: var(--s2) var(--s2);
-    border-radius: var(--r-tile);
+    padding: var(--s2);
     min-width: 0;
   }
   .bo-chat + .bo-chat {

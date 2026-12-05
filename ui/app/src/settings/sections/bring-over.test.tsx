@@ -82,13 +82,13 @@ test("an export lists its chats; search narrows them, Select all ticks what it s
   expect(rig.text("bo-bring")).toBe("Bring over 1 chat");
 });
 
-test("everything already brought over: the list says so and Bring over waits", async () => {
+test("everything already brought over: the list says so and offers no Bring over", async () => {
   const host = new FakeBringOver();
   for (const key of ["codex:a", "codex:b"]) host.imported.add(key);
   rig = await mount(host);
   await rig.press("bo-look-codex");
   expect(rig.text("bo-all-there")).toBe("All of these are in Imported chats already.");
-  expect((rig.q('[data-testid="bo-bring"]') as HTMLButtonElement).disabled).toBe(true);
+  expect(rig.q('[data-testid="bo-bring"]')).toBeNull();
 });
 
 test("a zip cut short, one with no chats, and an expired list each say what to do", async () => {

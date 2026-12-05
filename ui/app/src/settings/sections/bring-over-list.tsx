@@ -145,16 +145,18 @@ export function ChatList({
         </p>
       )}
       <div className="bo-acts">
-        <Button
-          kind="primary"
-          data-testid="bo-bring"
-          disabled={busy || picked === 0}
-          onClick={onBring}
-        >
-          {busy
-            ? bo(lang, "Bringing over…")
-            : count(lang, picked, "Bring over 1 chat", "Bring over {n} chats")}
-        </Button>
+        {fresh.length > 0 && (
+          <Button
+            kind="primary"
+            data-testid="bo-bring"
+            disabled={busy || picked === 0}
+            onClick={onBring}
+          >
+            {busy
+              ? bo(lang, "Bringing over…")
+              : count(lang, picked, "Bring over 1 chat", "Bring over {n} chats")}
+          </Button>
+        )}
         <Button kind="quiet" disabled={busy} onClick={flow.reset}>
           {bo(lang, "Cancel")}
         </Button>
