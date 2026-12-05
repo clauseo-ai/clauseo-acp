@@ -110,6 +110,9 @@ export type DocxParts = {
   rels?: string;
   /** More parts, as they go in the zip. */
   extra?: readonly Part[];
+  /** The document part's namespace declarations, in place of the usual ones (a file Word must repair names some it
+   * never declares). */
+  documentRoot?: string;
 };
 
 const ROOT: Readonly<Record<string, [string, string, string]>> = {
@@ -146,7 +149,7 @@ export async function docx(p: DocxParts, deflated = true): Promise<Uint8Array> {
     rels.push(`<Relationship Id="rIdTheme" Type="${TYPE}/theme" Target="theme/theme1.xml"/>`);
     parts.push({ name: "word/theme/theme1.xml", data: p.theme });
   }
-  const body = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NSS}><w:body>${p.body}</w:body></w:document>`;
+  const body = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${p.documentRoot ?? NSS}><w:body>${p.body}</w:body></w:document>`;
   parts.unshift(
     {
       name: "[Content_Types].xml",

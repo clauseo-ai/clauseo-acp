@@ -81,7 +81,8 @@ export class Styles {
         const el = child(s, `w:${k}`);
         if (el !== undefined) style[k] = el;
       }
-      if (!this.#styles.has(id)) this.#styles.set(id, style);
+      // a style defined twice: Word takes the later definition
+      this.#styles.set(id, style);
       const isDefault = s.a["w:default"] === "1" || s.a["w:default"] === "true";
       if (isDefault && type === "paragraph") para ??= id;
       if (isDefault && type === "table") table ??= id;

@@ -1,6 +1,6 @@
 // The reader at its interface, third round: what comparing with Word showed, and what the third round added.
 import { expect, test } from "vitest";
-import { parseDocx } from "./docx.ts";
+import { parseDocx, undeclaredIgnorable } from "./docx.ts";
 import type { MathNode } from "./math.ts";
 import type { Block, Inline, Para } from "./model.ts";
 import { formatNumber } from "./numfmt.ts";
@@ -225,4 +225,37 @@ test("Office Math is read as MathML: fraction, power, roots, a sum with limits, 
   expect(rest).toContain("mover(mi:x,mo:̂)");
   expect(rest).toContain("mtext:log,mo:\u2061,mspace:,mi:x");
   expect(doc.degraded).not.toContain("equation");
+});
+
+test("a style defined twice is read as Word reads it: the later definition", async () => {
+  const twice = `<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:rPr><w:color w:val="2E74B5"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:pPr><w:spacing w:before="240" w:after="120"/></w:pPr><w:rPr><w:b/></w:rPr></w:style>`;
+  const doc = await parseDocx(
+    await docx({
+      body: para("Intellectual Property Register", '<w:pStyle w:val="Heading1"/>'),
+      styles: twice,
+    }),
+  );
+  const p = paras(doc.body)[0]!;
+  const pf = doc.pfmts[p.pf]!;
+  expect([Math.round(pf.mt ?? 0), Math.round(pf.mb ?? 0)]).toEqual([16, 8]);
+  expect(doc.fmts[first(p).f]?.b).toBe(true);
+  expect(doc.fmts[first(p).f]?.col).toBeUndefined();
+});
+
+test("a part that names namespaces in mc:Ignorable it never declares is one Word offers to repair", async () => {
+  const W =
+    'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"';
+  expect(
+    undeclaredIgnorable(
+      `<?xml version="1.0"?><w:document ${W} mc:Ignorable="w14 wp14"><w:body/></w:document>`,
+    ),
+  ).toBe(true);
+  expect(
+    undeclaredIgnorable(
+      `<?xml version="1.0"?><w:document ${W} xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" mc:Ignorable="w14 wp14"><w:body/></w:document>`,
+    ),
+  ).toBe(false);
+  expect(undeclaredIgnorable(`<w:document ${W}><w:body/></w:document>`)).toBe(false);
+  // the samples declare what they ignore: no repair
+  expect((await parseDocx(await docx({ body: para("x") }))).repair).toBeUndefined();
 });

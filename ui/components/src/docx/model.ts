@@ -306,6 +306,9 @@ export type Doc = {
   fonts: string[];
   /** The file's parts and features drawn in a lesser way, by name, for the fidelity list. */
   degraded: string[];
+  /** Word calls the file damaged and offers to repair it when it opens it (a part names namespaces it never
+   * declares); the view still shows it. */
+  repair?: true;
 };
 
 /** Why a file could not be drawn, for the sentence the view says. */

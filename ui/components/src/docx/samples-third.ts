@@ -187,6 +187,59 @@ export function pageFloats(): Promise<Uint8Array> {
   return docx(base(body));
 }
 
+/** Paragraphs of a lease's covenants, Clauseo's own words, for setting in each face legal files name. */
+const COVENANTS = [
+  "The Tenant shall keep the interior of the Premises, the landlord's fixtures and the windows in good and substantial repair and condition, fair wear and tear excepted, and shall make good at its own cost any damage caused by the Tenant, its employees or its visitors within twenty-one days of written notice from the Landlord.",
+  "Rent shall be paid in advance on the first day of each month by electronic transfer to the account the Landlord names in writing, without any deduction or set-off, and interest at four per cent above the base rate of the State Bank of India shall run on any sum unpaid for more than fourteen days after it fell due.",
+  "Either party may end this Lease by giving the other not less than three months' notice in writing expiring on the last day of a month, provided that no notice given by the Tenant shall take effect while any rent or other sum due under this Lease remains unpaid or any breach of covenant remains unremedied.",
+  "Any dispute arising out of or in connection with this Lease, including any question about its existence, validity or termination, shall be referred to and finally resolved by arbitration before a sole arbitrator appointed by agreement of the parties, failing which by the court having jurisdiction over the seat.",
+];
+const COVENANTS_HI = [
+  "किरायेदार परिसर के भीतरी भाग, मकान मालिक की फिटिंग और खिड़कियों को अच्छी और ठोस मरम्मत की स्थिति में रखेगा, सामान्य टूट-फूट को छोड़कर, और लिखित सूचना के इक्कीस दिनों के भीतर अपनी लागत पर किसी भी क्षति की भरपाई करेगा।",
+  "किराया प्रत्येक माह के पहले दिन अग्रिम रूप से उस खाते में इलेक्ट्रॉनिक अंतरण द्वारा दिया जाएगा जिसे मकान मालिक लिखित रूप में बताए, बिना किसी कटौती या समायोजन के, और देय तिथि के चौदह दिन बाद तक न चुकाई गई राशि पर ब्याज लगेगा।",
+];
+
+/** The faces legal files name, each over the same paragraphs at 11 pt on a 6.5 in measure, for comparing where Word
+ * and the preview break their lines. */
+export function typefaces(): Promise<Uint8Array> {
+  const faces = [
+    "Aptos",
+    "Calibri",
+    "Cambria",
+    "Times New Roman",
+    "Arial",
+    "Garamond",
+    "Book Antiqua",
+    "Century Schoolbook",
+    "Georgia",
+    "Verdana",
+    "Tahoma",
+    "Segoe UI",
+  ];
+  const set = (face: string, words: string) =>
+    `<w:p><w:pPr><w:spacing w:after="120" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="${face}" w:hAnsi="${face}" w:cs="${face}"/><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr><w:t xml:space="preserve">${words}</w:t></w:r></w:p>`;
+  const body = [
+    ...faces.flatMap((f) => [p(r(`${f}:`, "<w:b/>")), ...COVENANTS.map((c) => set(f, c))]),
+    p(r("Mangal:", "<w:b/>")),
+    ...COVENANTS_HI.map((c) => set("Mangal", c)),
+    `<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708"/></w:sectPr>`,
+  ].join("");
+  return docx({ ...base(""), body });
+}
+
+/** A letter written as some tools write it: its document part names w14 and wp14 in mc:Ignorable without declaring
+ * them, so Word calls it damaged and offers to repair it, though nothing in it is lost. */
+export function repairing(): Promise<Uint8Array> {
+  const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+  const root = `xmlns:w="${W}" xmlns:r="${T}" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="w14 wp14"`;
+  return docx({
+    ...base(
+      `${p(r("Commitment letter"), '<w:pStyle w:val="Heading1"/>')}${p(r("Northpoint Capital Markets LLC is pleased to set out the terms on which it commits to provide the facilities."))}`,
+    ),
+    documentRoot: root,
+  });
+}
+
 export const THIRD: Readonly<Record<string, () => Promise<Uint8Array>>> = {
   objects,
   smartArt,
@@ -194,4 +247,6 @@ export const THIRD: Readonly<Record<string, () => Promise<Uint8Array>>> = {
   effects,
   equations,
   pageFloats,
+  typefaces,
+  repairing,
 };

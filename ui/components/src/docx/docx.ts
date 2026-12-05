@@ -27,9 +27,27 @@ const XML_PART = 64 * 1024 * 1024;
 const IMAGE_PART = 24 * 1024 * 1024;
 const OFFICE = /\/officeDocument$/;
 
-async function xml(zip: Zip, name: string): Promise<El | undefined> {
+async function xml(zip: Zip, name: string, seen?: { repair: boolean }): Promise<El | undefined> {
   const bytes = await zip.read(name, XML_PART);
-  return bytes === null ? undefined : parseXml(decode(bytes));
+  if (bytes === null) return undefined;
+  const text = decode(bytes);
+  if (seen !== undefined && !seen.repair && undeclaredIgnorable(text)) seen.repair = true;
+  return parseXml(text);
+}
+
+/** Whether a part's root names, in mc:Ignorable, a prefix it never declares: Word then calls the file damaged and
+ * offers to repair it, though nothing in it is lost (the kit's credit papers were written so). */
+export function undeclaredIgnorable(text: string): boolean {
+  const start = text.search(/<[A-Za-z_][\w.-]*:[\w.-]+[\s>]/);
+  if (start < 0) return false;
+  const end = text.indexOf(">", start);
+  const tag = text.slice(start, end < 0 ? undefined : end);
+  const ignorable = /\bmc:Ignorable="([^"]*)"/.exec(tag)?.[1];
+  if (ignorable === undefined) return false;
+  return ignorable
+    .split(/\s+/)
+    .filter((p) => p !== "")
+    .some((p) => !new RegExp(`\\sxmlns:${p.replace(/[^\w.-]/g, "")}=`).test(tag));
 }
 
 /** All the a:t words under an element, in order. */
@@ -161,13 +179,14 @@ async function read(bytes: Uint8Array): Promise<Doc> {
   const root = await relsOf(zip, "");
   const main = target(root, OFFICE);
   const docPart = main === undefined ? "word/document.xml" : partOf("", main.target);
-  const document = await xml(zip, docPart);
+  const seen = { repair: false };
+  const document = await xml(zip, docPart, seen);
   if (document === undefined) throw new DocxError("not_docx", "no document part");
   const dir = dirOf(docPart);
   const rels = await relsOf(zip, docPart);
   const at = async (type: RegExp) => {
     const r = target(rels, type);
-    return r === undefined ? undefined : xml(zip, partOf(dir, r.target));
+    return r === undefined ? undefined : xml(zip, partOf(dir, r.target), seen);
   };
   const [stylesEl, numberingEl, themeEl, settingsEl, commentsEl, extendedEl, footEl, endEl] =
     await Promise.all([
@@ -388,5 +407,6 @@ async function read(bytes: Uint8Array): Promise<Doc> {
     hashes,
     fonts: [...ctx.fonts].slice(0, 200),
     degraded: [...degraded],
+    ...(seen.repair && { repair: true as const }),
   };
 }
