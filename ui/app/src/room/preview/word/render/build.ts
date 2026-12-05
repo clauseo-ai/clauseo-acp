@@ -1,0 +1,441 @@
+// The page's elements, built straight from the model: a block at a time, so the view can build a long file across
+// frames and swap one block for another on a reload. Words go in as text nodes and nothing else: no markup string is
+// ever parsed, and the file's own text can't become an element. Looks are set through each element's style object
+// (CSSOM), which the app's CSP allows, never as a style attribute or a sheet. Tracked changes, comments, links, notes
+// and page marks are classes and data attributes the view's sheet and code read; the three views differ in the sheet
+// alone, apart from the few runs whose formatting changed.
+import type {
+  Block,
+  Doc,
+  Inline,
+  Para,
+  ParaFmt,
+  Rev,
+  RunFmt,
+  Table,
+} from "@clauseo/components/docx/model.ts";
+import type { FontMap } from "./fonts.ts";
+
+export type Env = {
+  doc: Doc;
+  fonts: FontMap;
+  /** Each change's ink (an index into the view's author colours), and whether it is Clauseo's own. */
+  ink: (change: number) => number;
+  own: (change: number) => boolean;
+  /** A change's first w:id: what the page's elements name it by, the same across reloads. */
+  wid: (change: number) => number;
+};
+
+type Css = readonly (readonly [string, string])[];
+
+const UNDERLINE: Readonly<Record<string, string>> = {
+  double: "double",
+  dotted: "dotted",
+  dottedHeavy: "dotted",
+  dash: "dashed",
+  dashedHeavy: "dashed",
+  dashLong: "dashed",
+  dotDash: "dashed",
+  wave: "wavy",
+  wavyHeavy: "wavy",
+  wavyDouble: "wavy",
+};
+
+/** A run look as CSS, whole. */
+function runCss(f: RunFmt, env: Env): Map<string, string> {
+  const m = new Map<string, string>();
+  m.set("font-family", env.fonts.stack(f.ff, f.ffcs));
+  const sz = f.sz ?? 13.333;
+  m.set("font-size", `${f.va === undefined ? sz : sz * 0.65}px`);
+  m.set("font-weight", f.b ? "700" : "400");
+  m.set("font-style", f.i ? "italic" : "normal");
+  const lines: string[] = [];
+  if (f.u !== undefined) lines.push("underline");
+  if (f.s || f.ds) lines.push("line-through");
+  m.set("text-decoration-line", lines.length === 0 ? "none" : lines.join(" "));
+  m.set(
+    "text-decoration-style",
+    f.ds ? "double" : f.u !== undefined ? (UNDERLINE[f.u] ?? "solid") : "solid",
+  );
+  m.set("text-decoration-thickness", f.u === "thick" || f.u?.endsWith("Heavy") ? "2px" : "auto");
+  m.set("text-decoration-color", f.uc ?? "currentcolor");
+  m.set("text-transform", f.caps ? "uppercase" : "none");
+  m.set("font-variant-caps", f.sc ? "small-caps" : "normal");
+  m.set("color", f.col ?? "#000000");
+  m.set("background-color", f.bg ?? "transparent");
+  m.set(
+    "vertical-align",
+    f.va === "sup"
+      ? "super"
+      : f.va === "sub"
+        ? "sub"
+        : f.pos !== undefined
+          ? `${f.pos}px`
+          : "baseline",
+  );
+  m.set("letter-spacing", f.sp !== undefined ? `${f.sp}px` : "normal");
+  m.set("display", f.hide ? "none" : "inline");
+  if (f.rtl) m.set("direction", "rtl");
+  if (f.outline) m.set("-webkit-text-stroke", "0.6px currentcolor");
+  if (f.shadow) m.set("text-shadow", "1px 1px 0 rgba(0,0,0,.35)");
+  return m;
+}
+
+const cache = new WeakMap<Env, Map<string, Css>>();
+
+/** What a paragraph leaves to its runs: decorations and a run's background never sit on the paragraph, since a run
+ * inside can't take an ancestor's underline away. Their values with nothing set. */
+const RUN_ONLY: ReadonlyMap<string, string> = new Map([
+  ["text-decoration-line", "none"],
+  ["text-decoration-style", "solid"],
+  ["text-decoration-thickness", "auto"],
+  ["text-decoration-color", "currentcolor"],
+  ["background-color", "transparent"],
+  ["display", "inline"],
+]);
+
+/** The CSS that turns look `base` into look `f`: the properties that differ, so a run sets only what it changes. */
+function diff(env: Env, base: number, f: number): Css {
+  let m = cache.get(env);
+  if (m === undefined) {
+    m = new Map();
+    cache.set(env, m);
+  }
+  const key = `${base}:${f}`;
+  let css = m.get(key);
+  if (css === undefined) {
+    const a = runCss(env.doc.fmts[base] ?? {}, env);
+    for (const [k, v] of RUN_ONLY) a.set(k, v);
+    const b = runCss(env.doc.fmts[f] ?? {}, env);
+    css = [...b].filter(([k, v]) => a.get(k) !== v);
+    m.set(key, css);
+  }
+  return css;
+}
+
+export const apply = (el: HTMLElement, css: Css) => {
+  for (const [k, v] of css) el.style.setProperty(k, v);
+};
+
+/** The paragraph's own line height: Word's single line of its face, times its spacing. */
+function lineHeight(pf: ParaFmt, env: Env): string {
+  const f = env.doc.fmts[pf.rf] ?? {};
+  const single = env.fonts.line(f.ff);
+  if (pf.lh === undefined) return String(single);
+  if (pf.lhExact) return `${pf.lh}px`;
+  if (pf.lhMin) return `${Math.max(pf.lh, (f.sz ?? 13.333) * single)}px`;
+  return String(pf.lh * single);
+}
+
+const side = (s: { w: number; s: string; c: string } | undefined) =>
+  s === undefined ? "none" : `${s.w}px ${s.s} ${s.c}`;
+
+function paraCss(el: HTMLElement, pf: ParaFmt, env: Env): void {
+  const s = el.style;
+  if (pf.ml) s.setProperty("margin-left", `${pf.ml}px`);
+  if (pf.mr) s.setProperty("margin-right", `${pf.mr}px`);
+  if (pf.ti) s.setProperty("text-indent", `${pf.ti}px`);
+  if (pf.mt) s.setProperty("padding-top", `${pf.mt}px`);
+  if (pf.mb) s.setProperty("padding-bottom", `${pf.mb}px`);
+  if (pf.align) s.setProperty("text-align", pf.align);
+  if (pf.rtl) s.setProperty("direction", "rtl");
+  if (pf.bg) s.setProperty("background-color", pf.bg);
+  if (pf.bd) {
+    s.setProperty("border-top", side(pf.bd.t));
+    s.setProperty("border-bottom", side(pf.bd.b));
+    s.setProperty("border-left", side(pf.bd.l));
+    s.setProperty("border-right", side(pf.bd.r));
+  }
+  s.setProperty("line-height", lineHeight(pf, env));
+  for (const [k, v] of runCss(env.doc.fmts[pf.rf] ?? {}, env))
+    if (!RUN_ONLY.has(k)) s.setProperty(k, v);
+}
+
+const REV_CLASS: Readonly<Record<Rev["t"], string>> = {
+  ins: "r-ins",
+  del: "r-del",
+  mt: "r-mt",
+  mf: "r-mf",
+};
+
+function revWrap(rev: Rev, env: Env): HTMLElement {
+  const w = document.createElement(rev.t === "ins" || rev.t === "mt" ? "ins" : "del");
+  w.className = REV_CLASS[rev.t];
+  if (rev.c >= 0) {
+    w.dataset["r"] = String(env.wid(rev.c));
+    w.dataset["a"] = String(env.ink(rev.c));
+  }
+  return w;
+}
+
+function textEl(x: Extract<Inline, { k: "t" | "ph" }>, base: number, env: Env): Node {
+  const css = diff(env, base, x.f);
+  const plain =
+    css.length === 0 &&
+    x.k === "t" &&
+    x.cm === undefined &&
+    x.link === undefined &&
+    x.fc === undefined;
+  if (plain) return document.createTextNode(x.x);
+  const span = document.createElement("span");
+  apply(span, css);
+  span.append(x.x);
+  if (x.k === "ph") span.className = "wph";
+  else {
+    if (x.cm !== undefined)
+      span.dataset["cm"] = x.cm.map((i) => env.doc.comments[i]?.id ?? "").join(" ");
+    if (x.link !== undefined) {
+      span.classList.add("wl");
+      span.dataset["href"] = x.link;
+      span.title = x.link.startsWith("#") ? "" : x.link;
+    }
+    if (x.fc !== undefined && x.fc >= 0) {
+      span.classList.add("r-fmt");
+      span.dataset["r"] = String(env.wid(x.fc));
+      span.dataset["a"] = String(env.ink(x.fc));
+      if (x.fw !== undefined) span.dataset["fw"] = String(x.fw);
+      span.dataset["fn"] = String(x.f);
+      span.dataset["base"] = String(base);
+    }
+  }
+  return span;
+}
+
+function inlineEl(x: Inline, base: number, env: Env): Node | null {
+  switch (x.k) {
+    case "t":
+    case "ph":
+      return textEl(x, base, env);
+    case "tab": {
+      const t = document.createElement("span");
+      t.className = "wt";
+      t.append("\t");
+      apply(t, diff(env, base, x.f));
+      if (x.cm !== undefined)
+        t.dataset["cm"] = x.cm.map((i) => env.doc.comments[i]?.id ?? "").join(" ");
+      return t;
+    }
+    case "br": {
+      if (x.type === "line") return document.createElement("br");
+      const f = document.createDocumentFragment();
+      f.append(document.createElement("br"));
+      const m = document.createElement("span");
+      m.className = "wpm";
+      m.dataset["kind"] = "break";
+      f.append(m);
+      return f;
+    }
+    case "pm": {
+      const m = document.createElement("span");
+      m.className = "wpm";
+      m.dataset["kind"] = "rendered";
+      return m;
+    }
+    case "img": {
+      if (x.src === null) {
+        const ph = document.createElement("span");
+        ph.className = "wpic";
+        ph.style.setProperty("width", `${Math.max(Math.min(x.w, 600), 60)}px`);
+        ph.style.setProperty("height", `${Math.max(Math.min(x.h, 400), 24)}px`);
+        ph.append(x.alt === "" ? "Picture" : x.alt);
+        return ph;
+      }
+      const img = document.createElement("img");
+      img.className = "wimg";
+      img.alt = x.alt;
+      img.decoding = "async";
+      img.draggable = false;
+      // its size from the file, held by its aspect ratio, so a narrowed page shrinks it without changing its shape
+      if (x.w > 0) img.style.setProperty("width", `${x.w}px`);
+      if (x.w > 0 && x.h > 0) img.style.setProperty("aspect-ratio", `${x.w} / ${x.h}`);
+      img.src = x.src;
+      return img;
+    }
+    case "note": {
+      const s = document.createElement("sup");
+      s.className = "wnr";
+      s.dataset["note"] = String(x.n);
+      s.append(x.label === "" ? "*" : x.label);
+      return s;
+    }
+    case "cref": {
+      const id = env.doc.comments[x.cm]?.id;
+      if (id === undefined) return null;
+      const s = document.createElement("span");
+      s.className = "wcr";
+      s.dataset["cmAt"] = id;
+      return s;
+    }
+    case "box": {
+      const d = document.createElement("span");
+      d.className = "wbox";
+      if (x.w !== null && x.w > 0) d.style.setProperty("width", `${Math.min(x.w, 1200)}px`);
+      for (const b of x.blocks) d.append(buildBlock(b, env));
+      return d;
+    }
+    case "bm": {
+      const s = document.createElement("span");
+      s.dataset["bm"] = x.name;
+      return s;
+    }
+  }
+}
+
+function paragraph(p: Para, env: Env): HTMLElement {
+  const el = document.createElement("div");
+  el.className = "wp";
+  const pf = env.doc.pfmts[p.pf] ?? { rf: 0 };
+  paraCss(el, pf, env);
+  if (pf.lvl !== undefined) {
+    el.setAttribute("role", "heading");
+    el.setAttribute("aria-level", String(Math.min(pf.lvl + 1, 6)));
+  }
+  if (pf.ml) el.style.setProperty("--ml", `${pf.ml}px`);
+  if (pf.tabs !== undefined) el.dataset["tabs"] = JSON.stringify(pf.tabs);
+  if (p.pageBefore) el.dataset["page"] = "";
+  if (p.gone !== undefined) el.dataset["gone"] = p.gone;
+  if (p.pfw !== undefined) {
+    el.dataset["pfw"] = String(p.pfw);
+    el.dataset["pfn"] = String(p.pf);
+  }
+  const changes = p.ch ?? [];
+  if (changes.length > 0) {
+    el.dataset["ch"] = String(env.ink(changes[0]!));
+    if (changes.some(env.own)) el.dataset["own"] = "";
+    el.dataset["ids"] = changes.map(env.wid).join(" ");
+  }
+  if (p.mark !== undefined && p.mark.c >= 0) el.dataset["mark"] = String(env.wid(p.mark.c));
+  if (p.num !== undefined) {
+    const n = document.createElement("span");
+    n.className = "wn";
+    const { c, f, o } = p.num.text;
+    const space = p.num.suff === "space" ? " " : "";
+    if (c !== null) n.dataset["c"] = c + space;
+    if (f !== null) n.dataset["f"] = f + space;
+    if (o !== null) n.dataset["o"] = o + space;
+    apply(n, diff(env, pf.rf, p.num.rf));
+    el.append(n);
+    // in a hanging indent the number fills the hang and the words start at the indent, as Word's tab there sets them:
+    // a width CSS can give without measuring
+    if (p.num.suff === "tab" && pf.ti !== undefined && pf.ti < 0) {
+      n.classList.add("wnh");
+      n.style.setProperty("min-width", `${-pf.ti}px`);
+    } else if (p.num.suff === "tab") {
+      const t = document.createElement("span");
+      t.className = "wt wn-tab";
+      t.append("\t");
+      el.append(t);
+    }
+  }
+  let wrap: HTMLElement | null = null;
+  let wrapRev: Rev | undefined;
+  for (const x of p.r) {
+    const node = inlineEl(x, pf.rf, env);
+    if (node === null) continue;
+    const rev = "rev" in x ? x.rev : undefined;
+    if (rev === undefined) {
+      wrap = null;
+      wrapRev = undefined;
+      el.append(node);
+      continue;
+    }
+    if (wrap === null || wrapRev?.c !== rev.c || wrapRev.t !== rev.t) {
+      wrap = revWrap(rev, env);
+      wrapRev = rev;
+      el.append(wrap);
+    }
+    wrap.append(node);
+  }
+  // the paragraph mark: it holds the line's height when the paragraph is empty, as Word's mark does
+  const mark = document.createElement("span");
+  mark.className = "wm";
+  apply(mark, diff(env, pf.rf, p.mf ?? pf.rf));
+  el.append(mark);
+  return el;
+}
+
+function table(t: Table, env: Env): HTMLElement {
+  const el = document.createElement("table");
+  el.className = "wtbl";
+  const width = t.cols.reduce((n, c) => n + c, 0);
+  if (width > 0) {
+    const cg = document.createElement("colgroup");
+    // columns as shares of the table, so a table wider than a narrowed page keeps its proportions
+    for (const c of t.cols) {
+      const col = document.createElement("col");
+      col.style.setProperty("width", `${(c / width) * 100}%`);
+      cg.append(col);
+    }
+    el.append(cg);
+    el.style.setProperty("width", `${width}px`);
+    el.style.setProperty("table-layout", "fixed");
+  }
+  if (t.ind) el.style.setProperty("margin-left", `${t.ind}px`);
+  if (t.align === "center") el.style.setProperty("margin-inline", "auto");
+  if (t.align === "right") el.style.setProperty("margin-left", "auto");
+  if (t.rtl) el.style.setProperty("direction", "rtl");
+  if (t.ch !== undefined && t.ch.length > 0) {
+    el.dataset["ch"] = String(env.ink(t.ch[0]!));
+    if (t.ch.some(env.own)) el.dataset["own"] = "";
+    el.dataset["ids"] = t.ch.map(env.wid).join(" ");
+  }
+  const body = document.createElement("tbody");
+  for (const row of t.rows) {
+    const tr = document.createElement("tr");
+    if (row.h !== undefined) tr.style.setProperty("height", `${row.h}px`);
+    if (row.rev !== undefined && row.rev.c >= 0) {
+      tr.className = row.rev.t === "del" ? "r-row-del" : "r-row-ins";
+      tr.dataset["r"] = String(env.wid(row.rev.c));
+      tr.dataset["a"] = String(env.ink(row.rev.c));
+    }
+    for (const cell of row.cells) {
+      if (cell.rs === 0) continue;
+      const td = document.createElement("td");
+      if (cell.cs > 1) td.colSpan = cell.cs;
+      if (cell.rs > 1) td.rowSpan = cell.rs;
+      const [pt, pr, pb, pl] = cell.pad ?? t.pad;
+      td.style.setProperty("padding", `${pt}px ${pr}px ${pb}px ${pl}px`);
+      if (cell.bg) td.style.setProperty("background-color", cell.bg);
+      td.style.setProperty("border-top", side(cell.bd?.t));
+      td.style.setProperty("border-bottom", side(cell.bd?.b));
+      td.style.setProperty("border-left", side(cell.bd?.l));
+      td.style.setProperty("border-right", side(cell.bd?.r));
+      if (cell.va) td.style.setProperty("vertical-align", cell.va);
+      for (const b of cell.blocks) td.append(buildBlock(b, env));
+      tr.append(td);
+    }
+    body.append(tr);
+  }
+  el.append(body);
+  return el;
+}
+
+/** One block's element. */
+export function buildBlock(b: Block, env: Env): HTMLElement {
+  return b.k === "p" ? paragraph(b, env) : table(b, env);
+}
+
+/** The look a run with a formatting change has in a view: its look now, or (Original) the look before the change. */
+export function restyle(el: HTMLElement, env: Env, original: boolean): void {
+  const base = Number(el.dataset["base"]);
+  const f = Number(original ? el.dataset["fw"] : el.dataset["fn"]);
+  if (Number.isFinite(base) && Number.isFinite(f)) apply(el, diff(env, base, f));
+}
+
+/** A paragraph whose own formatting changed, in a view. */
+export function repara(el: HTMLElement, env: Env, original: boolean): void {
+  const f = Number(original ? el.dataset["pfw"] : el.dataset["pfn"]);
+  const pf = env.doc.pfmts[f];
+  if (pf === undefined) return;
+  for (const k of [
+    "margin-left",
+    "margin-right",
+    "text-indent",
+    "padding-top",
+    "padding-bottom",
+    "text-align",
+    "background-color",
+  ])
+    el.style.removeProperty(k);
+  paraCss(el, pf, env);
+}
