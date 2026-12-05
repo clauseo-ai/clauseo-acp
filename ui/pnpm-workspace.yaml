@@ -13,6 +13,9 @@ catalog:
   axe-core: "4.14.0"
   # ui/app: an interactive view's charts (src/view-frame/d3.ts bundles it as the frame's d3.js, window.d3)
   d3: "7.9.0"
+  # ui/app: the PDF preview (src/room/preview/pdf/), a lazy chunk; ui/components: its workers' URLs for the Trusted
+  # Types policy (src/lib/trusted-types.ts)
+  pdfjs-dist: "6.5.438"
   react: "19.2.8"
   react-dom: "19.2.8"
   vitest: "4.1.11"
@@ -35,6 +38,10 @@ optimisticRepeatInstall: false
 # under Tauri's freezePrototype (tauri.conf.json): with Object.prototype frozen, assigning `toString` there throws in
 # strict code (the override mistake), and Vite's ES module chunk is strict, so window.__clauseoAxe() always failed in the
 # app. Same value, enumerable and writable as the assignment made it. Checked by ui/app/src/room/axe-frozen.test.ts.
+# @napi-rs/canvas: pdfjs-dist's optional canvas for Node.js, a native binary per platform. The preview draws in the
+# webview's own canvas, so it is never installed.
+ignoredOptionalDependencies:
+  - "@napi-rs/canvas"
 patchedDependencies:
   axe-core@4.14.0: patches/axe-core@4.14.0.patch
   decode-named-character-reference@1.3.0: patches/decode-named-character-reference@1.3.0.patch

@@ -207,6 +207,9 @@ catalogs:
     d3:
       specifier: 7.9.0
       version: 7.9.0
+    pdfjs-dist:
+      specifier: 6.5.438
+      version: 6.5.438
     react:
       specifier: 19.2.8
       version: 19.2.8
@@ -240,6 +243,9 @@ importers:
       '@tauri-apps/api':
         specifier: 2.12.4
         version: 2.12.4
+      pdfjs-dist:
+        specifier: 'catalog:'
+        version: 6.5.438
       react:
         specifier: 'catalog:'
         version: 19.2.8
@@ -346,6 +352,9 @@ importers:
       micromark-util-resolve-all:
         specifier: 2.0.1
         version: 2.0.1
+      pdfjs-dist:
+        specifier: 'catalog:'
+        version: 6.5.438
       shiki:
         specifier: 4.5.0
         version: 4.5.0
@@ -2051,6 +2060,10 @@ packages:
   pathe@2.0.3:
     resolution: {integrity: sha512-WUjGcAqP1gQacoQe+OBJsFA7Ld4DyXuUIjZ5cc75cLHvJ7dtNsTugphxIADwspS+AraAUePCKrSVtPLFj/F88w==}
 
+  pdfjs-dist@6.5.438:
+    resolution: {integrity: sha512-vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA==}
+    engines: {node: '>=22.13.0 || >=24'}
+
   picocolors@1.1.1:
     resolution: {integrity: sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==}
 
@@ -2332,6 +2345,9 @@ packages:
 
   zwitch@2.0.4:
     resolution: {integrity: sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A==}
+
+ignoredOptionalDependencies:
+  - '@napi-rs/canvas'
 
 snapshots:
 
@@ -3874,6 +3890,8 @@ snapshots:
       entities: 6.0.1
 
   pathe@2.0.3: {}
+
+  pdfjs-dist@6.5.438: {}
 
   picocolors@1.1.1: {}
 

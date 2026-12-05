@@ -2,6 +2,7 @@ import babel from "@rolldown/plugin-babel";
 import tailwindcss from "@tailwindcss/vite";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin, type ViteBuilder } from "vite";
 import { configDefaults } from "vitest/config";
@@ -149,12 +150,44 @@ export const PAGES = {
   settings: fileURLToPath(new URL("./settings.html", import.meta.url)),
 };
 
+/** pdf.js's JavaScript image decoders (room/preview/pdf/engine.ts): its parser imports each by its file name from
+ * one folder (`wasmUrl`), so they keep their names, in a folder of their own. */
+const PDF_DECODER = /_nowasm_fallback\.js$/;
+
+/** Where an asset goes: pdf.js's decoders under assets/pdfjs/ by name, every other asset hashed as Vite's default. */
+export function assetFileName(asset: { names: readonly string[] }): string {
+  return asset.names.some((name) => PDF_DECODER.test(name))
+    ? "assets/pdfjs/[name][extname]"
+    : "assets/[name]-[hash][extname]";
+}
+
 /** One page's build: its HTML the only input, and everything its entry imports statically one chunk, its first
  * load, named after the page. */
 function pageBuild(page: keyof typeof PAGES) {
   return {
     input: { [page]: PAGES[page] },
-    output: { codeSplitting: { groups: [{ name: page, tags: ["$initial" as const] }] } },
+    output: {
+      codeSplitting: { groups: [{ name: page, tags: ["$initial" as const] }] },
+      assetFileNames: assetFileName,
+    },
+  };
+}
+
+/** The query that makes a binary file a module: `import data from "./file.bin?bytes"` is its bytes as base64. The PDF
+ * preview's CMaps and standard fonts (room/preview/pdf/engine.ts): the CSP's connect-src has no 'self', so they load
+ * as scripts, each its own chunk, on first need. */
+const BYTES = "?bytes";
+
+/** Loads `<file>?bytes` as a module whose default export is the file's bytes in base64. */
+function bytesModules(): Plugin {
+  return {
+    name: "clauseo-bytes",
+    enforce: "pre",
+    async load(id) {
+      if (!id.endsWith(BYTES)) return null;
+      const data = await readFile(id.slice(0, -BYTES.length));
+      return `export default ${JSON.stringify(data.toString("base64"))};`;
+    },
   };
 }
 
@@ -364,6 +397,7 @@ export default defineConfig(({ mode }) => {
       babel({ presets: [reactCompilerPreset()] }),
       devCspHeader(),
       bareDynamicImports(),
+      bytesModules(),
       cspMeta(),
       ...(probe ? [probeEntry()] : []),
     ],

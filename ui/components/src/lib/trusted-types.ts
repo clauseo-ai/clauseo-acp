@@ -3,9 +3,9 @@
 // 'allow-duplicates', so the policy is created once, here, and a second createPolicy would throw. The policy object
 // never leaves this module.
 //
-// It has one rule, createScriptURL, for starting a Worker: it accepts exactly the code-colouring worker's own URL
-// (Vite's `?worker&url`: the built /assets/worker-*.js in production, the served source in development, so one rule
-// holds in both), resolved against the page and on the page's own scheme and host. Everything else is refused: any
+// It has one rule, createScriptURL, for starting a Worker: it accepts exactly our workers' own URLs, the code-colouring
+// worker's and the PDF preview's, pdf.js's parser (Vite's `?worker&url`: the built /assets/*.js in production, the
+// served source in development, so one rule holds in both), resolved against the page and on the page's own scheme and host. Everything else is refused: any
 // other path on our origin, blob:, data:, javascript:, any other origin. A new worker adds its URL to SCRIPTS.
 //
 // No createHTML and no createScript: nothing in the app turns a string into HTML or code (ui/app/src/csp.test.ts).
@@ -14,9 +14,14 @@
 // the path to worker.ts itself, which has none.
 // oxlint-disable-next-line import/default
 import highlightWorker from "../markdown/highlight/worker.ts?worker&url";
+// oxlint-disable-next-line import/default
+import pdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?worker&url";
 
 /** The only scripts the policy lets start: the URLs Vite gives our workers. */
-const SCRIPTS: readonly string[] = [highlightWorker];
+const SCRIPTS: readonly string[] = [highlightWorker, pdfWorker];
+
+/** The PDF preview's workers' URLs (ui/app/src/room/preview/pdf/engine.ts starts them through scriptUrl). */
+export const PDF_WORKERS = { parser: pdfWorker } as const;
 
 /** What a Worker URL becomes: a TrustedScriptURL where Trusted Types exists, else the checked URL itself. Typed as a
  * string because that is what `new Worker()` declares; the engine reads the trusted value. */
