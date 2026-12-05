@@ -25,9 +25,13 @@ pub(crate) const MAX_SHOWN_BYTES: usize = 4096;
 ///   below it, label by label, compared without case, a trailing `.` or a leading `www.`.
 ///
 /// Text that names no host ("the judgment", "here") misleads nobody about where a link goes.
-/// Text over [`MAX_SHOWN_BYTES`] asks, unread.
+/// Text over [`MAX_SHOWN_BYTES`] asks, unread, and so does text that is there but blank: a link
+/// that shows the lawyer nothing, or whose shown words the caller could not read (a PDF link's
+/// rectangle over no words, a document view that does not say), is not known to name its place.
 pub(crate) fn needs_confirm(link: &Link, shown: Option<&str>) -> bool {
-    if shown.is_some_and(|text| text.len() > MAX_SHOWN_BYTES || could_hide_a_host(text)) {
+    if shown.is_some_and(|text| {
+        text.len() > MAX_SHOWN_BYTES || text.trim().is_empty() || could_hide_a_host(text)
+    }) {
         return true;
     }
     let url = &link.url;

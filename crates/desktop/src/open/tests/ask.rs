@@ -116,7 +116,6 @@ fn text_naming_no_site_opens_with_no_confirm() {
     for shown in [
         "the judgment",
         "here",
-        "",
         "Section 3.2",
         "e.g. the order",
         "Rs. 500",
@@ -543,4 +542,20 @@ fn a_dash_does_not_split_a_host() {
         ["bank-of-x.com", "a-b.org"]
     );
     assert_eq!(confirms("https://x.com/", Some("bank–of–x.com")), 1);
+}
+
+#[test]
+fn a_link_that_shows_nothing_or_whose_words_are_not_known_asks() {
+    // a document's link whose shown words the view could not read: the caller sends them blank
+    assert_eq!(confirms("https://evil.example/login", Some("")), 1);
+    assert_eq!(confirms("https://evil.example/login", Some("  \n")), 1);
+    // its words read: one that names its own site opens; one that names another asks
+    assert_eq!(
+        confirms("https://bank.example/login", Some("bank.example")),
+        0
+    );
+    assert_eq!(
+        confirms("https://evil.example/login", Some("bank.example")),
+        1
+    );
 }
