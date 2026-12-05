@@ -60,6 +60,8 @@ export function ThreadActs({
     if (words !== "" && !waiting) run("reply", () => acts.reply(id, words));
   };
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
+    // Enter sends, but never one that ends an input method's word, and never a held one
+    if (e.nativeEvent.isComposing || e.keyCode === 229 || e.repeat) return;
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       send();

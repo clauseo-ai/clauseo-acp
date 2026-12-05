@@ -24,12 +24,16 @@ const TAKES_KEYS = [
   ".wv-review",
 ].join(", ");
 
-/** Whether a key press may act as a review key: made on the page, plain, and whole. */
-export function onPage(e: KeyboardEvent<HTMLElement>): boolean {
+/** Whether a key press may act as a review key: made on the page, plain, and whole. `pressed` is where the last
+ * pointer press inside the view landed: a press on words that take no focus (a card's, the lane's) leaves the focus on
+ * the view itself, and the key is judged by where that press was. */
+export function onPage(e: KeyboardEvent<HTMLElement>, pressed: Element | null = null): boolean {
   if (e.metaKey || e.ctrlKey || e.altKey) return false;
   // an input method's composition: its keys are letters on their way into a word
   if (e.nativeEvent.isComposing || e.key === "Process" || e.keyCode === 229) return false;
   const t = e.target;
   if (!(t instanceof Element) || !e.currentTarget.contains(t)) return false;
-  return t.closest(TAKES_KEYS) === null;
+  const from =
+    t === e.currentTarget && pressed !== null && e.currentTarget.contains(pressed) ? pressed : t;
+  return from.closest(TAKES_KEYS) === null;
 }

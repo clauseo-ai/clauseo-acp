@@ -508,6 +508,7 @@ export function WordView(props: WordViewProps) {
   useEffect(() => () => window.clearTimeout(dwell.current), []);
 
   // ---------- keys ----------
+  const pressed = useRef<Element | null>(null);
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "f") {
       e.preventDefault();
@@ -515,6 +516,9 @@ export function WordView(props: WordViewProps) {
       return;
     }
     if (e.key === "Escape") {
+      // a card whose field holds words stays: Escape never throws away a reply being written
+      const t = e.target;
+      if (t instanceof HTMLInputElement && t.value.trim() !== "" && t.closest(".wv-card")) return;
       if (pop !== null) setPop(null);
       else if (find.open) closeFind();
       else if (note !== null) setNote(null);
@@ -523,7 +527,7 @@ export function WordView(props: WordViewProps) {
       e.preventDefault();
       return;
     }
-    if (!onPage(e) || view !== "changes" || steps.length === 0) return;
+    if (!onPage(e, pressed.current) || view !== "changes" || steps.length === 0) return;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       step(e.key === "ArrowDown" ? 1 : -1);
@@ -546,6 +550,9 @@ export function WordView(props: WordViewProps) {
       tabIndex={-1}
       aria-label={props.name}
       onKeyDown={onKey}
+      // where the last press landed, by whichever event the engine sends (WebKit can send a mouse press alone)
+      onPointerDownCapture={(e) => (pressed.current = e.target as Element)}
+      onMouseDownCapture={(e) => (pressed.current = e.target as Element)}
       data-testid="word-view"
       {...(compact ? { "data-compact": "" } : { "data-expanded": "" })}
       {...(showLane && { "data-lane": "" })}

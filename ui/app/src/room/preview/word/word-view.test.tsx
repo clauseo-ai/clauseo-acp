@@ -364,6 +364,27 @@ test("a press inside an open card never closes it: its reply field, its words", 
     expect($("[data-testid=wv-reply-field]")).not.toBeNull();
     await typeAt($("[data-testid=wv-reply-field]"), "a");
     expect(calls.accept).toEqual([]);
+    // a press on the card's words, then a key: the focus fell to the view, but the press was in the card
+    await act(async () => {
+      card()
+        ?.querySelector(".wv-said")
+        ?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+      $(".wv")!.focus();
+    });
+    await key("a");
+    expect(calls.accept).toEqual([]);
+    // Escape with words in the reply field keeps the card and the words
+    const field = $<HTMLInputElement>("[data-testid=wv-reply-field]")!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+        field,
+        "Agreed",
+      );
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await typeAt(field, "Escape");
+    expect(card()?.hasAttribute("data-open")).toBe(true);
+    expect($<HTMLInputElement>("[data-testid=wv-reply-field]")?.value).toBe("Agreed");
   } finally {
     if (width !== undefined) Object.defineProperty(HTMLElement.prototype, "clientWidth", width);
   }

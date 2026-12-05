@@ -33,6 +33,12 @@ test("a key that started outside the view, as a portal's does, never acts; one o
   view.append(menu);
   expect(onPage(press(menu, view))).toBe(false);
   expect(onPage(press(para, view, { shiftKey: false, keyCode: 229 }))).toBe(false);
+  // a press on a card's words leaves the focus on the view: the key is judged by where that press was
+  const card = document.createElement("div");
+  card.className = "wv-card";
+  view.append(card);
+  expect(onPage(press(view, view), card)).toBe(false);
+  expect(onPage(press(view, view), para)).toBe(true);
   view.remove();
   portal.remove();
 });
