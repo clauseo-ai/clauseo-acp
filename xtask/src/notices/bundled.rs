@@ -14,7 +14,7 @@ struct Item {
     note: &'static str,
 }
 
-const ITEMS: [Item; 6] = [
+const ITEMS: [Item; 8] = [
     Item {
         name: "Clauseo",
         licence: "GPL-3.0-or-later",
