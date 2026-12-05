@@ -73,6 +73,9 @@ const KIND: Readonly<
 export function WordLane({
   doc,
   compact,
+  folded = false,
+  flag = null,
+  onFlag = () => {},
   laneRef,
   threads,
   open,
@@ -88,6 +91,11 @@ export function WordLane({
 }: {
   doc: Doc;
   compact: boolean;
+  /** In a narrow pane: the notes as flags in the page's margin, the one pressed (`flag`, its anchor's key) as a card
+   * over the page (render/lane.ts's placeFlags). */
+  folded?: boolean;
+  flag?: string | null;
+  onFlag?: (key: string | null) => void;
   laneRef: RefObject<HTMLDivElement | null>;
   /** The comment threads to show: each top-level comment's index. */
   threads: readonly number[];
@@ -123,13 +131,58 @@ export function WordLane({
     else list.push(i);
   });
   return (
-    <div ref={laneRef} className="wv-lane" aria-label={dw(lang, "Comments")} data-testid="wv-lane">
-      {change !== null && !compact && (
+    <div
+      ref={laneRef}
+      className="wv-lane"
+      aria-label={dw(lang, "Comments")}
+      data-testid="wv-lane"
+      {...(folded && { "data-folded": "" })}
+    >
+      {folded && change !== null && (
+        <button
+          type="button"
+          className="wv-flag"
+          data-anchor={`c${change.i}`}
+          aria-expanded={flag === `c${change.i}`}
+          aria-label={`${change.c.author || dw(lang, "Unknown author")}: ${rdt(lang, KIND[change.c.kind])}`}
+          onClick={() => onFlag(flag === `c${change.i}` ? null : `c${change.i}`)}
+          data-testid="wv-flag"
+        >
+          <span
+            className="wv-flag-dot"
+            data-a={ink(change.c.author)}
+            {...(own(change.c.author) && { "data-own": "" })}
+          />
+        </button>
+      )}
+      {folded &&
+        threads.map((i) => {
+          const c = doc.comments[i]!;
+          const key = `m${c.id}`;
+          const count = 1 + (replies.get(i)?.length ?? 0);
+          return (
+            <button
+              key={key}
+              type="button"
+              className="wv-flag"
+              data-anchor={key}
+              aria-expanded={flag === key}
+              aria-label={`${c.author || dw(lang, "Unknown author")}: ${wordsOf(c.blocks).slice(0, 80)}`}
+              onClick={() => onFlag(flag === key ? null : key)}
+              data-testid="wv-flag"
+            >
+              <span className="wv-flag-dot" data-a={ink(c.author)} />
+              {count > 1 && <span className="wv-flag-n">{count}</span>}
+            </button>
+          );
+        })}
+      {change !== null && (!compact || (folded && flag === `c${change.i}`)) && (
         <div
           className="wv-card"
           data-on=""
           data-anchor={`c${change.i}`}
           data-testid="wv-change-card"
+          {...(folded && { "data-float": "" })}
         >
           <Head
             who={change.c.author || dw(lang, "Unknown author")}
@@ -156,9 +209,10 @@ export function WordLane({
       )}
       {threads.map((i) => {
         const c = doc.comments[i]!;
+        if (folded && flag !== `m${c.id}`) return null;
         const isOpen = open === i;
         const kids = replies.get(i) ?? [];
-        const folded = c.done && !unfolded.has(c.id) && !isOpen;
+        const quiet = c.done && !unfolded.has(c.id) && !isOpen;
         return (
           <div
             key={c.id}
@@ -167,7 +221,8 @@ export function WordLane({
             data-testid="wv-comment"
             {...(isOpen && { "data-on": "", "data-open": "" })}
             {...(c.done && { "data-done": "" })}
-            {...(folded && { "data-folded": "" })}
+            {...(quiet && { "data-folded": "" })}
+            {...(folded && { "data-float": "" })}
           >
             <Head
               who={c.author || dw(lang, "Unknown author")}
@@ -178,7 +233,7 @@ export function WordLane({
               lang={lang}
             />
             <Words blocks={c.blocks} />
-            {!folded &&
+            {!quiet &&
               kids.map((k) => {
                 const r = doc.comments[k]!;
                 return (
@@ -194,7 +249,7 @@ export function WordLane({
                   </div>
                 );
               })}
-            {acts !== null && !folded && (!compact || isOpen) && (
+            {acts !== null && !quiet && (!compact || isOpen) && (
               <ThreadActs
                 id={c.id}
                 author={c.author || dw(lang, "Unknown author")}
@@ -206,7 +261,7 @@ export function WordLane({
               <button
                 type="button"
                 className="wv-cardpress wv-fold"
-                aria-expanded={!folded}
+                aria-expanded={!quiet}
                 aria-label={`${dw(lang, "Resolved")}. ${c.author}: ${wordsOf(c.blocks).slice(0, 80)}`}
                 onClick={() => unfold(c.id)}
                 data-testid="wv-fold"

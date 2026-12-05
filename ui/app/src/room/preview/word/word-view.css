@@ -849,6 +849,60 @@
     width: var(--wv-lane-w);
     align-self: stretch;
   }
+  /* folded, in a narrow pane: the lane is a layer over the page taking no room; each note is a flag in the page's
+     right margin (its author's dot, and a count for a thread), and the pressed one's card floats over the page */
+  .wv-lane[data-folded] {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    pointer-events: none;
+  }
+  .wv-flag {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    height: 18px;
+    padding: 0 5px;
+    border: 0;
+    border-radius: 9px;
+    background: var(--surface);
+    box-shadow: var(--e1);
+    color: var(--primary);
+    font: 600 10px/1 var(--font);
+    font-variant-numeric: tabular-nums;
+    pointer-events: auto;
+    cursor: pointer;
+  }
+  .wv-flag[aria-expanded="true"] {
+    box-shadow:
+      0 0 0 1.5px var(--edge-control),
+      var(--e1);
+  }
+  .wv-flag:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+  .wv-flag-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ink, var(--wv-ink-9));
+  }
+  .wv-flag-dot[data-own] {
+    background: var(--yellow);
+  }
+  .wv-lane[data-folded] > .wv-card[data-float] {
+    left: 0;
+    right: auto;
+    z-index: 3;
+    width: min(17rem, calc(100% - 24px));
+    box-shadow: var(--e2, var(--e1));
+    pointer-events: auto;
+  }
   /* a note in the margin: a raised card with a hairline to its line, as the approved design draws it */
   .wv-card {
     position: absolute;
@@ -1075,6 +1129,12 @@
     font-weight: 550;
   }
   .wv[data-compact] .wv-review {
+    left: 12px;
+    right: 12px;
+    width: fit-content;
+    max-width: none;
+    margin: 0 auto;
+    transform: none;
     flex-wrap: wrap;
     row-gap: 4px;
     justify-content: flex-end;

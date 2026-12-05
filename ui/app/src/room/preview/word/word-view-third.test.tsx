@@ -247,3 +247,27 @@ test("the review bar: a refusal in place of what it would say, with the way on; 
   await rerender(bytes, { version: "3", review: { ...BASE.review!, decided: null } });
   expect($("[data-testid=wv-review-said]")?.textContent).toMatch(/^Change 1 of \d+$/);
 });
+
+test("a narrow pane folds the lane: a flag per note in the page's margin, and a press opens its card over the page", async () => {
+  const width = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientWidth");
+  Object.defineProperty(HTMLElement.prototype, "clientWidth", {
+    configurable: true,
+    get: () => 480,
+  });
+  try {
+    await mount(await notice(), { expanded: false });
+    expect($(".wv")?.hasAttribute("data-folded")).toBe(true);
+    expect($(".wv")?.hasAttribute("data-lane")).toBe(false);
+    const flags = $$("[data-testid=wv-flag]");
+    // the change in hand, Priya's thread (with its reply: 2) and Dana's
+    expect(flags.map((f) => f.textContent)).toEqual(["", "2", ""]);
+    expect($$("[data-testid=wv-comment]")).toHaveLength(0);
+    await act(async () => flags[1]!.click());
+    const card = $("[data-testid=wv-comment]");
+    expect(card?.hasAttribute("data-float")).toBe(true);
+    expect(card?.textContent).toContain("Check the figure");
+    expect(flags[1]?.getAttribute("aria-expanded")).toBe("true");
+  } finally {
+    if (width !== undefined) Object.defineProperty(HTMLElement.prototype, "clientWidth", width);
+  }
+});

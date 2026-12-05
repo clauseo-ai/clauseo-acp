@@ -37,7 +37,8 @@ import {
   loadCarried,
   withCarried,
 } from "./render/fonts.ts";
-import { changeAnchor, commentAnchor, placeCards } from "./render/lane.ts";
+import { fitOf } from "./render/fit.ts";
+import { changeAnchor, commentAnchor, placeCards, placeFlags } from "./render/lane.ts";
 import { Page, type View } from "./render/page.ts";
 import { WordBar } from "./word-bar.tsx";
 import { WordLane } from "./word-lane.tsx";
@@ -47,6 +48,9 @@ export type { WordReviewProps, WordViewProps } from "./word-props.ts";
 
 type Failure = ParseFailure | "load";
 
+/** The pane's width under which the lane folds into flags in the page's margin. */
+const FOLD_UNDER = 560;
+
 const FAILED: Readonly<Record<Failure, DocxKey>> = {
   load: "Clauseo couldn't open this file.",
   not_docx: "This file isn't a Word document Clauseo can read.",
@@ -55,26 +59,6 @@ const FAILED: Readonly<Record<Failure, DocxKey>> = {
   broken: "This document is damaged, so Clauseo can't show it. Word may still open it.",
 };
 
-const LANE_WIDE = 240;
-const LANE_NARROW = 152;
-
-/** The least zoom the page is drawn at: below it the words are too small to read, so the page narrows instead. */
-const READABLE = 0.8;
-
-/** The zoom that fits the page (and the lane, where it shows) in the desk's width, and the narrower width the page
- * takes where even the readable zoom leaves it too wide (null: its own). */
-function fitOf(desk: HTMLElement, doc: Doc, lane: boolean): { zoom: number; width: number | null } {
-  const compact = desk.closest("[data-compact]") !== null;
-  const room = Math.max(
-    desk.clientWidth - 24 - (lane ? (compact ? LANE_NARROW : LANE_WIDE) + 12 : 0),
-    160,
-  );
-  // the widest section fits: a landscape schedule stands wide, and the portrait pages beside it no wider
-  const widest = Math.max(...doc.sections.map((s) => s.page.w), doc.page.w);
-  const z = room / widest;
-  if (z >= READABLE) return { zoom: Math.min(z, compact ? 1 : 1.25), width: null };
-  return { zoom: READABLE, width: Math.floor(room / READABLE) };
-}
 let installed: ((family: string) => boolean) | null = null;
 let measure: ((font: string, text: string) => number) | null = null;
 
@@ -130,8 +114,16 @@ export function WordView(props: WordViewProps) {
     [doc, only],
   );
   const inHand = active >= 0 ? (steps[active] ?? null) : null;
-  const showLane =
-    doc !== null && view === "changes" && (threads.length > 0 || (!compact && inHand !== null));
+  // a pane narrower than FOLD_UNDER folds the lane away: its notes become flags in the page's margin, each opening as
+  // a card over the page, and the page takes the pane's width
+  const [narrow, setNarrow] = useState(false);
+  const folded = compact && narrow;
+  const [flag, setFlag] = useState<string | null>(null);
+  const laneWanted =
+    doc !== null &&
+    view === "changes" &&
+    (threads.length > 0 || ((!compact || folded) && inHand !== null));
+  const showLane = laneWanted && !folded;
   // the bar stays while a decision can be undone or a refusal is to be read, even when no change is left
   const showReview =
     doc !== null &&
@@ -289,6 +281,7 @@ export function WordView(props: WordViewProps) {
     const d = desk.current;
     if (d === null || doc === null) return;
     const fit = () => {
+      setNarrow(d.clientWidth > 0 && d.clientWidth < FOLD_UNDER);
       if (!zoom.fit) return;
       const f = fitOf(d, doc, showLane);
       page.current?.setFrame(f.zoom, f.width);
@@ -413,7 +406,8 @@ export function WordView(props: WordViewProps) {
     }
     if (inHand !== null) anchors.set(`c${inHand.i}`, changeAnchor(s, inHand.c.ids));
     const openCard = note === null ? null : `m${doc.comments[note]?.id ?? ""}`;
-    placeCards(l, anchors, !compact && inHand !== null ? `c${inHand.i}` : openCard);
+    if (folded) placeFlags(l, s, anchors, flag);
+    else placeCards(l, anchors, !compact && inHand !== null ? `c${inHand.i}` : openCard);
     for (const el of s.querySelectorAll(".wv-cm-on")) el.classList.remove("wv-cm-on");
     const id = note === null ? undefined : doc.comments[note]?.id;
     if (id !== undefined)
@@ -557,6 +551,7 @@ export function WordView(props: WordViewProps) {
       data-testid="word-view"
       {...(compact ? { "data-compact": "" } : { "data-expanded": "" })}
       {...(showLane && { "data-lane": "" })}
+      {...(folded && { "data-folded": "" })}
       {...(loading && { "aria-busy": true })}
     >
       <WordBar
@@ -601,10 +596,19 @@ export function WordView(props: WordViewProps) {
             data-testid="wv-sheet"
             {...((doc === null || failed !== null) && { "data-waiting": "" })}
           />
-          {doc !== null && failed === null && showLane && (
+          {doc !== null && failed === null && laneWanted && (
             <WordLane
               doc={doc}
               compact={compact}
+              folded={folded}
+              flag={flag}
+              onFlag={(key) => {
+                setFlag(key);
+                const m = key?.startsWith("m")
+                  ? doc.comments.findIndex((c) => `m${c.id}` === key)
+                  : -1;
+                setNote(m >= 0 ? m : null);
+              }}
               laneRef={lane}
               threads={threads}
               open={note}
