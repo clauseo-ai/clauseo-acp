@@ -1,0 +1,114 @@
+// The Word preview's dev page: a sample or a chosen file in the preview, at the width asked for. Decisions are logged
+// and make the file's version change after a short while, as the host's write would.
+import { SAMPLES } from "@clauseo/components/docx/samples.ts";
+import { useEffect, useState } from "react";
+import { loadSheet, WordView } from "../../room/preview/word/word-chunk.ts";
+
+const q = new URLSearchParams(globalThis.location.search);
+
+export function WordPage() {
+  const [bytes, setBytes] = useState<Uint8Array | null>(null);
+  const [name, setName] = useState(q.get("sample") ?? "notice");
+  const [version, setVersion] = useState(0);
+  const [width, setWidth] = useState(Number(q.get("width") ?? "760"));
+  const [expanded, setExpanded] = useState(q.get("expanded") === "1");
+  const [held, setHeld] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [decided, setDecided] = useState<"accept" | "reject" | null>(null);
+  const [ready, setReady] = useState(false);
+  const [asked, setAsked] = useState("");
+  useEffect(() => {
+    void loadSheet().then(() => setReady(true));
+  }, []);
+  useEffect(() => {
+    const make = SAMPLES[name];
+    if (make !== undefined) void make().then(setBytes);
+  }, [name]);
+  const decide = (what: "accept" | "reject") => (ids: readonly number[]) => {
+    console.info(`${what} ${ids.join(",")}`);
+    setBusy(true);
+    setTimeout(() => {
+      setBusy(false);
+      setDecided(what);
+    }, 300);
+  };
+  const at = q.get("at");
+  return (
+    <div
+      className="grid gap-s3 p-s4 min-h-screen bg-ground text-primary content-start"
+      data-testid="word-page"
+    >
+      <div className="flex flex-wrap gap-s3 items-center text-small">
+        <select value={name} onChange={(e) => setName(e.target.value)} data-testid="sample">
+          {Object.keys(SAMPLES).map((k) => (
+            <option key={k}>{k}</option>
+          ))}
+          {SAMPLES[name] === undefined && <option>{name}</option>}
+        </select>
+        <input
+          type="file"
+          accept=".docx"
+          data-testid="file"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f === undefined) return;
+            setName(f.name);
+            void f.arrayBuffer().then((b) => setBytes(new Uint8Array(b)));
+          }}
+        />
+        <select
+          value={width}
+          onChange={(e) => setWidth(Number(e.target.value))}
+          data-testid="width"
+        >
+          {[420, 560, 640, 760, 1000, 1280].map((w) => (
+            <option key={w} value={w}>
+              {w} px
+            </option>
+          ))}
+        </select>
+        <label>
+          <input type="checkbox" checked={held} onChange={(e) => setHeld(e.target.checked)} /> Word
+          holds it
+        </label>
+        <button type="button" onClick={() => setVersion((v) => v + 1)} data-testid="bump">
+          Changed on disk
+        </button>
+        <span data-testid="asked">{asked}</span>
+      </div>
+      {ready && bytes !== null && (
+        <div
+          className="relative"
+          style={{
+            width: expanded ? "100%" : width,
+            height: expanded ? "calc(100vh - 80px)" : 720,
+          }}
+        >
+          <WordView
+            key={name}
+            name={name}
+            version={`${name}:${version}:${bytes.length}`}
+            load={() => Promise.resolve(bytes.slice().buffer)}
+            expanded={expanded}
+            onExpand={() => setExpanded(true)}
+            onCollapse={() => setExpanded(false)}
+            onOpenInWord={() => console.info("open in Word")}
+            openAt={at === "first" ? { change: "first" } : at !== null ? { words: at } : null}
+            review={{
+              accept: decide("accept"),
+              reject: decide("reject"),
+              acceptAll: () => decide("accept")([]),
+              undo: () => setDecided(null),
+              decided,
+              busy,
+              held,
+            }}
+            clauseoAuthor="Clauseo"
+            onAsk={setAsked}
+            onOpenLink={(u) => console.info(`link ${u}`)}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
