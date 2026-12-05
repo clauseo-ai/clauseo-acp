@@ -1,6 +1,9 @@
 // The Word preview's dev page: a sample or a chosen file in the preview, at the width asked for. Decisions are logged
 // and make the file's version change after a short while, as the host's write would.
-import { SAMPLES } from "@clauseo/components/docx/samples.ts";
+import { MORE } from "@clauseo/components/docx/samples-more.ts";
+import { SAMPLES as FIRST } from "@clauseo/components/docx/samples.ts";
+
+const SAMPLES = { ...FIRST, ...MORE };
 import { useEffect, useState } from "react";
 import { loadSheet, WordView } from "../../room/preview/word/word-chunk.ts";
 
