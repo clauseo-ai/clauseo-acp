@@ -205,20 +205,48 @@ pub fn has_added(folder: &Path) -> bool {
 /// record and stats; writes nothing. Safe off the matter's thread: a write racing it only makes
 /// a key look missing or present a moment early. A record that does not read is an error.
 pub fn added_keys(folder: &Path) -> Result<BTreeSet<String>, Error> {
-    let Some(ledger) = open_ledger(folder, None)?.map(|(_, _, ledger)| ledger) else {
+    let Some((root, _, ledger)) = open_ledger(folder, None)? else {
         return Ok(BTreeSet::new());
     };
-    Ok(present(folder, &ledger))
+    Ok(present(&root, &ledger))
 }
 
 /// The keys of `ledger` whose file is still at its path.
-fn present(folder: &Path, ledger: &Ledger) -> BTreeSet<String> {
-    ledger
-        .documents
-        .iter()
-        .filter(|(_, path)| exists(&folder.join(path.as_str())).unwrap_or(true))
-        .map(|(key, _)| key.clone())
-        .collect()
+/// Looked up from the matter folder's handle, one plain name at a time, never through a link:
+/// a ledger path whose folder is now a link (to anywhere) or whose name is no plain file there
+/// is not present. A lookup that fails for another reason counts as present, so a document is
+/// never written twice on a read that failed.
+fn present(root: &Folder, ledger: &Ledger) -> BTreeSet<String> {
+    let mut by_folder: BTreeMap<&str, Vec<(&str, &str)>> = BTreeMap::new();
+    for (key, rel) in &ledger.documents {
+        if let Some((sub, name)) = rel.split_once('/') {
+            by_folder.entry(sub).or_default().push((key, name));
+        }
+    }
+    let mut keys = BTreeSet::new();
+    for (sub, docs) in by_folder {
+        let dir = match root.child(sub, false) {
+            Ok(dir) => dir,
+            Err(err)
+                if matches!(
+                    err.kind(),
+                    io::ErrorKind::NotFound | io::ErrorKind::NotADirectory
+                ) =>
+            {
+                continue;
+            }
+            Err(_) => {
+                keys.extend(docs.iter().map(|(key, _)| (*key).to_owned()));
+                continue;
+            }
+        };
+        for (key, name) in docs {
+            if dir.has_plain_file(name).unwrap_or(true) {
+                keys.insert(key.to_owned());
+            }
+        }
+    }
+    keys
 }
 
 /// The matter folder and its `.clauseo`, opened, and the ledger; `None` with no `.clauseo`.
@@ -270,7 +298,7 @@ pub(crate) fn settle(folder: &Path, id: MatterId) -> Result<BTreeSet<String>, Er
         return Ok(BTreeSet::new());
     };
     recover::reconcile(folder, &root, &clauseo, &mut ledger)?;
-    Ok(present(folder, &ledger))
+    Ok(present(&root, &ledger))
 }
 
 /// Writes `docs` into `folder` (see the module), skipping each key added before; answers the
@@ -290,7 +318,7 @@ pub(crate) fn add(
     };
     ledger.version = 1;
     recover::reconcile(folder, &root, &clauseo, &mut ledger)?;
-    let mut added = present(folder, &ledger);
+    let mut added = present(&root, &ledger);
     let todo: Vec<&NewDocument> = docs
         .iter()
         .filter(|d| added.insert(d.key.clone()))
@@ -336,7 +364,7 @@ pub(crate) fn add(
             }
         }
     }
-    let _cleared = clear(&clauseo, &staging);
+    let _cleared = clear(&clauseo, staging);
     let recorded = write_ledger(folder, &clauseo, &mut ledger, 0);
     match (result, recorded) {
         (Err(error), _) | (Ok(()), Err(error)) => Err(naming(error, placed)),
@@ -358,9 +386,7 @@ fn check(doc: &NewDocument) -> Result<(), Error> {
 fn staging(clauseo: &Folder) -> Result<Folder, Error> {
     let path = clauseo.path().join(INCOMING);
     match clauseo.child(INCOMING, false) {
-        Ok(old) => {
-            clear(clauseo, &old).map_err(|err| failed("remove", &path, err, Vec::new()))?;
-        }
+        Ok(old) => clear(clauseo, old).map_err(|err| failed("remove", &path, err, Vec::new()))?,
         Err(err) if err.kind() == io::ErrorKind::NotFound => {}
         // A link or a file there: removed as one name, never followed.
         Err(err) if err.kind() == io::ErrorKind::NotADirectory => clauseo
@@ -374,10 +400,13 @@ fn staging(clauseo: &Folder) -> Result<Folder, Error> {
 }
 
 /// Removes the files in the staging folder, then the folder.
-fn clear(clauseo: &Folder, staging: &Folder) -> io::Result<()> {
+/// Takes the staging folder's handle and closes it before the folder is removed, so on Windows
+/// the folder is gone, not left delete-pending behind a live handle, when it is made again.
+fn clear(clauseo: &Folder, staging: Folder) -> io::Result<()> {
     for (name, _) in staging.names()? {
         staging.remove_file(&name)?;
     }
+    drop(staging);
     clauseo.remove_dir(INCOMING)
 }
 
@@ -420,10 +449,29 @@ fn add_one(
         if placed {
             dir.sync()
                 .map_err(|err| failed("sync", dir.path(), err, Vec::new()))?;
+            still_there(root, &dir, doc, &name)?;
             return Ok(path);
         }
     }
     Err(bad("every numbered name for a document is taken"))
+}
+
+/// Whether `dir`, the folder a document was just placed in as `name`, is still the folder at
+/// `<matter>/<doc.folder>`: opened again by name without following a link, the same folder.
+/// When it is not (moved, swapped for a link), the document is taken out of it again and the
+/// placement fails, so no path is recorded that names another file.
+fn still_there(root: &Folder, dir: &Folder, doc: &NewDocument, name: &str) -> Result<(), Error> {
+    let at = root.path().join(&doc.folder);
+    let same = root
+        .child(&doc.folder, false)
+        .and_then(|now| now.same_as(dir))
+        .unwrap_or(false);
+    if same {
+        return Ok(());
+    }
+    let _taken_back = dir.remove_file(name);
+    let err = io::Error::other("the folder was moved or replaced while a document was placed");
+    Err(failed("rename", &at, err, Vec::new()))
 }
 
 /// `name` with ` (n)` before its extension.

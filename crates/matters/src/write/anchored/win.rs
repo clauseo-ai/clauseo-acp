@@ -51,6 +51,7 @@ use windows::Win32::System::IO::IO_STATUS_BLOCK;
 use windows::core::PWSTR;
 
 use super::{Folder, not_a_folder};
+use windows::Win32::Storage::FileSystem::{BY_HANDLE_FILE_INFORMATION, GetFileInformationByHandle};
 
 /// Every sharing mode: these handles never stop the lawyer, Word or a sync client.
 const SHARE_ALL: FILE_SHARE_MODE =
@@ -206,10 +207,11 @@ pub(super) fn names(folder: &Folder) -> io::Result<Vec<(String, bool)>> {
                 size_u32(LISTING_BYTES),
             )
         };
-        if read.is_err() {
-            // `ERROR_NO_MORE_FILES` ends every listing; any other failure ends it too, with
-            // what was read: the caller finds nothing more by name.
-            return Ok(names);
+        if let Err(error) = read {
+            // `ERROR_NO_MORE_FILES` ends the listing; any other failure is an error, never a
+            // listing cut short taken for the whole.
+            let code = windows::Win32::Foundation::WIN32_ERROR::from_error(&error).map(|c| c.0);
+            return super::listing_end(code).map(|()| names);
         }
         class = FileFullDirectoryInfo;
         // SAFETY: `buffer` holds `LISTING_BYTES` initialised bytes, read as bytes while the
@@ -274,6 +276,47 @@ pub(super) fn sync(_folder: &Folder) -> io::Result<()> {
     Ok(())
 }
 
+/// The volume and file id of `handle`.
+fn file_id(handle: &OwnedHandle) -> io::Result<(u32, u32, u32)> {
+    let mut info = BY_HANDLE_FILE_INFORMATION::default();
+    // SAFETY: the handle is open for the whole call; `info` is a live, writable struct the call
+    // fills and nothing else borrows.
+    unsafe { GetFileInformationByHandle(self::handle(handle.as_raw_handle()), &raw mut info) }
+        .map_err(|error| io::Error::other(error.to_string()))?;
+    Ok((
+        info.dwVolumeSerialNumber,
+        info.nFileIndexHigh,
+        info.nFileIndexLow,
+    ))
+}
+
+pub(super) fn same_as(folder: &Folder, other: &Folder) -> io::Result<bool> {
+    Ok(file_id(&folder.handle)? == file_id(&other.handle)?)
+}
+
+pub(super) fn has_plain_file(folder: &Folder, name: &str) -> io::Result<bool> {
+    match nt_open(
+        &folder.handle,
+        name,
+        FILE_READ_ATTRIBUTES,
+        FILE_OPEN,
+        FILE_OPEN_REPARSE_POINT.0,
+    ) {
+        Ok(handle) => {
+            let file = File::from(handle);
+            Ok(!is_reparse(&file)? && file.metadata()?.is_file())
+        }
+        Err(status) => {
+            let error = nt_error(status);
+            if error.kind() == io::ErrorKind::NotFound {
+                Ok(false)
+            } else {
+                Err(error)
+            }
+        }
+    }
+}
+
 /// `NtSetInformationFile(FileRenameInformation)`: the open `file` takes the name `name` in the
 /// folder `dir` holds, replacing a file there only with `replace`. Not kernel32's
 /// `SetFileInformationByHandle(FileRenameInfo)`, which refuses a `RootDirectory`.
@@ -281,7 +324,7 @@ fn rename_into(file: &File, dir: &Folder, name: &str, replace: bool) -> io::Resu
     let wide: Vec<u16> = std::ffi::OsStr::new(name).encode_wide().collect();
     let name_bytes = wide.len() * size_of::<u16>();
     let offset = std::mem::offset_of!(FILE_RENAME_INFORMATION, FileName);
-    let size = (offset + name_bytes).max(size_of::<FILE_RENAME_INFORMATION>());
+    let size = size_of::<FILE_RENAME_INFORMATION>() + name_bytes;
     // `u64`s, so the buffer is aligned for `FILE_RENAME_INFORMATION` (8 bytes at most).
     let mut buffer = vec![0_u64; size.div_ceil(size_of::<u64>())];
     let info = buffer.as_mut_ptr().cast::<FILE_RENAME_INFORMATION>();

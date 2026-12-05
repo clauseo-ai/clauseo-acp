@@ -46,6 +46,26 @@ const fn no_hard_links() -> bool {
     false
 }
 
+/// `ERROR_NO_MORE_FILES`: the one failure that ends a Windows listing well.
+const NO_MORE_FILES: u32 = 18;
+
+/// How a listing call that failed with the Win32 code `code` ends: `ERROR_NO_MORE_FILES` is the
+/// listing's end; any other code is an error, so a caller never takes part of a listing for all
+/// of it.
+#[cfg_attr(
+    not(any(windows, test)),
+    expect(dead_code, reason = "Windows' listing only")
+)]
+fn listing_end(code: Option<u32>) -> io::Result<()> {
+    match code {
+        Some(NO_MORE_FILES) => Ok(()),
+        Some(code) => Err(io::Error::from_raw_os_error(
+            i32::try_from(code).unwrap_or(i32::MAX),
+        )),
+        None => Err(io::Error::other("a listing failed with no Win32 code")),
+    }
+}
+
 /// The error for a child that is a link, or no folder, where a folder was wanted.
 fn not_a_folder() -> io::Error {
     io::Error::new(
@@ -176,6 +196,22 @@ mod imp {
     pub(super) fn sync(folder: &Folder) -> io::Result<()> {
         rustix::fs::fsync(&folder.fd).map_err(io::Error::from)
     }
+
+    pub(super) fn same_as(folder: &Folder, other: &Folder) -> io::Result<bool> {
+        let (a, b) = (
+            rustix::fs::fstat(&folder.fd)?,
+            rustix::fs::fstat(&other.fd)?,
+        );
+        Ok((a.st_dev, a.st_ino) == (b.st_dev, b.st_ino))
+    }
+
+    pub(super) fn has_plain_file(folder: &Folder, name: &str) -> io::Result<bool> {
+        match rustix::fs::statat(&folder.fd, name, AtFlags::SYMLINK_NOFOLLOW) {
+            Ok(stat) => Ok(FileType::from_raw_mode(stat.st_mode) == FileType::RegularFile),
+            Err(error) if error == Errno::NOENT => Ok(false),
+            Err(error) => Err(error.into()),
+        }
+    }
 }
 
 #[cfg(windows)]
@@ -240,5 +276,32 @@ impl Folder {
     /// Makes its entries (new names, renames) reach the drive.
     pub(crate) fn sync(&self) -> io::Result<()> {
         imp::sync(self)
+    }
+
+    /// Whether `other` is this very folder (the same device or volume and file id): a folder
+    /// opened again by name is still the one held.
+    pub(crate) fn same_as(&self, other: &Self) -> io::Result<bool> {
+        imp::same_as(self, other)
+    }
+
+    /// Whether a plain file (no link, no folder) is at `name` in it, looked at without
+    /// following a link.
+    pub(crate) fn has_plain_file(&self, name: &str) -> io::Result<bool> {
+        imp::has_plain_file(self, name)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_no_more_files_ends_a_listing_well() {
+        assert!(listing_end(Some(NO_MORE_FILES)).is_ok());
+        // access denied, a network drive gone: errors, never the end of the listing
+        for code in [5, 59, 64] {
+            assert!(listing_end(Some(code)).is_err(), "{code}");
+        }
+        assert!(listing_end(None).is_err());
     }
 }

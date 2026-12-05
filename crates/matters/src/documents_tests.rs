@@ -312,10 +312,57 @@ fn an_app_folder_swapped_for_a_link_after_it_was_opened_takes_nothing_outside() 
     write::create_dir_all(&folder.join("ChatGPT")).unwrap();
     SWAP.set(Some((folder.join("ChatGPT"), outside.clone())));
     let placed = add(&folder, id(), &[doc("chatgpt:1", "Notes.md", "x")]);
-    // The document went where the opened folder now is, never through the link.
+    // Never through the link, and never recorded at a path that now names another file: the
+    // placement fails, and the document is taken back out of the moved folder.
+    assert!(
+        matches!(&placed, Err(Error::BringInFailed { op: "rename", .. })),
+        "{placed:?}"
+    );
     assert_eq!(names_in(&outside), Vec::<String>::new());
-    assert_eq!(names_in(&folder.join("ChatGPT.moved")), ["Notes.md"]);
-    assert_eq!(paths(&placed.unwrap()), ["ChatGPT/Notes.md"]);
+    assert_eq!(
+        names_in(&folder.join("ChatGPT.moved")),
+        Vec::<String>::new()
+    );
+    assert_eq!(added_keys(&folder).unwrap().len(), 0);
+}
+
+#[test]
+fn a_recorded_document_whose_folder_became_a_link_is_not_counted() {
+    let dir = matter("documents-present-link");
+    let folder = dir.path().join("matter");
+    make(&folder);
+    assert_eq!(
+        paths(&add(&folder, id(), &[doc("chatgpt:1", "Notes.md", "x")]).unwrap()),
+        ["ChatGPT/Notes.md"]
+    );
+    assert_eq!(added_keys(&folder).unwrap().len(), 1);
+    // The app folder is moved away and a link put in its place, to a folder holding an
+    // unrelated `Notes.md`: the chat is not there any more.
+    let outside = dir.path().join("outside");
+    write::create_dir_all(&outside).unwrap();
+    write::create_new(&outside.join("Notes.md"))
+        .and_then(|mut file| file.write_all(b"someone else's"))
+        .unwrap();
+    write::rename(&folder.join("ChatGPT"), &folder.join("Old")).unwrap();
+    link(&outside, &folder.join("ChatGPT"));
+    assert_eq!(added_keys(&folder).unwrap().len(), 0);
+}
+
+#[test]
+fn a_staging_folder_a_stopped_write_left_is_cleared_and_the_next_write_goes_on() {
+    let dir = matter("documents-staging-left");
+    let folder = dir.path();
+    let staging = folder.join(json::DIR).join(INCOMING);
+    write::create_dir_all(&staging).unwrap();
+    write::create_new(&staging.join("0"))
+        .and_then(|mut file| file.write_all(b"half a document"))
+        .unwrap();
+    let docs = [doc("chatgpt:1", "One.md", "one")];
+    assert_eq!(
+        paths(&add(folder, id(), &docs).unwrap()),
+        ["ChatGPT/One.md"]
+    );
+    assert!(!staging.exists());
 }
 
 #[test]
