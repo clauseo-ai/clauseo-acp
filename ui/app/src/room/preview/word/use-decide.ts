@@ -49,6 +49,8 @@ export function useDecide(o: {
   const decide = (d: "accept" | "reject") => {
     if (!ready || review == null || o.inHand === null || drawn === null) return;
     const ids = idsOf(o.inHand.c);
+    // a change the file gave no usable id can't be named to the host: nothing is sent
+    if (ids.length === 0) return;
     // every step the host's revisions cover goes with it
     const covered = o.steps.filter((s) => s.c.ids.some((id) => ids.includes(id))).length;
     const left = o.steps.length - Math.max(covered, 1);

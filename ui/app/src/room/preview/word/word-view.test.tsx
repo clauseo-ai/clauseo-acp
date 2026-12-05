@@ -625,3 +625,26 @@ test("a new author's first change: the blocks drawn before are kept and inked ag
   expect($$(".wv-sbody > .wp")[1]).toBe(kept);
   expect(inks()).toBe(fresh);
 });
+
+test("a change the file gave no id is never sent; Enter that ends an input method's word never sends a reply", async () => {
+  const sent: string[] = [];
+  const { calls } = await mount(
+    await docx({
+      body: p(r("No id: ") + `<w:ins w:author="Asha"><w:r><w:t>unnamed</w:t></w:r></w:ins>`),
+    }),
+  );
+  await press($("[data-testid=wv-accept]"));
+  expect(calls.accept).toEqual([]);
+  await act(async () => root?.unmount());
+  host?.remove();
+  await mount(await notice(), {
+    expanded: true,
+    comments: { ...ACTS, reply: (_id, text) => void sent.push(text) },
+  });
+  const field = $<HTMLInputElement>("[data-testid=wv-reply-field]")!;
+  await setValue(field, "नमस्ते");
+  await typeAt(field, "Enter", { isComposing: true });
+  expect(sent).toEqual([]);
+  await typeAt(field, "Enter");
+  expect(sent).toEqual(["नमस्ते"]);
+});
