@@ -1578,6 +1578,8 @@ export type CommandOutcome =
 	before: CheckpointId,
 	/**  The `comments` checkpoint taken after writing; missing when it could not be taken. */
 	checkpoint?: CheckpointId,
+	/**  The version of the bytes written: `UndoWordEdit` names it as `left`. */
+	left: DocVersion,
 } }) & { chats_imported?: never; matter_created?: never; prompt_accepted?: never; revisions_decided?: never; step_undone?: never; thread_created?: never; version_restored?: never } | 
 /**  The tracked changes were accepted or rejected and the file written. */
 ({ revisions_decided: {
@@ -1593,6 +1595,8 @@ export type CommandOutcome =
 	 *  write could not be taken. The next checkpoint records the change.
 	 */
 	checkpoint?: CheckpointId,
+	/**  The version of the bytes written: `UndoWordEdit` names it as `left`. */
+	left: DocVersion,
 } }) & { chats_imported?: never; comment_written?: never; matter_created?: never; prompt_accepted?: never; step_undone?: never; thread_created?: never; version_restored?: never };
 
 /**  The agent's slash commands, replaced whole. */
@@ -2143,7 +2147,7 @@ export type DecideRevisions = {
 	 *  `word.revisions_stale`, and nothing is written.
 	 */
 	version: DocVersion,
-	/**  The change ids to decide: 1 to [`MAX_REVISIONS`], none twice; none when `all`. */
+	/**  The change ids to decide: 1 to [`MAX_DECIDE_IDS`], none twice; none when `all`. */
 	ids: number[],
 	/**  Accept or reject them all. */
 	decision: RevisionDecision,

@@ -212,7 +212,10 @@ fn accept_writes_the_file_and_a_restore_of_before_undoes_it() {
         .checkpoint(CheckpointKind::Import)
         .unwrap();
     let outcome = rig.host.ok(rig.decide(version_of(ORIGINAL), vec![1]));
-    let CommandOutcome::RevisionsDecided { before, checkpoint } = outcome else {
+    let CommandOutcome::RevisionsDecided {
+        before, checkpoint, ..
+    } = outcome
+    else {
         panic!("not decided: {outcome:?}");
     };
     // The folder had not changed since the import: it holds the file as it was.
@@ -262,7 +265,10 @@ fn a_failure_after_the_write_still_answers_decided_and_the_undo_works() {
     clauseo_matters::test_support::fail_after_replace_write(&file);
     clauseo_matters::test_support::fail_after_replace_write(dunce::canonicalize(&file).unwrap());
     let outcome = rig.host.ok(rig.decide(version_of(ORIGINAL), vec![1]));
-    let CommandOutcome::RevisionsDecided { before, checkpoint } = outcome else {
+    let CommandOutcome::RevisionsDecided {
+        before, checkpoint, ..
+    } = outcome
+    else {
         panic!("not decided: {outcome:?}");
     };
     assert_eq!(before, import);

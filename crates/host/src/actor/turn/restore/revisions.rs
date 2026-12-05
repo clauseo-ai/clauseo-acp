@@ -222,6 +222,7 @@ pub(crate) fn on_decided(actor: &mut Actor, ask: &RevisionsAsk, reply: MatterRep
 fn log(actor: &Actor, ask: &RevisionsAsk, decided: Decided) -> RestoreLog {
     let Decided {
         replaced,
+        left,
         before: before_entry,
         reused,
     } = decided;
@@ -284,11 +285,13 @@ fn log(actor: &Actor, ask: &RevisionsAsk, decided: Decided) -> RestoreLog {
             CommandOutcome::CommentWritten {
                 before,
                 checkpoint: id,
+                left,
             }
         } else {
             CommandOutcome::RevisionsDecided {
                 before,
                 checkpoint: id,
+                left,
             }
         },
         feature: None,

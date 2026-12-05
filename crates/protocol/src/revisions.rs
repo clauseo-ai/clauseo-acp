@@ -18,9 +18,13 @@ use crate::ids::hex_value;
 use crate::open_enum::open_unit_enum;
 use crate::{Error, MatterId, MatterPath, Timestamp};
 
-/// Most revisions one `ListRevisions` returns, and most ids one `DecideRevisions` names: one
-/// reply and one command stay bounded however heavily a document was edited.
+/// Most revisions one `ListRevisions` returns, and most ids one stetdoc edit is given: one reply
+/// stays bounded however heavily a document was edited.
 pub const MAX_REVISIONS: usize = 500;
+
+/// Most ids one `DecideRevisions` names (one person's changes, the preview filtered to them):
+/// the host gives stetdoc at most [`MAX_REVISIONS`] of them per edit, all in one write.
+pub const MAX_DECIDE_IDS: usize = 10_000;
 
 /// Most characters of a revision's `text` and `author` in a `ListRevisions` answer; the host
 /// cuts longer ones at a character boundary.
@@ -185,7 +189,7 @@ pub struct DecideRevisions {
     /// The version `ListRevisions` answered; a file whose bytes differ now is
     /// `word.revisions_stale`, and nothing is written.
     pub version: DocVersion,
-    /// The change ids to decide: 1 to [`MAX_REVISIONS`], none twice; none when `all`.
+    /// The change ids to decide: 1 to [`MAX_DECIDE_IDS`], none twice; none when `all`.
     pub ids: Vec<u32>,
     /// Accept or reject them all.
     pub decision: RevisionDecision,
@@ -197,7 +201,7 @@ pub struct DecideRevisions {
 }
 
 impl DecideRevisions {
-    /// The shape: 1 to [`MAX_REVISIONS`] ids, none repeated, or none with `all`. Whether the
+    /// The shape: 1 to [`MAX_DECIDE_IDS`] ids, none repeated, or none with `all`. Whether the
     /// file is a `.docx` and holds the ids is the host's check.
     pub(crate) fn check(&self) -> Result<(), Error> {
         const KIND: &str = "DecideRevisions";
@@ -216,12 +220,12 @@ impl DecideRevisions {
                 rule: "names at least one change id",
             });
         }
-        if self.ids.len() > MAX_REVISIONS {
+        if self.ids.len() > MAX_DECIDE_IDS {
             return Err(Error::TooLarge {
                 kind: KIND,
                 what: crate::Measure::ChangeIds,
                 size: self.ids.len(),
-                max: MAX_REVISIONS,
+                max: MAX_DECIDE_IDS,
             });
         }
         let mut seen = BTreeSet::new();

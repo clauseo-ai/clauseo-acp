@@ -118,6 +118,8 @@ pub(crate) enum RevisionsDone {
 #[derive(Debug)]
 pub(crate) struct Decided {
     pub(crate) replaced: Replaced,
+    /// The version of the bytes written.
+    pub(crate) left: DocVersion,
     /// `before`'s entry, `None` if the timeline does not hold it.
     pub(crate) before: Option<TimelineEntry>,
     /// The reused `revisions` id's entry; `None` when it was created.
@@ -206,7 +208,8 @@ fn decide(matter: &mut Matter, job: &RevisionsJob) -> Result<Decided, Error> {
     }
     let run = stetdoc::Runner::new(&job.stetdoc, &job.clock, &job.work);
     let chunks = match ids {
-        Ids::These(ids) => vec![ids.clone()],
+        // as many as one person's changes, given to stetdoc at most MAX_REVISIONS an edit
+        Ids::These(ids) => ids.chunks(MAX_REVISIONS).map(<[u32]>::to_vec).collect(),
         Ids::All => {
             // The copy's bytes are `version`'s, so these are the changes that list was read from,
             // past its cut too; stetdoc is still given each id, never its own `all`.
@@ -225,6 +228,10 @@ fn decide(matter: &mut Matter, job: &RevisionsJob) -> Result<Decided, Error> {
         }
     };
     let out = edit_in_chunks(&run, job, &copy.read, decision, &chunks)?;
+    // the bytes about to be written, by their version: what an Undo of this write must still find
+    let left = std::fs::read(&out)
+        .map(|bytes| DocVersion::from_bytes(Sha256::digest(&bytes).into()))
+        .map_err(|err| io_error("read the edited copy", &err))?;
     let request = ReplaceFile {
         path: &job.path,
         expected: &copy.read,
@@ -243,6 +250,7 @@ fn decide(matter: &mut Matter, job: &RevisionsJob) -> Result<Decided, Error> {
     };
     Ok(Decided {
         replaced,
+        left,
         before,
         reused,
     })

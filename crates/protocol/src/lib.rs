@@ -415,7 +415,7 @@ pub use host_error::MAX_ERROR_FILES;
 pub use open_enum::UnknownKind;
 pub use query::{MAX_BLOB_READ_BYTES, MAX_PAGE_ENTRIES, MAX_PAPERS};
 pub use raw::{MAX_MSGPACK_DEPTH, MAX_RAW_DEPTH, MAX_RAW_ENCODE_DEPTH};
-pub use revisions::{MAX_REVISION_TEXT_CHARS, MAX_REVISIONS};
+pub use revisions::{MAX_DECIDE_IDS, MAX_REVISION_TEXT_CHARS, MAX_REVISIONS};
 pub use search::{DEFAULT_SEARCH_LIMIT, MAX_SEARCH_LIMIT};
 // A setup command's variant without its fields, for desktop's allow-lists; never on the wire.
 pub use setup::{MAX_INSTALL_LOG_LINE_BYTES, MAX_INSTALL_LOG_LINES, MAX_SECRET_BYTES, SetupAction};

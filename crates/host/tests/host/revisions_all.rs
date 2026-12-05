@@ -30,7 +30,10 @@ fn accept_all_decides_all_600_changes_and_one_undo_takes_them_back() {
     assert_eq!(list.total, count);
 
     let outcome = rig.host.ok(rig.decide_all(list.version, Vec::new()));
-    let CommandOutcome::RevisionsDecided { before, checkpoint } = outcome else {
+    let CommandOutcome::RevisionsDecided {
+        before, checkpoint, ..
+    } = outcome
+    else {
         panic!("not decided: {outcome:?}");
     };
     assert!(checkpoint.is_some());
@@ -94,7 +97,10 @@ fn accept_all_of_1200_edits_in_chunks_and_writes_once() {
         .unwrap();
 
     let outcome = rig.host.ok(rig.decide_all(list.version, Vec::new()));
-    let CommandOutcome::RevisionsDecided { before, checkpoint } = outcome else {
+    let CommandOutcome::RevisionsDecided {
+        before, checkpoint, ..
+    } = outcome
+    else {
         panic!("not decided: {outcome:?}");
     };
     assert_eq!(before, import);
@@ -175,5 +181,24 @@ fn accept_all_of_a_changed_file_is_stale_and_writes_nothing() {
         matter_events(&rig.host, rig.matter).checkpoint(CheckpointKind::Revisions),
         None
     );
+    rig.host.shutdown();
+}
+
+/// One person's 600 changes, named (the preview filtered to them): decided in two edits of at
+/// most 500 ids each, in one write.
+#[test]
+fn six_hundred_named_ids_are_decided_in_two_edits_and_one_write() {
+    let rig = Rig::new("revisions-named-600", true);
+    let count = u32::try_from(MAX_REVISIONS).unwrap() + 100;
+    let ids: Vec<u32> = (1..=count).collect();
+    let outcome = rig.host.ok(rig.decide(version_of(ORIGINAL), ids));
+    assert!(matches!(outcome, CommandOutcome::RevisionsDecided { .. }));
+    let mut accepted = ORIGINAL.to_vec();
+    for ids in [1..=500, 501..=count] {
+        let ids: Vec<String> = ids.map(|id| id.to_string()).collect();
+        accepted.extend_from_slice(format!("@accept\nids: {}\n", ids.join(", ")).as_bytes());
+    }
+    assert_eq!(rig.lease_bytes(), accepted);
+    assert_eq!(rig.calls().iter().filter(|c| *c == "edit").count(), 2);
     rig.host.shutdown();
 }

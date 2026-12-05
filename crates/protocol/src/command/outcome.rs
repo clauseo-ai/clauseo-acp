@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::{CheckpointId, MatterId, MessageId, ThreadId, TurnId};
+use crate::{CheckpointId, DocVersion, MatterId, MessageId, ThreadId, TurnId};
 #[cfg(doc)]
 use crate::{HostCommand, RestoreRequest};
 
@@ -58,6 +58,8 @@ pub enum CommandOutcome {
         /// The `comments` checkpoint taken after writing; missing when it could not be taken.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         checkpoint: Option<CheckpointId>,
+        /// The version of the bytes written: `UndoWordEdit` names it as `left`.
+        left: DocVersion,
     },
     /// The tracked changes were accepted or rejected and the file written.
     RevisionsDecided {
@@ -70,5 +72,7 @@ pub enum CommandOutcome {
         /// write could not be taken. The next checkpoint records the change.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         checkpoint: Option<CheckpointId>,
+        /// The version of the bytes written: `UndoWordEdit` names it as `left`.
+        left: DocVersion,
     },
 }

@@ -47,7 +47,10 @@ fn a_reply_writes_the_file_with_a_comments_checkpoint_and_a_restore_undoes_it() 
     let outcome = rig
         .host
         .ok(write_comment(&rig, version_of(ORIGINAL), 7, reply));
-    let CommandOutcome::CommentWritten { before, checkpoint } = outcome else {
+    let CommandOutcome::CommentWritten {
+        before, checkpoint, ..
+    } = outcome
+    else {
         panic!("not written: {outcome:?}");
     };
     // the fake writes the input followed by the batch: one reply, to c7, in stetdoc's JSON

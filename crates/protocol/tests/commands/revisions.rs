@@ -2,8 +2,9 @@
 //! shape checks, with the wire names the app reads.
 
 use clauseo_protocol::{
-    CommandOutcome, DecideRevisions, DocVersion, HostCommand, HostQuery, MAX_REVISIONS,
-    QueryResult, Revision, RevisionDecision, RevisionKind, RevisionList, RevisionPlace, Timestamp,
+    CommandOutcome, DecideRevisions, DocVersion, HostCommand, HostQuery, MAX_DECIDE_IDS,
+    MAX_REVISIONS, QueryResult, Revision, RevisionDecision, RevisionKind, RevisionList,
+    RevisionPlace, Timestamp,
 };
 
 use super::fixtures::{checkpoint_id, matter_id, path, round_trips};
@@ -147,24 +148,30 @@ fn decide_revisions_has_its_json_and_its_outcome() {
     let outcome = CommandOutcome::RevisionsDecided {
         before: checkpoint_id(3),
         checkpoint: Some(checkpoint_id(4)),
+        left: VERSION.parse().unwrap(),
     };
     round_trips(&outcome);
     assert_eq!(
         serde_json::to_string(&outcome).unwrap(),
         concat!(
             r#"{"revisions_decided":{"before":"01900000-0000-7000-8000-000000000003","#,
-            r#""checkpoint":"01900000-0000-7000-8000-000000000004"}}"#
+            r#""checkpoint":"01900000-0000-7000-8000-000000000004","#,
+            r#""left":"00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"}}"#
         )
     );
     // No checkpoint after the write: the key is left out, and read back as none.
     let unchecked = CommandOutcome::RevisionsDecided {
         before: checkpoint_id(3),
         checkpoint: None,
+        left: VERSION.parse().unwrap(),
     };
     round_trips(&unchecked);
     assert_eq!(
         serde_json::to_string(&unchecked).unwrap(),
-        r#"{"revisions_decided":{"before":"01900000-0000-7000-8000-000000000003"}}"#
+        concat!(
+            r#"{"revisions_decided":{"before":"01900000-0000-7000-8000-000000000003","#,
+            r#""left":"00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"}}"#
+        )
     );
 }
 
@@ -172,9 +179,12 @@ fn decide_revisions_has_its_json_and_its_outcome() {
 fn decide_revisions_names_one_to_the_most_ids_none_twice() {
     assert!(invalid(&decide(Vec::new()).validate()));
     assert!(invalid(&decide(vec![4, 9, 4]).validate()));
-    let most: Vec<u32> = (0..u32::try_from(MAX_REVISIONS).unwrap()).collect();
+    // one person's changes, past one list's 500
+    let past_a_list: Vec<u32> = (0..=u32::try_from(MAX_REVISIONS).unwrap()).collect();
+    assert!(decide(past_a_list).validate().is_ok());
+    let most: Vec<u32> = (0..u32::try_from(MAX_DECIDE_IDS).unwrap()).collect();
     assert!(decide(most).validate().is_ok());
-    let over: Vec<u32> = (0..=u32::try_from(MAX_REVISIONS).unwrap()).collect();
+    let over: Vec<u32> = (0..=u32::try_from(MAX_DECIDE_IDS).unwrap()).collect();
     assert!(invalid(&decide(over).validate()));
 }
 
