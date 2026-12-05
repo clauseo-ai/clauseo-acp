@@ -88,7 +88,7 @@ import { FolderPlaceContext } from "./folder-place.ts";
 import { PaperWall } from "./paper-wall.tsx";
 import { RoomPane } from "./room-pane.tsx";
 import { RoomBrowserTab } from "./browser/browser-pane.tsx";
-import { useRoomBrowser } from "./browser/use-browser.ts";
+import { RoomBrowserContext, useRoomBrowser } from "./browser/use-browser.ts";
 import { HelperPaneContext, useHelperPaneState } from "./thread/helper-pane.ts";
 import { NewConversationLine } from "./new-conversation-line.tsx";
 import { SampleTasks } from "./sample-tasks.tsx";
@@ -287,8 +287,9 @@ function RoomFrame({
   // same pane; the tab in front, the view's only while one is beside, the browser's while it runs (browser/, 0065)
   const pane = useRoomViewsOf(transport, answers, open?.matter ?? null, layout.papers, helperPane);
   const { views, beside } = pane;
-  // the open conversation's browser (decision record 0065): a tab of the same pane, forward on its own when needed
-  const browser = useRoomBrowser(transport, talks.thread, layout.papers, helperPane, pane.tab);
+  // the open conversation's browser (browser/, decision record 0065): a tab of the same pane
+  const browser = useRoomBrowser(transport, talks.thread, helperPane, pane.tab);
+  const papersToggle = { ...layout.papers, testId: "wall-toggle", waits: browser.waits };
   // the folded rail closes, and focus goes back to the sidebar's toggle, which opened it
   const fold = layout.fold;
   // a matter made or opened from New matter folds the rail, and the dialog's focus goes back to the sidebar's toggle if
@@ -467,9 +468,9 @@ function RoomFrame({
         railOpen={layout.rail.shown}
         onRail={layout.rail.toggle}
         railInPage={versions.rail == null}
-        {...(library.shown ? {} : { papers: { ...layout.papers, testId: "wall-toggle" } })}
+        {...(library.shown ? {} : { papers: papersToggle })}
         // the dot while the rail is out of sight: folded, hidden, or Versions in its place
-        railWaits={waits && !(atRail && !versions.open)}
+        railWaits={(waits || browser.othersWait) && !(atRail && !versions.open)}
         railRef={railToggle}
         testIds={{ title: "matter", rail: "rail-toggle" }}
       />
@@ -502,6 +503,7 @@ function RoomFrame({
           {...(place === "rail" ? { notice } : {})}
           place={library.row}
           beside={library.homeRow}
+          browserWaits={browser.waiting}
         />
       )}
       {newMounted && (
@@ -615,27 +617,29 @@ function RoomFrame({
                             <FolderPlaceContext value={papers?.place}>
                               <AgentPlanContext value={agentPlan}>
                                 <ProtectionContext value={shield.composer}>
-                                  <Work
-                                    key={talks.open ?? open?.matter ?? "none"}
-                                    transport={transport}
-                                    matter={open}
-                                    drafts={drafts}
-                                    holds={holds}
-                                    draftKey={talks.open}
-                                    conversation={link}
-                                    choice={choice}
-                                    menus={draftMenus}
-                                    plan={plan}
-                                    agents={talks.agents}
-                                    sandboxRequired={shield.required}
-                                    plans={talks.options}
-                                    focus={talks.focus?.n ?? null}
-                                    archived={talks.archived}
-                                    onThread={matters.onThread}
-                                    folderShut={folderShut}
-                                    openRefused={opened?.act === "open" ? opened.code : null}
-                                    onSwitch={shown.onSwitch}
-                                  />
+                                  <RoomBrowserContext value={browser}>
+                                    <Work
+                                      key={talks.open ?? open?.matter ?? "none"}
+                                      transport={transport}
+                                      matter={open}
+                                      drafts={drafts}
+                                      holds={holds}
+                                      draftKey={talks.open}
+                                      conversation={link}
+                                      choice={choice}
+                                      menus={draftMenus}
+                                      plan={plan}
+                                      agents={talks.agents}
+                                      sandboxRequired={shield.required}
+                                      plans={talks.options}
+                                      focus={talks.focus?.n ?? null}
+                                      archived={talks.archived}
+                                      onThread={matters.onThread}
+                                      folderShut={folderShut}
+                                      openRefused={opened?.act === "open" ? opened.code : null}
+                                      onSwitch={shown.onSwitch}
+                                    />
+                                  </RoomBrowserContext>
                                 </ProtectionContext>
                               </AgentPlanContext>
                             </FolderPlaceContext>
@@ -653,6 +657,7 @@ function RoomFrame({
               id={room.id("pane")}
               ref={nodes.slot("pane")}
               data-pane-tab={browser.tab}
+              {...layout.paneKeys}
             >
               {place === "wall" && notice}
               {!library.shown && (
@@ -671,6 +676,7 @@ function RoomFrame({
                   viewPanel={beside === null ? null : <ViewTab beside={beside} />}
                   onCloseView={() => views.closeAndReturn()}
                   browser={browser.panel === null ? null : <RoomBrowserTab browser={browser} />}
+                  browserWaits={browser.waits}
                   papers={
                     papers === null || listed === null ? null : wallEmpty(papers) ? (
                       <EmptyPapers body={false} />

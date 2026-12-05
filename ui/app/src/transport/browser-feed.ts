@@ -74,7 +74,9 @@ export type BrowserAsk =
   | { readonly give: Record<string, never> }
   | { readonly tab: string }
   | { readonly dialog: { readonly accept: boolean; readonly text?: string } }
-  | { readonly nav: "back" | "forward" | "reload" };
+  | { readonly nav: "back" | "forward" | "reload" }
+  /** Lay the watched page out at this size in CSS pixels, while the lawyer holds the browser over the window. */
+  | { readonly size: { readonly w: number; readonly h: number } };
 
 export interface BrowserFeed {
   /** Calls `on` with every panel now and at each change, until the returned stop. */

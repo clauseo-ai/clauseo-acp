@@ -15,6 +15,12 @@
 //! page that opened it or the last one left; the lawyer can pick another. Only it is cast, and
 //! only while a window watches (`Page.startScreencast`, JPEG); each frame is acknowledged once it
 //! has gone to the host, so a slow window slows the cast instead of queueing frames.
+//!
+//! While the lawyer holds the browser, the window may ask for the watched tab to be laid out at
+//! the size of the panel that shows it ([`viewport`], `Emulation.setDeviceMetricsOverride`), so
+//! the page fills the panel instead of a 1280 by 720 picture scaled into it. The size follows the
+//! watched tab, and [`Pages::unsize`] clears it at the hand back, so the agent gets its own size
+//! again.
 
 use std::time::Duration;
 
@@ -27,6 +33,9 @@ use super::input;
 const ATTACH_WAIT: Duration = Duration::from_secs(5);
 /// How long a history or target read may take.
 const HISTORY_WAIT: Duration = Duration::from_secs(3);
+/// The smallest and largest page size, in CSS pixels, the window may ask for.
+const MIN_SIDE: u64 = 240;
+const MAX_SIDE: u64 = 2560;
 /// The most characters of a tab's title, an address, or a dialog's message the panel gets.
 const MAX_TITLE: usize = 300;
 const MAX_URL: usize = 2048;
@@ -72,6 +81,10 @@ pub(crate) struct Pages {
     cast: Option<String>,
     watching: bool,
     dialog: Option<Dialog>,
+    /// The size the window asked for, in CSS pixels, while the lawyer holds the browser.
+    size: Option<(u64, u64)>,
+    /// The session the size is set on.
+    sized: Option<String>,
 }
 
 impl Pages {
@@ -93,6 +106,8 @@ impl Pages {
             cast: None,
             watching: false,
             dialog: None,
+            size: None,
+            sized: None,
         })
     }
 
@@ -115,6 +130,8 @@ impl Pages {
             cast: None,
             watching: false,
             dialog: None,
+            size: None,
+            sized: None,
         }
     }
 
@@ -239,6 +256,9 @@ impl Pages {
                 if self.cast.as_deref() == Some(child) {
                     self.cast = None;
                 }
+                if self.sized.as_deref() == Some(child) {
+                    self.sized = None;
+                }
             }
             _ => {}
         }
@@ -294,8 +314,10 @@ impl Pages {
         }
     }
 
-    /// Starts the cast of the watched tab and stops any other, as watching asks.
+    /// Starts the cast of the watched tab and stops any other, as watching asks; the size the
+    /// window asked for moves to the watched tab with it.
     fn recast(&mut self) {
+        self.apply_size();
         let wanted = if self.watching {
             self.watched_tab().and_then(|tab| tab.session.clone())
         } else {
@@ -315,6 +337,56 @@ impl Pages {
                 .send("Page.startScreencast", params, Some(new));
         }
         self.cast = wanted;
+    }
+
+    /// Lays the watched tab out at `width` by `height` CSS pixels, from now until
+    /// [`Pages::unsize`].
+    pub(crate) fn resize(&mut self, width: u64, height: u64) {
+        if self.size == Some((width, height)) {
+            return;
+        }
+        self.size = Some((width, height));
+        // a new size on the same session: set it again
+        self.sized = None;
+        self.apply_size();
+    }
+
+    /// Clears the size the window asked for, so the page goes back to the browser's own.
+    pub(crate) fn unsize(&mut self) {
+        self.size = None;
+        self.apply_size();
+    }
+
+    /// Whether a size is set, and on which session (tests).
+    #[cfg(test)]
+    pub(crate) fn sized(&self) -> (Option<(u64, u64)>, Option<&str>) {
+        (self.size, self.sized.as_deref())
+    }
+
+    /// Puts the asked size on the watched tab's session and clears it from any other.
+    fn apply_size(&mut self) {
+        let wanted = self
+            .size
+            .and_then(|_| self.watched_tab().and_then(|tab| tab.session.clone()));
+        if wanted.is_some() && wanted == self.sized {
+            return;
+        }
+        if let Some(old) = self.sized.take()
+            && Some(&old) != wanted.as_ref()
+        {
+            self.commander.send(
+                "Emulation.clearDeviceMetricsOverride",
+                json!({}),
+                Some(&old),
+            );
+        }
+        if let (Some(session), Some((width, height))) = (&wanted, self.size) {
+            let params = json!({"width": width, "height": height, "deviceScaleFactor": 0,
+                "mobile": false});
+            self.commander
+                .send("Emulation.setDeviceMetricsOverride", params, Some(session));
+        }
+        self.sized = wanted;
     }
 
     fn watched_tab(&self) -> Option<&Tab> {
@@ -448,6 +520,17 @@ impl Pages {
             .map(|tab| format!("{} ({})", tab.title, tab.url))
             .unwrap_or_default()
     }
+}
+
+/// The page size a window's `size` ask names, `{"w": .., "h": ..}` in CSS pixels, held to
+/// [`MIN_SIDE`] and [`MAX_SIDE`]; none for anything else.
+pub(crate) fn viewport(size: &Value) -> Option<(u64, u64)> {
+    let side = |name: &str| {
+        size.get(name)
+            .and_then(Value::as_u64)
+            .map(|n| n.clamp(MIN_SIDE, MAX_SIDE))
+    };
+    Some((side("w")?, side("h")?))
 }
 
 /// `text`, cut to `max` characters.

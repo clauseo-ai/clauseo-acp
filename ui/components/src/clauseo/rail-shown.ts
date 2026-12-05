@@ -24,6 +24,14 @@ export const useRailShown: () => boolean = query("(min-width: 1200px)", true);
  * cover it. */
 export const useOneColumn: () => boolean = query("(max-width: 999.98px)", false);
 
+/** Whether the papers stand as a panel over the work, from 640 to 999 px (responsive.css): a desktop window turned
+ * portrait or dragged narrow keeps the conversation the window's height, and the papers' toggle opens the papers over
+ * it, as the sidebar's opens the matters. Under 640 px, a phone's width, they stack under the conversation. */
+export const usePapersOver: () => boolean = query(
+  "(min-width: 640px) and (max-width: 999.98px)",
+  false,
+);
+
 /** Where the notices stand: at the rail's foot where the rail stands beside the work (`railFree`:
  * Versions' timeline does not hold its place); at the work's head in one column, where the docked
  * composer would cover the wall's head, and over the first run's welcome, which puts the wall away;

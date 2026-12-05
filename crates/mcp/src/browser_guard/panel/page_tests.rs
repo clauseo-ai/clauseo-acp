@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
 
-use super::{Pages, base64_decode};
+use super::{Pages, base64_decode, viewport};
 
 fn created(id: &str, opener: Option<&str>) -> Value {
     json!({"sessionId": "B", "method": "Target.targetCreated", "params": {"targetInfo":
@@ -89,4 +89,48 @@ fn base64_decodes_with_and_without_padding() {
     assert_eq!(base64_decode("aGVsbG8=").unwrap(), b"hello");
     assert_eq!(base64_decode("aGVsbG8h").unwrap(), b"hello!");
     assert!(base64_decode("a$==").is_none());
+}
+
+#[test]
+fn a_size_ask_is_held_to_its_bounds_and_anything_else_is_no_size() {
+    assert_eq!(viewport(&json!({"w": 900, "h": 1300})), Some((900, 1300)));
+    assert_eq!(viewport(&json!({"w": 10, "h": 99999})), Some((240, 2560)));
+    assert_eq!(viewport(&json!({"w": 900})), None);
+    assert_eq!(viewport(&json!({"w": -5, "h": 600})), None);
+    assert_eq!(viewport(&json!({"w": "900", "h": 600})), None);
+    assert_eq!(viewport(&json!([900, 600])), None);
+}
+
+#[test]
+fn the_asked_size_follows_the_watched_tab_and_the_hand_back_clears_it() {
+    let mut pages = Pages::for_tests("B");
+    for message in [
+        created("T1", None),
+        attached("T1", "P1"),
+        created("T2", None),
+        attached("T2", "P2"),
+    ] {
+        pages.on_message(&message);
+    }
+    assert_eq!(pages.sized(), (None, None), "no size until the window asks");
+    pages.resize(900, 1300);
+    assert_eq!(pages.sized(), (Some((900, 1300)), Some("P1")));
+    pages.watch("T2");
+    assert_eq!(
+        pages.sized(),
+        (Some((900, 1300)), Some("P2")),
+        "it moves with the view"
+    );
+    pages.on_message(
+        &json!({"sessionId": "B", "method": "Target.detachedFromTarget",
+        "params": {"sessionId": "P2"}}),
+    );
+    assert_eq!(pages.sized().1, None, "a detached tab holds no size");
+    pages.watch("T1");
+    pages.unsize();
+    assert_eq!(
+        pages.sized(),
+        (None, None),
+        "the hand back gives the browser its own size"
+    );
 }

@@ -8,9 +8,12 @@
 // --gutter-start and --gutter-end). The window carries data-rail and data-wall, "hidden" for a hidden panel, for responsive.css; a panel
 // hidden while it held the focus gives the focus to its toggle. On the Mac the desktop's View menu says what each item
 // would do, so the page tells it the two shown flags whenever they change: below 1200 px the sidebar's is the panel's.
-import { useRailShown } from "@clauseo/components/clauseo/rail-shown.ts";
+// From 640 to 999 px the papers stand as a panel over the work (rail-shown.ts's usePapersOver): their toggle opens and
+// closes that panel, the room's own `paneOpen`, which starts closed and leaves the kept choice alone, as the folded
+// rail's does; Escape inside it closes it and gives the focus back to the toggle.
+import { usePapersOver, useRailShown } from "@clauseo/components/clauseo/rail-shown.ts";
 import type { RoomScope } from "@clauseo/components/clauseo/room-scope.ts";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import type { HostTransport } from "../transport/host-transport.ts";
 import { windowLabel } from "../transport/window-label.ts";
 import { readLayout, writeLayout, type Layout } from "./layout-store.ts";
@@ -27,10 +30,14 @@ export type RoomLayout = {
     controls: string;
     ref: RefObject<HTMLButtonElement | null>;
   };
+  /** Closes the papers' panel where they stand over the work, the focus back to their toggle; false elsewhere. */
+  closePane: () => boolean;
   /** Opens the sidebar where Find needs it: the folded rail's panel, or a hidden rail's column. */
   openRail: () => void;
   /** Closes the folded rail's panel, and the focus goes back to the sidebar's toggle, which opened it. */
   fold: () => void;
+  /** The papers' panel's keys: Escape closes it where it stands over the work, as the matters' does. */
+  paneKeys: { onKeyDown: (e: KeyboardEvent) => void };
   /** The window's attributes for responsive.css. */
   attrs: { "data-rail"?: "hidden"; "data-wall"?: "hidden" };
 };
@@ -56,6 +63,8 @@ export function useRoomLayout({
   const [label] = useState(windowLabel);
   const [layout, setLayout] = useState<Layout>(() => readLayout(label));
   const wide = useRailShown();
+  const over = usePapersOver();
+  const [paneOpen, setPaneOpen] = useState(false);
   const papersToggle = useRef<HTMLButtonElement>(null);
   const keep = (next: Layout) => {
     writeLayout(label, next);
@@ -88,9 +97,21 @@ export function useRoomLayout({
     keep({ ...layout, sidebar: !layout.sidebar });
   };
   const togglePapers = () => {
+    if (over) {
+      if (paneOpen && holds("pane")) papersToggle.current?.focus();
+      setPaneOpen(!paneOpen);
+      return;
+    }
     if (layout.papers && holds("pane")) papersToggle.current?.focus();
     keep({ ...layout, papers: !layout.papers });
   };
+  const closePane = () => {
+    if (!over || !paneOpen) return false;
+    setPaneOpen(false);
+    papersToggle.current?.focus();
+    return true;
+  };
+  const papersShown = over ? paneOpen : layout.papers;
   const openRail = () => {
     if (wide && !layout.sidebar) keep({ ...layout, sidebar: true });
     else setRailOpen(true);
@@ -101,23 +122,29 @@ export function useRoomLayout({
   useEffect(() => {
     if (tell === undefined) return;
     tell
-      .call(transport, sidebarShown, layout.papers)
+      .call(transport, sidebarShown, papersShown)
       .catch((error: unknown) => console.warn(`set_layout_menu failed: ${String(error)}`));
-  }, [tell, transport, sidebarShown, layout.papers]);
+  }, [tell, transport, sidebarShown, papersShown]);
   return {
     railBeside: wide && layout.sidebar,
     rail: { shown: sidebarShown, toggle: toggleRail },
     papers: {
-      shown: layout.papers,
+      shown: papersShown,
       onToggle: togglePapers,
       controls: room.id("pane"),
       ref: papersToggle,
     },
     openRail,
     fold,
+    closePane,
+    paneKeys: {
+      onKeyDown: (e) => {
+        if (e.key === "Escape" && !e.defaultPrevented && closePane()) e.preventDefault();
+      },
+    },
     attrs: {
       ...(layout.sidebar ? {} : { "data-rail": "hidden" as const }),
-      ...(layout.papers ? {} : { "data-wall": "hidden" as const }),
+      ...(papersShown ? {} : { "data-wall": "hidden" as const }),
     },
   };
 }

@@ -1,6 +1,7 @@
-/* The agent's browser in the room (browser-pane.tsx): the Browser tab of the right-hand pane, which widens while the
-   tab is in front, as a view's does, or the whole window. Over the picture of the page: who holds the browser, the
-   page's address, and its tabs when there is more than one. */
+/* The agent's browser in the room (browser-pane.tsx, browser-ask.tsx): the Browser tab of the right-hand pane, which
+   widens while the tab is in front, as a view's does; the whole window; and the request's card in the conversation.
+   Court yellow says the browser waits on the lawyer, as it does on the rail: the request's lead, the dots, and the
+   edge of a page that is the lawyer's to act in. */
 @reference "../../styles/system.css";
 
 @layer components {
@@ -13,18 +14,81 @@
     gap: var(--s2);
     min-height: 0;
   }
-  /* over the whole window, its top kept clear of the window's own controls (the Mac's lights, Windows' buttons) */
+
+  /* ---------- over the whole window ---------- */
+  /* the row stands on the toolbar's line, beside the Mac's lights; elsewhere the window's own title row (the caption
+     buttons the app draws) stays above it, in view and pressable */
   .bp[data-expanded] {
     position: fixed;
     inset: 0;
     z-index: 50;
-    padding: var(--lead-h) var(--s6) var(--s4);
+    gap: var(--s3);
+    padding: 0 var(--s6) var(--s4);
     background: var(--ground);
-    overflow: auto;
   }
-  .bp-head {
-    display: grid;
+  :root:not(:has(.room-top[data-platform="mac"])) .bp[data-expanded] {
+    top: var(--lead-h);
+  }
+  .bp-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s2) var(--s3);
+    min-height: var(--lead-h);
+  }
+  :root:has(.room-top[data-platform="mac"]:not([data-full-screen])) .bp-top {
+    padding-left: calc(var(--lights-native-w) + var(--s5));
+  }
+  .bp-back {
+    flex: none;
+  }
+  .bp-top .bp-url {
+    flex: 1 1 18rem;
+    max-width: 44rem;
+    margin-inline: auto;
+  }
+
+  /* the address: the padlock, the site in full weight, the rest dimmed */
+  .bp-bar {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    min-width: 0;
+  }
+  .bp-url {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
     gap: var(--s1-5);
+    height: var(--size-control);
+    padding: 0 var(--s3);
+    border-radius: var(--r-control);
+    background: var(--inset);
+    box-shadow: inset 0 0 0 var(--hairline) var(--divide);
+  }
+  .bp-lock {
+    display: inline-flex;
+    flex: none;
+    color: var(--quiet);
+  }
+  .bp-url-text {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    @apply text-small;
+  }
+  .bp-site {
+    @apply text-primary font-chip;
+  }
+  .bp-path {
+    @apply text-quiet;
+  }
+  .bp-nav {
+    display: flex;
+    flex: none;
+    gap: var(--s0-5);
   }
   .bp-tabs {
     display: flex;
@@ -45,24 +109,47 @@
     @apply text-primary font-chip;
     background: var(--tile-hover);
   }
-  .bp-bar {
+
+  /* ---------- the request, over the whole window ---------- */
+  .bp-ask {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--s2);
-    min-width: 0;
+    gap: var(--s3) var(--s5);
+    padding: var(--s4) var(--s5);
+    border-radius: var(--r-card);
+    background: var(--surface);
+    box-shadow: var(--e1);
   }
-  .bp-nav {
+  .bp-ask-words {
+    flex: 1 1 22rem;
+    min-width: 0;
+    display: grid;
+    gap: var(--s1);
+  }
+  .bp-ask-lead {
+    @apply text-small font-chip;
+    color: var(--yellow);
+  }
+  .bp-ask-title {
+    overflow-wrap: anywhere;
+    @apply text-title text-primary font-chip;
+    outline: none;
+  }
+  .bp-ask-note {
     display: flex;
-    gap: var(--s0-5);
-  }
-  .bp-url {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s1);
     @apply text-small text-quiet;
   }
+  .bp-ask-acts {
+    display: flex;
+    gap: var(--s2);
+    margin-left: auto;
+  }
+
+  /* the one line under the page in the Browser tab, and over the window while Clauseo browses */
   .bp-line {
     display: flex;
     align-items: center;
@@ -71,7 +158,7 @@
     border-radius: var(--r-tile);
     background: var(--surface);
   }
-  .bp-line[data-holder="lawyer"] {
+  .bp[data-holder="lawyer"] .bp-line {
     box-shadow: inset 0 0 0 var(--hairline) var(--divide);
   }
   .bp-say {
@@ -79,31 +166,73 @@
     min-width: 0;
     overflow-wrap: anywhere;
     @apply text-ui text-muted;
+    outline: none;
   }
-  .bp-page {
+
+  /* ---------- the page ---------- */
+  /* the picture's box: at the width it is given, or, over the window, the rest of the window, the picture centred in
+     it as large as it fits (page-picture.tsx sets the frame's size) */
+  .bp-stage {
+    position: relative;
+    min-height: 6rem;
+  }
+  .bp-stage[data-fit="contain"] {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    place-items: center;
+  }
+  .bp-frame {
     position: relative;
     border-radius: var(--r-tile);
-    overflow: hidden;
     box-shadow: 0 0 0 var(--hairline) var(--divide);
     background: var(--surface);
   }
-  .bp[data-expanded] .bp-page {
-    max-width: 1600px;
-    margin: 0 auto;
+  .bp-stage[data-fit="width"] .bp-frame {
     width: 100%;
   }
   .bp-canvas {
     display: block;
     width: 100%;
     height: auto;
-    min-height: 6rem;
+    border-radius: inherit;
     cursor: default;
   }
-  .bp-page[data-lawyer] .bp-canvas {
+  .bp-stage[data-fit="contain"] .bp-canvas {
+    height: 100%;
+  }
+  /* the lawyer's to act in: the court-yellow edge, and the pointer */
+  .bp-yours .bp-frame {
+    box-shadow: 0 0 0 var(--ring-w) var(--yellow);
+  }
+  .bp-yours .bp-canvas {
     cursor: pointer;
   }
-  .bp-page[data-lawyer]:focus-within {
-    box-shadow: 0 0 0 var(--ring-w) var(--primary);
+  .bp-yours .bp-frame:focus-within {
+    box-shadow:
+      0 0 0 var(--ring-w) var(--yellow),
+      0 0 0 calc(2 * var(--ring-w)) var(--ground),
+      0 0 0 calc(3 * var(--ring-w)) var(--primary);
+  }
+  /* who holds it, on the page's top edge */
+  .bp-holder {
+    position: absolute;
+    top: 0;
+    left: var(--s4);
+    transform: translateY(-50%);
+    padding: 0 var(--s2);
+    border-radius: var(--r-round);
+    background: var(--sheet);
+    pointer-events: none;
+    white-space: nowrap;
+    @apply text-small font-chip text-primary;
+  }
+  .bp-yours .bp-holder {
+    background: var(--yellow);
+    color: var(--on-yellow);
+  }
+  .bp-frame:not([data-drawn]) .bp-holder {
+    display: none;
   }
   .bp-wait {
     position: absolute;
@@ -136,6 +265,9 @@
     background: var(--ground);
     box-shadow: var(--e2);
   }
+  .bp-question-lead {
+    @apply text-ui text-muted;
+  }
   .bp-question-text {
     overflow-wrap: anywhere;
     white-space: pre-wrap;
@@ -151,5 +283,110 @@
   .bp-question-acts {
     display: flex;
     gap: var(--s2);
+  }
+
+  /* ---------- the request's card in the conversation, above the composer ---------- */
+  .bp-card-row {
+    flex: none;
+    padding-top: var(--s2);
+    padding-bottom: var(--s2);
+  }
+  .bp-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s3) var(--s4);
+    padding: var(--s3);
+    border-radius: var(--r-card);
+    background: var(--sheet);
+    box-shadow: var(--e1);
+  }
+  .bp-thumb {
+    flex: none;
+    width: 7.5rem;
+    min-height: 0;
+  }
+  /* the card's picture: the page's top, cropped to a short band, so the card stays a card */
+  .bp-thumb .bp-frame {
+    overflow: hidden;
+    aspect-ratio: 16 / 10;
+  }
+  .bp-thumb .bp-canvas {
+    height: 100%;
+    object-fit: cover;
+    object-position: top left;
+  }
+  .bp-thumb .bp-wait {
+    position: static;
+    min-height: 4.5rem;
+  }
+  .bp-card-words {
+    flex: 1 1 14rem;
+    min-width: 0;
+    display: grid;
+    gap: var(--s0-5);
+  }
+  .bp-card-title {
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    @apply text-ui text-primary font-chip;
+  }
+  .bp-card-open {
+    flex: none;
+    margin-left: auto;
+  }
+
+  /* ---------- the pane's tabs: Documents and Browser by their icons, the browser's dot while it waits ---------- */
+  .pane-tab-wait,
+  .bp-dot {
+    width: var(--s2);
+    height: var(--s2);
+    border-radius: var(--r-round);
+    background: var(--yellow);
+    flex: none;
+  }
+  .wall-title-icon {
+    display: inline-block;
+    vertical-align: -0.15em;
+    margin-right: var(--s1-5);
+    color: var(--quiet);
+  }
+
+  /* ---------- a narrow window: the row and the request stack, each part keeping its own line ---------- */
+  @variant max-mid {
+    /* in one column the card keeps its place just above the composer, which comes after the thread (responsive.css) */
+    .bp-card-row {
+      order: 3;
+    }
+    .bp[data-expanded] {
+      padding: 0 var(--s4) var(--s4);
+    }
+    .bp-top .bp-url {
+      order: 3;
+      flex: 1 1 100%;
+      max-width: none;
+    }
+    .bp-top .bp-nav {
+      margin-left: auto;
+    }
+    .bp-ask {
+      padding: var(--s3) var(--s4);
+    }
+    .bp-ask-acts {
+      flex: 1 1 100%;
+      justify-content: flex-end;
+    }
+    .bp-thumb {
+      width: 100%;
+    }
+    .bp-thumb .bp-frame {
+      aspect-ratio: 16 / 5;
+    }
+    .bp-card-open {
+      flex: 1 1 100%;
+    }
   }
 }

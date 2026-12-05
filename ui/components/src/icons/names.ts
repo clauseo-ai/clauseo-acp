@@ -256,6 +256,24 @@ export const ICON_NAMES = [
     meaning: "Browser: Clauseo's own browser, on this computer",
   },
   { component: "IconDownload", source: "download", meaning: "Download Chrome" },
+  { component: "IconPageBack", source: "arrowLeft", meaning: "Back, in the browser panel" },
+  { component: "IconPageForward", source: "arrowRight", meaning: "Forward, in the browser panel" },
+  { component: "IconReload", source: "rotateCw", meaning: "Reload, in the browser panel" },
+  {
+    component: "IconExpand",
+    source: "maximize2",
+    meaning: "Expand: the browser over the whole window",
+  },
+  {
+    component: "IconPadlock",
+    source: "lock",
+    meaning: "A secure page, before its address in the browser panel",
+  },
+  {
+    component: "IconDocuments",
+    source: "documents",
+    meaning: "Documents: the matter's papers, the pane's first tab",
+  },
   {
     component: "IconCopy",
     source: "copy",

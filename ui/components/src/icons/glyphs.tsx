@@ -18,6 +18,18 @@ export function IconPaperBookPage(props: IconProps) {
   );
 }
 
+/** Documents: the matter's papers, the pane's first tab (source: documents): two pages, the front one with its
+ * corner turned, the back one's edge showing at the left and the foot */
+export function IconDocuments(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M7.5 2.5h5l3.5 3.5v9.5H7.5z" vectorEffect="non-scaling-stroke" />
+      <path d="M12.5 2.5V6H16" vectorEffect="non-scaling-stroke" />
+      <path d="M4.5 5.5v12h8.5" vectorEffect="non-scaling-stroke" />
+    </Icon>
+  );
+}
+
 /** Accept into the matter (source: accept) */
 export function IconAccept(props: IconProps) {
   return (

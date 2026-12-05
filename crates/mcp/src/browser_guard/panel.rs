@@ -72,9 +72,12 @@ pub(crate) fn ask_tool() -> Value {
             it themselves: sign in, enter a one-time code, solve a captcha, pay, or answer a \
             question the page asks. Use it whenever a page needs the lawyer's credentials, \
             payment details or a check only a person can pass; never ask for those in the \
-            chat. Say in `reason` what the lawyer should do, in a short sentence. It returns \
-            when the lawyer hands the browser back, or after about 50 seconds while they are \
-            still at it: then call it again with the same reason.",
+            chat. Say in `reason` what the lawyer should do, as one short instruction that \
+            starts with a verb, such as \"Sign in to the court's e-filing portal\". Clauseo \
+            shows it as the heading of its request and already tells the lawyer that what \
+            they type stays hidden and how to hand the browser back, so leave that out. It \
+            returns when the lawyer hands the browser back, or after about 50 seconds while \
+            they are still at it: then call it again with the same reason.",
         "inputSchema": {
             "type": "object",
             "properties": {"reason": {"type": "string", "maxLength": MAX_REASON,
@@ -332,6 +335,9 @@ impl Worker {
         }
         if message.get("give").is_some() {
             self.typed.end();
+            if let Some(pages) = &mut self.pages {
+                pages.unsize();
+            }
             let page = self
                 .pages
                 .as_mut()
@@ -361,6 +367,9 @@ impl Worker {
         if let Some(what) = message.get("nav").and_then(Value::as_str) {
             self.typed.end();
             pages.navigate(what);
+        }
+        if let Some((width, height)) = message.get("size").and_then(page::viewport) {
+            pages.resize(width, height);
         }
         for event in message
             .get("input")

@@ -18,9 +18,10 @@ function rule(text: string, selector: string): string | null {
   return text.slice(open + 1, text.indexOf("}", open));
 }
 
-/** The text of the last `@variant max-mid` block: the frame contract's narrow rules. */
+/** The text of the last top-level `@variant max-mid` block: the frame contract's narrow rules (the 640 to 999 px
+ * block after it nests its own inside `@variant side`). */
 function lastMaxMid(): string {
-  const at = css.lastIndexOf("@variant max-mid {");
+  const at = css.lastIndexOf("\n@variant max-mid {");
   expect(at).toBeGreaterThan(-1);
   return css.slice(at);
 }

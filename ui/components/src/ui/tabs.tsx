@@ -3,7 +3,15 @@ import type { ReactNode, Ref } from "react";
 import { cn } from "../lib/cn.ts";
 import { tab, tabList, tabPlane } from "./recipes-controls.ts";
 
-export type TabOption<V extends string> = { value: V; label: string; disabled?: boolean };
+/** One tab: its words, an icon before them and a mark after them where it has them (the pane's Documents and
+ * Browser; the yellow dot of a tab that waits on the lawyer). */
+export type TabOption<V extends string> = {
+  value: V;
+  label: string;
+  disabled?: boolean;
+  icon?: ReactNode;
+  mark?: ReactNode;
+};
 
 /** The sections of one screen, such as Settings. The arrows move between tabs and choose as they go; Home and End
  * reach the ends; Tab moves on into the chosen section. */
@@ -25,7 +33,9 @@ export function TabsList<V extends string>({
     <BaseTabs.List aria-label={label} activateOnFocus className={cn(tabList, className)}>
       {tabs.map((t) => (
         <BaseTabs.Tab key={t.value} value={t.value} disabled={t.disabled ?? false} className={tab}>
+          {t.icon}
           <span className="deva-nudge">{t.label}</span>
+          {t.mark}
         </BaseTabs.Tab>
       ))}
       <BaseTabs.Indicator className={tabPlane} />

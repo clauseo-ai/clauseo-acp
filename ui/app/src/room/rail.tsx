@@ -131,6 +131,22 @@ function conversationRows(
   });
 }
 
+/** The rows whose browser waits on the lawyer, but the open one, ask as a question does (decision record 0065): the
+ * agent's turn runs on while it waits, so its own status says Answering. */
+function browserRows(
+  rows: ConversationRowProps[],
+  talks: ConversationsView,
+  waits: ReadonlySet<string> | undefined,
+): ConversationRowProps[] {
+  if (waits === undefined || waits.size === 0) return rows;
+  const asking = new Set(
+    talks.rows.filter((r) => r.thread !== null && waits.has(r.thread)).map((r) => r.key),
+  );
+  return rows.map((row) =>
+    asking.has(row.id) && !row.current ? { ...row, state: "question" as const } : row,
+  );
+}
+
 /** How many matters Recent shows: the five opened last. */
 const RECENT = 5;
 
@@ -153,6 +169,7 @@ export function RoomRail({
   notice,
   place,
   beside,
+  browserWaits,
 }: {
   /** For Find's search inside the matters, and opening a paper it finds. */
   transport: HostTransport;
@@ -188,6 +205,9 @@ export function RoomRail({
   place?: ReactNode;
   /** Optional: Home's button (home/home-row.tsx), beside New matter. */
   beside?: ReactNode;
+  /** Optional: the threads whose browser waits on the lawyer (browser/use-browser.ts): their rows, and their matters'
+   * rows, ask as a question does, in court yellow. */
+  browserWaits?: ReadonlySet<string> | undefined;
 }) {
   const w = useWords();
   const every = useSyncExternalStore(threads.subscribe, threads.view, threads.view);
@@ -248,7 +268,11 @@ export function RoomRail({
         : splitConversations(
             sc,
             ordered.rows,
-            conversationRows(ordered, conversations, onConversation, now, zone, w.lang, m.status),
+            browserRows(
+              conversationRows(ordered, conversations, onConversation, now, zone, w.lang, m.status),
+              ordered,
+              browserWaits,
+            ),
           );
     // a refused Show in Finder says why on the row's note line until the next try (act-refusals.ts)
     const said = refused.get(m.matter);
@@ -280,7 +304,12 @@ export function RoomRail({
       // the menu's Locate folder follows the folder, apart from the status: the open row says nothing, yet offers it
       moved: m.folder_state === "missing",
       // the matter the lawyer is looking at says nothing: its work is in view
-      ...(current ? { state: "idle" as const } : stateWords(triaged?.status, now, zone, w.lang)),
+      ...(current
+        ? { state: "idle" as const }
+        : browserWaits !== undefined &&
+            every.lists.get(m.matter)?.some((t) => browserWaits.has(t.thread)) === true
+          ? { state: "question" as const, at: "", day: "" }
+          : stateWords(triaged?.status, now, zone, w.lang)),
       ...(behind === null ? {} : { where: behind.title ?? untitled }),
       testIds: { row: "matter-row" },
       // UC: Not protected, as the row has it now (matters.ts takes protection_changed onto it)

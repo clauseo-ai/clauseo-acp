@@ -48,6 +48,11 @@ What forced the shape:
   composition) are checked field by field and rebuilt as `Input.dispatchMouseEvent`,
   `dispatchKeyEvent`, `insertText` and `imeSetComposition` on the watched page's session
   (`panel/input.rs`), only while the lawyer holds the browser.
+- **Size.** While the lawyer holds the browser over the whole window, the window asks for the
+  watched tab to be laid out at the size of the box that shows it (`size`, held to 240 to 2560
+  CSS pixels), so the page fills the window instead of a 1280 by 720 picture scaled into it. The
+  guard sets `Emulation.setDeviceMetricsOverride` on its own session of that tab, moves it with
+  the watched tab, and clears it at Hand back, so the agent gets its own size again.
 - **Dialogs.** `Page.javascriptDialogOpening` reaches the guard's sessions as agent-browser's;
   agent-browser accepts alerts and `beforeunload` itself. A confirm or prompt brings the panel
   forward, and the lawyer's answer goes as `Page.handleJavaScriptDialog`.
@@ -93,7 +98,7 @@ What forced the shape:
   token file is removed at the session's end if the guard never took it.
 - `PanelHub` keeps, in memory only, each thread's latest state (its known fields, cut short)
   and frame, and passes the window's asks (`watch`, `take`, `give`, `tab`, `dialog`, `nav`,
-  `input`; one per message, at most 64 KiB) to the thread's guard. A newer launch's panel takes
+  `size`, `input`; one per message, at most 64 KiB) to the thread's guard. A newer launch's panel takes
   a thread's place; an older one's end leaves it alone. Nothing reaches the host thread, the
   event log, the store, a receipt or a log line.
 
@@ -110,15 +115,24 @@ runtime, never a blocked thread; `POST /send?thread=<id>` takes one ask. The app
 
 ### The room (`ui/app/src/room/browser/`)
 
-The open conversation's browser is a Browser tab of the right-hand pane while it runs. It comes
-forward on its own, over the whole window, when the agent asks for the lawyer or the page asks a
-question only a person answers. The pane draws each frame on a canvas; while the lawyer holds the
+The open conversation's browser is a Browser tab of the right-hand pane while it runs. When the
+agent asks for the lawyer, nothing comes forward on its own: a card above the composer says what
+the agent asked, with a live picture of the page, its site and that the agent can't see what is
+typed there, and Open the browser brings it over the whole window. The composer's working line
+says "Waiting for you in the browser.", the Browser tab and the papers' toggle carry the court
+yellow dot, and the rail shows another conversation or matter whose browser waits as it shows a
+question. Only a question the page asks that only a person answers (a confirm or a prompt) opens
+the browser over the window on its own. Over the window: a row beside the window's controls (back
+to the conversation, the address with the site first and a padlock for https, Back, Forward and
+Reload), the request (Not now, which leaves the browser the lawyer's and the card standing, and
+Done, carry on, which hands it back), and the page as large as the window allows, its edge court
+yellow while it is the lawyer's. The pane draws each frame on a canvas; while the lawyer holds the
 browser, a textarea that never shows takes the keys (a character key with its text, other keys
 alone, an input method's composition and commit, a paste as text) and the canvas the mouse and
 wheel, mapped to the page's CSS pixels; the pointer is captured, so a drag released past the
 picture's edge still releases. Command or Control with Escape, or F6, leaves the page for the
 panel's own buttons. Asks and input to one thread go in one queue, in order, so Hand back never
-overtakes the last keys typed. Hand back gives the room back.
+overtakes the last keys typed. Done, carry on (Hand back) gives the room back.
 
 ## Consequences
 
@@ -132,9 +146,11 @@ overtakes the last keys typed. Hand back gives the room back.
   displayed card number, say); a page that shows the typed text in another form is not matched.
   agent-browser makes a new tab its own active tab, so after the lawyer opens one the agent works
   in it until it switches back. A three-digit code (a card's CVV) is not redacted: so short a
-  run would take ordinary numbers out of every page the agent reads. The panel comes forward in
-  the open conversation only; a browser that needs the lawyer in another conversation, or while
-  the library is open, shows when the lawyer goes there, and the agent's ask waits. The lawyer's
+  run would take ordinary numbers out of every page the agent reads. The card and the panel are
+  the open conversation's only; a browser that needs the lawyer in another conversation shows on
+  the rail as a question and opens when the lawyer goes there, and the agent's ask waits. While
+  the lawyer holds the browser over the window the page is laid out at the window's size, so a
+  page the agent reads right after the hand back may reflow to its own size again. The lawyer's
   hold ends only with Hand back or the browser's stop. While the panel fills the window the room
   behind it stays in the tab order.
 - No JS-visible effect of `Runtime.enable` was found in Chrome 157 (the stack, element-id, getter

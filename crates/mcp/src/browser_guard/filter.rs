@@ -358,7 +358,7 @@ fn ask_arguments(arguments: Option<&Value>) -> Result<(), String> {
 
 /// The refusal of an ask without a fitting reason.
 pub(crate) const ASK_REASON: &str =
-    "Give only `reason`: a short sentence saying what the lawyer should do in the browser.";
+    "Give only `reason`: one short instruction saying what the lawyer should do in the browser.";
 
 fn check_arguments(tool: &str, arguments: &Map<String, Value>) -> Result<(), String> {
     if let Some(key) = REFUSED_KEYS

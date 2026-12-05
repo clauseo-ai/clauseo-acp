@@ -1,8 +1,10 @@
 // @vitest-environment happy-dom
 // The browser panel (browser-pane.tsx) over a feed that records what it is sent: while the agent holds the browser,
-// only Take over goes and no key reaches the page; while the lawyer holds it, typing goes as key events with their text
-// (Devanagari too), a paste as text, and Hand back goes and gives the room back; a page's confirm stands as a card
-// whose answer goes; the panel watches while it is on the page and stops when it goes.
+// only Take over goes (and opens the browser over the window) and no key reaches the page; while the lawyer holds it,
+// typing goes as key events with their text (Devanagari too), a paste as text, and Done, carry on hands it back and
+// gives the room back; over the window, the request says what Clauseo asked, Not now leaves the browser the lawyer's
+// and hands nothing back, and Back, Forward and Reload go; a page's confirm stands as a card whose answer goes; the
+// panel watches while it is on the page and stops when it goes.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, test } from "vitest";
@@ -52,7 +54,12 @@ function recorder() {
   return { feed, asks, inputs };
 }
 
-async function mount(feed: BrowserFeed, panel: BrowserPanel, onCollapse = () => {}) {
+async function mount(
+  feed: BrowserFeed,
+  panel: BrowserPanel,
+  onCollapse = () => {},
+  { expanded = false, onExpand = () => {} }: { expanded?: boolean; onExpand?: () => void } = {},
+) {
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -61,8 +68,8 @@ async function mount(feed: BrowserFeed, panel: BrowserPanel, onCollapse = () => 
       <BrowserPane
         feed={feed}
         panel={panel}
-        expanded={false}
-        onExpand={() => {}}
+        expanded={expanded}
+        onExpand={onExpand}
         onCollapse={onCollapse}
       />,
     ),
@@ -71,19 +78,23 @@ async function mount(feed: BrowserFeed, panel: BrowserPanel, onCollapse = () => 
 
 const get = (id: string) => host?.querySelector<HTMLElement>(`[data-testid="${id}"]`) ?? null;
 
-test("while the agent holds it, Take over goes, the page watched, and no key way in exists", async () => {
+test("while the agent holds it, Take over goes and opens the browser over the window, the page watched, and no key way in exists", async () => {
   const { feed, asks } = recorder();
-  await mount(feed, PANEL);
+  let expanded = false;
+  await mount(feed, PANEL, () => {}, { onExpand: () => (expanded = true) });
   expect(asks).toContainEqual({ watch: true });
   expect(get("browser-keys")).toBeNull();
+  expect(get("browser-holder")?.textContent).toBe("Clauseo is browsing");
+  expect(get("browser-back")).toBeNull();
   await act(async () => get("browser-take")?.click());
   expect(asks).toContainEqual({ take: {} });
+  expect(expanded).toBe(true);
   await act(async () => root?.unmount());
   root = null;
   expect(asks.at(-1)).toEqual({ watch: false });
 });
 
-test("while the lawyer holds it, typing and a paste go to the page, and Hand back goes and collapses", async () => {
+test("while the lawyer holds it, typing goes to the page, and Done, carry on hands it back and collapses", async () => {
   const { feed, asks, inputs } = recorder();
   let collapsed = false;
   await mount(
@@ -139,4 +150,39 @@ test("an input method's commit goes once, though WebKit puts it in the field aga
     { t: "compose", text: "नम", start: 2, end: 2 },
     { t: "text", text: "नमस्ते" },
   ]);
+});
+
+test("over the window the request says what Clauseo asked; Not now hands nothing back, Done, carry on does", async () => {
+  const { feed, asks } = recorder();
+  let collapsed = 0;
+  await mount(
+    feed,
+    { ...PANEL, holder: "lawyer", asked: "Sign in to the e-filing portal" },
+    () => (collapsed += 1),
+    { expanded: true },
+  );
+  const line = get("browser-line");
+  expect(line?.textContent).toContain("Clauseo needs you");
+  expect(line?.querySelector("h2")?.textContent).toBe("Sign in to the e-filing portal");
+  expect(line?.textContent).toContain("Clauseo can't see what you type here.");
+  // the request's heading has the focus, so no stray Enter presses a button
+  expect(document.activeElement).toBe(line?.querySelector("h2"));
+  expect(get("browser-holder")?.textContent).toBe("You're in control");
+  expect(get("browser-address")?.textContent).toBe("portal.test/login");
+  await act(async () => get("browser-back")?.click());
+  expect(asks).toContainEqual({ nav: "back" });
+  await act(async () => get("browser-not-now")?.click());
+  expect(collapsed).toBe(1);
+  expect(asks).not.toContainEqual({ give: {} });
+  await act(async () => get("browser-give")?.click());
+  expect(asks).toContainEqual({ give: {} });
+  expect(collapsed).toBe(2);
+});
+
+test("taken over unasked, the request says the browser is the lawyer's and Clauseo waits", async () => {
+  const { feed } = recorder();
+  await mount(feed, { ...PANEL, holder: "lawyer" }, () => {}, { expanded: true });
+  const line = get("browser-line");
+  expect(line?.textContent).toContain("You have the browser");
+  expect(line?.querySelector("h2")?.textContent).toBe("Clauseo waits until you're done.");
 });

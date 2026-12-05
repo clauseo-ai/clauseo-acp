@@ -13,7 +13,7 @@
 // or with none listed to the helper's line it came from; the view's close gives it back to its Open beside (beside.ts).
 import { useRoom } from "@clauseo/components/clauseo/room-scope.ts";
 import { Heading } from "@clauseo/components/clauseo/heading.tsx";
-import { IconCross } from "@clauseo/components/icons/icons.tsx";
+import { IconBrowser, IconCross, IconDocuments } from "@clauseo/components/icons/icons.tsx";
 import { useDisplay } from "@clauseo/components/lib/display.ts";
 import { rt } from "@clauseo/components/lib/words-room.ts";
 import { bw } from "@clauseo/components/lib/words-browser.ts";
@@ -36,6 +36,7 @@ export function RoomPane({
   viewPanel = null,
   onCloseView = () => {},
   browser = null,
+  browserWaits = false,
 }: {
   /** How many papers the head counts; null while they are not listed. */
   count: number | null;
@@ -56,6 +57,8 @@ export function RoomPane({
   /** The agent's browser while it runs (browser/browser-pane.tsx), its tab "Browser"; null while none runs. It has no
    * close of its own: it goes when the browser stops. */
   browser?: ReactNode;
+  /** The browser waits on the lawyer: its tab carries the court-yellow dot. */
+  browserWaits?: boolean;
 }) {
   const { lang } = useDisplay();
   const { id, nodes } = useRoom();
@@ -111,13 +114,32 @@ export function RoomPane({
   // nothing listed, no helper and no view: the pane keeps its bare surface
   if (alone && count === null && papers == null) return null;
   const tabs: TabOption<PaneTab>[] = [
-    { value: "papers", label: count === null ? papersWord : `${papersWord} ${count}` },
+    {
+      value: "papers",
+      label: count === null ? papersWord : `${papersWord} ${count}`,
+      icon: <IconDocuments size={16} />,
+    },
   ];
   if (shown !== null)
     tabs.push({ value: "helper", label: rt(lang, "Helper: {task}", { task: shown.task }) });
   if (view !== null)
     tabs.push({ value: "view", label: rt(lang, "View: {title}", { title: view.title }) });
-  if (hasBrowser) tabs.push({ value: "browser", label: bw(lang, "Browser") });
+  if (hasBrowser)
+    tabs.push({
+      value: "browser",
+      label: bw(lang, "Browser"),
+      icon: <IconBrowser size={16} />,
+      ...(browserWaits
+        ? {
+            mark: (
+              <>
+                <i className="pane-tab-wait" aria-hidden="true" />
+                <span className="sr-only">{bw(lang, "Clauseo needs you in the browser")}</span>
+              </>
+            ),
+          }
+        : {}),
+    });
   // what the close closes: the tab in front, or, with the papers in front, the one other tab there is; the browser's
   // tab has none
   const closes: "helper" | "view" | null =
@@ -142,6 +164,7 @@ export function RoomPane({
         <header className="wall-head pane-head">
           {alone ? (
             <Heading level={2} className="wall-title" id={id("papers-head")}>
+              <IconDocuments size={16} className="wall-title-icon" />
               {papersWord} <span className="wall-count">{count}</span>
             </Heading>
           ) : (

@@ -3,7 +3,7 @@
 // conversation, so each opens fresh, with its own words in the field. The thread's list, its rows and the Markdown renderer are one chunk of
 // their own (chunk.ts, list.tsx), started as Work mounts; the session opens the thread only once it is in, so the
 // rows never wait for it. The composer and the transcript's box are here, for the first paint.
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, use, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type {
   ComposerHandle,
   ConfigMenu,
@@ -31,6 +31,9 @@ import { LazyThreadList, loadThread } from "./chunk.ts";
 import { pausedPick } from "./limit-words.ts";
 import { useBusy, useQuiet } from "./live.ts";
 import { asksPick, doingPick } from "./step-names.ts";
+import { BrowserAskCard } from "../browser/browser-ask.tsx";
+import { RoomBrowserContext, waitsOnLawyer } from "../browser/use-browser.ts";
+import { bw } from "@clauseo/components/lib/words-browser.ts";
 import {
   ThreadActionsContext,
   useThreadSession,
@@ -209,7 +212,13 @@ export function Work({
   const shownChoice = session.thread === null ? choice : hold.choice;
   // what the running step is doing, for the working line in place of "Answering."
   const pickDoing = useMemo(() => doingPick(lang), [lang]);
-  const doing = useStreamPart(store, stream, pickDoing);
+  const stepDoing = useStreamPart(store, stream, pickDoing);
+  // the open conversation's browser waiting on the lawyer: the working line says so (browser/, decision record 0065)
+  const browser = use(RoomBrowserContext)?.panel ?? null;
+  const doing =
+    browser !== null && waitsOnLawyer(browser)
+      ? bw(lang, "Waiting for you in the browser.")
+      : stepDoing;
   // a permission prompt or a question waiting on the lawyer: the working line says so, and the pen stops
   const asks = useStreamPart(store, stream, asksPick);
   const { brk, live } = useThreadBreak(store, stream);
@@ -362,6 +371,7 @@ export function Work({
           )}
         </div>
       </ThreadActionsContext>
+      {!archived && <BrowserAskCard />}
       {archived ? (
         <ArchivedLine />
       ) : (

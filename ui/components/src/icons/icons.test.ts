@@ -14,6 +14,7 @@ test("names.ts lists every icon icons.tsx exports, once", () => {
 test("Clauseo's own glyphs live in glyphs.tsx, outside the Lucide file's licence", () => {
   expect(sorted(Object.keys(glyphs))).toEqual([
     "IconAccept",
+    "IconDocuments",
     "IconFileEmail",
     "IconFileExcel",
     "IconFileGeneric",
@@ -26,7 +27,7 @@ test("Clauseo's own glyphs live in glyphs.tsx, outside the Lucide file's licence
     "IconSafeWorkspace",
   ]);
   const lucide = new Set(Object.keys(icons).filter((name) => !(name in glyphs)));
-  expect(lucide.size).toBe(ICON_NAMES.length - 11);
+  expect(lucide.size).toBe(ICON_NAMES.length - 12);
 });
 
 /** Each vertical line's x in an icon's paths: the x of every "M{x} {y}v…" or "…V…" segment that starts one. */

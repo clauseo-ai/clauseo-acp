@@ -23,7 +23,9 @@ use futures::channel::oneshot;
 use serde_json::{Map, Value, json};
 
 /// The asks the window may send, one per message.
-pub const ASKS: [&str; 7] = ["watch", "take", "give", "tab", "dialog", "nav", "input"];
+pub const ASKS: [&str; 8] = [
+    "watch", "take", "give", "tab", "dialog", "nav", "size", "input",
+];
 /// The most bytes of one ask.
 pub const MAX_ASK_BYTES: usize = 64 * 1024;
 /// The most characters of a title, an address or a dialog's text the window gets.
