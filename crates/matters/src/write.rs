@@ -296,18 +296,9 @@ pub(crate) fn hide_dir(dir: &Path) {
 #[cfg(windows)]
 static HIDE_WARNED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+pub(crate) mod anchored;
 #[cfg(windows)]
 mod windows;
-#[cfg(windows)]
-use windows::move_no_replace;
-
-/// No `MoveFileExW` here: a drive with no hard links refuses the new name.
-#[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
-fn move_no_replace(_from: &Path, _to: &Path) -> io::Result<()> {
-    Err(io::ErrorKind::Unsupported.into())
-}
-
-pub(crate) mod anchored;
 #[cfg(all(windows, test))]
 pub(crate) use windows::{junction, set_foreign_reparse_tag};
 

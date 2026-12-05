@@ -51,13 +51,19 @@ clauseo-process = { path = "../process" }
 # (trash/windows.rs), whose progress sink `windows-core`'s `implement` builds.
 # `Win32_Security` and `Win32_Security_Authorization`: a temp file's ACL set to one that lets it
 # be removed (write/windows.rs).
+# `Wdk_Foundation`, `Wdk_Storage_FileSystem` and `Win32_System_IO`: `NtCreateFile` and
+# `NtSetInformationFile` relative to a folder's handle, for new documents placed by handle
+# (write/anchored/win.rs).
 [target.'cfg(windows)'.dependencies]
 windows = { workspace = true, features = [
+  "Wdk_Foundation",
+  "Wdk_Storage_FileSystem",
   "Win32_Foundation",
   "Win32_Security",
   "Win32_Security_Authorization",
   "Win32_Storage_FileSystem",
   "Win32_System_Com",
+  "Win32_System_IO",
   "Win32_UI_Shell",
 ] }
 windows-core = { workspace = true }

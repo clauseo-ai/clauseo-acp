@@ -101,8 +101,7 @@ pub fn document(chat: &Chat, today_ms: i64) -> String {
     out
 }
 
-/// The line of `chat`'s document that names it, `chat: <key>`, in its front matter: how a
-/// matter finds the document again after a write was cut short (`clauseo_matters`).
+/// The line of `chat`'s document that names it, `chat: <key>`, in its front matter.
 pub fn marker(chat: &Chat) -> String {
     format!("chat: {}", chat.key())
 }

@@ -11,12 +11,16 @@
 //!   document's folder are each opened once and used by handle; a link at any of them (an app
 //!   folder that is a link to elsewhere) fails the write, and nothing lands outside the matter.
 //! - `.clauseo/added-documents.json` records each key with the path it took, written whole by
-//!   a temp file and a rename. Before a batch is placed, its keys are recorded as pending, with
-//!   the folder each goes in and its marker: a line every document holds in its first
-//!   [`MARKER_BYTES`] bytes (`chat: <key>`). After the batch the record is written again with
-//!   the paths. A stop or a failed record between the two leaves the keys pending; the next
-//!   write finds each pending document by its marker in its folder and records it, so a retry
-//!   writes no numbered copy.
+//!   a temp file and a rename. Before a batch is placed, its keys are recorded as pending, each
+//!   with its document's exact identity: its folder, the name it asks for, its length and the
+//!   SHA-1 of its bytes. After the batch the record is written again with the paths. A stop or
+//!   a failed record between the two leaves the keys pending; the next write finds each pending
+//!   document by that identity (`documents/recover.rs`) and records it, so a retry writes no
+//!   numbered copy, and a file that only quotes a chat is never taken for it.
+//! - The matter's marker is read through the `.clauseo` the write then uses, opened from the
+//!   matter folder's own handle: the folder checked is the folder written.
+//! - Every path the record holds must be `<folder>/<name>`, two plain names; one that is not
+//!   fails the read, as a damaged record does.
 //! - A key counts as added while its file is still at its path ([`added_keys`]), so a document
 //!   the lawyer deleted can come back, and one they renamed or moved comes again under its old
 //!   name.
@@ -32,7 +36,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::io::{self, Read as _, Write as _};
 use std::path::Path;
 
-use clauseo_protocol::MatterPath;
+use clauseo_protocol::{MatterId, MatterPath};
 use serde::{Deserialize, Serialize};
 
 use crate::bring_in::exists;
@@ -52,9 +56,6 @@ const INCOMING: &str = "incoming-documents";
 /// The most bytes of a ledger read back, and written.
 pub const LEDGER_MAX: u64 = 32 * 1024 * 1024;
 
-/// A document's marker line sits within its first this many bytes.
-pub const MARKER_BYTES: usize = 4096;
-
 /// The most numbered names tried for one document.
 const TRIES: u32 = 999;
 
@@ -69,9 +70,6 @@ pub struct NewDocument {
     pub name: String,
     /// Its bytes.
     pub bytes: Vec<u8>,
-    /// A line of its own in its first [`MARKER_BYTES`] bytes that names it (`chat: <key>`):
-    /// how a write cut short finds it again.
-    pub marker: String,
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -85,10 +83,13 @@ struct Ledger {
     pending: BTreeMap<String, Pending>,
 }
 
+/// A document a batch began to place: where, under which name, and exactly what.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct Pending {
     folder: String,
-    marker: String,
+    name: String,
+    bytes: u64,
+    sha1: String,
 }
 
 /// The most bytes of a ledger; smaller in tests that set it.
@@ -117,8 +118,25 @@ fn read_ledger(clauseo: &Folder) -> Result<Ledger, Error> {
         let err = io::Error::new(io::ErrorKind::FileTooLarge, "the record is too big to read");
         return Err(failed("read", &path, err, Vec::new()));
     }
-    serde_json::from_slice(&bytes)
-        .map_err(|err| failed("read", &path, io::Error::other(err), Vec::new()))
+    let ledger: Ledger = serde_json::from_slice(&bytes)
+        .map_err(|err| failed("read", &path, io::Error::other(err), Vec::new()))?;
+    let plain = |folder: &str, name: &str| is_one_name(folder) && is_one_name(name);
+    let paths_ok = ledger.documents.values().all(|rel| {
+        rel.split_once('/')
+            .is_some_and(|(folder, name)| plain(folder, name) && MatterPath::new(rel).is_ok())
+    }) && ledger.pending.values().all(|p| {
+        plain(&p.folder, &p.name)
+            && p.sha1.len() == 40
+            && p.sha1.bytes().all(|b| b.is_ascii_hexdigit())
+    });
+    if !paths_ok {
+        let err = io::Error::new(
+            io::ErrorKind::InvalidData,
+            "the record names a path that is not <folder>/<name>",
+        );
+        return Err(failed("read", &path, err, Vec::new()));
+    }
+    Ok(ledger)
 }
 
 /// Writes `ledger` whole, by a temp file and a rename, within [`LEDGER_MAX`]: past it, the keys
@@ -187,7 +205,7 @@ pub fn has_added(folder: &Path) -> bool {
 /// record and stats; writes nothing. Safe off the matter's thread: a write racing it only makes
 /// a key look missing or present a moment early. A record that does not read is an error.
 pub fn added_keys(folder: &Path) -> Result<BTreeSet<String>, Error> {
-    let Some(ledger) = open_ledger(folder)?.map(|(_, _, ledger)| ledger) else {
+    let Some(ledger) = open_ledger(folder, None)?.map(|(_, _, ledger)| ledger) else {
         return Ok(BTreeSet::new());
     };
     Ok(present(folder, &ledger))
@@ -204,109 +222,74 @@ fn present(folder: &Path, ledger: &Ledger) -> BTreeSet<String> {
 }
 
 /// The matter folder and its `.clauseo`, opened, and the ledger; `None` with no `.clauseo`.
-fn open_ledger(folder: &Path) -> Result<Option<(Folder, Folder, Ledger)>, Error> {
+/// With `id`, `.clauseo/matter.json`, read through that same opened `.clauseo`, must name it.
+fn open_ledger(
+    folder: &Path,
+    id: Option<MatterId>,
+) -> Result<Option<(Folder, Folder, Ledger)>, Error> {
     let root = Folder::open(folder).map_err(|err| failed("open", folder, err, Vec::new()))?;
     let clauseo = match root.child(json::DIR, false) {
         Ok(dir) => dir,
-        Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(None),
+        Err(err) if err.kind() == io::ErrorKind::NotFound => {
+            return match id {
+                None => Ok(None),
+                Some(id) => json::Found::NoMarker.require(folder, id).map(|()| None),
+            };
+        }
         Err(err) => return Err(failed("open", &folder.join(json::DIR), err, Vec::new())),
     };
+    if let Some(id) = id {
+        marker_in(&clauseo, folder)?.require(folder, id)?;
+    }
     let ledger = read_ledger(&clauseo)?;
     Ok(Some((root, clauseo, ledger)))
 }
 
-/// Records the documents a write left pending (found by their markers), then answers the keys
-/// added (see [`added_keys`]). Writes the record only when something was pending.
-pub(crate) fn settle(folder: &Path) -> Result<BTreeSet<String>, Error> {
-    let Some((root, clauseo, mut ledger)) = open_ledger(folder)? else {
+/// What `matter.json` in the open `clauseo` says, read through that handle, never a link.
+fn marker_in(clauseo: &Folder, folder: &Path) -> Result<json::Found, Error> {
+    let file = match clauseo.open_file(json::FILE) {
+        Ok(file) => file,
+        Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(json::Found::NoMarker),
+        Err(err) => return Err(Error::io("read", json::path(folder), err)),
+    };
+    let mut bytes = Vec::new();
+    file.take(MARKER_MAX)
+        .read_to_end(&mut bytes)
+        .map_err(|err| Error::io("read", json::path(folder), err))?;
+    Ok(json::found_in(&bytes))
+}
+
+/// The most bytes of `matter.json` read.
+const MARKER_MAX: u64 = 64 * 1024;
+
+/// Records the documents a write left pending (found by their identity), then answers the keys
+/// added (see [`added_keys`]), once the marker names matter `id`. Writes the record only when
+/// something was pending.
+pub(crate) fn settle(folder: &Path, id: MatterId) -> Result<BTreeSet<String>, Error> {
+    let Some((root, clauseo, mut ledger)) = open_ledger(folder, Some(id))? else {
         return Ok(BTreeSet::new());
     };
-    reconcile(folder, &root, &clauseo, &mut ledger)?;
+    recover::reconcile(folder, &root, &clauseo, &mut ledger)?;
     Ok(present(folder, &ledger))
-}
-
-/// Finds each pending key's document in its folder by its marker and records it; drops the
-/// pending keys, found or not, and writes the record. Nothing when none is pending.
-fn reconcile(
-    folder: &Path,
-    root: &Folder,
-    clauseo: &Folder,
-    ledger: &mut Ledger,
-) -> Result<(), Error> {
-    if ledger.pending.is_empty() {
-        return Ok(());
-    }
-    let mut by_folder: BTreeMap<String, BTreeMap<String, String>> = BTreeMap::new();
-    for (key, pending) in std::mem::take(&mut ledger.pending) {
-        by_folder
-            .entry(pending.folder)
-            .or_default()
-            .insert(pending.marker, key);
-    }
-    for (sub, mut markers) in by_folder {
-        let dir = match root.child(&sub, false) {
-            Ok(dir) => dir,
-            Err(err) if err.kind() == io::ErrorKind::NotFound => continue,
-            Err(err) => return Err(failed("open", &folder.join(&sub), err, Vec::new())),
-        };
-        let mut names = dir
-            .names()
-            .map_err(|err| failed("list", dir.path(), err, Vec::new()))?;
-        names.sort();
-        for (name, file) in names {
-            if !file || markers.is_empty() {
-                continue;
-            }
-            let Ok(head) = head_of(&dir, &name) else {
-                continue;
-            };
-            let found = markers.keys().find(|m| holds_marker(&head, m)).cloned();
-            if let Some(key) = found.and_then(|marker| markers.remove(&marker)) {
-                let rel = format!("{sub}/{name}");
-                if MatterPath::new(&rel).is_ok() {
-                    ledger.documents.insert(key, rel);
-                }
-            }
-        }
-    }
-    write_ledger(folder, clauseo, ledger, 0)
-}
-
-/// The first [`MARKER_BYTES`] bytes of the file `name` in `dir`, never through a link.
-fn head_of(dir: &Folder, name: &str) -> io::Result<Vec<u8>> {
-    let file = dir.open_file(name)?;
-    if !file.metadata()?.is_file() {
-        return Err(io::ErrorKind::InvalidInput.into());
-    }
-    let mut head = Vec::with_capacity(MARKER_BYTES);
-    file.take(MARKER_BYTES as u64).read_to_end(&mut head)?;
-    Ok(head)
-}
-
-/// Whether `marker` is a whole line of `head` (a cut last line does not count).
-fn holds_marker(head: &[u8], marker: &str) -> bool {
-    let mut lines: Vec<&[u8]> = head.split(|&b| b == b'\n').collect();
-    if head.len() >= MARKER_BYTES {
-        lines.pop();
-    }
-    lines
-        .into_iter()
-        .any(|line| line.strip_suffix(b"\r").unwrap_or(line) == marker.as_bytes())
 }
 
 /// Writes `docs` into `folder` (see the module), skipping each key added before; answers the
 /// paths written, in `docs`' order.
-pub(crate) fn add(folder: &Path, docs: &[NewDocument]) -> Result<Vec<MatterPath>, Error> {
+pub(crate) fn add(
+    folder: &Path,
+    id: MatterId,
+    docs: &[NewDocument],
+) -> Result<Vec<MatterPath>, Error> {
     for doc in docs {
         check(doc)?;
     }
-    let root = Folder::open(folder).map_err(|err| failed("open", folder, err, Vec::new()))?;
-    let clauseo = root
-        .child(json::DIR, false)
-        .map_err(|err| failed("open", &folder.join(json::DIR), err, Vec::new()))?;
-    let mut ledger = read_ledger(&clauseo)?;
+    let Some((root, clauseo, mut ledger)) = open_ledger(folder, Some(id))? else {
+        return json::Found::NoMarker
+            .require(folder, id)
+            .map(|()| Vec::new());
+    };
     ledger.version = 1;
-    reconcile(folder, &root, &clauseo, &mut ledger)?;
+    recover::reconcile(folder, &root, &clauseo, &mut ledger)?;
     let mut added = present(folder, &ledger);
     let todo: Vec<&NewDocument> = docs
         .iter()
@@ -318,7 +301,9 @@ pub(crate) fn add(folder: &Path, docs: &[NewDocument]) -> Result<Vec<MatterPath>
     for doc in &todo {
         let pending = Pending {
             folder: doc.folder.clone(),
-            marker: doc.marker.clone(),
+            name: doc.name.clone(),
+            bytes: doc.bytes.len() as u64,
+            sha1: recover::sha1_hex(&doc.bytes)?,
         };
         ledger.pending.insert(doc.key.clone(), pending);
     }
@@ -359,15 +344,12 @@ pub(crate) fn add(folder: &Path, docs: &[NewDocument]) -> Result<Vec<MatterPath>
     }
 }
 
-/// A document's folder, name and marker, checked before anything is written.
+/// A document's folder and name, checked before anything is written.
 fn check(doc: &NewDocument) -> Result<(), Error> {
-    let bad = |why| Err(Error::BringInStale { why });
     if !is_one_name(&doc.folder) || !is_one_name(&doc.name) {
-        return bad("a document's folder or name is no plain name");
-    }
-    let head = doc.bytes.get(..MARKER_BYTES).unwrap_or(&doc.bytes);
-    if doc.marker.is_empty() || doc.marker.contains('\n') || !holds_marker(head, &doc.marker) {
-        return bad("a document holds no marker line near its start");
+        return Err(Error::BringInStale {
+            why: "a document's folder or name is no plain name",
+        });
     }
     Ok(())
 }
@@ -430,7 +412,8 @@ fn add_one(
             .filter(|_| is_one_name(&name))
             .ok_or_else(|| bad("a document's numbered name is no matter path"))?;
         #[cfg(test)]
-        tests::before_place(&dir, &name);
+        tests::before_place(&dir, &name)
+            .map_err(|err| failed("rename", &dir.path().join(&name), err, Vec::new()))?;
         let placed = staging
             .place(temp, &dir, &name)
             .map_err(|err| failed("rename", &dir.path().join(&name), err, Vec::new()))?;
@@ -487,6 +470,8 @@ fn naming(error: Error, placed: Vec<MatterPath>) -> Error {
     }
     error
 }
+
+mod recover;
 
 #[cfg(test)]
 #[path = "documents_tests.rs"]

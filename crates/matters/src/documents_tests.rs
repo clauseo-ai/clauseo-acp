@@ -3,8 +3,14 @@ use std::cell::{Cell, RefCell};
 use super::*;
 use crate::test_dir::TestDir;
 use crate::write;
+use clauseo_protocol::MatterId;
+use std::path::PathBuf;
 
 thread_local! {
+    /// The app folder to swap for a link to the other folder just before a document is placed.
+    static SWAP: RefCell<Option<(PathBuf, PathBuf)>> = const { RefCell::new(None) };
+    /// A name whose placement fails, as a full disk would.
+    static FAIL_PLACE: RefCell<Option<String>> = const { RefCell::new(None) };
     /// The ledger's limit in this thread's test, when set.
     pub(super) static LEDGER_LIMIT: Cell<Option<u64>> = const { Cell::new(None) };
     /// Fails this thread's next record of placed documents (a ledger with nothing pending).
@@ -13,14 +19,28 @@ thread_local! {
     static TAKE_BEFORE: RefCell<Option<String>> = const { RefCell::new(None) };
 }
 
-/// Tests: the lawyer saves a file at `name` in the instant before the document takes it.
-pub(super) fn before_place(dir: &Folder, name: &str) {
+/// Tests, just before a document takes `name` in `dir`: the lawyer saves a file there, an
+/// agent swaps the app folder for a link, or the placement fails.
+pub(super) fn before_place(dir: &Folder, name: &str) -> io::Result<()> {
     let take = TAKE_BEFORE.with_borrow(|n| n.as_deref() == Some(name));
     if take {
         TAKE_BEFORE.set(None);
         let mut file = dir.create_file(name).unwrap();
         file.write_all(b"the lawyer's own").unwrap();
     }
+    if let Some((app, outside)) = SWAP.take() {
+        write::rename(&app, &app.with_extension("moved")).unwrap();
+        link(&outside, &app);
+    }
+    if FAIL_PLACE.with_borrow(|n| n.as_deref() == Some(name)) {
+        return Err(io::Error::other("injected"));
+    }
+    Ok(())
+}
+
+/// The matter every test writes into.
+fn id() -> MatterId {
+    "01910000-0000-7000-8000-000000000001".parse().unwrap()
 }
 
 fn doc(key: &str, name: &str, text: &str) -> NewDocument {
@@ -29,15 +49,28 @@ fn doc(key: &str, name: &str, text: &str) -> NewDocument {
         folder: "ChatGPT".to_owned(),
         name: name.to_owned(),
         bytes: format!("---\nchat: {key}\n---\n\n{text}\n").into_bytes(),
-        marker: format!("chat: {key}"),
     }
 }
 
-/// A matter folder: a test folder with its `.clauseo`.
+/// Makes `folder` matter [`id`]'s: its `.clauseo/matter.json`.
+fn make(folder: &Path) {
+    write::create_dir_all(folder).unwrap();
+    json::write(folder, id(), clauseo_protocol::Timestamp::new(0).unwrap()).unwrap();
+}
+
+/// A matter folder: a test folder with its `.clauseo` and marker.
 fn matter(name: &str) -> TestDir {
     let dir = TestDir::new(name);
-    write::create_dir_all(&dir.path().join(json::DIR)).unwrap();
+    make(dir.path());
     dir
+}
+
+/// A link at `link` to the folder `target`: a symlink, or on Windows a junction.
+fn link(target: &Path, link: &Path) {
+    #[cfg(unix)]
+    symlink(target, link);
+    #[cfg(windows)]
+    write::junction(target, link);
 }
 
 fn paths(placed: &[MatterPath]) -> Vec<&str> {
@@ -73,7 +106,7 @@ fn documents_go_in_their_folder_never_over_a_file_and_once_per_key() {
         doc("chatgpt:2", "2025-03-04 Lease.md", "two"),
         doc("chatgpt:1", "2025-03-04 Lease.md", "one again"),
     ];
-    let placed = add(folder, &docs).unwrap();
+    let placed = add(folder, id(), &docs).unwrap();
     assert_eq!(
         paths(&placed),
         [
@@ -87,7 +120,7 @@ fn documents_go_in_their_folder_never_over_a_file_and_once_per_key() {
     );
     assert!(read(folder, "ChatGPT/2025-03-04 Lease (2).md").contains("one"));
     // a second import of the same chats writes nothing
-    assert_eq!(add(folder, &docs).unwrap().len(), 0);
+    assert_eq!(add(folder, id(), &docs).unwrap().len(), 0);
     assert_eq!(added_keys(folder).unwrap().len(), 2);
     // nothing left in the staging folder, and nothing pending
     assert!(!folder.join(json::DIR).join(INCOMING).exists());
@@ -100,19 +133,19 @@ fn a_document_the_lawyer_deleted_can_come_back() {
     let folder = dir.path();
     let docs = [doc("claude:a", "2025-01-01 Notes.md", "x")];
     assert_eq!(
-        paths(&add(folder, &docs).unwrap()),
+        paths(&add(folder, id(), &docs).unwrap()),
         ["ChatGPT/2025-01-01 Notes.md"]
     );
     write::remove_file(&folder.join("ChatGPT/2025-01-01 Notes.md")).unwrap();
     assert_eq!(added_keys(folder).unwrap().len(), 0);
     assert_eq!(
-        paths(&add(folder, &docs).unwrap()),
+        paths(&add(folder, id(), &docs).unwrap()),
         ["ChatGPT/2025-01-01 Notes.md"]
     );
 }
 
 #[test]
-fn a_name_that_leaves_its_folder_or_a_document_with_no_marker_is_refused() {
+fn a_name_that_leaves_its_folder_or_another_matters_folder_is_refused() {
     let dir = matter("documents-refused");
     let folder = dir.path();
     for (sub, name) in [
@@ -123,16 +156,16 @@ fn a_name_that_leaves_its_folder_or_a_document_with_no_marker_is_refused() {
     ] {
         let mut bad = doc("k", name, "x");
         bad.folder = sub.to_owned();
-        let error = add(folder, &[bad]).unwrap_err();
+        let error = add(folder, id(), &[bad]).unwrap_err();
         assert!(
             matches!(error, Error::BringInStale { .. }),
             "{sub}/{name}: {error}"
         );
     }
-    let mut unmarked = doc("k", "x.md", "x");
-    unmarked.marker = "chat: other".to_owned();
-    let error = add(folder, &[unmarked]).unwrap_err();
-    assert!(matches!(error, Error::BringInStale { .. }), "{error}");
+    // a folder whose marker names another matter
+    let other: MatterId = "01910000-0000-7000-8000-000000000002".parse().unwrap();
+    let error = crate::documents::add(folder, other, &[doc("k", "x.md", "x")]).unwrap_err();
+    assert!(matches!(error, Error::FolderMissing { .. }), "{error}");
     assert!(!folder.join("x.md").exists());
     assert!(!folder.join(json::DIR).join(LEDGER).exists());
 }
@@ -151,11 +184,11 @@ fn symlink(target: &Path, link: &Path) {
 fn a_linked_app_folder_or_clauseo_is_refused_and_nothing_lands_outside() {
     let dir = matter("documents-linked");
     let folder = dir.path().join("matter");
-    write::create_dir_all(&folder.join(json::DIR)).unwrap();
+    make(&folder);
     let outside = dir.path().join("outside");
     write::create_dir_all(&outside).unwrap();
     symlink(&outside, &folder.join("ChatGPT"));
-    let error = add(&folder, &[doc("chatgpt:1", "Notes.md", "x")]).unwrap_err();
+    let error = add(&folder, id(), &[doc("chatgpt:1", "Notes.md", "x")]).unwrap_err();
     assert!(
         matches!(&error, Error::BringInFailed { op: "open", .. }),
         "{error}"
@@ -165,15 +198,17 @@ fn a_linked_app_folder_or_clauseo_is_refused_and_nothing_lands_outside() {
     // `.clauseo` a link: the ledger and the staging folder would land outside.
     let other = dir.path().join("other");
     write::create_dir_all(&other).unwrap();
+    make(&outside);
     symlink(&outside, &other.join(json::DIR));
     let mut elsewhere = doc("chatgpt:2", "Notes.md", "x");
     elsewhere.folder = "Claude".to_owned();
-    let error = add(&other, &[elsewhere]).unwrap_err();
+    let error = add(&other, id(), &[elsewhere]).unwrap_err();
     assert!(
         matches!(&error, Error::BringInFailed { op: "open", .. }),
         "{error}"
     );
-    assert_eq!(names_in(&outside), Vec::<String>::new());
+    assert_eq!(names_in(&outside), [json::DIR]);
+    assert_eq!(names_in(&outside.join(json::DIR)), ["matter.json"]);
     assert!(!other.join("Claude").exists());
 }
 
@@ -184,7 +219,7 @@ fn a_file_saved_at_the_name_while_placing_is_never_replaced() {
         let folder = dir.path();
         crate::write::anchored::NO_HARD_LINKS.set(no_links);
         TAKE_BEFORE.set(Some("Notes.md".to_owned()));
-        let placed = add(folder, &[doc("chatgpt:1", "Notes.md", "mine")]);
+        let placed = add(folder, id(), &[doc("chatgpt:1", "Notes.md", "mine")]);
         crate::write::anchored::NO_HARD_LINKS.set(false);
         assert_eq!(
             paths(&placed.unwrap()),
@@ -205,7 +240,7 @@ fn a_failed_record_is_found_again_and_a_retry_writes_no_copy() {
         doc("chatgpt:2", "Two.md", "two"),
     ];
     FAIL_RECORD.set(true);
-    let error = add(folder, &docs).unwrap_err();
+    let error = add(folder, id(), &docs).unwrap_err();
     FAIL_RECORD.set(false);
     let Error::BringInFailed { op, placed, .. } = &error else {
         panic!("{error}");
@@ -217,8 +252,8 @@ fn a_failed_record_is_found_again_and_a_retry_writes_no_copy() {
     // the record still says both are pending; the read-only view counts neither yet
     assert!(read(folder, ".clauseo/added-documents.json").contains("pending"));
     assert_eq!(added_keys(folder).unwrap().len(), 0);
-    // the retry finds both by their markers and writes nothing again
-    assert_eq!(add(folder, &docs).unwrap().len(), 0);
+    // the retry finds both by their identity and writes nothing again
+    assert_eq!(add(folder, id(), &docs).unwrap().len(), 0);
     assert_eq!(names_in(&folder.join("ChatGPT")), ["One.md", "Two.md"]);
     assert_eq!(added_keys(folder).unwrap().len(), 2);
     assert!(!read(folder, ".clauseo/added-documents.json").contains("pending"));
@@ -232,7 +267,7 @@ fn a_ledger_that_does_not_read_or_would_pass_its_limit_fails_before_any_write() 
     write::create_new(&ledger)
         .and_then(|mut file| file.write_all(b"{ not json"))
         .unwrap();
-    let error = add(folder, &[doc("chatgpt:1", "One.md", "one")]).unwrap_err();
+    let error = add(folder, id(), &[doc("chatgpt:1", "One.md", "one")]).unwrap_err();
     assert!(
         matches!(&error, Error::BringInFailed { op: "read", .. }),
         "{error}"
@@ -242,7 +277,7 @@ fn a_ledger_that_does_not_read_or_would_pass_its_limit_fails_before_any_write() 
 
     write::remove_file(&ledger).unwrap();
     LEDGER_LIMIT.set(Some(64));
-    let error = add(folder, &[doc("chatgpt:1", "One.md", "one")]).unwrap_err();
+    let error = add(folder, id(), &[doc("chatgpt:1", "One.md", "one")]).unwrap_err();
     LEDGER_LIMIT.set(None);
     assert!(
         matches!(&error, Error::BringInFailed { op: "record", .. }),
@@ -259,10 +294,94 @@ fn a_numbered_name_past_a_path_segment_is_refused_not_written() {
     let name = format!("{}.md", "語".repeat(84));
     assert_eq!(name.len(), 255);
     assert_eq!(
-        paths(&add(folder, &[doc("a", &name, "x")]).unwrap()).len(),
+        paths(&add(folder, id(), &[doc("a", &name, "x")]).unwrap()).len(),
         1
     );
-    let error = add(folder, &[doc("b", &name, "y")]).unwrap_err();
+    let error = add(folder, id(), &[doc("b", &name, "y")]).unwrap_err();
     assert!(matches!(error, Error::BringInStale { .. }), "{error}");
     assert_eq!(names_in(&folder.join("ChatGPT")), [name]);
+}
+
+#[test]
+fn an_app_folder_swapped_for_a_link_after_it_was_opened_takes_nothing_outside() {
+    let dir = matter("documents-swap");
+    let folder = dir.path().join("matter");
+    make(&folder);
+    let outside = dir.path().join("outside");
+    write::create_dir_all(&outside).unwrap();
+    write::create_dir_all(&folder.join("ChatGPT")).unwrap();
+    SWAP.set(Some((folder.join("ChatGPT"), outside.clone())));
+    let placed = add(&folder, id(), &[doc("chatgpt:1", "Notes.md", "x")]);
+    // The document went where the opened folder now is, never through the link.
+    assert_eq!(names_in(&outside), Vec::<String>::new());
+    assert_eq!(names_in(&folder.join("ChatGPT.moved")), ["Notes.md"]);
+    assert_eq!(paths(&placed.unwrap()), ["ChatGPT/Notes.md"]);
+}
+
+#[test]
+fn a_document_that_quotes_a_pending_chat_is_never_taken_for_it() {
+    let dir = matter("documents-quote");
+    let folder = dir.path();
+    // Two's words quote Three's front matter, its key and all; Three's placement fails.
+    let quoting = doc("chatgpt:2", "Two.md", "it said\nchat: chatgpt:3\n---");
+    let docs = [quoting, doc("chatgpt:3", "Three.md", "three")];
+    FAIL_PLACE.set(Some("Three.md".to_owned()));
+    let error = add(folder, id(), &docs).unwrap_err();
+    FAIL_PLACE.set(None);
+    assert!(matches!(&error, Error::BringInFailed { .. }), "{error}");
+    assert!(read(folder, ".clauseo/added-documents.json").contains("chatgpt:3"));
+    // the retry does not credit Two's file to Three: Three is written
+    assert_eq!(
+        paths(&add(folder, id(), &docs).unwrap()),
+        ["ChatGPT/Three.md"]
+    );
+    assert_eq!(names_in(&folder.join("ChatGPT")), ["Three.md", "Two.md"]);
+    assert_eq!(added_keys(folder).unwrap().len(), 2);
+}
+
+#[test]
+fn a_record_whose_path_leaves_its_folders_does_not_read() {
+    let dir = matter("documents-bad-path");
+    let folder = dir.path();
+    for rel in ["../outside.md", "ChatGPT/../../x.md", "a/b/c.md", "/etc/x"] {
+        let ledger = folder.join(json::DIR).join(LEDGER);
+        let _gone = write::remove_file(&ledger);
+        let text = format!(
+            "{{\"version\":1,\"documents\":{{\"k\":{}}}}}",
+            serde_json::json!(rel)
+        );
+        write::create_new(&ledger)
+            .and_then(|mut file| file.write_all(text.as_bytes()))
+            .unwrap();
+        let error = add(folder, id(), &[doc("chatgpt:1", "One.md", "one")]).unwrap_err();
+        assert!(
+            matches!(&error, Error::BringInFailed { op: "read", .. }),
+            "{rel}: {error}"
+        );
+        assert!(added_keys(folder).is_err(), "{rel}");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_pending_documents_candidate_that_does_not_read_fails_the_settle() {
+    use std::os::unix::fs::PermissionsExt as _;
+    let dir = matter("documents-unreadable");
+    let folder = dir.path();
+    let docs = [doc("chatgpt:1", "One.md", "one")];
+    FAIL_RECORD.set(true);
+    let _failed = add(folder, id(), &docs).unwrap_err();
+    FAIL_RECORD.set(false);
+    let one = folder.join("ChatGPT/One.md");
+    write::set_permissions(&one, std::fs::Permissions::from_mode(0o000)).unwrap();
+    let error = add(folder, id(), &docs).unwrap_err();
+    write::set_permissions(&one, std::fs::Permissions::from_mode(0o644)).unwrap();
+    assert!(
+        matches!(&error, Error::BringInFailed { op: "read", .. }),
+        "{error}"
+    );
+    // still pending: nothing was dropped on a read that failed, and the next try settles it
+    assert!(read(folder, ".clauseo/added-documents.json").contains("pending"));
+    assert_eq!(add(folder, id(), &docs).unwrap().len(), 0);
+    assert_eq!(added_keys(folder).unwrap().len(), 1);
 }

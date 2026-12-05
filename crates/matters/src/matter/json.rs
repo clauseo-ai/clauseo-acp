@@ -16,7 +16,7 @@ use crate::{Error, MissingReason, fsync, write};
 /// The folder inside the matter folder that holds `matter.json`; excluded from every checkpoint.
 pub(crate) const DIR: &str = ".clauseo";
 /// The file's name.
-const FILE: &str = "matter.json";
+pub(crate) const FILE: &str = "matter.json";
 /// The version this crate writes.
 const VERSION: u32 = 1;
 
@@ -129,6 +129,12 @@ pub(crate) fn read(folder: &Path) -> Result<Found, Error> {
         Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(Found::NoMarker),
         Err(err) => Err(Error::io("read", file, err)),
     }
+}
+
+/// What the bytes of a `matter.json` say: a matter's id, or [`Found::Unreadable`].
+pub(crate) fn found_in(bytes: &[u8]) -> Found {
+    serde_json::from_slice::<MatterJson>(bytes)
+        .map_or(Found::Unreadable, |json| Found::Matter(json.matter_id))
 }
 
 /// Checks that `folder` exists and its `matter.json` names matter `id`.

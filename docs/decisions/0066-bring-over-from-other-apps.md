@@ -106,10 +106,13 @@ picker. Home shows one card that opens it. Three groups:
 - **Once each.** A chat's key is `<app>:<the app's id>`. `.clauseo/added-documents.json` in the
   matter folder records each key with the path it took; a key counts as brought over while its
   file is still there, so a deleted document can come back and a second import skips the rest.
-  Before a batch is placed its keys are recorded as pending with each document's marker line
-  (`chat: <key>`); a write cut short between placing and recording is settled on the next one by
-  finding each pending document by its marker, so a retry writes no numbered copy. A ledger that
-  does not read, or would pass its 32 MiB read limit, fails the write.
+  Before a batch is placed its keys are recorded as pending, each with its document's exact
+  identity (its folder, the name it asks for, its length and the SHA-1 of its bytes); a write cut
+  short between placing and recording is settled on the next one by finding each pending
+  document at that name or a numbered one with exactly those bytes, so a retry writes no
+  numbered copy and a document that only quotes another chat is never taken for it. A candidate
+  that does not read fails the settle. A ledger that does not read, names a path that is not
+  `<folder>/<name>`, or would pass its 32 MiB read limit, fails the write.
 
 ### Safety and privacy
 
@@ -149,9 +152,14 @@ picker. Home shows one card that opens it. Three groups:
   checkpoint records the documents as the lawyer's change. Documents are written through
   `clauseo_matters` (`Matter::add_documents`): the matter folder, `.clauseo`, the staging folder
   `.clauseo/incoming-documents/` and the app's folder are each opened once without following a
-  link and used by handle, so a linked folder fails the write and nothing lands outside; each
-  document is synced, then given its name by a hard link or a rename that never replaces
-  (`RENAME_NOREPLACE`, `RENAME_EXCL`, `MoveFileExW` without replace), never over a file.
+  link and used by handle (macOS and Linux: `openat` with `O_NOFOLLOW`; Windows: `NtCreateFile`
+  relative to the parent's handle with `FILE_OPEN_REPARSE_POINT`, a reparse point refused), so
+  a linked folder, or one swapped for a junction during the import, fails the write or is
+  never followed, and nothing lands outside. The matter's marker is read through the same
+  opened `.clauseo`. Each document is synced, then given its name by a hard link or a rename
+  that never replaces (`RENAME_NOREPLACE`, `RENAME_EXCL`; on Windows
+  `NtSetInformationFile(FileRenameInformation)` relative to the folder's handle with
+  `ReplaceIfExists` false), never over a file.
 - **Logs.** A read's failure logs its code only, never a path, a title or a chat's words.
 
 ### Skills

@@ -1,11 +1,11 @@
 //! Windows: `SetFileAttributesW` for [`super::hide_dir`], `ReplaceFileW` for a rewrite of a
-//! lawyer's file ([`super::Staged::rename`]), `MoveFileExW` for a new document's name, and,
-//! through a handle only, a temp file's identity (`GetFileInformationByHandle`), and its DACL
-//! (`SetSecurityInfo`), attributes and deletion (`SetFileInformationByHandle`) when its ACL
-//! refuses its removal ([`super::temps`]): the Win32 calls that change a file here.
+//! lawyer's file ([`super::Staged::rename`]), and, through a handle only, a temp file's identity
+//! (`GetFileInformationByHandle`), and its DACL (`SetSecurityInfo`), attributes and deletion
+//! (`SetFileInformationByHandle`) when its ACL refuses its removal ([`super::temps`]): the
+//! Win32 calls that change a file here.
 #![expect(
     unsafe_code,
-    reason = "FFI to SetFileAttributesW, ReplaceFileW, MoveFileExW, and the handle calls for a temp file"
+    reason = "FFI to SetFileAttributesW, ReplaceFileW, and the handle calls for a temp file"
 )]
 
 use std::fs::File;
@@ -25,9 +25,8 @@ use windows::Win32::Security::{
 use windows::Win32::Storage::FileSystem::{
     BY_HANDLE_FILE_INFORMATION, FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_REPARSE_POINT,
     FILE_BASIC_INFO, FILE_DISPOSITION_INFO, FILE_FLAGS_AND_ATTRIBUTES, FileBasicInfo,
-    FileDispositionInfo, GetFileInformationByHandle, MOVEFILE_WRITE_THROUGH, MoveFileExW,
-    REPLACEFILE_IGNORE_ACL_ERRORS, REPLACEFILE_IGNORE_MERGE_ERRORS, ReplaceFileW,
-    SetFileAttributesW, SetFileInformationByHandle,
+    FileDispositionInfo, GetFileInformationByHandle, REPLACEFILE_IGNORE_ACL_ERRORS,
+    REPLACEFILE_IGNORE_MERGE_ERRORS, ReplaceFileW, SetFileAttributesW, SetFileInformationByHandle,
 };
 use windows::core::{BOOL, HSTRING};
 
@@ -61,16 +60,6 @@ pub(super) fn replace_file(replaced: &Path, replacement: &Path, backup: &Path) -
     // reserved pointers are null, as the call requires; it keeps no pointer.
     unsafe { ReplaceFileW(&replaced, &replacement, &backup, flags, None, None) }
         .map_err(win32_io_error)
-}
-
-/// Moves the file `from` to `to` without `MOVEFILE_REPLACE_EXISTING`, so it fails
-/// (`ERROR_ALREADY_EXISTS`, `AlreadyExists`) when `to` is taken: a new document's name on a
-/// drive with no hard links (`anchored.rs`). Both paths go through [`long_path`].
-pub(super) fn move_no_replace(from: &Path, to: &Path) -> io::Result<()> {
-    let from = HSTRING::from(long_path(from).as_path());
-    let to = HSTRING::from(long_path(to).as_path());
-    // SAFETY: both are NUL-terminated UTF-16 strings that outlive the call; it keeps no pointer.
-    unsafe { MoveFileExW(&from, &to, MOVEFILE_WRITE_THROUGH) }.map_err(win32_io_error)
 }
 
 /// `FILE_ATTRIBUTE_NORMAL`: no attribute, read-only off.

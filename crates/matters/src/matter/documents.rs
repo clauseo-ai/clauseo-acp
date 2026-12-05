@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 
 use clauseo_protocol::MatterPath;
 
-use super::{Matter, json};
+use super::Matter;
 use crate::{Error, NewDocument};
 
 #[expect(
@@ -15,19 +15,19 @@ use crate::{Error, NewDocument};
 )]
 impl Matter {
     /// The keys of the documents [`Matter::add_documents`] wrote that are still where it put
-    /// them, after recording any a write cut short left pending (found by their markers).
+    /// them, after recording any a write cut short left pending (found by their identity), once
+    /// the marker, read through the folder the write uses, names this matter.
     /// [`Error::BringInFailed`] when Clauseo's record does not read or write.
     pub fn added_keys(&mut self) -> Result<BTreeSet<String>, Error> {
-        json::check(&self.folder, self.id)?;
-        crate::documents::settle(&self.folder)
+        crate::documents::settle(&self.folder, self.id)
     }
 
     /// Writes new documents into the folder, never over a file, skipping each key written
-    /// before, after checking the marker; answers the paths written. Takes no checkpoint: the
+    /// before, after checking the marker through the same opened folder; answers the paths
+    /// written. Takes no checkpoint: the
     /// next one records them as the lawyer's change. [`Error::BringInFailed`] when a write
     /// fails part way, naming the documents placed before it.
     pub fn add_documents(&mut self, docs: &[NewDocument]) -> Result<Vec<MatterPath>, Error> {
-        json::check(&self.folder, self.id)?;
-        crate::documents::add(&self.folder, docs)
+        crate::documents::add(&self.folder, self.id, docs)
     }
 }

@@ -7,10 +7,11 @@
 //!   O_NOFOLLOW`, and a name is given by `linkat` (fails when taken) or, on a drive with no
 //!   hard links, by `renameat2(RENAME_NOREPLACE)` (macOS: `renameatx_np(RENAME_EXCL)`), which
 //!   fails when taken too: never a replacing rename.
-//! - Elsewhere (Windows): the folder's path. A child folder is checked by its own metadata (no
-//!   link, no reparse point, a folder) when opened; a name is given by a hard link or by
-//!   `MoveFileExW` without `MOVEFILE_REPLACE_EXISTING`. A folder swapped between that check and
-//!   a later step is not caught there. Not verified on Windows.
+//! - Windows: a handle too (`anchored/win.rs`). A child folder or file opens by `NtCreateFile`
+//!   relative to its folder's handle with `FILE_OPEN_REPARSE_POINT`, and a handle whose
+//!   attributes say a reparse point is refused; a name is given by
+//!   `NtSetInformationFile(FileRenameInformation)` with `RootDirectory` the destination's
+//!   handle and `ReplaceIfExists` false. Compile-checked only; not run on Windows.
 
 use std::fs::File;
 use std::io;
@@ -22,6 +23,8 @@ pub(crate) struct Folder {
     path: PathBuf,
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     fd: rustix::fd::OwnedFd,
+    #[cfg(windows)]
+    handle: std::os::windows::io::OwnedHandle,
 }
 
 #[cfg(test)]
@@ -30,14 +33,15 @@ thread_local! {
     pub(crate) static NO_HARD_LINKS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
-/// Whether placements skip the hard link: in tests that set [`NO_HARD_LINKS`].
-#[cfg(test)]
+/// Whether placements skip the hard link: in tests that set [`NO_HARD_LINKS`] (Windows never
+/// links: its rename never replaces).
+#[cfg(all(test, not(windows)))]
 fn no_hard_links() -> bool {
     NO_HARD_LINKS.get()
 }
 
 /// Whether placements skip the hard link: never outside tests.
-#[cfg(not(test))]
+#[cfg(all(not(test), not(windows)))]
 const fn no_hard_links() -> bool {
     false
 }
@@ -174,111 +178,10 @@ mod imp {
     }
 }
 
-#[cfg(not(any(target_os = "linux", target_os = "macos")))]
-mod imp {
-    use std::fs::File;
-    use std::io;
-    use std::path::Path;
-
-    use super::{Folder, not_a_folder};
-
-    /// Whether `meta` (a path's own metadata) is a folder that is no link.
-    fn plain_folder(meta: &std::fs::Metadata) -> bool {
-        #[cfg(windows)]
-        {
-            use std::os::windows::fs::MetadataExt as _;
-            const REPARSE: u32 = 0x400;
-            meta.is_dir() && !meta.file_type().is_symlink() && meta.file_attributes() & REPARSE == 0
-        }
-        #[cfg(not(windows))]
-        {
-            meta.is_dir() && !meta.file_type().is_symlink()
-        }
-    }
-
-    pub(super) fn open(path: &Path) -> io::Result<Folder> {
-        if !std::fs::metadata(path)?.is_dir() {
-            return Err(not_a_folder());
-        }
-        Ok(Folder {
-            path: path.to_path_buf(),
-        })
-    }
-
-    pub(super) fn child(folder: &Folder, name: &str, create: bool) -> io::Result<Folder> {
-        let path = folder.path.join(name);
-        if create {
-            match crate::write::create_dir(&path) {
-                Ok(()) => {}
-                Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
-                Err(error) => return Err(error),
-            }
-        }
-        if !plain_folder(&std::fs::symlink_metadata(&path)?) {
-            return Err(not_a_folder());
-        }
-        Ok(Folder { path })
-    }
-
-    pub(super) fn create_file(folder: &Folder, name: &str) -> io::Result<File> {
-        crate::write::create_new(&folder.path.join(name))
-    }
-
-    pub(super) fn open_file(folder: &Folder, name: &str) -> io::Result<File> {
-        crate::write::open_read_nofollow(&folder.path.join(name))
-    }
-
-    pub(super) fn place(from: &Folder, name: &str, to: &Folder, dest: &str) -> io::Result<bool> {
-        let (from, dest) = (from.path.join(name), to.path.join(dest));
-        let linked = if super::no_hard_links() {
-            Err(io::ErrorKind::Unsupported.into())
-        } else {
-            crate::write::hard_link(&from, &dest)
-        };
-        match linked {
-            Ok(()) => {
-                let _gone = crate::write::delete_file(&from);
-                return Ok(true);
-            }
-            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => return Ok(false),
-            Err(_) => {}
-        }
-        match super::super::move_no_replace(&from, &dest) {
-            Ok(()) => Ok(true),
-            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => Ok(false),
-            Err(error) => Err(error),
-        }
-    }
-
-    pub(super) fn replace(folder: &Folder, temp: &str, name: &str) -> io::Result<()> {
-        crate::write::rename(&folder.path.join(temp), &folder.path.join(name))
-    }
-
-    pub(super) fn remove_file(folder: &Folder, name: &str) -> io::Result<()> {
-        crate::write::delete_file(&folder.path.join(name))
-    }
-
-    pub(super) fn remove_dir(folder: &Folder, name: &str) -> io::Result<()> {
-        crate::write::remove_dir(&folder.path.join(name))
-    }
-
-    pub(super) fn names(folder: &Folder) -> io::Result<Vec<(String, bool)>> {
-        let mut out = Vec::new();
-        for entry in std::fs::read_dir(&folder.path)? {
-            let entry = entry?;
-            let Ok(name) = entry.file_name().into_string() else {
-                continue;
-            };
-            let file = entry.file_type().is_ok_and(|kind| kind.is_file());
-            out.push((name, file));
-        }
-        Ok(out)
-    }
-
-    pub(super) fn sync(folder: &Folder) -> io::Result<()> {
-        crate::fsync::sync_dir(&folder.path)
-    }
-}
+#[cfg(windows)]
+mod win;
+#[cfg(windows)]
+use win as imp;
 
 impl Folder {
     /// The folder at `path`, a link on the way followed (the matter folder, where the lawyer
