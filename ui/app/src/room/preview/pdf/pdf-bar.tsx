@@ -1,6 +1,7 @@
 // The PDF view's bar (pdf-view.tsx): "Page 6 of 18" with previous and next, the zoom (minus, its percent, which fits
 // the width again, plus), then Find, Open and Expand, each its icon and its word as the Word view's bar draws them; over the whole window, the way back to the conversation and the
-// file's name first. Under it, while open, the find's row: the words, "3 of 12" or why nothing is found, previous and
+// file's name first. One row at every width: as the bar narrows, the acts' words give way to their icons (each named
+// by its tooltip), then the page count and the zoom take their short forms ("6 / 18", "100%"). Under it, while open, the find's row: the words, "3 of 12" or why nothing is found, previous and
 // next, and its close.
 import { useDisplay } from "@clauseo/components/lib/display.ts";
 import { bw } from "@clauseo/components/lib/words-browser.ts";
@@ -15,7 +16,7 @@ import {
 } from "@clauseo/components/icons/icons.tsx";
 import { Button } from "@clauseo/components/ui/button.tsx";
 import { Tooltip } from "@clauseo/components/ui/tooltip.tsx";
-import type { ReactNode, RefObject } from "react";
+import type { ReactElement, ReactNode, RefObject } from "react";
 import type { Found } from "./stage.ts";
 
 function Act({
@@ -47,6 +48,16 @@ function Act({
       >
         {children}
       </Button>
+    </Tooltip>
+  );
+}
+
+/** An act whose word gives way to its icon in a narrow bar (pdf.css): its word as its tooltip, so the icon alone is
+ * still named on hover; the word stays its accessible name. */
+function Labelled({ label, children }: { label: string; children: ReactElement }) {
+  return (
+    <Tooltip content={label} side="bottom">
+      {children}
     </Tooltip>
   );
 }
@@ -112,7 +123,14 @@ export function PdfBar({
           <IconPageBack size={16} />
         </Act>
         <span className="pv-count" aria-live="polite">
-          {ready ? pw(lang, "Page {n} of {count}", { n: page, count: pages }) : ""}
+          {ready && (
+            <>
+              <span className="pv-long">
+                {pw(lang, "Page {n} of {count}", { n: page, count: pages })}
+              </span>
+              <span className="pv-short" aria-hidden="true">{`${page} / ${pages}`}</span>
+            </>
+          )}
         </span>
         <Act
           label={pw(lang, "Next page")}
@@ -138,7 +156,14 @@ export function PdfBar({
             data-testid="pdf-fit"
             onClick={() => onZoom("fit")}
           >
-            {fit ? pw(lang, "Fit width") : `${percent}%`}
+            {fit ? (
+              <>
+                <span className="pv-long">{pw(lang, "Fit width")}</span>
+                <span className="pv-short" aria-hidden="true">{`${percent}%`}</span>
+              </>
+            ) : (
+              `${percent}%`
+            )}
           </Button>
         </Tooltip>
         <Act label={pw(lang, "Zoom in")} disabled={!ready} onPress={() => onZoom("in")}>
@@ -148,31 +173,37 @@ export function PdfBar({
         </Act>
       </div>
       <div className="pv-acts">
-        <Button
-          kind="quiet"
-          size="small"
-          disabled={!ready}
-          aria-pressed={finding}
-          onClick={onFind}
-          data-testid="pdf-find"
-        >
-          <IconSearch size={16} />
-          {pw(lang, "Find")}
-        </Button>
-        <Button
-          kind="quiet"
-          size="small"
-          onClick={onOpenOutside}
-          data-testid="preview-open-outside"
-        >
-          <IconOpen size={16} />
-          {pw(lang, "Open")}
-        </Button>
-        {!expanded && (
-          <Button kind="quiet" size="small" onClick={onExpand} data-testid="preview-expand">
-            <IconExpand size={16} />
-            {bw(lang, "Expand")}
+        <Labelled label={pw(lang, "Find")}>
+          <Button
+            kind="quiet"
+            size="small"
+            disabled={!ready}
+            aria-pressed={finding}
+            onClick={onFind}
+            data-testid="pdf-find"
+          >
+            <IconSearch size={16} />
+            <span className="pv-word">{pw(lang, "Find")}</span>
           </Button>
+        </Labelled>
+        <Labelled label={pw(lang, "Open")}>
+          <Button
+            kind="quiet"
+            size="small"
+            onClick={onOpenOutside}
+            data-testid="preview-open-outside"
+          >
+            <IconOpen size={16} />
+            <span className="pv-word">{pw(lang, "Open")}</span>
+          </Button>
+        </Labelled>
+        {!expanded && (
+          <Labelled label={bw(lang, "Expand")}>
+            <Button kind="quiet" size="small" onClick={onExpand} data-testid="preview-expand">
+              <IconExpand size={16} />
+              <span className="pv-word">{bw(lang, "Expand")}</span>
+            </Button>
+          </Labelled>
         )}
       </div>
     </header>

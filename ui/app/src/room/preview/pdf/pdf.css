@@ -12,8 +12,9 @@
     min-height: 0;
   }
   .pv-bar {
+    container: pv-bar / inline-size;
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     gap: var(--s1) var(--s2);
     min-height: var(--size-control-small);
@@ -42,6 +43,27 @@
     display: flex;
     gap: var(--s0-5);
     margin-left: auto;
+  }
+  .pv-short {
+    display: none;
+  }
+  /* one row at every width: first the acts' words give way to their icons, then the count and the zoom shorten */
+  @container pv-bar (width < 34rem) {
+    .pv-word {
+      @apply sr-only;
+    }
+  }
+  @container pv-bar (width < 25rem) {
+    .pv-long {
+      @apply sr-only;
+    }
+    .pv-short {
+      display: inline;
+    }
+    .pv-count,
+    .pv-zoom {
+      min-width: 0;
+    }
   }
   .pv-back {
     flex: none;
