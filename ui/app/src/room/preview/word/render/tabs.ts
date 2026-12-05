@@ -6,10 +6,38 @@
 // puts the slice on the page, so the first paint already has every tab in place.
 import type { TabStop } from "@clauseo/components/docx/model.ts";
 
-/** The words after a tab up to the next tab or the paragraph's end, on the tab's own line: their width in px. */
-function segmentWidth(tab: HTMLElement, zoom: number): number {
+/** Where the decimal point stands in the words after a tab, before the next tab: the text node and offset of the
+ * first "." followed by a digit or ending the words, or null where they have none (they then end at the stop). */
+function pointAfter(tab: HTMLElement): [Text, number] | null {
+  const walker = document.createTreeWalker(tab.parentElement ?? tab, NodeFilter.SHOW_TEXT);
+  walker.currentNode = tab;
+  for (let n = walker.nextNode(); n !== null; n = walker.nextNode()) {
+    const host = n.parentElement;
+    if (host?.closest(".wt") !== null && host?.closest(".wt") !== tab) return null;
+    const t = n as Text;
+    const at = t.data.search(/[.]\d|[.]$/);
+    if (at >= 0) return [t, at];
+  }
+  return null;
+}
+
+/** The words after a tab up to the next tab or the paragraph's end, on the tab's own line: their width in px; for
+ * a decimal stop, their width up to the decimal point, so amounts line up on it. */
+function segmentWidth(tab: HTMLElement, zoom: number, decimal = false): number {
   const range = document.createRange();
   range.setStartAfter(tab);
+  if (decimal) {
+    const point = pointAfter(tab);
+    if (point !== null) {
+      range.setEnd(point[0], point[1]);
+      const rects = range.getClientRects();
+      const first = rects[0];
+      if (first === undefined) return 0;
+      let right = first.right;
+      for (const r of rects) if (Math.abs(r.top - first.top) < 2) right = Math.max(right, r.right);
+      return (right - first.left) / zoom;
+    }
+  }
   let end: Node | null = tab.nextSibling;
   let last: Node = tab;
   while (
@@ -57,7 +85,7 @@ function widthAt(
   if (stop === undefined) stop = { pos: (Math.floor(x / every) + 1) * every, align: "left" };
   let w = stop.pos - x;
   if (stop.align === "right" || stop.align === "decimal" || stop.align === "center") {
-    const seg = segmentWidth(tab, zoom);
+    const seg = segmentWidth(tab, zoom, stop.align === "decimal");
     w = stop.align === "center" ? w - seg / 2 : w - seg;
   }
   const out = { w: Math.max(0, Math.min(w, 2000)) };

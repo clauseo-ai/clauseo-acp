@@ -77,5 +77,12 @@ export function placeCards(
       floor = y + x.h + GAP;
     }
   }
+  // last, top to bottom: no card above the lane's top, none over the one before it, whatever the pins asked
+  let floor = 0;
+  for (const x of items) {
+    const y = Math.max(at.get(x.el) ?? x.want, floor);
+    at.set(x.el, y);
+    floor = y + x.h + GAP;
+  }
   for (const [el, y] of at) el.style.setProperty("transform", `translateY(${Math.round(y)}px)`);
 }

@@ -45,7 +45,7 @@ import type { Env } from "./render/build.ts";
 import { indexOf, mark, search } from "./render/find.ts";
 import { useFind } from "./use-find.ts";
 import { usePop } from "./use-pop.ts";
-import { canvasMeasure, fontMap, installedBy } from "./render/fonts.ts";
+import { canvasMeasure, canvasSame, fontMap, installedBy } from "./render/fonts.ts";
 import { changeAnchor, commentAnchor, placeCards } from "./render/lane.ts";
 import { Page, type View } from "./render/page.ts";
 import { WordBar } from "./word-bar.tsx";
@@ -102,7 +102,9 @@ function fitOf(desk: HTMLElement, doc: Doc, lane: boolean): { zoom: number; widt
     desk.clientWidth - 24 - (lane ? (compact ? LANE_NARROW : LANE_WIDE) + 12 : 0),
     160,
   );
-  const z = room / doc.page.w;
+  // the widest section fits: a landscape schedule stands wide, and the portrait pages beside it no wider
+  const widest = Math.max(...doc.sections.map((s) => s.page.w), doc.page.w);
+  const z = room / widest;
   if (z >= READABLE) return { zoom: Math.min(z, compact ? 1 : 1.25), width: null };
   return { zoom: READABLE, width: Math.floor(room / READABLE) };
 }
@@ -180,10 +182,11 @@ export function WordView(props: WordViewProps) {
         const d = await readDocx(bytes, ac.signal);
         if (!live || root.current === null || desk.current === null || sheet.current === null)
           return;
-        installed ??= installedBy(canvasMeasure());
+        installed ??= installedBy(canvasMeasure(), canvasSame());
         const people = inks(d);
         const e: Env = {
           doc: d,
+          pfNow: { rf: 0 },
           fonts: fontMap(installed),
           ink: (c) => people.get(d.changes[c]?.author ?? "") ?? 5,
           own: (c) =>
@@ -432,6 +435,8 @@ export function WordView(props: WordViewProps) {
       if (to) scrollToRect(to.getBoundingClientRect());
       return;
     }
+    // a press on a change takes it in hand; a selection being made is left alone
+    if (view === "changes" && document.getSelection()?.isCollapsed !== false && take(t)) return;
     const cm = t.closest<HTMLElement>("[data-cm], [data-cm-at]");
     const id = cm?.dataset["cm"]?.split(" ")[0] ?? cm?.dataset["cmAt"];
     if (id !== undefined && doc !== null && view === "changes") {
@@ -439,6 +444,29 @@ export function WordView(props: WordViewProps) {
       setNote(i >= 0 ? (doc.comments[i]!.parent ?? i) : null);
     }
   };
+
+  /** Takes in hand the change drawn at `t`, if any: its run, or the paragraph or table it changed. */
+  const take = (t: HTMLElement): boolean => {
+    const el = t.closest<HTMLElement>("[data-r], .wp[data-ids], .wtbl[data-ids]");
+    const wid = Number(el?.dataset["r"] ?? el?.dataset["ids"]?.split(" ")[0]);
+    if (!Number.isFinite(wid)) return false;
+    const at = steps.findIndex((s) => s.c.ids.includes(wid));
+    if (at < 0 || at === active) return at >= 0;
+    setSaid(null);
+    setActive(at);
+    activeId.current = steps[at]!.c.ids[0] ?? null;
+    return true;
+  };
+  // pointing at a change for a moment takes it in hand too; a pointer passing over the text moves nothing
+  const dwell = useRef(0);
+  const onPoint = (e: React.PointerEvent) => {
+    window.clearTimeout(dwell.current);
+    if (view !== "changes" || e.pointerType === "touch") return;
+    const t = e.target as HTMLElement;
+    if (t.closest("[data-r]") === null) return;
+    dwell.current = window.setTimeout(() => take(t), 450);
+  };
+  useEffect(() => () => window.clearTimeout(dwell.current), []);
 
   // ---------- keys ----------
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -521,6 +549,8 @@ export function WordView(props: WordViewProps) {
             ref={sheet}
             className="wv-sheet"
             onClick={onPress}
+            onPointerOver={onPoint}
+            onPointerLeave={() => window.clearTimeout(dwell.current)}
             data-testid="wv-sheet"
             {...((doc === null || failed !== null) && { "data-waiting": "" })}
           />

@@ -2,8 +2,10 @@
 // (typing in the composer never waits on them), a reload keeps every block whose hash it already drew and swaps the
 // rest in one task, and each switch of view, zoom or file keeps the paragraph at the top of the window where it was.
 // Not a component: word-view.tsx owns one per open file.
-import type { Doc, Page as PageSize } from "@clauseo/components/docx/model.ts";
+import type { Doc } from "@clauseo/components/docx/model.ts";
 import { buildBlock, repara, restyle, type Env } from "./build.ts";
+import { Joins } from "./joins.ts";
+import { geometry, panelOf, placeAnchored, type Panel } from "./panels.ts";
 import { layoutTabs } from "./tabs.ts";
 
 export type View = "changes" | "final" | "original";
@@ -20,11 +22,12 @@ export class Page {
   readonly #root: HTMLElement;
   readonly #desk: HTMLElement;
   readonly #sheet: HTMLElement;
-  readonly #head: HTMLElement;
-  readonly #body: HTMLElement;
   readonly #notes: HTMLElement;
-  readonly #foot: HTMLElement;
   readonly #marks: HTMLElement;
+  #panels: Panel[] = [];
+  readonly #joins = new Joins();
+  /** The page marks' tops down the sheet, unzoomed, as last measured. */
+  #markTops: number[] = [];
   #env: Env | null = null;
   #els: HTMLElement[] = [];
   #hashes: string[] = [];
@@ -32,7 +35,6 @@ export class Page {
   #zoom = 1;
   /** The sheet's width when the pane is too narrow for the page at a readable size, else null (the file's own). */
   #width: number | null = null;
-  #size: PageSize | null = null;
   #view: View = "changes";
   /** Runs after the page changed shape: the view lays out its margin lane again. */
   onLayout: () => void = () => {};
@@ -41,18 +43,12 @@ export class Page {
     this.#root = root;
     this.#desk = desk;
     this.#sheet = sheet;
-    const part = (cls: string) => {
-      const el = document.createElement("div");
-      el.className = cls;
-      sheet.append(el);
-      return el;
-    };
-    this.#head = part("wv-head");
-    this.#body = part("wv-body");
-    this.#notes = part("wv-notes");
-    this.#foot = part("wv-foot");
-    this.#marks = part("wv-marks");
+    this.#notes = document.createElement("div");
+    this.#notes.className = "wv-notes";
+    this.#marks = document.createElement("div");
+    this.#marks.className = "wv-marks";
     this.#marks.setAttribute("aria-hidden", "true");
+    sheet.append(this.#marks);
     root.dataset["view"] = this.#view;
   }
 
@@ -110,35 +106,44 @@ export class Page {
     this.#frame = 0;
     const first = this.#env === null;
     this.#env = env;
-    this.#size = doc.page;
-    this.#geometry();
-    this.#sheet.style.setProperty("direction", doc.page.rtl ? "rtl" : "ltr");
-    const stories = () => {
-      this.#head.replaceChildren(...(doc.header ?? []).map((b) => buildBlock(b, env)));
-      this.#foot.replaceChildren(...(doc.footer ?? []).map((b) => buildBlock(b, env)));
-      this.#head.hidden = doc.header === null;
-      this.#foot.hidden = doc.footer === null;
-      this.#notes.replaceChildren(
-        ...doc.notes.map((n, i) => {
-          const row = document.createElement("div");
-          row.className = "wv-note";
-          row.dataset["noteAt"] = String(i);
-          // the note's own text begins with its number (w:footnoteRef), as Word draws it
-          const body = document.createElement("div");
-          body.append(...n.blocks.map((b) => buildBlock(b, env)));
-          row.append(body);
-          return row;
-        }),
-      );
-      this.#notes.hidden = doc.notes.length === 0;
-    };
+    const a = first ? null : this.#anchor();
+    // a reload's joins are undone first, so every kept block has its own words again
+    this.#joins.undo();
+    // the sections' panels, each with its header and footer, built afresh: few, and small
+    this.#panels = doc.sections.map((s) => panelOf(s, env));
+    // a continuous section on a page as wide goes on down the same page: no gap, no margins between them
+    this.#panels.forEach((p, i) => {
+      const before = this.#panels[i - 1];
+      if (before !== undefined && p.s.continuous && p.s.page.w === before.s.page.w) {
+        p.el.dataset["joins"] = "";
+        before.el.dataset["goesOn"] = "";
+      }
+    });
+    const uniform = doc.sections.every((s) => s.page.w === doc.sections[0]?.page.w);
+    if (uniform) this.#sheet.dataset["uniform"] = "";
+    else delete this.#sheet.dataset["uniform"];
+    for (const p of this.#panels) geometry(p.el, p.s.page, this.#width);
+    this.#notes.replaceChildren(
+      ...doc.notes.map((n, i) => {
+        const row = document.createElement("div");
+        row.className = "wv-note";
+        row.dataset["noteAt"] = String(i);
+        // the note's own text begins with its number (w:footnoteRef), as Word draws it
+        const body = document.createElement("div");
+        body.append(...n.blocks.map((b) => buildBlock(b, env)));
+        row.append(body);
+        return row;
+      }),
+    );
+    this.#notes.hidden = doc.notes.length === 0;
+    const last = this.#panels[this.#panels.length - 1];
+    if (last !== undefined) last.el.insertBefore(this.#notes, last.body.nextSibling);
     if (first) {
-      stories();
+      this.#sheet.replaceChildren(...this.#panels.map((p) => p.el), this.#marks);
       this.#build(doc, env, 0, ready);
       return;
     }
     // a reload: every block whose hash is on the page stays; the rest is built now, and all of it lands in one task
-    const a = this.#anchor();
     const old = new Map<string, HTMLElement[]>();
     this.#hashes.forEach((h, i) => {
       const el = this.#els[i];
@@ -150,22 +155,29 @@ export class Page {
     const els = doc.body.map(
       (b, i) => (reuse ? old.get(doc.hashes[i] ?? "")?.shift() : undefined) ?? buildBlock(b, env),
     );
-    this.#body.replaceChildren(...els);
+    for (const p of this.#panels) p.body.append(...els.slice(p.s.from, p.s.to));
+    this.#sheet.replaceChildren(...this.#panels.map((p) => p.el), this.#marks);
     this.#els = els;
     this.#hashes = doc.hashes;
-    stories();
-    this.#applyView(this.#sheet);
-    this.#tabs([this.#sheet]);
+    this.#settle([this.#sheet]);
     this.#restore(a);
-    this.#paintMarks();
     this.onLayout();
     ready();
+  }
+
+  /** Everything that follows the words being in place: each view's looks and joins, tabs, page marks, and the
+   * pictures anchored to their page. */
+  #settle(scopes: readonly HTMLElement[]): void {
+    this.#applyView(this.#sheet);
+    const joined = this.#joins.apply(this.#sheet, this.#view);
+    this.#tabs([...scopes, ...joined]);
+    this.#paintMarks();
+    placeAnchored(this.#sheet, this.#markTops, this.#zoom);
   }
 
   #build(doc: Doc, env: Env, from: number, ready: () => void): void {
     const step = (start: number) => {
       const until = performance.now() + SLICE_MS;
-      const frag = document.createDocumentFragment();
       const made: HTMLElement[] = [];
       let i = start;
       while (
@@ -173,12 +185,20 @@ export class Page {
         made.length < SLICE_BLOCKS &&
         (made.length === 0 || performance.now() < until)
       ) {
-        const el = buildBlock(doc.body[i]!, env);
-        made.push(el);
-        frag.append(el);
+        made.push(buildBlock(doc.body[i]!, env));
         i++;
       }
-      this.#body.append(frag);
+      // each block into its section's panel
+      let k = 0;
+      for (const p of this.#panels) {
+        if (k >= made.length) break;
+        const n = Math.max(0, Math.min(p.s.to, i) - Math.max(p.s.from, start));
+        if (n > 0) {
+          p.body.append(...made.slice(k, k + n));
+          k += n;
+        }
+      }
+      if (k < made.length) this.#panels[this.#panels.length - 1]?.body.append(...made.slice(k));
       this.#els.push(...made);
       this.#hashes.push(...doc.hashes.slice(start, i));
       if (this.#view === "original") for (const el of made) this.#applyView(el);
@@ -186,10 +206,11 @@ export class Page {
       if (i < doc.body.length) this.#frame = requestAnimationFrame(() => step(i));
       else {
         this.#frame = 0;
-        this.#applyView(this.#head);
-        this.#applyView(this.#notes);
-        this.#tabs([this.#head, this.#notes, this.#foot]);
-        this.#paintMarks();
+        const stories = [
+          ...this.#sheet.querySelectorAll<HTMLElement>(".wv-head, .wv-foot"),
+          this.#notes,
+        ];
+        this.#settle(stories);
         this.onLayout();
         ready();
       }
@@ -219,7 +240,7 @@ export class Page {
       if (scope.classList.contains("wp")) list.push(scope);
       for (const p of scope.querySelectorAll<HTMLElement>(".wp")) list.push(p);
     }
-    layoutTabs(list, this.#zoom, env.doc.page.tab);
+    layoutTabs([...new Set(list)], this.#zoom, env.doc.page.tab);
   }
 
   /** Formatting changes drawn as each view has them: Original shows a run or paragraph's look before the change. */
@@ -235,37 +256,22 @@ export class Page {
   setView(view: View): void {
     if (view === this.#view) return;
     const a = this.#anchor(true);
+    const unjoined = this.#joins.undo();
     this.#view = view;
     this.#root.dataset["view"] = view;
     this.#applyView(this.#sheet);
+    const joined = this.#joins.apply(this.#sheet, view);
     // only paragraphs whose words differ between views move their tabs
     const moved = [
       ...this.#sheet.querySelectorAll<HTMLElement>(".wp[data-ch], .wp:has(> .wn)"),
+      ...unjoined,
+      ...joined,
     ].filter((p) => p.querySelector(".wt") !== null);
-    layoutTabs(moved, this.#zoom, this.#env?.doc.page.tab ?? 48);
+    layoutTabs([...new Set(moved)], this.#zoom, this.#env?.doc.page.tab ?? 48);
     this.#restore(a);
     this.#paintMarks();
+    placeAnchored(this.#sheet, this.#markTops, this.#zoom);
     this.onLayout();
-  }
-
-  /** The sheet's width and margins: the file's own, or, narrowed, the margins given up first (to 24 px each) and then
-   * the text's width, so the words stay at a size that reads. */
-  #geometry(): void {
-    const page = this.#size;
-    if (page === null) return;
-    const s = this.#sheet.style;
-    let { ml, mr } = page;
-    const w = this.#width ?? page.w;
-    const excess = page.w - w;
-    if (excess > 0 && ml + mr > 0) {
-      ml = Math.max(24, ml - (excess * page.ml) / (page.ml + page.mr));
-      mr = Math.max(24, mr - (excess * page.mr) / (page.ml + page.mr));
-    }
-    s.setProperty("width", `${w}px`);
-    s.setProperty("padding", `${page.mt}px ${mr}px ${page.mb}px ${ml}px`);
-    s.setProperty("--wv-margin", `${ml}px`);
-    if (this.#width === null) delete this.#sheet.dataset["narrow"];
-    else this.#sheet.dataset["narrow"] = "";
   }
 
   /** Sets the page's zoom, and its width where the pane is too narrow for it (null: the file's own), keeping the
@@ -281,10 +287,13 @@ export class Page {
     this.#sheet.style.setProperty("zoom", String(zoom));
     if (!sameWidth) {
       this.#width = width;
-      this.#geometry();
-      // the lines broke again: every tab and page mark stands somewhere new
+      for (const p of this.#panels) geometry(p.el, p.s.page, width);
+      if (width === null) delete this.#sheet.dataset["narrow"];
+      else this.#sheet.dataset["narrow"] = "";
+      // the lines broke again: every tab, page mark and anchored picture stands somewhere new
       this.#tabs([this.#sheet]);
       this.#paintMarks();
+      placeAnchored(this.#sheet, this.#markTops, this.#zoom);
     }
     this.#restore(a);
     this.onLayout();
@@ -300,13 +309,16 @@ export class Page {
     const sheetTop = this.#sheet.getBoundingClientRect().top;
     const z = this.#zoom;
     const marks: number[] = [];
-    for (const el of this.#body.querySelectorAll<HTMLElement>(".wp[data-page], .wpm")) {
+    for (const el of this.#sheet.querySelectorAll<HTMLElement>(
+      ".wv-sbody .wp[data-page], .wv-sbody .wtbl[data-page], .wv-sbody .wpm",
+    )) {
       const r = el.getClientRects()[0];
       if (r === undefined) continue;
       const y = (r.top - sheetTop) / z;
       const last = marks[marks.length - 1];
       if (last === undefined || y - last > 4) marks.push(y);
     }
+    this.#markTops = marks;
     this.#marks.replaceChildren(
       ...marks.map((y, i) => {
         const m = document.createElement("div");
@@ -323,6 +335,7 @@ export class Page {
   /** Marks and lane again: after a resize. */
   relayout(): void {
     this.#paintMarks();
+    placeAnchored(this.#sheet, this.#markTops, this.#zoom);
     this.onLayout();
   }
 

@@ -54,7 +54,7 @@ export function DocxState({
         at("[data-testid=wv-find]")?.click();
         window.setTimeout(() => typeInFind(press === "find" ? "the tenant" : "arbitration"), 50);
       } else if (press === "select") {
-        const p = at(".wv-body .wp:nth-child(3)");
+        const p = at(".wv-sbody .wp:nth-child(3)");
         if (p === null) return;
         const range = document.createRange();
         range.selectNodeContents(p);

@@ -18,12 +18,17 @@
     --wv-comment: #f0e7d3;
     --wv-comment-on: #e6d6b2;
     --wv-lane-w: 15rem;
+    /* the desk under the page, a step darker than the room's own desk, as the approved design sets it */
+    --wv-desk: #d9d5cd;
     position: relative;
     display: flex;
     flex-direction: column;
     min-height: 0;
     height: 100%;
     outline: none;
+  }
+  :root[data-theme="night"] .wv {
+    --wv-desk: #242321;
   }
   .wv[data-compact] {
     --wv-lane-w: 9.5rem;
@@ -39,12 +44,12 @@
   .wv-seg {
     display: inline-flex;
     padding: 2px;
-    border-radius: var(--radius-small);
+    border-radius: var(--r-small);
     background: var(--inset);
   }
   .wv-seg button {
     padding: 0.25rem 0.7rem;
-    border-radius: calc(var(--radius-small) - 2px);
+    border-radius: calc(var(--r-small) - 2px);
     color: var(--muted);
     font-size: var(--t13);
     line-height: var(--lh-small);
@@ -53,7 +58,7 @@
   .wv-seg button[aria-pressed="true"] {
     background: var(--tile);
     color: var(--primary);
-    box-shadow: var(--shadow-e1);
+    box-shadow: var(--e1);
   }
   .wv-seg button:focus-visible {
     outline: 2px solid var(--primary);
@@ -67,7 +72,7 @@
     align-items: center;
     gap: var(--s1);
     padding: 0 var(--s1) 0 var(--s2);
-    border-radius: var(--radius-small);
+    border-radius: var(--r-small);
     background: var(--inset);
   }
   .wv-findbox input {
@@ -100,8 +105,8 @@
     min-height: 0;
     overflow: auto;
     overscroll-behavior: contain;
-    border-radius: var(--radius-card);
-    background: var(--desk);
+    border-radius: var(--r-card);
+    background: var(--wv-desk);
     scrollbar-gutter: stable;
   }
   .wv-stage {
@@ -116,13 +121,16 @@
   .wv[data-lane] .wv-stage {
     justify-content: flex-start;
   }
+  /* the sheet holds one panel per section of the file: one white page where every section is as wide, else each
+     section its own page, as wide as the file makes it */
   .wv-sheet {
     position: relative;
     flex: none;
-    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--s3);
     color: #000000;
-    border-radius: 3px;
-    box-shadow: var(--shadow-page);
     text-align: left;
     font-kerning: normal;
     font-variant-ligatures: common-ligatures;
@@ -142,21 +150,46 @@
   .wv-sheet ::selection {
     background: #bcd4f6;
   }
+  .wv-sheet[data-uniform] {
+    gap: 0;
+    border-radius: 3px;
+    background: #ffffff;
+    box-shadow: var(--shadow-page);
+  }
+  .wv-panel {
+    position: relative;
+    isolation: isolate;
+    background: #ffffff;
+    box-sizing: border-box;
+  }
+  .wv-sheet:not([data-uniform]) .wv-panel {
+    border-radius: 3px;
+    box-shadow: var(--shadow-page);
+  }
+  .wv-sbody {
+    position: relative;
+  }
+  .wv-sheet .wv-panel[data-joins] {
+    margin-top: calc(-1 * var(--s3));
+    padding-top: 0 !important;
+    clip-path: inset(0 -60px -60px -60px);
+  }
+  .wv-sheet[data-uniform] .wv-panel[data-joins] {
+    margin-top: 0;
+  }
+  .wv-sheet .wv-panel[data-goes-on] {
+    padding-bottom: 0 !important;
+  }
+  /* headers and footers dimmed, as Word dims them while the body is in hand: they repeat on every printed page */
   .wv-head,
   .wv-foot {
-    color: #3d3d3d;
-    opacity: 0.85;
+    position: relative;
+    opacity: 0.72;
   }
-  .wv-head {
-    margin-bottom: 1.5rem;
-    padding-bottom: 0.5rem;
-    box-shadow: inset 0 -1px 0 #e8e4dc;
-  }
-  .wv-foot,
   .wv-notes {
     margin-top: 2rem;
     padding-top: 0.75rem;
-    box-shadow: inset 0 1px 0 #e8e4dc;
+    box-shadow: inset 0 1px 0 #d9d4ca;
   }
   .wv-note {
     display: flex;
@@ -246,6 +279,45 @@
   .wtbl td {
     vertical-align: top;
     overflow-wrap: break-word;
+  }
+  /* an exact row's height cuts its cells' content off, as Word does */
+  .wcell {
+    overflow: hidden;
+  }
+  /* a bar tab stop: a line down the paragraph */
+  .wbar {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 0;
+    box-shadow: 0 0 0 0.5px #000000;
+    pointer-events: none;
+  }
+  /* a paragraph that joins the next in this view: its words stand in the next one */
+  .wp[data-joined] {
+    display: none;
+  }
+  /* floating pictures and boxes */
+  .wfl {
+    max-width: 100%;
+  }
+  .wfl[data-wrap="behind"],
+  .wfl[data-wrap="front"] {
+    max-width: none;
+  }
+  .wfl[data-ypage]:not([data-placed]) {
+    visibility: hidden;
+  }
+  .wcrop {
+    position: relative;
+    display: inline-block;
+    overflow: hidden;
+    max-width: 100%;
+    vertical-align: baseline;
+  }
+  .wcrop > img {
+    position: absolute;
+    display: block;
   }
   .wimg {
     display: inline-block;
@@ -437,7 +509,7 @@
     left: 4px;
     top: 3px;
     color: #9c958a;
-    font: 450 10px/1 var(--font-room);
+    font: 450 10px/1 var(--font);
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.02em;
   }
@@ -449,28 +521,37 @@
     width: var(--wv-lane-w);
     align-self: stretch;
   }
+  /* a note in the margin: a raised card with a hairline to its line, as the approved design draws it */
   .wv-card {
     position: absolute;
-    left: 0;
+    left: 14px;
     right: 0;
     top: 0;
-    padding: var(--s2) var(--s3);
-    border-radius: var(--radius-control);
+    padding: 8px 10px;
+    border-radius: 9px;
     background: var(--surface);
     color: var(--primary);
-    box-shadow: var(--shadow-e1);
-    font-size: var(--t13);
-    line-height: var(--lh-small);
+    box-shadow: var(--e1);
+    font-size: 11.5px;
+    line-height: 1.35;
     text-align: left;
     transition:
       transform var(--dur-state) var(--ease-arrive),
       box-shadow var(--dur-quick) var(--ease-arrive);
     will-change: transform;
   }
+  .wv-card::before {
+    content: "";
+    position: absolute;
+    left: -14px;
+    top: 15px;
+    width: 14px;
+    border-top: 1px solid var(--faint);
+  }
   .wv-card[data-on] {
     box-shadow:
       0 0 0 1.5px var(--yellow),
-      var(--shadow-e1);
+      var(--e1);
   }
   .wv-card[data-done] {
     opacity: 0.72;
@@ -485,31 +566,33 @@
     display: inline-grid;
     place-items: center;
     flex: none;
-    width: 1.1rem;
-    height: 1.1rem;
+    width: 16px;
+    height: 16px;
+    margin-right: 1px;
     border-radius: 50%;
     background: var(--ink, var(--wv-ink-5));
     color: #ffffff;
-    font-size: 0.6rem;
-    font-weight: 650;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0;
   }
   .wv-av[data-own] {
     background: var(--primary);
     color: var(--on-primary);
   }
   .wv-name {
-    font-weight: var(--font-weight-chip);
+    font-weight: 600;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .wv-when {
-    color: var(--quiet);
-    font-size: var(--t12);
+    color: var(--muted);
+    font-size: 10.5px;
     white-space: nowrap;
   }
   .wv-said {
-    margin-top: var(--s1);
+    margin-top: 4px;
     overflow-wrap: anywhere;
     white-space: pre-wrap;
   }
@@ -523,19 +606,19 @@
     display: none;
   }
   .wv-reply {
-    margin-top: var(--s2);
-    padding-top: var(--s2);
-    box-shadow: inset 0 1px 0 var(--divide);
+    margin-top: 7px;
+    padding-top: 6px;
+    box-shadow: inset 0 1px 0 var(--faint);
   }
   .wv-done {
     margin-left: auto;
-    color: var(--quiet);
-    font-size: var(--t12);
+    color: var(--muted);
+    font-size: 10.5px;
   }
   .wv-acts {
     display: flex;
-    gap: var(--s1);
-    margin-top: var(--s2);
+    gap: 6px;
+    margin-top: 8px;
   }
   .wv-card button.wv-cardpress {
     position: absolute;
@@ -547,28 +630,31 @@
   }
 
   /* ---------- the review bar, at the foot of the page ---------- */
+  /* the review bar: a raised pill floating over the page's foot */
   .wv-review {
     position: absolute;
     left: 50%;
-    bottom: var(--s3);
+    bottom: 12px;
     z-index: 3;
     display: flex;
     align-items: center;
-    gap: var(--s1);
-    max-width: calc(100% - var(--s4));
-    padding: var(--s1) var(--s1) var(--s1) var(--s3);
-    border-radius: var(--radius-tile);
+    gap: 7px;
+    max-width: calc(100% - 24px);
+    padding: 5px 6px 5px 13px;
+    border-radius: 13px;
     background: var(--tile);
     color: var(--primary);
-    box-shadow: var(--shadow-e3);
-    font-size: var(--t13);
+    box-shadow:
+      0 10px 28px rgba(0, 0, 0, 0.4),
+      var(--e1);
+    font-size: 12px;
     white-space: nowrap;
     transform: translateX(-50%);
   }
   .wv-dot {
     flex: none;
-    width: 0.45rem;
-    height: 0.45rem;
+    width: 7px;
+    height: 7px;
     border-radius: 50%;
     background: var(--yellow);
   }
@@ -586,17 +672,17 @@
     display: flex;
     align-items: center;
     padding: 2px;
-    border-radius: var(--radius-small);
+    border-radius: var(--r-small);
     background: var(--primary);
     color: var(--on-primary);
-    box-shadow: var(--shadow-e3);
+    box-shadow: var(--e3);
     font-size: var(--t13);
     white-space: nowrap;
     animation: wv-pop var(--dur-arrive) var(--ease-arrive);
   }
   .wv-pop button {
     padding: 0.25rem 0.65rem;
-    border-radius: calc(var(--radius-small) - 2px);
+    border-radius: calc(var(--r-small) - 2px);
   }
   .wv-pop button:hover,
   .wv-pop button:focus-visible {
@@ -625,9 +711,9 @@
     margin: var(--s6) auto;
     max-width: 26rem;
     padding: var(--s4);
-    border-radius: var(--radius-card);
+    border-radius: var(--r-card);
     background: var(--surface);
-    box-shadow: var(--shadow-e1);
+    box-shadow: var(--e1);
     color: var(--primary);
     font-size: var(--t15);
     line-height: var(--lh-ui-loose);
@@ -662,4 +748,23 @@
     transition: none;
     animation: none;
   }
+}
+
+/* outside the layer: the design system's button sizes sit in a later layer, and the review bar and the cards take
+   the approved design's smaller ones */
+.wv-review button,
+.wv-acts button {
+  min-height: 0;
+  height: 26px;
+  padding-inline: 10px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.wv-acts button {
+  height: 24px;
+  padding-inline: 9px;
+}
+.wv-review button[aria-label] {
+  width: 26px;
+  padding-inline: 0;
 }

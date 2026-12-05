@@ -203,13 +203,13 @@ test("a reload in place keeps every block it already drew and draws the changed 
     p(r("Rent is ") + del(1, "Asha", "fixed") + ins(2, "Asha", r("variable")) + r(".")),
   );
   const { calls, rerender } = await mount(() => Promise.resolve(bytes.slice().buffer));
-  const before = $$(".wv-body > *");
+  const before = $$(".wv-sbody > *");
   expect(before).toHaveLength(3);
   // the file changed on disk: its first two changes accepted
   bytes = await make(p(r("Rent is variable.")));
   await rerender("v2");
   expect(calls.loads).toBe(2);
-  const after = $$(".wv-body > *");
+  const after = $$(".wv-sbody > *");
   // the blocks that did not change are the very elements drawn before; the changed one was built again
   expect(after[0]).toBe(before[0]);
   expect(after[2]).toBe(before[2]);
@@ -271,7 +271,7 @@ test("Find opens on Command-F and counts its hits in the view in front", async (
 
 test("selected words offer Ask about this, which hands them over", async () => {
   const { calls } = await mount(await notice());
-  const para = $$(".wv-body > .wp").find((p) => p.textContent?.startsWith("The Landlord gives"))!;
+  const para = $$(".wv-sbody > .wp").find((p) => p.textContent?.startsWith("The Landlord gives"))!;
   const range = document.createRange();
   range.selectNodeContents(para);
   await act(async () => {

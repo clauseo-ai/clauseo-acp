@@ -14,10 +14,14 @@ import type {
   RunFmt,
   Table,
 } from "@clauseo/components/docx/model.ts";
+import { cropped, floatAs } from "./float.ts";
 import type { FontMap } from "./fonts.ts";
+import { isSymbolFont, symbolText } from "./symbols.ts";
 
 export type Env = {
   doc: Doc;
+  /** The look of the paragraph being built, for a float's offsets inside it; set as each paragraph starts. */
+  pfNow: ParaFmt;
   fonts: FontMap;
   /** Each change's ink (an index into the view's author colours), and whether it is Clauseo's own. */
   ink: (change: number) => number;
@@ -168,18 +172,25 @@ function revWrap(rev: Rev, env: Env): HTMLElement {
   return w;
 }
 
+/** A run's words as drawn: a symbol font's characters drawn in it, or mapped where the computer lacks it. */
+function wordsOf(text: string, f: number, env: Env, bullet = false): string {
+  const ff = env.doc.fmts[f]?.ff;
+  return ff !== undefined && isSymbolFont(ff) ? symbolText(text, ff, env.fonts.has, bullet) : text;
+}
+
 function textEl(x: Extract<Inline, { k: "t" | "ph" }>, base: number, env: Env): Node {
   const css = diff(env, base, x.f);
+  const words = wordsOf(x.x, x.f, env);
   const plain =
     css.length === 0 &&
     x.k === "t" &&
     x.cm === undefined &&
     x.link === undefined &&
     x.fc === undefined;
-  if (plain) return document.createTextNode(x.x);
+  if (plain) return document.createTextNode(words);
   const span = document.createElement("span");
   apply(span, css);
-  span.append(x.x);
+  span.append(words);
   if (x.k === "ph") span.className = "wph";
   else {
     if (x.cm !== undefined)
@@ -238,6 +249,7 @@ function inlineEl(x: Inline, base: number, env: Env): Node | null {
         ph.style.setProperty("width", `${Math.max(Math.min(x.w, 600), 60)}px`);
         ph.style.setProperty("height", `${Math.max(Math.min(x.h, 400), 24)}px`);
         ph.append(x.alt === "" ? "Picture" : x.alt);
+        if (x.fl !== undefined) floatAs(ph, x.fl, x.w, env.pfNow, env.doc.page);
         return ph;
       }
       const img = document.createElement("img");
@@ -249,7 +261,10 @@ function inlineEl(x: Inline, base: number, env: Env): Node | null {
       if (x.w > 0) img.style.setProperty("width", `${x.w}px`);
       if (x.w > 0 && x.h > 0) img.style.setProperty("aspect-ratio", `${x.w} / ${x.h}`);
       img.src = x.src;
-      return img;
+      const shown =
+        x.crop === undefined || x.w <= 0 || x.h <= 0 ? img : cropped(img, x.crop, x.w, x.h);
+      if (x.fl !== undefined) floatAs(shown, x.fl, x.w, env.pfNow, env.doc.page);
+      return shown;
     }
     case "note": {
       const s = document.createElement("sup");
@@ -270,7 +285,12 @@ function inlineEl(x: Inline, base: number, env: Env): Node | null {
       const d = document.createElement("span");
       d.className = "wbox";
       if (x.w !== null && x.w > 0) d.style.setProperty("width", `${Math.min(x.w, 1200)}px`);
+      if (x.h !== undefined && x.fl !== undefined)
+        d.style.setProperty("min-height", `${Math.min(x.h, 2000)}px`);
+      const outer = env.pfNow;
       for (const b of x.blocks) d.append(buildBlock(b, env));
+      env.pfNow = outer;
+      if (x.fl !== undefined) floatAs(d, x.fl, x.w ?? 0, outer, env.doc.page);
       return d;
     }
     case "bm": {
@@ -285,6 +305,7 @@ function paragraph(p: Para, env: Env): HTMLElement {
   const el = document.createElement("div");
   el.className = "wp";
   const pf = env.doc.pfmts[p.pf] ?? { rf: 0 };
+  env.pfNow = pf;
   paraCss(el, pf, env);
   if (pf.lvl !== undefined) {
     el.setAttribute("role", "heading");
@@ -294,6 +315,7 @@ function paragraph(p: Para, env: Env): HTMLElement {
   if (pf.tabs !== undefined) el.dataset["tabs"] = JSON.stringify(pf.tabs);
   if (p.pageBefore) el.dataset["page"] = "";
   if (p.gone !== undefined) el.dataset["gone"] = p.gone;
+  if (p.join !== undefined) el.dataset["join"] = p.join;
   if (p.pfw !== undefined) {
     el.dataset["pfw"] = String(p.pfw);
     el.dataset["pfn"] = String(p.pf);
@@ -310,9 +332,10 @@ function paragraph(p: Para, env: Env): HTMLElement {
     n.className = "wn";
     const { c, f, o } = p.num.text;
     const space = p.num.suff === "space" ? " " : "";
-    if (c !== null) n.dataset["c"] = c + space;
-    if (f !== null) n.dataset["f"] = f + space;
-    if (o !== null) n.dataset["o"] = o + space;
+    const said = (t: string) => wordsOf(t, p.num!.rf, env, true) + space;
+    if (c !== null) n.dataset["c"] = said(c);
+    if (f !== null) n.dataset["f"] = said(f);
+    if (o !== null) n.dataset["o"] = said(o);
     apply(n, diff(env, pf.rf, p.num.rf));
     el.append(n);
     // in a hanging indent the number fills the hang and the words start at the indent, as Word's tab there sets them:
@@ -351,6 +374,21 @@ function paragraph(p: Para, env: Env): HTMLElement {
   mark.className = "wm";
   apply(mark, diff(env, pf.rf, p.mf ?? pf.rf));
   el.append(mark);
+  // pictures and boxes wrapped to a side or on a line of their own stand from the top of their paragraph
+  const lifted = [...el.querySelectorAll<HTMLElement>(":scope .wfl")].filter(
+    (f) =>
+      f.dataset["wrap"] !== "behind" && f.dataset["wrap"] !== "front" && f.closest(".wp") === el,
+  );
+  if (lifted.length > 0) el.prepend(...lifted);
+  // a bar tab stop is a line down the paragraph at its place
+  for (const t of pf.tabs ?? []) {
+    if (t.align !== "bar") continue;
+    const bar = document.createElement("span");
+    bar.className = "wbar";
+    bar.setAttribute("aria-hidden", "true");
+    bar.style.setProperty("left", `${t.pos - (pf.ml ?? 0)}px`);
+    el.append(bar);
+  }
   return el;
 }
 
@@ -371,6 +409,7 @@ function table(t: Table, env: Env): HTMLElement {
     el.style.setProperty("table-layout", "fixed");
   }
   if (t.ind) el.style.setProperty("margin-left", `${t.ind}px`);
+  if (t.pageBefore) el.dataset["page"] = "";
   if (t.align === "center") el.style.setProperty("margin-inline", "auto");
   if (t.align === "right") el.style.setProperty("margin-left", "auto");
   if (t.rtl) el.style.setProperty("direction", "rtl");
@@ -401,7 +440,14 @@ function table(t: Table, env: Env): HTMLElement {
       td.style.setProperty("border-left", side(cell.bd?.l));
       td.style.setProperty("border-right", side(cell.bd?.r));
       if (cell.va) td.style.setProperty("vertical-align", cell.va);
-      for (const b of cell.blocks) td.append(buildBlock(b, env));
+      if (row.h !== undefined && row.hExact) {
+        // an exact row's height holds whatever its cells hold, as Word cuts them off
+        const box = document.createElement("div");
+        box.className = "wcell";
+        box.style.setProperty("height", `${Math.max(row.h - pt - pb, 1)}px`);
+        for (const b of cell.blocks) box.append(buildBlock(b, env));
+        td.append(box);
+      } else for (const b of cell.blocks) td.append(buildBlock(b, env));
       tr.append(td);
     }
     body.append(tr);

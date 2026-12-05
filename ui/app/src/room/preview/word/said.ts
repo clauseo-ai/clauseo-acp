@@ -2,7 +2,6 @@
 import type { Block } from "@clauseo/components/docx/model.ts";
 import type { Lang } from "@clauseo/components/lib/display.ts";
 import { clock } from "@clauseo/components/lib/words.ts";
-import { rdt } from "@clauseo/components/lib/words-reader.ts";
 import { localZone, stampOf } from "../../when.ts";
 
 /** A w:date as the lane says it: "Today, 3:42 pm", else its day before its time; "" where the file has none. Word
@@ -12,8 +11,13 @@ export function whenOf(at: string | null, now: number, lang: Lang): string {
   const t = Date.parse(at);
   if (!Number.isFinite(t)) return "";
   const { time, day } = stampOf(t, now, localZone(), lang);
-  const said = clock(lang, time);
-  return day === "" ? rdt(lang, "Today, {time}", { time: said }) : `${day} ${said}`;
+  // today, its clock time alone; another day, the day and month, short, as the approved design's notes say them
+  if (day === "") return clock(lang, time);
+  return new Intl.DateTimeFormat(lang === "hi" ? "hi-IN" : "en-GB", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  }).format(t);
 }
 
 /** A piece of a comment's words: inserted, deleted, or plain. */
@@ -45,12 +49,8 @@ export const wordsOf = (blocks: readonly Block[]): string =>
     .join("")
     .trim();
 
-/** A person's mark on their avatar: the first letters of their name's first two words. */
-export const initialsOf = (who: string): string =>
-  who
-    .split(/\s+/)
-    .filter((w) => w !== "")
-    .slice(0, 2)
-    .map((w) => String.fromCodePoint(w.codePointAt(0) ?? 63))
-    .join("")
-    .toUpperCase() || "?";
+/** A person's mark on their avatar: their name's first letter. */
+export const initialsOf = (who: string): string => {
+  const c = who.trim().codePointAt(0);
+  return c === undefined ? "?" : String.fromCodePoint(c).toUpperCase();
+};

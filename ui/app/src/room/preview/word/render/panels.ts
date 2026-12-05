@@ -1,0 +1,100 @@
+// The sheet's sections: one panel per section of the file, each with its own page width and margins from where it
+// starts (a landscape schedule stands wide), its header where one starts to apply and its footer where one stops
+// (docx/sections.ts), its columns where it is short enough to balance without moving words as the rest builds, and
+// pictures anchored to its page placed once the page is laid out.
+import type { Page as PageSize, Section } from "@clauseo/components/docx/model.ts";
+import { buildBlock, type Env } from "./build.ts";
+
+/** A section balanced into columns at most this many blocks long: a longer one reads in one column, in order, since
+ * columns over a page with no end would send the reader down and back up the whole section. */
+export const COLUMNS_UP_TO = 60;
+
+export type Panel = { el: HTMLElement; body: HTMLElement; s: Section };
+
+/** A section's panel, with its header and footer built and its body empty. */
+export function panelOf(s: Section, env: Env): Panel {
+  const el = document.createElement("div");
+  el.className = "wv-panel";
+  // the section's own page width, whatever width the pane gives it
+  el.dataset["w"] = String(Math.round(s.page.w));
+  const body = document.createElement("div");
+  body.className = "wv-sbody";
+  if (s.cols > 1 && s.to - s.from <= COLUMNS_UP_TO) {
+    body.style.setProperty("column-count", String(s.cols));
+    body.style.setProperty("column-gap", `${s.gap}px`);
+    if (s.sep) body.style.setProperty("column-rule", "1px solid #000000");
+  } else if (s.cols > 1) body.dataset["cols"] = "one";
+  if (s.header !== null) {
+    const head = document.createElement("div");
+    head.className = "wv-head";
+    // the header stands from its own distance below the page's edge, in the top margin, and pushes the text down
+    // only where it is taller than that margin, as Word sets it
+    head.style.setProperty("margin-top", `${s.page.hd - s.page.mt}px`);
+    head.style.setProperty("min-height", `${Math.max(s.page.mt - s.page.hd, 0)}px`);
+    head.append(...s.header.map((b) => buildBlock(b, env)));
+    el.append(head);
+  }
+  el.append(body);
+  if (s.footer !== null) {
+    const foot = document.createElement("div");
+    foot.className = "wv-foot";
+    foot.style.setProperty("margin-bottom", `${s.page.fd - s.page.mb}px`);
+    foot.style.setProperty("min-height", `${Math.max(s.page.mb - s.page.fd, 0)}px`);
+    foot.append(...s.footer.map((b) => buildBlock(b, env)));
+    el.append(foot);
+  }
+  return { el, body, s };
+}
+
+/** A panel's width and margins at `width` (null: its own): narrowed, its margins give up their share first (to 24 px
+ * each) and then the text's width, so the words stay at a size that reads. */
+export function geometry(el: HTMLElement, page: PageSize, width: number | null): void {
+  const w = width === null ? page.w : Math.min(page.w, width);
+  let { ml, mr } = page;
+  const excess = page.w - w;
+  if (excess > 0 && ml + mr > 0) {
+    ml = Math.max(24, ml - (excess * page.ml) / (page.ml + page.mr));
+    mr = Math.max(24, mr - (excess * page.mr) / (page.ml + page.mr));
+  }
+  const s = el.style;
+  s.setProperty("width", `${w}px`);
+  s.setProperty("padding", `${page.mt}px ${mr}px ${page.mb}px ${ml}px`);
+  s.setProperty("--wv-margin", `${ml}px`);
+  s.setProperty("--wv-mt", `${page.mt}px`);
+  s.setProperty("direction", page.rtl ? "rtl" : "ltr");
+}
+
+/** Places every picture or box anchored to its page (or its margin) in `sheet`: from the top of the page it stands on,
+ * the panel's top or the last page mark above it, by its offset. `marks` are the page marks' tops down the sheet,
+ * unzoomed. Read all, then write all: one layout. */
+export function placeAnchored(sheet: HTMLElement, marks: readonly number[], zoom: number): void {
+  const els = [...sheet.querySelectorAll<HTMLElement>("[data-ypage]")];
+  if (els.length === 0) return;
+  const top = sheet.getBoundingClientRect();
+  const at = els.map((el) => {
+    const host = el.offsetParent;
+    const panel = el.closest<HTMLElement>(".wv-panel");
+    if (!(host instanceof HTMLElement) || panel === null) return null;
+    const h = host.getBoundingClientRect();
+    const p = panel.getBoundingClientRect();
+    const hostTop = (h.top - top.top) / zoom;
+    const panelTop = (p.top - top.top) / zoom;
+    let pageTop = panelTop;
+    for (const m of marks) if (m >= panelTop && m <= hostTop + 1) pageTop = m;
+    const y =
+      Number(el.dataset["ypage"]) +
+      (el.dataset["yfrom"] === "margin"
+        ? Number.parseFloat(panel.style.getPropertyValue("--wv-mt")) || 0
+        : 0);
+    const pad = Number.parseFloat(panel.style.paddingLeft) || 0;
+    const x = Number(el.dataset["xpage"]) + (el.dataset["xfrom"] === "page" ? 0 : pad);
+    return { el, top: pageTop + y - hostTop, left: x - (h.left - p.left) / zoom };
+  });
+  for (const a of at) {
+    if (a === null) continue;
+    a.el.style.setProperty("top", `${Math.round(a.top)}px`);
+    if (a.el.dataset["xpage"] !== undefined)
+      a.el.style.setProperty("left", `${Math.round(a.left)}px`);
+    a.el.dataset["placed"] = "";
+  }
+}

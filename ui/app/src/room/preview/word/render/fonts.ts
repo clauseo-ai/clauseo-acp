@@ -8,6 +8,8 @@
 // own tables (hmtx, OS/2 and hhea) on 5 December 2026: Word for Mac's bundled faces, and macOS 27's system faces.
 // Metric-compatible clones (Carlito, Caladea, Liberation, Tinos, Arimo, Cousine) carry their originals' numbers.
 
+import { isSymbolFont } from "./symbols.ts";
+
 type Kind = "serif" | "sans" | "mono" | "deva";
 type Face = { kind: Kind; width: number; line: number };
 
@@ -157,16 +159,26 @@ export type FontMap = {
   stack: (ff: string | undefined, ffcs: string | undefined) => string;
   /** The single line height, in em, of the face the file names. */
   line: (ff: string | undefined) => number;
+  /** Whether this computer has a font, for a symbol font's private-use characters (render/symbols.ts). */
+  has: (family: string) => boolean;
 };
 
 const quote = (f: string) => `"${f.replace(/["\\]/g, "")}"`;
 
 /** Whether `family` is installed: text set in it measures differently from the generic fallbacks. */
-export function installedBy(measure: (font: string) => number): (family: string) => boolean {
-  const base = {
-    mono: measure("72px monospace"),
-    serif: measure("72px serif"),
-    sans: measure("72px sans-serif"),
+export function installedBy(
+  measure: (font: string, text: string) => number,
+  same: (font: string, a: string, b: string) => boolean = () => false,
+): (family: string) => boolean {
+  const base = new Map<string, number>();
+  const generic = (g: string, text: string) => {
+    const key = `${g}\u0000${text}`;
+    let v = base.get(key);
+    if (v === undefined) {
+      v = measure(`72px ${g}`, text);
+      base.set(key, v);
+    }
+    return v;
   };
   const cache = new Map<string, boolean>();
   return (family) => {
@@ -174,10 +186,13 @@ export function installedBy(measure: (font: string) => number): (family: string)
     let v = cache.get(key);
     if (v === undefined) {
       const q = quote(family);
-      v =
-        measure(`72px ${q}, monospace`) !== base.mono ||
-        measure(`72px ${q}, serif`) !== base.serif ||
-        measure(`72px ${q}, sans-serif`) !== base.sans;
+      const text = isSymbolFont(family) ? PUA : TEXT;
+      v = ["monospace", "serif", "sans-serif"].some(
+        (g) => measure(`72px ${q}, ${g}`, text) !== generic(g, text),
+      );
+      // a symbol font must draw its codes as glyphs of their own, not one empty box for all
+      if (v && isSymbolFont(family))
+        v = !same(`40px ${q}`, "\uF0B7", "\uF0D8") && !same(`40px ${q}`, "\uF06C", "\uF0FC");
       cache.set(key, v);
     }
     return v;
@@ -185,14 +200,40 @@ export function installedBy(measure: (font: string) => number): (family: string)
 }
 
 /** The canvas measurer the window has; tests pass their own. */
-export function canvasMeasure(): (font: string) => number {
+export function canvasMeasure(): (font: string, text: string) => number {
   const ctx = document.createElement("canvas").getContext("2d");
   if (ctx === null) return () => 0;
-  return (font) => {
+  return (font, text) => {
     ctx.font = font;
-    return ctx.measureText(`${SAMPLE} ॐ क्ष`).width;
+    return ctx.measureText(text).width;
   };
 }
+
+/** Whether two characters draw the same picture in `font`: a font that lacks both draws its empty box for each. */
+export function canvasSame(): (font: string, a: string, b: string) => boolean {
+  const canvas = document.createElement("canvas");
+  canvas.width = 48;
+  canvas.height = 48;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (ctx === null) return () => true;
+  const draw = (font: string, ch: string) => {
+    ctx.clearRect(0, 0, 48, 48);
+    ctx.font = font;
+    ctx.fillText(ch, 4, 36);
+    return ctx.getImageData(0, 0, 48, 48).data;
+  };
+  return (font, a, b) => {
+    const x = draw(font, a);
+    const y = draw(font, b);
+    for (let i = 3; i < x.length; i += 4) if (x[i] !== y[i]) return false;
+    return true;
+  };
+}
+
+/** What a face is measured over: words in Latin and Devanagari; for a symbol font, the private-use codes a file
+ * stores in it, which is what it must draw (macOS's own Symbol has the Latin and Greek letters but not those codes). */
+const TEXT = `${SAMPLE} ॐ क्ष`;
+const PUA = "\uF0B7\uF0FC\uF06C\uF0A7\uF0D8\uF061";
 
 /** The families for one file, decided once: every face it names is looked up before the page is drawn. */
 export function fontMap(installed: (family: string) => boolean): FontMap {
@@ -202,6 +243,12 @@ export function fontMap(installed: (family: string) => boolean): FontMap {
     const hit = chosen.get(key);
     if (hit !== undefined) return hit;
     let out: string;
+    if (isSymbolFont(name)) {
+      // a symbol font has no stand-in: missing, its characters are mapped and drawn in the text's own face
+      out = installed(name) ? quote(name) : "sans-serif";
+      chosen.set(key, out);
+      return out;
+    }
     const face = FACES[key];
     const kind = face?.kind ?? kindOf(name);
     if (installed(name)) out = quote(name);
@@ -233,6 +280,7 @@ export function fontMap(installed: (family: string) => boolean): FontMap {
       }
       return s;
     },
+    has: (family) => installed(family),
     line: (ff) => FACES[(ff ?? "times new roman").toLowerCase()]?.line ?? 1.17,
   };
 }
