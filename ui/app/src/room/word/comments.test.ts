@@ -68,7 +68,7 @@ test("a reply, a resolve and a reopen each name the comment by Word's id and the
   });
 });
 
-test("Word holding the file opens the lock's dialog; another refusal stands by its code", async () => {
+test("Word holding the file opens the lock's dialog, whose Try again sends the act again; another refusal rejects", async () => {
   let code = "matter.file_locked";
   const r = rig(() => {
     throw { code, message: "refused", retryable: false };
@@ -76,10 +76,18 @@ test("Word holding the file opens the lock's dialog; another refusal stands by i
   await r.revisions.read();
   await r.comments.resolve("7");
   expect(r.comments.view().held).toBe(true);
+  await r.comments.again();
+  expect(r.sent().map((w) => [w.comment, w.act])).toEqual([
+    [7, "resolve"],
+    [7, "resolve"],
+  ]);
   r.comments.closeLock();
   expect(r.comments.view().held).toBe(false);
+  // nothing waits once the dialog is cancelled
+  await r.comments.again();
+  expect(r.sent()).toHaveLength(2);
   code = "word.revisions_stale";
-  await r.comments.resolve("7");
+  await expect(r.comments.resolve("7")).rejects.toMatchObject({ code: "word.revisions_stale" });
   expect(r.comments.view()).toMatchObject({
     held: false,
     refused: "word.revisions_stale",

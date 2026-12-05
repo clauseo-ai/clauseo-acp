@@ -14,7 +14,8 @@ import { versionsHost } from "../registry-u8.tsx";
 import { quoteText } from "@clauseo/components/clauseo/quote-text.ts";
 import { Pasted } from "../paste-chip-state.tsx";
 import { RoomClicking } from "../states.tsx";
-import { previewWords, threadWords, versionWords } from "../words.ts";
+import { WordLockDialog } from "@clauseo/components/clauseo/draft-review.tsx";
+import { previewWords, readerWords, threadWords, versionWords } from "../words.ts";
 
 const SCREEN = "room/preview";
 const pane = { width: 1100, height: 760 };
@@ -140,5 +141,21 @@ ENTRIES.push({
   screen: SCREEN,
   ...pane,
   render: () => <PdfState marked />,
+});
+// Word holding the file while the lawyer writes to a comment from the Word preview: the lock's dialog
+ENTRIES.push({
+  id: "PDF-42",
+  words: readerWords("Close '{file}' in Word to write to this comment."),
+  screen: "room/preview",
+  ...pane,
+  render: () => (
+    <WordLockDialog
+      file="Reply to the bank.docx"
+      open
+      act="comment"
+      onClose={() => {}}
+      onTryAgain={() => {}}
+    />
+  ),
 });
 export default ENTRIES;

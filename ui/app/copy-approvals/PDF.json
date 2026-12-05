@@ -285,5 +285,12 @@
     "status": "provisional",
     "at": "2026-12-06",
     "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+  },
+  "PDF-42": {
+    "en": "Close '{file}' in Word to write to this comment.",
+    "hi": "इस टिप्पणी में लिखने के लिए Word में '{file}' बंद करें।",
+    "status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   }
 }

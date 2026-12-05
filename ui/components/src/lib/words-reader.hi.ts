@@ -103,6 +103,9 @@ export const HI = {
     "ये बदलाव स्वीकार करने के लिए Word में '{file}' बंद करें।",
   "Close '{file}' in Word to reject these changes.":
     "ये बदलाव अस्वीकार करने के लिए Word में '{file}' बंद करें।",
+  // the same, for a reply, a resolve or a reopen of a comment from the Word preview (provisional Hindi)
+  "Close '{file}' in Word to write to this comment.":
+    "इस टिप्पणी में लिखने के लिए Word में '{file}' बंद करें।",
   "If it isn't open in Word, close Word and try again.":
     "अगर यह Word में खुली नहीं है, तो Word बंद करें और फिर से प्रयास करें।",
   "This file's path is long, so Word opens it in Protected View. Choose Enable Editing to make changes.":

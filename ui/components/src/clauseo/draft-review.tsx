@@ -280,7 +280,8 @@ export function DraftView({
   );
 }
 
-/** Word holds the file: the same words Versions uses for restoring, with Try again once it's closed. */
+/** Word holds the file: the same words Versions uses for restoring, with Try again once it's closed. `act` is what
+ * waits: accepting or rejecting changes, or writing to a comment from the Word preview. */
 export function WordLockDialog({
   file,
   open,
@@ -291,11 +292,17 @@ export function WordLockDialog({
   /** The Word file's name. */
   file: string;
   open: boolean;
-  act: "accept" | "reject";
+  act: "accept" | "reject" | "comment";
   onClose: () => void;
   onTryAgain: () => void;
 }) {
   const w = useReaderWords();
+  const title =
+    act === "accept"
+      ? w.r("Close '{file}' in Word to accept these changes.", { file })
+      : act === "reject"
+        ? w.r("Close '{file}' in Word to reject these changes.", { file })
+        : w.r("Close '{file}' in Word to write to this comment.", { file });
   const cancel = useRef<HTMLButtonElement>(null);
   return (
     <Base.Root open={open} onOpenChange={(o) => !o && onClose()}>
@@ -308,14 +315,7 @@ export function WordLockDialog({
           initialFocus={cancel}
         >
           <Base.Title className={dialogTitle}>
-            <Say>
-              {w.r(
-                act === "accept"
-                  ? "Close '{file}' in Word to accept these changes."
-                  : "Close '{file}' in Word to reject these changes.",
-                { file },
-              )}
-            </Say>
+            <Say>{title}</Say>
           </Base.Title>
           <p className={dialogBody}>
             <Say>{w.r("If it isn't open in Word, close Word and try again.")}</Say>
