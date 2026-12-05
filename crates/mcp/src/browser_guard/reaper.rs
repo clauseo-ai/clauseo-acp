@@ -344,8 +344,10 @@ pub(crate) fn kill_daemon(socket_dir: &Path, session: &str) {
             return;
         };
         if let Some(pid) = listener_pid(&stream) {
-            // It may have exited since; nothing is left to kill then.
-            if pid > 1 && kill(Pid::from_raw(pid), Signal::SIGKILL).is_err() {}
+            if pid > 1 {
+                // It may have exited since; nothing is left to kill then.
+                if kill(Pid::from_raw(pid), Signal::SIGKILL).is_err() {}
+            }
             return;
         }
     }
