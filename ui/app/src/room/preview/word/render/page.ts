@@ -31,6 +31,8 @@ export class Page {
   #env: Env | null = null;
   #els: HTMLElement[] = [];
   #hashes: string[] = [];
+  /** How many body blocks the file has: its model's body is let go once they are all on the page. */
+  #total = 0;
   #frame = 0;
   #zoom = 1;
   /** The sheet's width when the pane is too narrow for the page at a readable size, else null (the file's own). */
@@ -63,9 +65,7 @@ export class Page {
 
   /** Whether every block of the file is on the page. */
   get done(): boolean {
-    return (
-      this.#env !== null && this.#els.length === this.#env.doc.body.length && this.#frame === 0
-    );
+    return this.#env !== null && this.#els.length === this.#total && this.#frame === 0;
   }
 
   /** The first body block whose bottom is below the window's top, and how far its top is from it. */
@@ -106,6 +106,7 @@ export class Page {
     this.#frame = 0;
     const first = this.#env === null;
     this.#env = env;
+    this.#total = doc.body.length;
     const a = first ? null : this.#anchor();
     // a reload's joins are undone first, so every kept block has its own words again
     this.#joins.undo();
@@ -160,6 +161,7 @@ export class Page {
     this.#els = els;
     this.#hashes = doc.hashes;
     this.#settle([this.#sheet]);
+    this.#letGo(doc);
     this.#restore(a);
     this.onLayout();
     ready();
@@ -198,7 +200,8 @@ export class Page {
           k += n;
         }
       }
-      if (k < made.length) this.#panels[this.#panels.length - 1]?.body.append(...made.slice(k));
+      const lastPanel = this.#panels[this.#panels.length - 1];
+      if (k < made.length && lastPanel !== undefined) lastPanel.body.append(...made.slice(k));
       this.#els.push(...made);
       this.#hashes.push(...doc.hashes.slice(start, i));
       if (this.#view === "original") for (const el of made) this.#applyView(el);
@@ -211,6 +214,7 @@ export class Page {
           this.#notes,
         ];
         this.#settle(stories);
+        this.#letGo(doc);
         this.onLayout();
         ready();
       }
@@ -342,5 +346,23 @@ export class Page {
   stop(): void {
     cancelAnimationFrame(this.#frame);
     this.#frame = 0;
+  }
+
+  /** The model's body, let go once every block of it is on the page: the page holds the words from here on, and a
+   * reload brings a model of its own. */
+  #letGo(doc: Doc): void {
+    doc.body = [];
+  }
+
+  /** Closed: nothing more is built, and the page's elements and the file's model are let go. */
+  destroy(): void {
+    this.stop();
+    this.#joins.undo();
+    this.#sheet.replaceChildren();
+    this.#els = [];
+    this.#hashes = [];
+    this.#panels = [];
+    this.#markTops = [];
+    this.#env = null;
   }
 }

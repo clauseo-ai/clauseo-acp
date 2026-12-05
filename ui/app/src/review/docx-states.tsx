@@ -18,17 +18,20 @@ export type DocxPress =
 
 const noop = () => {};
 
-/** The notice in the preview, `press` done once it is drawn; `bytes` stands in for the file where it can't be drawn. */
+/** The notice in the preview, `press` done once it is drawn; `bytes` stands in for the file where it can't be drawn,
+ * and `make` for another sample. */
 export function DocxState({
   expanded = false,
   press,
   bytes,
+  make,
   review,
   failLoad = false,
 }: {
   expanded?: boolean;
   press?: DocxPress;
   bytes?: Uint8Array;
+  make?: () => Promise<Uint8Array>;
   review?: Partial<WordReviewProps>;
   failLoad?: boolean;
 }) {
@@ -73,7 +76,7 @@ export function DocxState({
         load={() =>
           failLoad
             ? Promise.reject(new Error("gone"))
-            : (bytes === undefined ? notice() : Promise.resolve(bytes)).then(
+            : (bytes === undefined ? (make ?? notice)() : Promise.resolve(bytes)).then(
                 (b) => b.slice().buffer,
               )
         }

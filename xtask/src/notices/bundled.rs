@@ -28,6 +28,18 @@ const ITEMS: [Item; 6] = [
         note: "The typeface, from https://github.com/EkType/Anek.",
     },
     Item {
+        name: "Carlito font",
+        licence: "OFL-1.1",
+        texts: &["LICENSES/OFL-1.1-carlito.txt"],
+        note: "Word files' Calibri on a Mac, from https://github.com/googlefonts/carlito.",
+    },
+    Item {
+        name: "Caladea font",
+        licence: "OFL-1.1",
+        texts: &["LICENSES/OFL-1.1-caladea.txt"],
+        note: "Word files' Cambria on a Mac, from https://github.com/huertatipografica/Caladea.",
+    },
+    Item {
         name: "Lucide icons",
         licence: "ISC",
         texts: &["LICENSES/ISC-lucide.txt"],

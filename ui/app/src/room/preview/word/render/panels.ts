@@ -60,6 +60,7 @@ export function geometry(el: HTMLElement, page: PageSize, width: number | null):
   s.setProperty("width", `${w}px`);
   s.setProperty("padding", `${page.mt}px ${mr}px ${page.mb}px ${ml}px`);
   s.setProperty("--wv-margin", `${ml}px`);
+  s.setProperty("--wv-mr", `${mr}px`);
   s.setProperty("--wv-mt", `${page.mt}px`);
   s.setProperty("direction", page.rtl ? "rtl" : "ltr");
 }

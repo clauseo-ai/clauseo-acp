@@ -378,5 +378,35 @@
     "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-05)",
     "hi_at": "2026-12-05",
     "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-05)"
+  },
+  "DOCX-39": {
+    "en": "Picture",
+    "hi": "चित्र",
+    "status": "provisional",
+    "hi_status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
+  },
+  "DOCX-40": {
+    "en": "Chart",
+    "hi": "चार्ट",
+    "status": "provisional",
+    "hi_status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
+  },
+  "DOCX-41": {
+    "en": "SmartArt diagram",
+    "hi": "SmartArt आरेख",
+    "status": "provisional",
+    "hi_status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
   }
 }

@@ -71,7 +71,8 @@ const view = async (v: string) => act(async () => $(`[data-testid=wv-view-${v}]`
 /** The body's paragraphs as the view in front reads them: those still standing, each with its number. */
 function reads(v: "f" | "o"): string[] {
   const name = v === "f" ? "final" : "original";
-  return $$(".wv-sbody > .wp")
+  return $$(".wv-sbody > .wck > *, .wv-sbody > .wp, .wv-sbody > .wtbl")
+    .filter((b) => b.classList.contains("wp"))
     .filter((p) => p.dataset["joined"] === undefined && p.dataset["gone"] !== name)
     .map((p) => {
       const n = p.querySelector<HTMLElement>(".wn")?.dataset[v];
@@ -100,17 +101,23 @@ test("Final and Original read as stetdoc's accept and reject of every change lea
   expect(reads("o")).toEqual(VIEWS_ORIGINAL);
   // and back: every paragraph its own words again
   await view("changes");
-  expect($$(".wv-sbody > .wp[data-joined]")).toHaveLength(0);
-  expect($$(".wv-sbody > .wp").map((p) => p.textContent)).toContain("The first half of a sentence");
+  expect($$(".wv-sbody .wp[data-joined]")).toHaveLength(0);
+  expect(
+    $$(".wv-sbody > .wck > *, .wv-sbody > .wp, .wv-sbody > .wtbl")
+      .filter((b) => b.classList.contains("wp"))
+      .map((p) => p.textContent),
+  ).toContain("The first half of a sentence");
 });
 
 test("a symbol font this computer lacks is mapped where the mapping is certain, else a bullet is the plain bullet", async () => {
   // happy-dom has no canvas: every font measures as missing
   await mount(await symbols());
   expect($$(".wn").map((n) => n.dataset["c"]?.trim())).toEqual(["➢", "▪", "•", "•"]);
-  expect($$(".wv-sbody > .wp").at(-1)?.textContent).toBe(
-    "Ticked ☑, crossed ☒, ten degrees °, alpha α.",
-  );
+  expect(
+    $$(".wv-sbody > .wck > *, .wv-sbody > .wp, .wv-sbody > .wtbl")
+      .filter((b) => b.classList.contains("wp"))
+      .at(-1)?.textContent,
+  ).toBe("Ticked ☑, crossed ☒, ten degrees °, alpha α.");
 });
 
 test("a press on a change takes it in hand", async () => {

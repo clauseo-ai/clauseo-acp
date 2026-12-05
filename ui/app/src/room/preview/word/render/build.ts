@@ -28,6 +28,18 @@ export type Env = {
   own: (change: number) => boolean;
   /** A change's first w:id: what the page's elements name it by, the same across reloads. */
   wid: (change: number) => number;
+  /** The words the page itself writes, in the display's language. */
+  say: PageWords;
+  /** Opens the file in Word, from a chart's or diagram's placeholder; null where the host offers none. */
+  openInWord: (() => void) | null;
+};
+
+/** The few words the page writes into the document: a picture's and an object's placeholders. */
+export type PageWords = {
+  picture: string;
+  chart: string;
+  diagram: string;
+  open: string;
 };
 
 type Css = readonly (readonly [string, string])[];
@@ -134,21 +146,35 @@ function lineHeight(pf: ParaFmt, env: Env): string {
 const side = (s: { w: number; s: string; c: string } | undefined) =>
   s === undefined ? "none" : `${s.w}px ${s.s} ${s.c}`;
 
-function paraCss(el: HTMLElement, pf: ParaFmt, env: Env): void {
+type Box = Para["box"];
+
+/** A paragraph's own look. A bordered paragraph is drawn as Word draws its box: the spacing before and after falls
+ * outside the border (margins), the border's own distance inside it, and in a run of paragraphs boxed together
+ * (`box`) the top border goes above the first, the bottom below the last, and only the between border in between. */
+function paraCss(el: HTMLElement, pf: ParaFmt, env: Env, box: Box): void {
   const s = el.style;
   if (pf.ml) s.setProperty("margin-left", `${pf.ml}px`);
   if (pf.mr) s.setProperty("margin-right", `${pf.mr}px`);
   if (pf.ti) s.setProperty("text-indent", `${pf.ti}px`);
-  if (pf.mt) s.setProperty("padding-top", `${pf.mt}px`);
-  if (pf.mb) s.setProperty("padding-bottom", `${pf.mb}px`);
+  const bd = pf.bd !== undefined && Object.keys(pf.bd).length > 0 ? pf.bd : undefined;
+  const opens = box === undefined || box === "first";
+  const closes = box === undefined || box === "last";
+  const top = bd === undefined ? undefined : opens ? bd.t : bd.between;
+  const bottom = bd === undefined || !closes ? undefined : bd.b;
+  if (pf.mt) s.setProperty(bd !== undefined && opens ? "margin-top" : "padding-top", `${pf.mt}px`);
+  if (pf.mb)
+    s.setProperty(bd !== undefined && closes ? "margin-bottom" : "padding-bottom", `${pf.mb}px`);
   if (pf.align) s.setProperty("text-align", pf.align);
   if (pf.rtl) s.setProperty("direction", "rtl");
   if (pf.bg) s.setProperty("background-color", pf.bg);
-  if (pf.bd) {
-    s.setProperty("border-top", side(pf.bd.t));
-    s.setProperty("border-bottom", side(pf.bd.b));
-    s.setProperty("border-left", side(pf.bd.l));
-    s.setProperty("border-right", side(pf.bd.r));
+  if (bd !== undefined) {
+    s.setProperty("border-top", side(top));
+    s.setProperty("border-bottom", side(bottom));
+    s.setProperty("border-left", side(bd.l));
+    s.setProperty("border-right", side(bd.r));
+    // the border's distance from the words, inside the box (added to any spacing that is inside it too)
+    if (top?.p) s.setProperty("padding-top", `${top.p + (opens ? 0 : (pf.mt ?? 0))}px`);
+    if (bottom?.p) s.setProperty("padding-bottom", `${bottom.p}px`);
   }
   s.setProperty("line-height", lineHeight(pf, env));
   for (const [k, v] of runCss(env.doc.fmts[pf.rf] ?? {}, env))
@@ -248,7 +274,7 @@ function inlineEl(x: Inline, base: number, env: Env): Node | null {
         ph.className = "wpic";
         ph.style.setProperty("width", `${Math.max(Math.min(x.w, 600), 60)}px`);
         ph.style.setProperty("height", `${Math.max(Math.min(x.h, 400), 24)}px`);
-        ph.append(x.alt === "" ? "Picture" : x.alt);
+        ph.append(x.alt === "" ? env.say.picture : x.alt);
         if (x.fl !== undefined) floatAs(ph, x.fl, x.w, env.pfNow, env.doc.page);
         return ph;
       }
@@ -298,7 +324,48 @@ function inlineEl(x: Inline, base: number, env: Env): Node | null {
       s.dataset["bm"] = x.name;
       return s;
     }
+    case "obj":
+      return objectEl(x, env);
   }
+}
+
+/** A chart's or diagram's placeholder: its size in the file, what it is, its title and words, and Open in Word. */
+function objectEl(x: Extract<Inline, { k: "obj" }>, env: Env): HTMLElement {
+  const d = document.createElement("span");
+  d.className = "wobj";
+  d.dataset["what"] = x.what;
+  d.setAttribute("role", "group");
+  const kind = x.what === "chart" ? env.say.chart : env.say.diagram;
+  d.setAttribute("aria-label", x.title === "" ? kind : `${kind}: ${x.title}`);
+  if (x.w > 0) d.style.setProperty("width", `${Math.min(x.w, 1200)}px`);
+  if (x.h > 0) d.style.setProperty("min-height", `${Math.min(x.h, 1600)}px`);
+  const k = document.createElement("span");
+  k.className = "wobj-kind";
+  k.append(kind);
+  d.append(k);
+  if (x.title !== "") {
+    const t = document.createElement("span");
+    t.className = "wobj-title";
+    t.append(x.title);
+    d.append(t);
+  }
+  if (x.words.length > 0) {
+    const w = document.createElement("span");
+    w.className = "wobj-words";
+    w.append(x.words.join(" · "));
+    d.append(w);
+  }
+  const open = env.openInWord;
+  if (open !== null) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "wobj-open";
+    b.append(env.say.open);
+    b.addEventListener("click", () => open());
+    d.append(b);
+  }
+  if (x.fl !== undefined) floatAs(d, x.fl, x.w, env.pfNow, env.doc.page);
+  return d;
 }
 
 function paragraph(p: Para, env: Env): HTMLElement {
@@ -306,7 +373,8 @@ function paragraph(p: Para, env: Env): HTMLElement {
   el.className = "wp";
   const pf = env.doc.pfmts[p.pf] ?? { rf: 0 };
   env.pfNow = pf;
-  paraCss(el, pf, env);
+  if (p.box !== undefined) el.dataset["box"] = p.box;
+  paraCss(el, pf, env, p.box);
   if (pf.lvl !== undefined) {
     el.setAttribute("role", "heading");
     el.setAttribute("aria-level", String(Math.min(pf.lvl + 1, 6)));
@@ -473,15 +541,7 @@ export function repara(el: HTMLElement, env: Env, original: boolean): void {
   const f = Number(original ? el.dataset["pfw"] : el.dataset["pfn"]);
   const pf = env.doc.pfmts[f];
   if (pf === undefined) return;
-  for (const k of [
-    "margin-left",
-    "margin-right",
-    "text-indent",
-    "padding-top",
-    "padding-bottom",
-    "text-align",
-    "background-color",
-  ])
-    el.style.removeProperty(k);
-  paraCss(el, pf, env);
+  // every look of the other view goes, borders and line spacing too: only paraCss sets a paragraph's style
+  el.style.cssText = "";
+  paraCss(el, pf, env, el.dataset["box"] as Box);
 }

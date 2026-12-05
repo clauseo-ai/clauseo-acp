@@ -2,7 +2,7 @@
 // them, and finding them again when the view or the file changes. Not a component: word-view.tsx uses it.
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { Doc } from "@clauseo/components/docx/model.ts";
-import { indexOf, mark, search } from "./render/find.ts";
+import { indexOf, mark, search, type Paint } from "./render/find.ts";
 import type { View } from "./render/page.ts";
 import type { FindState } from "./word-bar.tsx";
 
@@ -12,6 +12,7 @@ export function useFind(
   view: View,
   doc: Doc | null,
   scrollToRect: (r: DOMRect) => void,
+  paint: Paint,
 ) {
   const field = useRef<HTMLInputElement>(null);
   const [find, setFind] = useState<FindState>({ open: false, query: "", hits: 0, now: 0 });
@@ -21,7 +22,7 @@ export function useFind(
     if (s === null) return;
     hits.current = query.trim() === "" ? [] : search(indexOf(s, view), query);
     const now = hits.current.length === 0 ? 0 : Math.min(at, hits.current.length - 1);
-    mark(hits.current, hits.current.length === 0 ? null : now);
+    mark(paint, hits.current, hits.current.length === 0 ? null : now);
     setFind({ open: true, query, hits: hits.current.length, now });
     const hit = hits.current[now];
     if (hit !== undefined) scrollToRect(hit.getBoundingClientRect());
@@ -46,7 +47,7 @@ export function useFind(
     run(find.query, (find.now + by + n) % n);
   };
   const onClose = () => {
-    mark([], null);
+    mark(paint, [], null);
     hits.current = [];
     setFind((f) => ({ ...f, open: false, hits: 0, now: 0 }));
     root.current?.focus({ preventScroll: true });

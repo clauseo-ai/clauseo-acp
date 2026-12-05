@@ -203,13 +203,13 @@ test("a reload in place keeps every block it already drew and draws the changed 
     p(r("Rent is ") + del(1, "Asha", "fixed") + ins(2, "Asha", r("variable")) + r(".")),
   );
   const { calls, rerender } = await mount(() => Promise.resolve(bytes.slice().buffer));
-  const before = $$(".wv-sbody > *");
+  const before = $$(".wv-sbody > .wck > *, .wv-sbody > .wp, .wv-sbody > .wtbl");
   expect(before).toHaveLength(3);
   // the file changed on disk: its first two changes accepted
   bytes = await make(p(r("Rent is variable.")));
   await rerender("v2");
   expect(calls.loads).toBe(2);
-  const after = $$(".wv-sbody > *");
+  const after = $$(".wv-sbody > .wck > *, .wv-sbody > .wp, .wv-sbody > .wtbl");
   // the blocks that did not change are the very elements drawn before; the changed one was built again
   expect(after[0]).toBe(before[0]);
   expect(after[2]).toBe(before[2]);
@@ -271,7 +271,9 @@ test("Find opens on Command-F and counts its hits in the view in front", async (
 
 test("selected words offer Ask about this, which hands them over", async () => {
   const { calls } = await mount(await notice());
-  const para = $$(".wv-sbody > .wp").find((p) => p.textContent?.startsWith("The Landlord gives"))!;
+  const para = $$(".wv-sbody > .wck > *, .wv-sbody > .wp, .wv-sbody > .wtbl")
+    .filter((b) => b.classList.contains("wp"))
+    .find((p) => p.textContent?.startsWith("The Landlord gives"))!;
   const range = document.createRange();
   range.selectNodeContents(para);
   await act(async () => {
@@ -291,9 +293,19 @@ test("nothing the file points to is fetched, and words that look like markup mak
   await mount(await media());
   expect(fetch).not.toHaveBeenCalled();
   expect(open).not.toHaveBeenCalled();
-  // the only picture drawn is the file's own, from a data: URL; the linked one is its name in a frame
-  expect($$("img").map((i) => i.getAttribute("src")?.slice(0, 15))).toEqual(["data:image/png;"]);
-  expect($$(".wpic").map((e) => e.textContent)).toEqual(["Site plan", "Remote logo"]);
+  // the pictures drawn are the file's own, from data: URLs (EMF and WMF drawn again as SVG, TIFF as PNG); the linked
+  // one is its name in a frame, and the chart its placeholder, with Open in Word
+  expect($$("img").map((i) => i.getAttribute("src")?.slice(0, 15))).toEqual([
+    "data:image/png;",
+    "data:image/svg+",
+    "data:image/svg+",
+    "data:image/png;",
+  ]);
+  expect($$(".wpic").map((e) => e.textContent)).toEqual(["Remote logo"]);
+  const chart = $(".wobj")!;
+  expect(chart.getAttribute("aria-label")).toBe("Chart: Rent by year");
+  expect(chart.querySelector(".wobj-words")?.textContent).toBe("Rent (lakh)");
+  expect(chart.querySelector("button")?.textContent).toBe("Open in Word");
   expect($("[data-testid=wv-sheet]")!.textContent).toContain("<img src=x onerror=alert(1)>");
   expect($$("[data-testid=wv-sheet] script, [data-testid=wv-sheet] [onerror]")).toHaveLength(0);
   // a script link is no link

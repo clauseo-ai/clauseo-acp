@@ -51,4 +51,8 @@ export const HI = {
   "This document is damaged, so Clauseo can't show it. Word may still open it.":
     "यह दस्तावेज़ ख़राब है, इसलिए Clauseo इसे नहीं दिखा सकता। Word शायद फिर भी इसे खोल सके।",
   "Try again": "फिर से प्रयास करें",
+  // what the page writes in place of what it can't draw
+  Picture: "चित्र",
+  Chart: "चार्ट",
+  "SmartArt diagram": "SmartArt आरेख",
 } satisfies Hindi<string>;

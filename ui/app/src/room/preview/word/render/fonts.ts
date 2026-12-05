@@ -235,6 +235,33 @@ export function canvasSame(): (font: string, a: string, b: string) => boolean {
 const TEXT = `${SAMPLE} ॐ क्ष`;
 const PUA = "\uF0B7\uF0FC\uF06C\uF0A7\uF0D8\uF061";
 
+/** Open faces the app carries (word-view.css declares them, from public/fonts), drawn to the same numbers as the two
+ * families most Word files use, Calibri and Cambria, which a Mac has only inside Office. They count as installed. */
+export const CARRIED: readonly string[] = ["Carlito", "Caladea"];
+
+/** `installed`, with the carried faces counted in. */
+export function withCarried(installed: (family: string) => boolean): (family: string) => boolean {
+  const carried = new Set(CARRIED.map((f) => f.toLowerCase()));
+  return (family) => carried.has(family.toLowerCase()) || installed(family);
+}
+
+/** Loads the carried faces a file's stacks use, in the four styles, before the page is laid out: a face that arrives
+ * later would move every line. Resolves at once where the window has no font loading (tests). */
+export async function loadCarried(stacks: readonly string[]): Promise<void> {
+  const set = (
+    globalThis.document as { fonts?: { load: (font: string) => Promise<unknown> } } | undefined
+  )?.fonts;
+  if (set === undefined) return;
+  const used = CARRIED.filter((f) => stacks.some((s) => s.startsWith(`"${f}"`)));
+  await Promise.all(
+    used.flatMap((f) =>
+      ["", "bold ", "italic ", "italic bold "].map((st) =>
+        set.load(`${st}16px "${f}"`).catch(() => []),
+      ),
+    ),
+  );
+}
+
 /** The families for one file, decided once: every face it names is looked up before the page is drawn. */
 export function fontMap(installed: (family: string) => boolean): FontMap {
   const chosen = new Map<string, string>();

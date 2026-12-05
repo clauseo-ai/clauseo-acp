@@ -1,9 +1,10 @@
 // The Word preview's dev page: a sample or a chosen file in the preview, at the width asked for. Decisions are logged
 // and make the file's version change after a short while, as the host's write would.
 import { MORE } from "@clauseo/components/docx/samples-more.ts";
+import { THIRD } from "@clauseo/components/docx/samples-third.ts";
 import { SAMPLES as FIRST } from "@clauseo/components/docx/samples.ts";
 
-const SAMPLES = { ...FIRST, ...MORE };
+const SAMPLES = { ...FIRST, ...MORE, ...THIRD };
 import { useEffect, useState } from "react";
 import { loadSheet, WordView } from "../../room/preview/word/word-chunk.ts";
 
@@ -20,6 +21,21 @@ export function WordPage() {
   const [decided, setDecided] = useState<"accept" | "reject" | null>(null);
   const [ready, setReady] = useState(false);
   const [asked, setAsked] = useState("");
+  // open and close the preview: by hand, or ?cycle=N times on its own (8 s open, 4 s closed), for memory checks
+  const [shown, setShown] = useState(true);
+  const [cycles, setCycles] = useState(0);
+  useEffect(() => {
+    const n = Number(q.get("cycle") ?? "0");
+    if (n <= 0 || cycles >= n * 2) return;
+    const t = setTimeout(
+      () => {
+        setShown((s) => !s);
+        setCycles((c) => c + 1);
+      },
+      shown ? 8000 : 4000,
+    );
+    return () => clearTimeout(t);
+  }, [cycles, shown]);
   useEffect(() => {
     void loadSheet().then(() => setReady(true));
   }, []);
@@ -79,7 +95,10 @@ export function WordPage() {
         </button>
         <span data-testid="asked">{asked}</span>
       </div>
-      {ready && bytes !== null && (
+      <button type="button" data-testid="toggle" onClick={() => setShown((x) => !x)}>
+        {shown ? "Close" : "Open"} ({cycles})
+      </button>
+      {ready && bytes !== null && shown && (
         <div
           className="relative"
           style={{

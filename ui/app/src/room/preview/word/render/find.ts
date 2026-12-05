@@ -4,10 +4,11 @@
 // window lacks the API the hit in hand is selected instead.
 
 const HIDDEN: Readonly<Record<string, string>> = {
-  changes: ".wv-marks, .wn, sup.wnr",
+  changes: ".wv-marks, .wn, sup.wnr, .wobj-kind, .wobj-open",
   final:
-    ".wv-marks, .r-del, .r-mf, .wp[data-gone='final'], tr.r-row-del, [data-off].r-del, [data-off].r-mf",
-  original: ".wv-marks, .r-ins, .r-mt, .wp[data-gone='original'], tr.r-row-ins",
+    ".wv-marks, .wobj-kind, .wobj-open, .r-del, .r-mf, .wp[data-gone='final'], tr.r-row-del, [data-off].r-del, [data-off].r-mf",
+  original:
+    ".wv-marks, .wobj-kind, .wobj-open, .r-ins, .r-mt, .wp[data-gone='original'], tr.r-row-ins",
 };
 
 /** Words folded the way Find matches them. */
@@ -85,34 +86,57 @@ function rangeOf(index: Index, from: number, to: number): Range | null {
   return r;
 }
 
-type Highlights = { set: (name: string, h: unknown) => void; delete: (name: string) => void };
+type Setlike = { add: (r: Range) => void; delete: (r: Range) => boolean };
+type Highlights = {
+  get: (name: string) => Setlike | undefined;
+  set: (name: string, h: unknown) => void;
+};
+type HighlightCtor = new (...r: Range[]) => Setlike;
 
-const registry = (): Highlights | null => {
+const registry = (): { reg: Highlights; Ctor: HighlightCtor } | null => {
   const css = (globalThis as { CSS?: { highlights?: Highlights } }).CSS;
-  const Ctor = (globalThis as { Highlight?: new (...r: Range[]) => unknown }).Highlight;
-  return css?.highlights !== undefined && Ctor !== undefined ? css.highlights : null;
+  const Ctor = (globalThis as { Highlight?: HighlightCtor }).Highlight;
+  return css?.highlights !== undefined && Ctor !== undefined ? { reg: css.highlights, Ctor } : null;
 };
 
-/** Marks every hit, and the one in hand apart; null clears. */
-export function mark(hits: readonly Range[], now: number | null): void {
-  const reg = registry();
-  const Ctor = (globalThis as { Highlight?: new (...r: Range[]) => unknown }).Highlight;
-  if (reg === null || Ctor === undefined) {
-    const sel = document.getSelection();
-    const hit = now === null ? undefined : hits[now];
-    if (sel !== null && hit !== undefined) {
-      sel.removeAllRanges();
-      sel.addRange(hit);
+/** One view's painted ranges, by highlight name. The page-wide highlights are shared by every open view, so each
+ * view adds and takes back only its own ranges, and a closed view leaves none behind (a range holds its page). */
+export class Paint {
+  readonly #own = new Map<string, readonly Range[]>();
+
+  /** Paints `ranges` under `name` (::highlight(name) in the sheet), in place of what this view painted there. */
+  set(name: string, ranges: readonly Range[]): void {
+    const api = registry();
+    if (api === null) {
+      // no highlights in this window: the find in hand is selected instead
+      const hit = ranges[0];
+      if (name === "wv-find-now" && hit !== undefined) {
+        const sel = document.getSelection();
+        sel?.removeAllRanges();
+        sel?.addRange(hit);
+      }
+      return;
     }
-    return;
+    let h = api.reg.get(name);
+    if (h === undefined) {
+      h = new api.Ctor();
+      api.reg.set(name, h);
+    }
+    for (const r of this.#own.get(name) ?? []) h.delete(r);
+    for (const r of ranges) h.add(r);
+    this.#own.set(name, ranges);
   }
-  if (hits.length === 0) {
-    reg.delete("wv-find");
-    reg.delete("wv-find-now");
-    return;
+
+  /** Takes back everything this view painted. */
+  clear(): void {
+    for (const name of this.#own.keys()) this.set(name, []);
+    this.#own.clear();
   }
-  reg.set("wv-find", new Ctor(...hits));
+}
+
+/** Marks every hit, and the one in hand apart; none clears. */
+export function mark(paint: Paint, hits: readonly Range[], now: number | null): void {
+  paint.set("wv-find", hits);
   const hit = now === null ? undefined : hits[now];
-  if (hit === undefined) reg.delete("wv-find-now");
-  else reg.set("wv-find-now", new Ctor(hit));
+  paint.set("wv-find-now", hit === undefined ? [] : [hit]);
 }

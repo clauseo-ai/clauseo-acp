@@ -42,10 +42,17 @@ import { dw, type DocxKey } from "@clauseo/components/lib/words-docx.ts";
 import { rdt } from "@clauseo/components/lib/words-reader.ts";
 import { Button } from "@clauseo/components/ui/button.tsx";
 import type { Env } from "./render/build.ts";
-import { indexOf, mark, search } from "./render/find.ts";
+import { indexOf, mark, Paint, search } from "./render/find.ts";
 import { useFind } from "./use-find.ts";
 import { usePop } from "./use-pop.ts";
-import { canvasMeasure, canvasSame, fontMap, installedBy } from "./render/fonts.ts";
+import {
+  canvasMeasure,
+  canvasSame,
+  fontMap,
+  installedBy,
+  loadCarried,
+  withCarried,
+} from "./render/fonts.ts";
 import { changeAnchor, commentAnchor, placeCards } from "./render/lane.ts";
 import { Page, type View } from "./render/page.ts";
 import { WordBar } from "./word-bar.tsx";
@@ -182,16 +189,27 @@ export function WordView(props: WordViewProps) {
         const d = await readDocx(bytes, ac.signal);
         if (!live || root.current === null || desk.current === null || sheet.current === null)
           return;
-        installed ??= installedBy(canvasMeasure(), canvasSame());
+        installed ??= withCarried(installedBy(canvasMeasure(), canvasSame()));
+        const fonts = fontMap(installed);
+        await loadCarried(d.fonts.map((f) => fonts.stack(f, undefined)));
+        if (!live || root.current === null || desk.current === null || sheet.current === null)
+          return;
         const people = inks(d);
         const e: Env = {
           doc: d,
           pfNow: { rf: 0 },
-          fonts: fontMap(installed),
+          fonts,
           ink: (c) => people.get(d.changes[c]?.author ?? "") ?? 5,
           own: (c) =>
             clauseoAuthor != null && clauseoAuthor !== "" && d.changes[c]?.author === clauseoAuthor,
           wid: (c) => d.changes[c]?.ids[0] ?? -1,
+          say: {
+            picture: dw(lang, "Picture"),
+            chart: dw(lang, "Chart"),
+            diagram: dw(lang, "SmartArt diagram"),
+            open: rdt(lang, "Open in Word"),
+          },
+          openInWord: props.onOpenInWord,
         };
         const key = JSON.stringify([...people]);
         const reuse = key === inkKey.current;
@@ -225,7 +243,17 @@ export function WordView(props: WordViewProps) {
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [props.version, attempt]);
 
-  useEffect(() => () => page.current?.stop(), []);
+  // closed: the page, its model and its painted ranges go, so nothing holds the file once the view is gone
+  const [painter] = useState(() => new Paint());
+  useEffect(
+    () => () => {
+      page.current?.destroy();
+      page.current = null;
+      env.current = null;
+      painter.clear();
+    },
+    [painter],
+  );
 
   /** Once the page is all there: open where asked, the first time; keep the change in hand after a reload. */
   const arrive = (d: Doc) => {
@@ -244,7 +272,7 @@ export function WordView(props: WordViewProps) {
         50,
       );
       if (found.length > 0) {
-        mark(found.slice(0, 1), null);
+        mark(painter, found.slice(0, 1), null);
         scrollToRect(found[0]!.getBoundingClientRect());
       }
     }
@@ -402,7 +430,7 @@ export function WordView(props: WordViewProps) {
     onFind,
     onStep: onFindStep,
     onClose: closeFind,
-  } = useFind(sheet, root, view, doc, (r) => scrollToRect(r));
+  } = useFind(sheet, root, view, doc, (r) => scrollToRect(r), painter);
 
   const ask = () => {
     if (pop === null) return;
