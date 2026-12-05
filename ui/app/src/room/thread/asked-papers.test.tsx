@@ -2,7 +2,8 @@
 // A sent question's papers as chips (asked-papers.ts, asked-papers.tsx): each `@` token the composer wrote for an
 // attached document is that document's chip in the question's words, and its "Attached" line goes; an `@` word that
 // names no attached document, or one typed against, stays as written, and a document the words don't name keeps its
-// line.
+// line. A token names the document at its own path in the matter, never a deeper one; while the fold may hide a chip,
+// every paper keeps its line.
 import { act } from "react";
 import { afterEach, expect, test } from "vitest";
 import { header, reset, userMessage } from "../../testing/stream-script.ts";
