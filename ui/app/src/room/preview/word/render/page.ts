@@ -314,7 +314,7 @@ export class Page {
     const z = this.#zoom;
     const marks: number[] = [];
     for (const el of this.#sheet.querySelectorAll<HTMLElement>(
-      ".wv-sbody .wp[data-page], .wv-sbody .wtbl[data-page], .wv-sbody .wpm",
+      ".wv-sbody .wp[data-page], .wv-sbody .wtbl[data-page], .wv-sbody .wpm:not([data-kind='column']), .wv-sbody:not([data-cols]) .wpm[data-kind='column']",
     )) {
       const r = el.getClientRects()[0];
       if (r === undefined) continue;

@@ -52,7 +52,8 @@ const landscape = `<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMa
 const ref = (kind: "header" | "footer", type: string, id: string) =>
   `<w:${kind}Reference w:type="${type}" r:id="${id}"/>`;
 
-/** Sections: a portrait letter with a first-page letterhead, its signatures going on in two columns on the same page,
+/** Sections: a portrait letter with a first-page letterhead, its signatures going on in two columns on the same page
+ * (a column break sending the tenant's to the second),
  * a landscape schedule with a wide table and its own header, and the portrait text going on. */
 export function sections(): Promise<Uint8Array> {
   const cell = (t: string) =>
@@ -64,7 +65,7 @@ export function sections(): Promise<Uint8Array> {
     p(r("We write about the schedule of payments set out overleaf.")),
     `<w:p><w:pPr><w:sectPr>${ref("header", "first", "rH1")}${ref("header", "default", "rH2")}${ref("header", "even", "rH3")}${ref("footer", "default", "rF1")}${portrait}<w:titlePg/></w:sectPr></w:pPr>${r("Yours faithfully.")}</w:p>`,
     p(r("Signed for the Landlord")),
-    `<w:p><w:pPr><w:sectPr><w:type w:val="continuous"/>${portrait}<w:cols w:num="2" w:space="720" w:sep="1"/></w:sectPr></w:pPr>${r("Signed for the Tenant")}</w:p>`,
+    `<w:p><w:pPr><w:sectPr><w:type w:val="continuous"/>${portrait}<w:cols w:num="2" w:space="720" w:sep="1"/></w:sectPr></w:pPr><w:r><w:br w:type="column"/></w:r>${r("Signed for the Tenant")}</w:p>`,
     p(r("Schedule of payments"), `<w:pStyle w:val="Heading1"/>`),
     wide,
     `<w:p><w:pPr><w:sectPr>${ref("header", "default", "rH4")}${landscape}</w:sectPr></w:pPr>${r("Amounts are inclusive of tax.")}</w:p>`,

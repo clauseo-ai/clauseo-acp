@@ -3,6 +3,9 @@
 // change leave the file (paragraphs joined, numbers moved), symbol fonts the computer lacks are mapped or fall back to
 // the plain bullet, a press on a change takes it in hand, sections stand as panels of their own widths, an exact row
 // clips, and floating pictures carry their wrap.
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test } from "vitest";
@@ -140,9 +143,15 @@ test("each section is a panel of its own width, with its header; the continuous 
     "Northgate Estates LLP",
   ]);
   expect(panels.map((p) => p.dataset["joins"] ?? null)).toEqual([null, "", null, null]);
-  expect(
-    panels[1]?.querySelector<HTMLElement>(".wv-sbody")?.style.getPropertyValue("column-count"),
-  ).toBe("2");
+  const cols = panels[1]?.querySelector<HTMLElement>(".wv-sbody");
+  expect(cols?.style.getPropertyValue("column-count")).toBe("2");
+  expect(cols?.dataset["cols"]).toBe("2");
+  // the column break sends the tenant's signature to the second column, and is no page break
+  expect(cols?.querySelector(".wpm")?.getAttribute("data-kind")).toBe("column");
+  const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "word-view.css"), "utf8");
+  expect(css).toMatch(
+    /\.wv-sbody\[data-cols\]:not\(\[data-cols="one"\]\) \.wpm\[data-kind="column"\] \{[^}]*break-after: column;/,
+  );
 });
 
 test("an exact row holds its cells' content to its height; floating pictures carry their wrap and their crop", async () => {

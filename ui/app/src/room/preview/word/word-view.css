@@ -182,12 +182,18 @@
 
 @layer components {
   .wv {
-    --wv-ink-0: #2f5d96;
-    --wv-ink-1: #6a4c9c;
-    --wv-ink-2: #8a5a2b;
-    --wv-ink-3: #2c6680;
-    --wv-ink-4: #8b3e78;
-    --wv-ink-5: #4a5568;
+    /* ten authors' inks, told apart from each other and from court yellow, red and green, each 5.6:1 or more on
+       white (word-inks.test.ts holds them to it) */
+    --wv-ink-0: #0267c7;
+    --wv-ink-1: #9c3b96;
+    --wv-ink-2: #8b5d37;
+    --wv-ink-3: #522797;
+    --wv-ink-4: #0b6e7f;
+    --wv-ink-5: #7d0563;
+    --wv-ink-6: #6b50c2;
+    --wv-ink-7: #124391;
+    --wv-ink-8: #762f06;
+    --wv-ink-9: #4d5566;
     --wv-comment: #f0e7d3;
     --wv-comment-on: #e6d6b2;
     --wv-lane-w: 15rem;
@@ -523,6 +529,13 @@
     border: 1px solid #c9c3b8;
     white-space: normal;
   }
+  /* a column break: on to the next column where the section is drawn in columns; nothing more where a long section
+     is drawn as one column (render/panels.ts) */
+  .wv-sbody[data-cols]:not([data-cols="one"]) .wpm[data-kind="column"] {
+    display: block;
+    height: 0;
+    break-after: column;
+  }
   /* a chart or diagram Word draws itself: a quiet frame of its size, saying what it is, with Open in Word */
   .wobj {
     display: inline-flex;
@@ -632,6 +645,18 @@
   [data-a="5"] {
     --ink: var(--wv-ink-5);
   }
+  [data-a="6"] {
+    --ink: var(--wv-ink-6);
+  }
+  [data-a="7"] {
+    --ink: var(--wv-ink-7);
+  }
+  [data-a="8"] {
+    --ink: var(--wv-ink-8);
+  }
+  [data-a="9"] {
+    --ink: var(--wv-ink-9);
+  }
   .wv[data-view="changes"] tr.r-row-del td {
     background-image: linear-gradient(
       color-mix(in oklab, var(--ink) 10%, transparent),
@@ -681,6 +706,18 @@
   }
   [data-ch="5"] {
     --ink: var(--wv-ink-5);
+  }
+  [data-ch="6"] {
+    --ink: var(--wv-ink-6);
+  }
+  [data-ch="7"] {
+    --ink: var(--wv-ink-7);
+  }
+  [data-ch="8"] {
+    --ink: var(--wv-ink-8);
+  }
+  [data-ch="9"] {
+    --ink: var(--wv-ink-9);
   }
   .wv[data-view="final"] :is(.r-del, .r-mf, .wp[data-gone="final"], tr.r-row-del),
   .wv[data-view="original"] :is(.r-ins, .r-mt, .wp[data-gone="original"], tr.r-row-ins) {
@@ -795,7 +832,7 @@
     height: 16px;
     margin-right: 1px;
     border-radius: 50%;
-    background: var(--ink, var(--wv-ink-5));
+    background: var(--ink, var(--wv-ink-9));
     color: #ffffff;
     font-size: 9px;
     font-weight: 700;

@@ -260,7 +260,9 @@ function inlineEl(x: Inline, base: number, env: Env): Node | null {
       f.append(document.createElement("br"));
       const m = document.createElement("span");
       m.className = "wpm";
-      m.dataset["kind"] = "break";
+      // a column break moves on to the next column where the section is drawn in columns (word-view.css), and is a
+      // page break in a section of one column, as in Word
+      m.dataset["kind"] = x.type === "column" ? "column" : "break";
       f.append(m);
       return f;
     }

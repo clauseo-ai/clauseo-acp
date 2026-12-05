@@ -23,6 +23,7 @@ export function panelOf(s: Section, env: Env): Panel {
     body.style.setProperty("column-count", String(s.cols));
     body.style.setProperty("column-gap", `${s.gap}px`);
     if (s.sep) body.style.setProperty("column-rule", "1px solid #000000");
+    body.dataset["cols"] = String(s.cols);
   } else if (s.cols > 1) body.dataset["cols"] = "one";
   if (s.header !== null) {
     const head = document.createElement("div");

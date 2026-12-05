@@ -45,6 +45,7 @@ import type { Env } from "./render/build.ts";
 import { indexOf, mark, Paint, search } from "./render/find.ts";
 import { useFind } from "./use-find.ts";
 import { usePop } from "./use-pop.ts";
+import { INKS, inks } from "./render/inks.ts";
 import {
   canvasMeasure,
   canvasSame,
@@ -117,14 +118,6 @@ function fitOf(desk: HTMLElement, doc: Doc, lane: boolean): { zoom: number; widt
 }
 let installed: ((family: string) => boolean) | null = null;
 
-/** An author's ink: authors in name order take the inks in turn, so each file's people are told apart. */
-function inks(doc: Doc): Map<string, number> {
-  const names = [
-    ...new Set([...doc.changes.map((c) => c.author), ...doc.comments.map((c) => c.author)]),
-  ].sort();
-  return new Map(names.map((n, i) => [n, i % 6]));
-}
-
 export function WordView(props: WordViewProps) {
   const { lang } = useDisplay();
   const { review, revisions, clauseoAuthor, expanded } = props;
@@ -151,7 +144,7 @@ export function WordView(props: WordViewProps) {
   const compact = !expanded;
 
   const ink = useMemo(() => (doc === null ? new Map<string, number>() : inks(doc)), [doc]);
-  const inkOf = useCallback((author: string) => ink.get(author) ?? 5, [ink]);
+  const inkOf = useCallback((author: string) => ink.get(author) ?? INKS - 1, [ink]);
   const own = useCallback(
     (author: string) => clauseoAuthor != null && clauseoAuthor !== "" && author === clauseoAuthor,
     [clauseoAuthor],
@@ -199,7 +192,7 @@ export function WordView(props: WordViewProps) {
           doc: d,
           pfNow: { rf: 0 },
           fonts,
-          ink: (c) => people.get(d.changes[c]?.author ?? "") ?? 5,
+          ink: (c) => people.get(d.changes[c]?.author ?? "") ?? INKS - 1,
           own: (c) =>
             clauseoAuthor != null && clauseoAuthor !== "" && d.changes[c]?.author === clauseoAuthor,
           wid: (c) => d.changes[c]?.ids[0] ?? -1,
