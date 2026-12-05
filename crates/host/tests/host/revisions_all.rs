@@ -202,3 +202,31 @@ fn six_hundred_named_ids_are_decided_in_two_edits_and_one_write() {
     assert_eq!(rig.calls().iter().filter(|c| *c == "edit").count(), 2);
     rig.host.shutdown();
 }
+
+/// An id the file gives to two changes (Word reused it in the body and a header): stetdoc would
+/// decide both by it, so a decision naming it is refused with nothing written; an id of one
+/// change still goes.
+#[test]
+fn an_id_two_changes_share_is_refused_before_the_edit() {
+    let rig = Rig::new("revisions-shared-id", true);
+    let check = serde_json::json!({"existing": [
+        {"author": "Asha", "changes": [{"block": "p1", "ids": [1], "kind": "insertion"},
+                                        {"block": "p3", "ids": [2], "kind": "insertion"}]},
+        {"author": "Bina", "changes": [{"block": "p2", "ids": [1], "kind": "insertion"}]}
+    ]});
+    write::write(&rig.bin.join("check.json"), check.to_string().as_bytes());
+    rig.host.refused(
+        rig.decide(version_of(ORIGINAL), vec![1]),
+        ErrorCode::CommandInvalid,
+    );
+    assert!(
+        !rig.calls().iter().any(|c| c == "edit"),
+        "stetdoc's edit ran"
+    );
+    assert_eq!(rig.lease_bytes(), ORIGINAL);
+    assert!(matches!(
+        rig.host.ok(rig.decide(version_of(ORIGINAL), vec![2])),
+        CommandOutcome::RevisionsDecided { .. }
+    ));
+    rig.host.shutdown();
+}

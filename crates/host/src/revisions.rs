@@ -208,8 +208,22 @@ fn decide(matter: &mut Matter, job: &RevisionsJob) -> Result<Decided, Error> {
     }
     let run = stetdoc::Runner::new(&job.stetdoc, &job.clock, &job.work);
     let chunks = match ids {
-        // as many as one person's changes, given to stetdoc at most MAX_REVISIONS an edit
-        Ids::These(ids) => ids.chunks(MAX_REVISIONS).map(<[u32]>::to_vec).collect(),
+        // as many as one person's changes, given to stetdoc at most MAX_REVISIONS an edit; an id
+        // the file gives to two changes (in two parts) would decide both, so it is refused
+        Ids::These(ids) => {
+            let check = run.json(
+                &["check".into(), "--json".into(), copy.read.clone().into()],
+                false,
+            )?;
+            let shared = parse::shared_ids(&check)?;
+            if let Some(id) = ids.iter().find(|id| shared.contains(id)) {
+                return Err(Error::refused(
+                    ErrorCode::CommandInvalid,
+                    format!("two changes in the file share the id {id}; decide them in Word"),
+                ));
+            }
+            ids.chunks(MAX_REVISIONS).map(<[u32]>::to_vec).collect()
+        }
         Ids::All => {
             // The copy's bytes are `version`'s, so these are the changes that list was read from,
             // past its cut too; stetdoc is still given each id, never its own `all`.

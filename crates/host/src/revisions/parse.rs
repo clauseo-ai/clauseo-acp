@@ -104,6 +104,28 @@ pub(super) fn all_chunks(check: &serde_json::Value, max: usize) -> Result<Vec<Ve
     Ok(chunks)
 }
 
+/// The ids `check` gives to more than one change: Word's ids are meant to be unique in a file,
+/// but a file whose body and a header (or a note) reuse one has two changes stetdoc decides
+/// together by that id, which it cannot confine to one part.
+pub(super) fn shared_ids(
+    check: &serde_json::Value,
+) -> Result<std::collections::BTreeSet<u32>, Error> {
+    let check = Check::deserialize(check).map_err(|err| unreadable(&err))?;
+    let mut seen = std::collections::HashSet::new();
+    let mut shared = std::collections::BTreeSet::new();
+    for change in check.existing.into_iter().flat_map(|by| by.changes) {
+        let mut ids = change.ids;
+        ids.sort_unstable();
+        ids.dedup();
+        for id in ids {
+            if !seen.insert(id) {
+                shared.insert(id);
+            }
+        }
+    }
+    Ok(shared)
+}
+
 /// The revisions `check` and `view` describe, in document order (by block, then id), the first
 /// [`MAX_REVISIONS`], whether there were more, and how many there are.
 pub(super) fn revisions(
