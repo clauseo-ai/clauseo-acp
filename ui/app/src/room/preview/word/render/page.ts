@@ -360,11 +360,12 @@ export class Page {
     doc.body = [];
   }
 
-  /** Closed: nothing more is built, and the page's elements and the file's model are let go. */
+  /** Closed: nothing more is built, and the page lets go of its elements and the file's model. The elements
+   * themselves are left in place for React to take away with the view: clearing the sheet here, while it was still in
+   * the document, made WebKit keep each closed file (about 36 MB a time over ten opens of a 300-page file, measured
+   * with its garbage collector forced), where leaving them levelled off. */
   destroy(): void {
     this.stop();
-    this.#joins.undo();
-    this.#sheet.replaceChildren();
     this.#els = [];
     this.#hashes = [];
     this.#panels = [];
