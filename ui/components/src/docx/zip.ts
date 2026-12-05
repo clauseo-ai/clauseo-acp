@@ -60,8 +60,11 @@ export class Zip {
   readonly #bytes: Uint8Array;
   readonly #entries = new Map<string, Entry>();
   #spent = 0;
+  readonly #total: number;
 
-  constructor(bytes: Uint8Array) {
+  /** `total`: every part read, inflated, added up (ZIP_LIMITS.total; smaller only in tests). */
+  constructor(bytes: Uint8Array, total: number = ZIP_LIMITS.total) {
+    this.#total = Math.min(total, ZIP_LIMITS.total);
     if (bytes.length > ZIP_LIMITS.file) throw new ZipError("too_large", "file");
     if (OLE.every((v, i) => bytes[i] === v)) throw new ZipError("encrypted", "ole");
     if (bytes.length < 22 || bytes[0] !== 0x50 || bytes[1] !== 0x4b)
@@ -121,8 +124,10 @@ export class Zip {
     const e = this.#entries.get(name.replace(/^\/+/, "").toLowerCase());
     if (e === undefined) return null;
     if ((e.flags & 1) !== 0) throw new ZipError("encrypted", name);
-    const cap = Math.min(limit, ZIP_LIMITS.part, ZIP_LIMITS.total - this.#spent);
+    const cap = Math.min(limit, ZIP_LIMITS.part, this.#total - this.#spent);
     if (e.size > cap) throw new ZipError("too_large", name);
+    // charged before inflating, not after: reads begun together each see what the others will spend
+    this.#spent += e.size;
     const b = this.#bytes;
     if (e.local + 30 > b.length || u32(b, e.local) !== 0x04034b50)
       throw new ZipError("corrupt", "local header");
@@ -136,7 +141,6 @@ export class Zip {
     } else if (e.method === 8) {
       out = await inflate(packed, e.size);
     } else throw new ZipError("unsupported", `method ${e.method}`);
-    this.#spent += out.length;
     return out;
   }
 }
