@@ -5,7 +5,7 @@ import type { MathNode } from "./math.ts";
 import type { Block, Inline, Para } from "./model.ts";
 import { formatNumber } from "./numfmt.ts";
 import { docx, para } from "./samples-build.ts";
-import { effects, equations, tableLooks } from "./samples-third.ts";
+import { effects, equations, pageNumbers, tableLooks } from "./samples-third.ts";
 
 const paras = (blocks: readonly Block[]): Para[] =>
   blocks.flatMap((b) =>
@@ -258,4 +258,18 @@ test("a part that names namespaces in mc:Ignorable it never declares is one Word
   expect(undeclaredIgnorable(`<w:document ${W}><w:body/></w:document>`)).toBe(false);
   // the samples declare what they ignore: no repair
   expect((await parseDocx(await docx({ body: para("x") }))).repair).toBeUndefined();
+});
+
+test("page-number fields are read as numbers the page fills in, never as their stored words", async () => {
+  const doc = await parseDocx(await pageNumbers());
+  const [one, two] = doc.sections;
+  const foot = (two?.footer ?? []).flatMap((b) => (b.k === "p" ? b.r : []));
+  expect(
+    foot.map((x) => (x.k === "pg" ? `<${x.what}${x.fmt ?? ""}>` : x.k === "t" ? x.x : x.k)),
+  ).toEqual(["Page ", "<page>", " of ", "<numpages>"]);
+  // the stored "9" is gone: the page counts for itself
+  expect(foot.some((x) => x.k === "t" && x.x.includes("9"))).toBe(false);
+  expect([one?.pgStart, one?.pgFmt]).toEqual([undefined, undefined]);
+  expect([two?.pgStart, two?.pgFmt]).toEqual([1, "lowerRoman"]);
+  expect(two?.page.h).toBe(1056);
 });

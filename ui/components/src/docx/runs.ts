@@ -10,7 +10,29 @@ import { mergeRun, runFmt, type RP } from "./props.ts";
 import { mathOf } from "./math.ts";
 import { child, kids, textOf, type El } from "./xml.ts";
 
-type Frame = { instr: string; result: boolean; link?: string };
+type Frame = { instr: string; result: boolean; link?: string; page?: boolean };
+
+/** A page-number field's instruction (PAGE, NUMPAGES, SECTIONPAGES) as the page fills it: which number, and the
+ * format its \* switch asks for. */
+function pageField(
+  instr: string,
+): { what: "page" | "numpages" | "sectionpages"; fmt?: string } | null {
+  const m = /^\s*(PAGE|NUMPAGES|SECTIONPAGES)\b(.*)$/i.exec(instr);
+  if (m === null) return null;
+  const what = m[1]!.toLowerCase() as "page" | "numpages" | "sectionpages";
+  const sw = /\\\*\s*(\w+)/.exec(m[2] ?? "")?.[1];
+  const fmt =
+    sw === "roman"
+      ? "lowerRoman"
+      : sw === "ROMAN"
+        ? "upperRoman"
+        : sw === "alphabetic"
+          ? "lowerLetter"
+          : sw === "ALPHABETIC"
+            ? "upperLetter"
+            : undefined;
+  return fmt === undefined ? { what } : { what, fmt };
+}
 
 export type Para = {
   rp: RP;
@@ -111,6 +133,8 @@ function text(
   extra?: Partial<Extract<Inline, { k: "t" }>>,
 ): void {
   if (s === "" || !visible(p)) return;
+  // a page-number field's stored result is whatever page Word last saw it on: the page fills it in instead
+  if (p.frames.some((fr) => fr.page === true && fr.result)) return;
   // C0 controls other than tab and line breaks never reach the page
   const clean = withoutControls(s);
   if (clean === "") return;
@@ -375,6 +399,11 @@ function run(p: Para, r: El, ctx: Ctx): void {
           const top = p.frames[p.frames.length - 1];
           if (top !== undefined) {
             top.result = true;
+            const pg = pageField(top.instr);
+            if (pg !== null && visible(p)) {
+              top.page = true;
+              push(p, { k: "pg", ...pg, f }, ctx);
+            }
             const link = hyperlinkInstr(top.instr);
             if (link !== undefined) {
               top.link = link;
@@ -569,6 +598,12 @@ export function inline(p: Para, els: readonly (El | string)[], ctx: Ctx): void {
         break;
       }
       case "w:fldSimple": {
+        const pg = pageField(c.a["w:instr"] ?? "");
+        if (pg !== null) {
+          if (visible(p))
+            push(p, { k: "pg", ...pg, f: ctx.fmt(runFmt(p.rp, ctx.styles.theme)) }, ctx);
+          break;
+        }
         const saved = p.link;
         p.link = hyperlinkInstr(c.a["w:instr"] ?? "") ?? saved;
         inline(p, c.c, ctx);

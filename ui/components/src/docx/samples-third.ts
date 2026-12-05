@@ -240,6 +240,27 @@ export function repairing(): Promise<Uint8Array> {
   });
 }
 
+/** A footer that numbers its pages as Word does with fields: "Page" and PAGE (a field whose stored result is empty,
+ * as tools write it), "of" and NUMPAGES as a simple field; the second section, a schedule, restarts at i. */
+export function pageNumbers(): Promise<Uint8Array> {
+  const refs = `<w:footerReference w:type="default" r:id="rIdF"/>`;
+  const margins = `<w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708"/>`;
+  const field = (instr: string) =>
+    `<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> ${instr} </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>`;
+  const body = [
+    p(r("Share purchase agreement"), '<w:pStyle w:val="Heading1"/>'),
+    `<w:p><w:pPr><w:sectPr>${refs}${margins}</w:sectPr></w:pPr>${r("The parties agree as follows.")}</w:p>`,
+    p(r("Schedule 1"), '<w:pStyle w:val="Heading1"/>'),
+    p(r("The warranties.")),
+    `<w:sectPr>${refs}${margins}<w:pgNumType w:fmt="lowerRoman" w:start="1"/></w:sectPr>`,
+  ].join("");
+  return docx({
+    ...base(body),
+    footer: `<w:p>${r("Page ")}${field("PAGE")}${r(" of ")}<w:fldSimple w:instr=" NUMPAGES \\* MERGEFORMAT "><w:r><w:t>9</w:t></w:r></w:fldSimple></w:p>`,
+    rels: `<Relationship Id="rIdF" Type="${T}/footer" Target="footer1.xml"/>`,
+  });
+}
+
 export const THIRD: Readonly<Record<string, () => Promise<Uint8Array>>> = {
   objects,
   smartArt,
@@ -249,4 +270,5 @@ export const THIRD: Readonly<Record<string, () => Promise<Uint8Array>>> = {
   pageFloats,
   typefaces,
   repairing,
+  pageNumbers,
 };

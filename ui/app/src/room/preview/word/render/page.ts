@@ -6,6 +6,7 @@ import type { Doc } from "@clauseo/components/docx/model.ts";
 import { buildBlock, repara, restyle, type Env } from "./build.ts";
 import { Joins } from "./joins.ts";
 import { geometry, panelOf, placeAnchored, type Panel } from "./panels.ts";
+import { numberPages } from "./pagination.ts";
 import { layoutTabs } from "./tabs.ts";
 
 export type View = "changes" | "final" | "original";
@@ -178,7 +179,7 @@ export class Page {
     const joined = this.#joins.apply(this.#sheet, this.#view);
     this.#tabs([...scopes, ...joined]);
     this.#paintMarks();
-    placeAnchored(this.#sheet, this.#markTops, this.#zoom);
+    this.#placed();
   }
 
   #build(doc: Doc, env: Env, from: number, ready: () => void): void {
@@ -278,7 +279,7 @@ export class Page {
     layoutTabs([...new Set(moved)], this.#zoom, this.#env?.doc.page.tab ?? 48);
     this.#restore(a);
     this.#paintMarks();
-    placeAnchored(this.#sheet, this.#markTops, this.#zoom);
+    this.#placed();
     this.onLayout();
   }
 
@@ -301,7 +302,7 @@ export class Page {
       // the lines broke again: every tab, page mark and anchored picture stands somewhere new
       this.#tabs([this.#sheet]);
       this.#paintMarks();
-      placeAnchored(this.#sheet, this.#markTops, this.#zoom);
+      this.#placed();
     }
     this.#restore(a);
     this.onLayout();
@@ -342,10 +343,16 @@ export class Page {
     );
   }
 
+  /** Where the lines fell: the pictures anchored to their page, and the page numbers the file asks for. */
+  #placed(): void {
+    placeAnchored(this.#sheet, this.#markTops, this.#zoom);
+    numberPages(this.#panels, this.#zoom);
+  }
+
   /** Marks and lane again: after a resize. */
   relayout(): void {
     this.#paintMarks();
-    placeAnchored(this.#sheet, this.#markTops, this.#zoom);
+    this.#placed();
     this.onLayout();
   }
 

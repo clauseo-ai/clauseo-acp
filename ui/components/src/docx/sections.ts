@@ -23,10 +23,12 @@ export function pageOf(sect: El | undefined, tab: number): Page {
   const pgMar = child(sect, "w:pgMar");
   // the width as written: Word draws w:w even when w:orient says landscape and the sizes are portrait ones
   const w = clamp(tw(pgSz?.a["w:w"]), 200, 3000, 816);
+  const h = clamp(tw(pgSz?.a["w:h"]), 200, 4000, 1056);
   const mt = clamp(tw(pgMar?.a["w:top"]), 0, 600, 96);
   const mb = clamp(tw(pgMar?.a["w:bottom"]), 0, 600, 96);
   return {
     w,
+    h,
     ml: clamp(tw(pgMar?.a["w:left"]), 0, 600, 96),
     mr: clamp(tw(pgMar?.a["w:right"]), 0, 600, 96),
     mt: Math.abs(mt),
@@ -35,6 +37,18 @@ export function pageOf(sect: El | undefined, tab: number): Page {
     fd: clamp(tw(pgMar?.a["w:footer"]), 0, 600, 48),
     rtl: child(sect, "w:bidi") !== undefined,
     tab,
+  };
+}
+
+/** A section's page numbering: where it restarts, and the list format its numbers take. */
+function pageNumbers(el: El | undefined): { pgStart?: number; pgFmt?: string } {
+  const start = Number(el?.a["w:start"]);
+  const fmt = el?.a["w:fmt"];
+  return {
+    ...(Number.isFinite(start) &&
+      start >= 0 &&
+      el?.a["w:start"] !== undefined && { pgStart: Math.min(start, 99999) }),
+    ...(fmt !== undefined && fmt !== "decimal" && { pgFmt: fmt }),
   };
 }
 
@@ -90,6 +104,7 @@ export async function readSections(
         gap: clamp(tw(cols?.a["w:space"]), 0, 200, 48),
         sep: cols?.a["w:sep"] === "1" || cols?.a["w:sep"] === "true",
         continuous: i > 0 && val(sect, "w:type") === "continuous",
+        ...pageNumbers(child(sect, "w:pgNumType")),
       },
       head: title ? heads.first : heads.default,
       foot: feet.default ?? (title ? feet.first : undefined),

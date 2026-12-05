@@ -382,6 +382,15 @@ function inlineEl(x: Inline, base: number, env: Env): Node | null {
       return objectEl(x, env);
     case "math":
       return mathEl(x.m, x.display);
+    case "pg": {
+      // a page number: render/pagination.ts fills it in once the page is laid out
+      const span = document.createElement("span");
+      span.className = "wpg";
+      span.dataset["what"] = x.what;
+      if (x.fmt !== undefined) span.dataset["fmt"] = x.fmt;
+      apply(span, diff(env, base, x.f));
+      return span;
+    }
     case "ruby": {
       // the base as the paragraph's own runs (a changed one in its change's mark), the ruby's words over it
       const r = document.createElement("ruby");

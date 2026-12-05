@@ -146,6 +146,9 @@ export type Inline =
   | { k: "box"; blocks: Block[]; w: number | null; h?: number; fl?: Float }
   /** A bookmark, which an internal link can go to. */
   | { k: "bm"; name: string }
+  /** A page-number field (PAGE, NUMPAGES, SECTIONPAGES): the page fills in the number where it stands, in `fmt`
+   * (a list format, from its \* switch) or else the section's page-number format. */
+  | { k: "pg"; what: "page" | "numpages" | "sectionpages"; fmt?: string; f: number; rev?: Rev }
   /** An equation (Office Math), as MathML: inline, or a display equation on a line of its own. */
   | { k: "math"; m: MathNode; display: boolean; f: number; rev?: Rev }
   /** Ruby: small words (a reading, a gloss) set over their base. */
@@ -264,6 +267,8 @@ export type Note = { kind: "foot" | "end"; label: string; blocks: Block[] };
  * reads right to left; `tab` is the file's default tab stop, px. */
 export type Page = {
   w: number;
+  /** The page's height, px. */
+  h: number;
   ml: number;
   mr: number;
   mt: number;
@@ -288,6 +293,9 @@ export type Section = {
   continuous: boolean;
   header: Block[] | null;
   footer: Block[] | null;
+  /** Its page numbering (w:pgNumType): where it restarts, and the format its numbers take. */
+  pgStart?: number;
+  pgFmt?: string;
 };
 
 export type Doc = {

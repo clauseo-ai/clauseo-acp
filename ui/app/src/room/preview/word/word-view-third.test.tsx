@@ -4,7 +4,12 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { effects, equations, repairing } from "@clauseo/components/docx/samples-third.ts";
+import {
+  effects,
+  equations,
+  pageNumbers,
+  repairing,
+} from "@clauseo/components/docx/samples-third.ts";
 import { notice } from "@clauseo/components/docx/samples.ts";
 import { WordView, type WordViewProps } from "./word-view.tsx";
 
@@ -296,4 +301,9 @@ test("a file Word must repair still opens, with one quiet line saying so and Ope
   await unmount();
   await mount(await notice());
   expect($("[data-testid=wv-repair]")).toBeNull();
+});
+
+test("a footer's page fields show numbers: the schedule's own page, restarted in roman, of the count of pages", async () => {
+  await mount(await pageNumbers());
+  expect($$(".wv-foot").map((f) => f.textContent)).toEqual(["Page i of 2"]);
 });
