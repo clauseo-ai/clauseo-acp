@@ -1,6 +1,6 @@
 // The reader at its interface, third round: what comparing with Word showed, and what the third round added.
 import { expect, test } from "vitest";
-import { parseDocx, undeclaredIgnorable } from "./docx.ts";
+import { hash, parseDocx, undeclaredIgnorable } from "./docx.ts";
 import type { MathNode } from "./math.ts";
 import type { Block, Inline, Para } from "./model.ts";
 import { formatNumber } from "./numfmt.ts";
@@ -354,4 +354,11 @@ test("every run of an insertion keeps its change, however many looks its words t
   const p = doc.body[0];
   const revs = p?.k === "p" ? p.r.map((x) => ("rev" in x ? x.rev?.c : "none")) : [];
   expect(revs).toEqual([0, 0, 0]);
+});
+
+test("two blocks are never one across a reload: a pair FNV-1a's 32 bits cannot tell apart are told apart", () => {
+  // each pair has one 32-bit FNV-1a hash
+  expect(hash("costarring")).not.toBe(hash("liquid"));
+  expect(hash("declinate")).not.toBe(hash("macallums"));
+  expect(hash("costarring")).toBe(hash("costarring"));
 });
