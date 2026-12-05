@@ -1,0 +1,290 @@
+/* The PDF view (pdf-view.tsx), in its lazy chunk with pdf.js's own sheet (pdf_viewer.css), whose rules all stand under
+   its own classes. The bar, the find's row, the desk the pages stand on, and over the whole window the pages down the
+   side. Paper stays white in the dark look, as a web page does in the browser panel. */
+@reference "../../../styles/system.css";
+
+@layer components {
+  .pv {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .pv-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s1) var(--s2);
+    min-height: var(--size-control-small);
+  }
+  .pv-group {
+    display: flex;
+    align-items: center;
+    gap: var(--s0-5);
+  }
+  .pv-count {
+    min-width: 7.5em;
+    text-align: center;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    @apply text-small text-muted;
+  }
+  .pv-sign {
+    font-size: 1.125rem;
+    line-height: 1;
+  }
+  .pv-zoom {
+    min-width: 5.5em;
+    font-variant-numeric: tabular-nums;
+  }
+  .pv-acts {
+    display: flex;
+    gap: var(--s0-5);
+    margin-left: auto;
+  }
+  .pv-back {
+    flex: none;
+  }
+  .pv-name {
+    flex: 1 1 10rem;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    @apply text-ui font-chip text-primary;
+  }
+
+  /* ---------- find ---------- */
+  .pv-find {
+    display: flex;
+    align-items: center;
+    gap: var(--s1);
+    padding: 0 var(--s1) 0 var(--s3);
+    height: var(--size-control);
+    border-radius: var(--r-control);
+    background: var(--inset);
+    box-shadow: inset 0 0 0 var(--hairline) var(--divide);
+  }
+  .pv-find-icon {
+    flex: none;
+    color: var(--quiet);
+  }
+  .pv-find-field {
+    flex: 1 1 4rem;
+    min-width: 0;
+    height: 100%;
+    background: transparent;
+    outline: none;
+    @apply text-small text-primary;
+  }
+  .pv-find-field::-webkit-search-cancel-button {
+    display: none;
+  }
+  .pv-find-said {
+    flex: none;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    @apply text-small text-quiet;
+  }
+
+  /* ---------- the desk and the pages ---------- */
+  .pv-body {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    gap: var(--s3);
+  }
+  .pv-desk {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    border-radius: var(--r-card);
+    background: var(--desk);
+    overflow: hidden;
+  }
+  .pv-scroll {
+    position: absolute;
+    inset: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    outline: none;
+  }
+  .pv-scroll:focus-visible {
+    box-shadow: inset 0 0 0 var(--ring-w) var(--primary);
+  }
+  /* a changed file drawing behind the one shown, until its page has drawn */
+  .pv-scroll[data-behind] {
+    visibility: hidden;
+  }
+  /* before the file is read: one white page at A4's shape, where the first page will stand */
+  .pv-blank {
+    position: absolute;
+    inset: var(--s3) var(--s3) auto;
+    aspect-ratio: 210 / 297;
+    max-width: 100%;
+    margin: 0 auto;
+    background: #fff;
+    box-shadow: var(--raised);
+  }
+
+  /* ---------- the password ask, and a failure ---------- */
+  .pv-said {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s3);
+    padding: var(--s6);
+    text-align: center;
+  }
+  .pv-said-icon {
+    color: var(--quiet);
+  }
+  .pv-said-line {
+    max-width: 28rem;
+    @apply text-ui text-primary;
+  }
+  .pv-said-note {
+    @apply text-small text-muted;
+  }
+  .pv-password {
+    width: min(18rem, 100%);
+    height: var(--size-control);
+    padding: 0 var(--s3);
+    border-radius: var(--r-control);
+    background: var(--inset);
+    box-shadow: inset 0 0 0 var(--hairline) var(--divide);
+    @apply text-ui text-primary;
+  }
+  .pv-said-acts {
+    display: flex;
+    gap: var(--s2);
+  }
+
+  /* ---------- words chosen: Ask about this | Copy ---------- */
+  .pv-chosen {
+    position: absolute;
+    z-index: 2;
+    left: var(--x);
+    top: var(--y);
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    padding: var(--s0-5);
+    border-radius: var(--r-control);
+    background: var(--ink-strong, oklch(25% 0.004 84));
+    box-shadow: var(--e2);
+  }
+  .pv-chosen-act {
+    padding: var(--s1) var(--s2);
+    border-radius: calc(var(--r-control) - 2px);
+    color: oklch(97% 0.004 84);
+    white-space: nowrap;
+    @apply text-small font-chip;
+  }
+  .pv-chosen-act:hover,
+  .pv-chosen-act:focus-visible {
+    background: oklch(36% 0.004 84);
+  }
+  .pv-chosen-rule {
+    width: 1px;
+    align-self: stretch;
+    margin: var(--s1) 0;
+    background: oklch(45% 0.004 84);
+  }
+
+  /* ---------- over the whole window ---------- */
+  .pv[data-expanded] {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    gap: var(--s3);
+    padding: 0 var(--s6) var(--s4);
+    background: var(--ground);
+  }
+  :root:not(:has(.room-top[data-platform="mac"])) .pv[data-expanded] {
+    top: var(--lead-h);
+  }
+  .pv[data-expanded] .pv-bar {
+    min-height: var(--lead-h);
+  }
+  :root:has(.room-top[data-platform="mac"]:not([data-full-screen])) .pv[data-expanded] .pv-bar {
+    padding-left: calc(var(--lights-native-w) + var(--s5));
+  }
+  .pv-thumbs {
+    flex: none;
+    width: calc(112px + 2 * var(--s3));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--s1) var(--s1) var(--s4);
+  }
+  .pv-thumbs ol {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+  }
+  .pv-thumb {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--s1);
+    width: 100%;
+    padding: var(--s1);
+    border-radius: var(--r-tile);
+    @apply is-hover:bg-ground-hover;
+  }
+  .pv-thumb-page {
+    width: 112px;
+    aspect-ratio: var(--ratio, 210 / 297);
+    background: #fff;
+    box-shadow: var(--raised);
+  }
+  .pv-thumb-n {
+    font-variant-numeric: tabular-nums;
+    @apply text-small text-quiet;
+  }
+  .pv-thumb[aria-current="page"] .pv-thumb-page {
+    outline: var(--ring-w) solid var(--primary);
+    outline-offset: 2px;
+  }
+  .pv-thumb[aria-current="page"] .pv-thumb-n {
+    @apply text-primary font-chip;
+  }
+
+  @variant max-mid {
+    .pv[data-expanded] {
+      padding: 0 var(--s4) var(--s4);
+    }
+    .pv-thumbs {
+      display: none;
+    }
+  }
+}
+
+/* pdf.js's own parts, outside the layers as its sheet is, so these win over it: the pages on the desk with a gutter
+   (fit width leaves it, stage.ts), white in both looks, its loading icon gone (the place is drawn, then the page); the
+   hits a find marks in a warm tint and the one in hand stronger, never pdf.js's magenta and green; words chosen in a
+   quiet blue. */
+.pv-scroll .pdfViewer {
+  padding: 12px 0 24px;
+}
+.pv-scroll .pdfViewer .page {
+  margin: 0 auto 12px;
+  border: none;
+  box-shadow: var(--raised);
+  background-color: #fff;
+}
+.pv-scroll .pdfViewer .page .loadingIcon {
+  display: none;
+}
+.pv-scroll .textLayer .highlight {
+  --highlight-bg-color: oklch(85% 0.09 85 / 0.45);
+  --highlight-selected-bg-color: oklch(78% 0.15 75 / 0.6);
+}
+.pv-scroll .textLayer ::selection {
+  background: oklch(70% 0.09 250 / 0.35);
+}

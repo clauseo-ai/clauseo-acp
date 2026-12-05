@@ -24,6 +24,7 @@ import { HI as matters } from "./words-matters.hi.ts";
 import { HI as mcpTools } from "./words-mcp-tools.hi.ts";
 import { HI as phone } from "./words-phone.hi.ts";
 import { HI as browser } from "./words-browser.hi.ts";
+import { HI as preview } from "./words-preview.hi.ts";
 import { HI as planCard } from "./words-plan-card.hi.ts";
 import { HI as protection } from "./words-protection.hi.ts";
 import { HI as reader } from "./words-reader.hi.ts";
@@ -76,6 +77,7 @@ export const HINDI = {
   phone,
   browser,
   "plan-card": planCard,
+  preview,
   protection,
   reader,
   refusals,
