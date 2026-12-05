@@ -30,9 +30,13 @@ use std::path::{Path, PathBuf};
 use clauseo_protocol::Date;
 use serde_json::{Value, json};
 
-use super::read::{PackFile, PackRead, is_reparse};
+use super::read::{Kind, PackFile, PackRead, is_reparse};
 use super::render::{DESCRIPTION_MAX, Pack, front_name};
 use super::source::{FromKind, Origin};
+#[cfg(unix)]
+use super::unix::Folder;
+#[cfg(windows)]
+use super::windows::Folder;
 use super::{
     DEPTH_MAX, FILE_MAX, FOLDERS_MAX, MANIFEST_MAX, PACK_MANIFEST, PATH_MAX, Refusal, SKILLS_DIR,
     is_pack_id, is_pack_skill_name, render,
@@ -140,7 +144,11 @@ pub fn slug(name: &str) -> Option<String> {
 }
 
 /// Reads the skill at `path`: a folder holding `SKILL.md` (any case), or a `SKILL.md` file.
-/// Off the host thread.
+/// Off the host thread. The walk is by handle (`unix.rs`, `windows.rs`): each folder is opened
+/// relative to its parent, never through a link, and each file opened relative to its folder
+/// must be the plain file the folder listed (on Windows, its handle's final path the skill
+/// folder's own and its path inside), so a folder swapped for a link while it is read never
+/// brings in bytes from outside it.
 pub fn read_source(path: &Path) -> Result<Source, AddError> {
     let meta = match std::fs::symlink_metadata(path) {
         Ok(meta) => meta,
@@ -154,16 +162,20 @@ pub fn read_source(path: &Path) -> Result<Source, AddError> {
         return Err(AddError::NoSkillMd);
     }
     if meta.is_file() {
-        let named = path
+        let name = path
             .file_name()
             .and_then(|name| name.to_str())
-            .is_some_and(|name| name.eq_ignore_ascii_case(SKILL_MD));
-        if !named {
-            return Err(AddError::NoSkillMd);
-        }
-        walk.file(path, SKILL_MD.to_owned(), meta.len())?;
+            .filter(|name| name.eq_ignore_ascii_case(SKILL_MD))
+            .ok_or(AddError::NoSkillMd)?;
+        let parent = path.parent().ok_or(AddError::NoSkillMd)?;
+        let folder = Folder::open_root(parent).map_err(AddError::Invalid)?;
+        walk.file(&folder, name, name, SKILL_MD.to_owned())?;
     } else if meta.is_dir() {
-        walk.folder(path, "")?;
+        let folder = Folder::open_root(path).map_err(|refusal| match refusal {
+            Refusal::Link | Refusal::Missing => AddError::NoSkillMd,
+            other => AddError::Invalid(other),
+        })?;
+        walk.folder(&folder, "")?;
     } else {
         return Err(AddError::NoSkillMd);
     }
@@ -179,59 +191,74 @@ struct Walk {
 }
 
 impl Walk {
-    /// Reads the folder `dir`, at `prefix` inside the skill.
-    fn folder(&mut self, dir: &Path, prefix: &str) -> Result<(), AddError> {
-        let entries = std::fs::read_dir(dir).map_err(failed(Refusal::Io))?;
-        let mut names = Vec::new();
-        for entry in entries {
-            let entry = entry.map_err(failed(Refusal::Io))?;
-            names.push(entry.file_name());
-        }
+    /// Reads the open folder `dir`, at `prefix` inside the skill.
+    fn folder(&mut self, dir: &Folder, prefix: &str) -> Result<(), AddError> {
+        let mut names = dir.names().map_err(AddError::Invalid)?;
         names.sort();
         for name in names {
-            let Some(text) = name.to_str() else {
-                return Err(AddError::Invalid(Refusal::BadPath));
-            };
-            if is_left_out(text) {
+            if is_left_out(&name) {
                 continue;
             }
-            let full = dir.join(&name);
-            let meta = std::fs::symlink_metadata(&full).map_err(failed(Refusal::Io))?;
-            if meta.file_type().is_symlink() || is_reparse(&meta) {
-                continue;
-            }
-            let rel = if prefix.is_empty() {
-                // The top `SKILL.md` in any case is `SKILL.md`.
-                if meta.is_file() && text.eq_ignore_ascii_case(SKILL_MD) {
-                    SKILL_MD.to_owned()
-                } else {
-                    text.to_owned()
-                }
+            let at = if prefix.is_empty() {
+                name.clone()
             } else {
-                format!("{prefix}/{text}")
+                format!("{prefix}/{name}")
             };
-            if meta.is_dir() {
-                self.folders += 1;
-                if self.folders > FOLDERS_MAX {
-                    return Err(AddError::Invalid(Refusal::TooBig));
+            match dir.kind(&name).map_err(AddError::Invalid)? {
+                // Links, hard-linked files and anything but files and folders are skipped,
+                // never followed.
+                Kind::Link
+                | Kind::Other
+                | Kind::File {
+                    hard_linked: true, ..
+                } => {}
+                Kind::Folder => {
+                    self.folders += 1;
+                    if self.folders > FOLDERS_MAX {
+                        return Err(AddError::Invalid(Refusal::TooBig));
+                    }
+                    if at.matches('/').count() >= DEPTH_MAX {
+                        return Err(AddError::Invalid(Refusal::BadPath));
+                    }
+                    #[cfg(feature = "test-support")]
+                    crate::test_support::skill_open(&at);
+                    let sub = match dir.open_folder(&name, &at) {
+                        Ok(sub) => sub,
+                        // Swapped for a link since it was listed: skipped as a link is.
+                        Err(Refusal::Link) => continue,
+                        Err(other) => return Err(AddError::Invalid(other)),
+                    };
+                    self.folder(&sub, &at)?;
                 }
-                if rel.matches('/').count() >= DEPTH_MAX {
-                    return Err(AddError::Invalid(Refusal::BadPath));
+                Kind::File { .. } => {
+                    // The top `SKILL.md` in any case is `SKILL.md`.
+                    let rel = if prefix.is_empty() && name.eq_ignore_ascii_case(SKILL_MD) {
+                        SKILL_MD.to_owned()
+                    } else {
+                        at.clone()
+                    };
+                    #[cfg(feature = "test-support")]
+                    crate::test_support::skill_open(&at);
+                    self.file(dir, &name, &at, rel)?;
                 }
-                self.folder(&full, &rel)?;
-            } else if meta.is_file() {
-                self.file(&full, rel, meta.len())?;
             }
         }
         Ok(())
     }
 
-    /// Reads the file `path` as `rel`, within the caps.
-    fn file(&mut self, path: &Path, rel: String, len: u64) -> Result<(), AddError> {
+    /// Reads the file `name` of the open folder `dir` (`at` inside the skill) as `rel`, within
+    /// the caps, from a handle checked to be that plain file. A file swapped for a link or a
+    /// hard link since it was listed is skipped as one is.
+    fn file(&mut self, dir: &Folder, name: &str, at: &str, rel: String) -> Result<(), AddError> {
+        let file = match dir.open_file(name, at) {
+            Ok((file, _exec)) => file,
+            Err(Refusal::Link | Refusal::HardLink | Refusal::NotAFile) => return Ok(()),
+            Err(other) => return Err(AddError::Invalid(other)),
+        };
+        let len = file.metadata().map_err(failed(Refusal::Io))?.len();
         if self.files.len() >= ADD_FILES_MAX || len > FILE_MAX || self.total + len > ADD_BYTES_MAX {
             return Err(AddError::Invalid(Refusal::TooBig));
         }
-        let file = std::fs::File::open(path).map_err(failed(Refusal::Io))?;
         let mut bytes = Vec::new();
         file.take(FILE_MAX + 1)
             .read_to_end(&mut bytes)

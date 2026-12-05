@@ -11,7 +11,8 @@
 //! root above (`skills`, `skills/synced`, `plugins/cache`, `~/.agents/skills`) and each folder
 //! on its way must be a folder of its own below the app's folder's canonical path, and a skill's
 //! folder is checked again just before it is read (a link swapped in on its way since is
-//! caught then; one swapped in during the read itself is `added::read_source`'s). Each is
+//! caught then); the read itself walks by handle (`added::read_source`), so a folder or file
+//! swapped for a link during it is never followed. Each is
 //! read as a folder added here is (`added::read_source`: no link, no hard link, the per-skill
 //! caps), and its files are copied into the preview's own folder, so the skills shown are the
 //! bytes added, whatever the app does to its folder meanwhile. A skill that does not read, or

@@ -26,6 +26,10 @@ mod timing;
 #[path = "packs/source.rs"]
 mod source;
 
+#[cfg(all(test, unix))]
+#[path = "packs/added_swap.rs"]
+mod added_swap;
+
 use std::path::{Path, PathBuf};
 
 use clauseo_profile::packs::manifest::{self, ManifestError};

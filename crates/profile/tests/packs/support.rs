@@ -50,6 +50,12 @@ pub(crate) fn hard_link(original: &Path, link: &Path) -> io::Result<()> {
     fs::hard_link(original, link)
 }
 
+/// `fs::rename`.
+#[cfg(unix)]
+pub(crate) fn rename(from: &Path, to: &Path) -> io::Result<()> {
+    fs::rename(from, to)
+}
+
 /// A symlink at `link` to `target`.
 #[cfg(unix)]
 pub(crate) fn symlink(target: &Path, link: &Path) -> io::Result<()> {
