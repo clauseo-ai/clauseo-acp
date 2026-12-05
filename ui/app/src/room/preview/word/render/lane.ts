@@ -13,10 +13,10 @@ export function commentAnchor(sheet: HTMLElement, id: string): HTMLElement | nul
   );
 }
 
-/** The first element change `i` (its index in Doc.changes) is drawn in: a run it covers, else the paragraph or table
- * it is on, or its paragraph mark. */
-export function changeAnchor(sheet: HTMLElement, i: number): HTMLElement | null {
-  for (const sel of [`[data-c="${i}"]`, `[data-cs~="${i}"], [data-ck~="${i}"]`]) {
+/** The first element the change keyed `k` (model.ts's Change.key, escaped for a selector) is drawn in: a run it
+ * covers, else the paragraph or table it is on, or its paragraph mark. */
+export function changeAnchor(sheet: HTMLElement, k: string): HTMLElement | null {
+  for (const sel of [`[data-c="${k}"]`, `[data-cs~="${k}"], [data-ck~="${k}"]`]) {
     const el = sheet.querySelector<HTMLElement>(sel);
     if (el !== null && el.getClientRects().length > 0) return el;
   }

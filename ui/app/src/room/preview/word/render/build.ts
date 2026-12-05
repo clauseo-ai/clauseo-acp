@@ -28,8 +28,11 @@ export type Env = {
   /** Each change's ink (an index into the view's author colours), and whether it is Clauseo's own. */
   ink: (change: number) => number;
   own: (change: number) => boolean;
-  /** A change's first w:id: what the page's elements name it by, the same across reloads. */
+  /** A change's first w:id: what the host names it by (data-r, data-ids, data-mark). */
   wid: (change: number) => number;
+  /** A change's key (model.ts's Change.key): what the view names it by on the page (data-c, data-cs, data-ck), the
+   * same across reloads, so a block kept from the drawing before still names its changes rightly. */
+  key: (change: number) => string;
   /** The words the page itself writes, in the display's language. */
   say: PageWords;
   /** Text's width in px in a CSS font, for words at a character scale; 0 where the window can't measure. */
@@ -226,8 +229,8 @@ function revWrap(rev: Rev, env: Env): { outer: HTMLElement; inner: HTMLElement }
     const w = document.createElement(r.t === "ins" || r.t === "mt" ? "ins" : "del");
     w.className = REV_CLASS[r.t];
     if (r.c >= 0) {
-      // the change's index (data-c) for the view's own lookups; its w:id (data-r) for the host's
-      w.dataset["c"] = String(r.c);
+      // the change's key (data-c) for the view's own lookups; its w:id (data-r) for the host's
+      w.dataset["c"] = env.key(r.c);
       w.dataset["r"] = String(env.wid(r.c));
       w.dataset["a"] = String(env.ink(r.c));
     }
@@ -300,7 +303,7 @@ function textEl(
     }
     if (x.fc !== undefined && x.fc >= 0) {
       span.classList.add("r-fmt");
-      span.dataset["c"] = String(x.fc);
+      span.dataset["c"] = env.key(x.fc);
       span.dataset["r"] = String(env.wid(x.fc));
       span.dataset["a"] = String(env.ink(x.fc));
       if (x.fw !== undefined) span.dataset["fw"] = String(x.fw);
@@ -544,14 +547,14 @@ function paragraph(p: Para, env: Env): HTMLElement {
     el.dataset["ch"] = String(env.ink(changes[0]!));
     if (changes.some(env.own)) el.dataset["own"] = "";
     el.dataset["ids"] = changes.map(env.wid).join(" ");
-    el.dataset["cs"] = changes.join(" ");
+    el.dataset["cs"] = changes.map(env.key).join(" ");
   }
   // the mark's changes, every one where they nest (inserted, then deleted)
   const marks: number[] = [];
   for (let r = p.mark; r !== undefined; r = r.under) if (r.c >= 0) marks.push(r.c);
   if (marks.length > 0) {
     el.dataset["mark"] = marks.map(env.wid).join(" ");
-    el.dataset["ck"] = marks.join(" ");
+    el.dataset["ck"] = marks.map(env.key).join(" ");
   }
   if (p.num !== undefined) {
     const n = document.createElement("span");
@@ -648,7 +651,7 @@ function table(t: Table, env: Env): HTMLElement {
     el.dataset["ch"] = String(env.ink(t.ch[0]!));
     if (t.ch.some(env.own)) el.dataset["own"] = "";
     el.dataset["ids"] = t.ch.map(env.wid).join(" ");
-    el.dataset["cs"] = t.ch.join(" ");
+    el.dataset["cs"] = t.ch.map(env.key).join(" ");
   }
   const body = document.createElement("tbody");
   for (const row of t.rows) {
@@ -656,7 +659,7 @@ function table(t: Table, env: Env): HTMLElement {
     if (row.h !== undefined) tr.style.setProperty("height", `${row.h}px`);
     if (row.rev !== undefined && row.rev.c >= 0) {
       tr.className = row.rev.t === "del" ? "r-row-del" : "r-row-ins";
-      tr.dataset["c"] = String(row.rev.c);
+      tr.dataset["c"] = env.key(row.rev.c);
       tr.dataset["r"] = String(env.wid(row.rev.c));
       tr.dataset["a"] = String(env.ink(row.rev.c));
     }

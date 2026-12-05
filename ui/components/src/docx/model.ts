@@ -244,6 +244,9 @@ export type Block = Para | Table;
 
 /** One tracked change as a decision names it: the w:ids it covers, ascending, as the host's revisions list them. */
 export type Change = {
+  /** What the page's elements name it by, the same across reloads: its part and first w:id ("body:3",
+   * "header_footer:3"), so an id used again in another part is another change. */
+  key: string;
   ids: number[];
   kind: "insert" | "delete" | "move" | "format";
   author: string;

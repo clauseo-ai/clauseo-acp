@@ -578,3 +578,19 @@ test("an id used again in another part is another change: drawn, inked, filtered
   expect($("[data-testid=wv-review-said]")?.textContent).toBe("Change 1 of 1");
   expect($$(".wv-ring").map((e) => e.textContent)).toEqual(["header words"]);
 });
+
+test("a block kept across a reload still names its change rightly when a change is added before it", async () => {
+  const later = p(r("Later ") + ins(5, "Asha", r("kept words")));
+  let bytes = await docx({ body: p(r("First paragraph.")) + later });
+  const { rerender } = await mount(() => Promise.resolve(bytes.slice().buffer));
+  const kept = $$(".wv-sbody > .wp")[1];
+  expect($(".wv-ring")?.textContent).toBe("kept words");
+  // the agent inserts words in the first paragraph: the later paragraph's block is kept, its change now the second
+  bytes = await docx({ body: p(r("First ") + ins(4, "Asha", r("new words"))) + later });
+  await rerender("v2");
+  expect($$(".wv-sbody > .wp")[1]).toBe(kept);
+  expect($("[data-testid=wv-review-said]")?.textContent).toBe("Change 2 of 2");
+  expect($$(".wv-ring").map((e) => e.textContent)).toEqual(["kept words"]);
+  await key("ArrowUp");
+  expect($$(".wv-ring").map((e) => e.textContent)).toEqual(["new words"]);
+});

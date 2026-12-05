@@ -129,7 +129,16 @@ export class Changes {
       if (p.handles.size === 0) continue;
       const ids = [...p.ids].filter((id) => id < 2 ** 32).sort((x, y) => x - y);
       for (const h of p.handles) index.set(h, list.length);
-      list.push({ ids, kind: p.kind, author: p.author, at: p.at, place: p.place, text: p.text });
+      const key = this.keyOf([...p.handles][0] ?? 0);
+      list.push({
+        key,
+        ids,
+        kind: p.kind,
+        author: p.author,
+        at: p.at,
+        place: p.place,
+        text: p.text,
+      });
     }
     return { list, index };
   }

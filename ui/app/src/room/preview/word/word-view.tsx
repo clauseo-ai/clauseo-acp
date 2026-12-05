@@ -94,8 +94,8 @@ export function WordView(props: WordViewProps) {
     [clauseoAuthor],
   );
   // the ids the page draws, once it is all there: a change it doesn't draw is never a step (render/drawn.ts)
-  const [shown, setShown] = useState<ReadonlySet<number> | null>(null);
-  const drawnHere = (i: number) => shown === null || shown.has(i);
+  const [shown, setShown] = useState<ReadonlySet<string> | null>(null);
+  const drawnHere = (i: number) => shown === null || shown.has(doc?.changes[i]?.key ?? "");
   /** The changes the review bar steps through: every one drawn, or one person's. */
   const steps = useMemo(
     () =>
@@ -170,6 +170,7 @@ export function WordView(props: WordViewProps) {
           own: (c) =>
             clauseoAuthor != null && clauseoAuthor !== "" && d.changes[c]?.author === clauseoAuthor,
           wid: (c) => d.changes[c]?.ids[0] ?? -1,
+          key: (c) => d.changes[c]?.key ?? "",
           say: {
             picture: dw(lang, "Picture"),
             chart: dw(lang, "Chart"),
@@ -279,7 +280,7 @@ export function WordView(props: WordViewProps) {
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [props.openAt]);
 
-  useInHand({ doc, steps, was: activeId, said, setActive, setSaid });
+  useInHand({ doc, steps, inHand, was: activeId, said, setActive, setSaid });
 
   // ---------- the page's width: fit by default, the lawyer's zoom when expanded ----------
   useLayoutEffect(() => {
@@ -338,8 +339,9 @@ export function WordView(props: WordViewProps) {
   useEffect(() => {
     const s = sheet.current;
     if (s === null || doc === null) return;
+    const author = new Map(doc.changes.map((c) => [c.key, c.author]));
     for (const el of s.querySelectorAll<HTMLElement>("[data-c]")) {
-      const off = only !== null && doc.changes[Number(el.dataset["c"])]?.author !== only;
+      const off = only !== null && author.get(el.dataset["c"] ?? "") !== only;
       if (off) el.dataset["off"] = "";
       else delete el.dataset["off"];
     }
@@ -350,15 +352,16 @@ export function WordView(props: WordViewProps) {
   /** Rings change `i` (its index in Doc.changes) wherever it is drawn. */
   const reveal = (i: number, scroll: boolean) => {
     const s = sheet.current;
-    if (s === null) return;
+    const k = CSS.escape(doc?.changes[i]?.key ?? "");
+    if (s === null || k === "") return;
     for (const el of s.querySelectorAll(".wv-ring")) el.classList.remove("wv-ring");
     let any = false;
-    for (const el of s.querySelectorAll<HTMLElement>(`[data-c="${i}"]`)) {
+    for (const el of s.querySelectorAll<HTMLElement>(`[data-c="${k}"]`)) {
       el.classList.add("wv-ring");
       any = true;
     }
-    if (!any) s.querySelector(`[data-cs~="${i}"], [data-ck~="${i}"]`)?.classList.add("wv-ring");
-    const at = changeAnchor(s, i);
+    if (!any) s.querySelector(`[data-cs~="${k}"], [data-ck~="${k}"]`)?.classList.add("wv-ring");
+    const at = changeAnchor(s, k);
     if (scroll && at !== null) scrollToRect(at.getBoundingClientRect());
   };
   const scrollToRect = (r: DOMRect) => {
@@ -385,6 +388,7 @@ export function WordView(props: WordViewProps) {
       return;
     }
     reveal(inHand.i, false);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [inHand, view, doc]);
 
   // ---------- the margin lane's places, after every layout ----------
@@ -397,7 +401,7 @@ export function WordView(props: WordViewProps) {
       const c = doc.comments[i]!;
       anchors.set(`m${c.id}`, commentAnchor(s, c.id));
     }
-    if (inHand !== null) anchors.set(`c${inHand.i}`, changeAnchor(s, inHand.i));
+    if (inHand !== null) anchors.set(`c${inHand.i}`, changeAnchor(s, CSS.escape(inHand.c.key)));
     const openCard = note === null ? null : `m${doc.comments[note]?.id ?? ""}`;
     if (folded) placeFlags(l, s, anchors, flag);
     else placeCards(l, anchors, !compact && inHand !== null ? `c${inHand.i}` : openCard);
@@ -482,9 +486,9 @@ export function WordView(props: WordViewProps) {
   /** Takes in hand the change drawn at `t`, if any: its run, or the paragraph or table it changed. */
   const take = (t: HTMLElement): boolean => {
     const el = t.closest<HTMLElement>("[data-c], .wp[data-cs], .wtbl[data-cs]");
-    const i = Number(el?.dataset["c"] ?? el?.dataset["cs"]?.split(" ")[0]);
-    if (!Number.isFinite(i)) return false;
-    const at = steps.findIndex((s) => s.i === i);
+    const k = el?.dataset["c"] ?? el?.dataset["cs"]?.split(" ")[0];
+    if (k === undefined) return false;
+    const at = steps.findIndex((s) => s.c.key === k);
     if (at < 0 || at === active) return at >= 0;
     setSaid(null);
     setActive(at);

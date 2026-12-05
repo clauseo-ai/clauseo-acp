@@ -9,6 +9,8 @@ import type { Said } from "./word-review.tsx";
 export function useInHand(o: {
   doc: Doc | null;
   steps: readonly { c: Change; i: number }[];
+  /** The change in hand now. */
+  inHand: { c: Change; i: number } | null;
   was: RefObject<Change | null>;
   said: Said;
   setActive: Dispatch<SetStateAction<number>>;
@@ -33,4 +35,11 @@ export function useInHand(o: {
     setSaid((s) => (s === null ? null : { ...s, left: steps.length }));
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [doc, steps]);
+  // whatever is in hand, however it came there (from the start, a step, a press): what a reload looks for; after the
+  // search above, so a reload's search reads the change in hand before the reload
+  const now = o.inHand?.c ?? null;
+  useEffect(() => {
+    if (now !== null) o.was.current = now;
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [now]);
 }
