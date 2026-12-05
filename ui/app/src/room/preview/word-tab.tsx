@@ -3,7 +3,7 @@
 // that exists, the host's revisions (room/word/revisions.ts), with the Word lock's dialog and Undo; Clauseo's own
 // changes carry its author name. Loaded as its own chunk with the view and its sheet (doc-tab.tsx).
 import { WordLockDialog } from "@clauseo/components/clauseo/draft-review.tsx";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Revisions, type RevisionsView } from "../word/revisions.ts";
 import { CLAUSEO_AUTHOR } from "./author.ts";
 import type { DocViewProps } from "./view.ts";
@@ -15,12 +15,19 @@ const none = () => NO_REVISIONS;
 
 export default function WordTab(props: DocViewProps) {
   const { reader, at, onAsk, onLinkOut } = props;
-  // one list of the file's changes per tab, read when the tab opens and after every decision
+  // one list of the file's changes per tab, read when the tab opens, after every decision and whenever the file
+  // changes on disk, so a decision names the version the lawyer is looking at
   const { host, path } = props;
   const [revisions] = useState<Revisions | null>(() =>
     host === undefined ? null : new Revisions(host.transport, host.matter, path),
   );
   useEffect(() => revisions?.start(), [revisions]);
+  const readFor = useRef(props.version);
+  useEffect(() => {
+    if (revisions === null || readFor.current === props.version) return;
+    readFor.current = props.version;
+    void revisions.read();
+  }, [revisions, props.version]);
   const s = useSyncExternalStore(
     revisions?.subscribe ?? idle,
     revisions?.view ?? none,

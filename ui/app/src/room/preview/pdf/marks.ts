@@ -140,8 +140,8 @@ export class MarkLayer {
         if (mark.n === this.#hand) badge.dataset["hand"] = "";
         badge.textContent = String(mark.n);
         badge.setAttribute("aria-label", this.#label(mark.n));
-        badge.style.left = div.style.left;
-        badge.style.top = div.style.top;
+        // in the page's margin, level with the passage's first line, clear of the words
+        badge.style.top = `${((r.top + r.height / 2 - size.top) / size.height) * 100}%`;
         badge.addEventListener("click", () => this.#onMark(mark.n));
         out.append(badge);
       });

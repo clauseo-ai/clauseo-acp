@@ -287,7 +287,7 @@ function RoomFrame({
   const browser = useRoomBrowser(transport, talks.thread, helperPane, pane.tab);
   const papersToggle = { ...layout.papers, testId: "wall-toggle", waits: browser.waits };
   // the documents open as tabs of the same pane (preview/room-docs.ts)
-  const docPane = useRoomDocPane(hosts, browser.tab, helperPane.setTab, layout.papers);
+  const docPane = useRoomDocPane(hosts, browser.tab, helperPane.setTab, layout);
   // the folded rail closes, and focus goes back to the sidebar's toggle, which opened it
   const fold = layout.fold;
   // a matter made or opened from New matter folds the rail, and the dialog's focus goes back to the sidebar's toggle if

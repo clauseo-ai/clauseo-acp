@@ -14,7 +14,14 @@
 // and it never stands open with the folded rail's panel or Versions' timeline.
 import { usePapersOver, useRailShown } from "@clauseo/components/clauseo/rail-shown.ts";
 import type { RoomScope } from "@clauseo/components/clauseo/room-scope.ts";
-import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type RefObject,
+} from "react";
 import type { HostTransport } from "../transport/host-transport.ts";
 import { windowLabel } from "../transport/window-label.ts";
 import { readLayout, writeLayout, type Layout } from "./layout-store.ts";
@@ -137,12 +144,13 @@ export function useRoomLayout({
     if (layout.papers && holds("pane")) papersToggle.current?.focus();
     keep({ ...layout, papers: !layout.papers });
   };
-  const closePane = () => {
+  // one function while the panel's place holds, so what keeps it (the document tabs' acts) keeps its own
+  const closePane = useCallback(() => {
     if (!over || !paneOpen) return false;
     setPaneOpen(false);
     papersToggle.current?.focus();
     return true;
-  };
+  }, [over, paneOpen]);
   const papersShown = over ? paneOpen : layout.papers;
   const openRail = () => {
     if (wide && !layout.sidebar) keep({ ...layout, sidebar: true });

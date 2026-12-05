@@ -77,28 +77,49 @@ export function useRoomDocPane(
   hosts: RoomHosts,
   tab: PaneTab,
   setTab: (tab: PaneTab) => void,
-  papers: { readonly shown: boolean; readonly onToggle: () => void },
+  layout: {
+    readonly papers: { readonly shown: boolean; readonly onToggle: () => void };
+    /** Closes the papers' panel where it stands over the work (a narrow window); false elsewhere. */
+    readonly closePane: () => boolean;
+  },
 ): RoomDocPane {
+  const { papers, closePane } = layout;
   const pane = useMemo(() => ({ tab, setTab }), [tab, setTab]);
   const { transport, matter, listed, answers, refusals, bind } = hosts;
   const reveal = () => {
     if (!papers.shown) papers.onToggle();
   };
   const docs = useRoomDocs(matter, pane, reveal);
-  const { preview } = docs;
+  const { preview, setExpanded } = docs;
+  // the way back to the conversation, from a mark's number or Ask about this: out of the reading size, and out from
+  // under the papers' panel where it stands over the work
+  const backToWork = useCallback(() => {
+    setExpanded(null);
+    closePane();
+  }, [setExpanded, closePane]);
   // a window with no way to a paper's bytes (a fake transport without them, as the room's tests run it) opens papers
   // as it always did; read at the press, so a test can give its transport bytes after the room is up
   useEffect(
     () =>
-      bind((file, path, at, into) =>
-        transport.kind !== "tauri" && transport.paperBytes === undefined
-          ? false
-          : preview(file, path, at, into),
-      ),
-    [bind, preview, transport],
+      bind((file, path, at, into) => {
+        if (transport.kind !== "tauri" && transport.paperBytes === undefined) return false;
+        const back = at?.onMark;
+        const shown =
+          back === undefined
+            ? at
+            : {
+                ...at,
+                onMark: (n: number) => {
+                  backToWork();
+                  back(n);
+                },
+              };
+        return preview(file, path, shown, into);
+      }),
+    [bind, preview, transport, backToWork],
   );
   const bytes = usePaperBytes(transport);
-  const { setExpanded, kept, keep } = docs;
+  const { kept, keep } = docs;
   const acts = useMemo<DocTabActs>(
     () => ({
       bytes,
@@ -114,7 +135,7 @@ export function useRoomDocPane(
         : {
             host: { transport, matter },
             onAsk: (tab: DocTab, quote: Quote) => {
-              setExpanded(null);
+              backToWork();
               const page = quote.page === undefined ? {} : { page: quote.page };
               askQuote(transport, { path: tab.path, words: quote.text, ...page });
             },
@@ -123,7 +144,7 @@ export function useRoomDocPane(
       kept,
       keep,
     }),
-    [bytes, transport, matter, refusals, answers, setExpanded, kept, keep],
+    [bytes, transport, matter, refusals, answers, setExpanded, kept, keep, backToWork],
   );
   const shown = useMemo(
     () =>

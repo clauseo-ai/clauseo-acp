@@ -6,6 +6,9 @@
 import { loose } from "./pdf/match.ts";
 import type { AnswerMark } from "./view.ts";
 
+/** How long a link gone back to stands in the relied tone. */
+const MARKED_MS = 1600;
+
 /** What a press from an answer's link brings: its passages, the one in hand, and the way back to each. */
 export type AnswerMarks = {
   readonly marks: readonly AnswerMark[];
@@ -64,6 +67,9 @@ export function answerMarks(from: HTMLElement, path: string): AnswerMarks | null
       if (back === undefined) return;
       back.scrollIntoView({ block: "center" });
       back.focus({ preventScroll: true });
+      // the sentence's link takes the relied tone a moment, so the eye finds it (thread.css)
+      back.dataset["marked"] = "";
+      window.setTimeout(() => delete back.dataset["marked"], MARKED_MS);
     },
   };
 }

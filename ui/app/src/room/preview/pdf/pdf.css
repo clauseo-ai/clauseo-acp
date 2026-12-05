@@ -314,11 +314,11 @@
 .pv-mark {
   position: absolute;
   mix-blend-mode: multiply;
-  background: oklch(90.84% 0.0162 82.79 / 0.5);
+  background: oklch(90.84% 0.0162 82.79);
 }
 .pv-mark[data-hand] {
-  background: oklch(90.84% 0.0162 82.79);
-  box-shadow: 0 1.5px 0 oklch(46.33% 0.0162 78.15);
+  background: oklch(84% 0.03 82.79);
+  box-shadow: 0 2px 0 oklch(46.33% 0.0162 78.15);
 }
 .pv-mark-n {
   position: absolute;
@@ -327,7 +327,8 @@
   min-width: 18px;
   height: 18px;
   padding: 0 4px;
-  translate: calc(-100% - 6px) -1px;
+  left: 6px;
+  translate: 0 -50%;
   border-radius: 9px;
   font: 600 11px/1 var(--font-num);
   font-variant-numeric: tabular-nums;

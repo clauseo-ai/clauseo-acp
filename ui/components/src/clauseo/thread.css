@@ -70,6 +70,11 @@
     box-shadow: var(--e1);
     white-space: normal;
   }
+  /* an answer's link a mark's number went back to (room/preview/answer-marks.ts): the relied tone a moment */
+  [data-clauseo="link"][data-marked] {
+    background: var(--relied-mark);
+    box-shadow: 0 0 0 var(--s0-5) var(--relied-mark);
+  }
   /* a question past eight lines, folded by the line clamp, which needs no measure (question-fold.tsx); eight lines
      or fewer, nothing is cut and it draws as it did */
   .asked[data-folded] {
