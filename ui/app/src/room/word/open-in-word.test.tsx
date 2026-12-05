@@ -91,7 +91,7 @@ const opened = () => h!.transport.only("open_file").map((c) => c.file);
 const titles = (faces: readonly Element[]) =>
   faces.map((b) => b.querySelector(".paper-name")?.textContent);
 
-test("a .doc and a .docx tile open in Word, a .pdf and a .txt tile with the default app, by their file refs; a .zip doesn't", async () => {
+test("a .doc and a .docx tile open in Word, a .txt tile with the default app, by their file refs, a .pdf as a tab of the pane (preview/which.ts); a .zip doesn't", async () => {
   h = await withPapers();
   expect(titles(h.all("open-in-word"))).toEqual(["Reply.docx", "Old notice.DOC"]);
   expect(titles(h.all("open-file"))).toEqual(["Exhibit.pdf", "brief.txt"]);
@@ -100,7 +100,8 @@ test("a .doc and a .docx tile open in Word, a .pdf and a .txt tile with the defa
     await h.click(faceOf(name));
     await h.settle();
   }
-  expect(opened()).toEqual([uuid(1, 8), uuid(2, 8), uuid(3, 8), uuid(4, 8)]);
+  expect(opened()).toEqual([uuid(1, 8), uuid(2, 8), uuid(4, 8)]);
+  expect(h.host.querySelector(`[data-testid="doc-tab"][data-file="${uuid(3, 8)}"]`)).not.toBeNull();
 });
 
 test("a paper's context menu offers Show in Finder (the computer's own words), which shows it by its ref, whatever its kind", async () => {

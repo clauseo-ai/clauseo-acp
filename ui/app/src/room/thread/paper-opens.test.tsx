@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom The change note's press for each paper it names (R24), over FakeTransport: a .docx
-// opens in Word, an .xlsx in Excel, a .pdf with the default app (Open), each through open_file with its own file ref;
+// opens in Word, an .xlsx in Excel, each through open_file with its own file ref, a .pdf (Open) as a tab of the pane;
 // a kind no program opens from Clauseo (.zip) shows the matter's folder (Show in Finder on the Mac); a deleted paper
 // has none, and one the list doesn't hold yet shows the folder. Each press is described by its paper's name. Two
 // papers on one note each open their own; many papers fold past six.
@@ -91,7 +91,7 @@ test("on Windows a kind no program opens says Show in File Explorer", async () =
   expect(rows()).toEqual([["Bundle.zip", ["Show in File Explorer", "show-paper"]]]);
 });
 
-test("each press opens its own paper by its file ref; Show in Finder shows the matter's folder", async () => {
+test("each press opens its own paper by its file ref, a PDF as its tab; Show in Finder shows the matter's folder", async () => {
   h = await noteWith(
     changed(["Advice memo.docx", "Damages schedule.xlsx", "Exhibit C.pdf", "Bundle.zip"]),
   );
@@ -102,12 +102,13 @@ test("each press opens its own paper by its file ref; Show in Finder shows the m
   await h.settle();
   await h.click(pressFor("Advice memo.docx"));
   await h.settle();
-  expect(opened()).toEqual([uuid(2, 8), uuid(3, 8), uuid(1, 8)]);
+  expect(opened()).toEqual([uuid(2, 8), uuid(1, 8)]);
+  expect(h.host.querySelector(`[data-testid="doc-tab"][data-file="${uuid(3, 8)}"]`)).not.toBeNull();
   expect(h.transport.only("reveal")).toEqual([]);
   await h.click(pressFor("Bundle.zip"));
   await h.settle();
   expect(h.transport.only("reveal")).toEqual([{ call: "reveal", target: { matter: MATTER } }]);
-  expect(opened()).toHaveLength(3);
+  expect(opened()).toHaveLength(2);
 });
 
 test("two Word documents on one note each open their own", async () => {

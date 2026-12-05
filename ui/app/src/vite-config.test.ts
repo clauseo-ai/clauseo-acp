@@ -225,6 +225,8 @@ test(
       BARE_CHUNKS.some((name) => c.fileName.startsWith(`assets/${name}-`)),
     );
     expect(bare.length).toBeGreaterThanOrEqual(BARE_CHUNKS.length);
+    // a lazy-shared chunk may also be imported by a PRELOADED_CHUNKS chunk: its preload list fetches it with it
+    const sharers = [...bare, ...preloaded.filter((c) => c !== undefined)];
     // the one exception (isLazyShared): a chunk under LAZY_SHARED_MAX that only bare chunks import, and that the
     // first load lacks.
     // Nothing the entry imports reaches it, so it loads with the bare chunk that imports it
@@ -236,8 +238,8 @@ test(
         const loaded = new Set([...first, ...closure(importer.fileName)]);
         for (const dep of chunk.imports)
           expect(
-            loaded.has(dep) || isLazyShared(dep, chunks, first, bare),
-            `${chunk.fileName}: ${dep}. ${lazySharedReport(dep, chunks, first, bare)}`,
+            loaded.has(dep) || isLazyShared(dep, chunks, first, sharers),
+            `${chunk.fileName}: ${dep}. ${lazySharedReport(dep, chunks, first, sharers)}`,
           ).toBe(true);
       }
     }

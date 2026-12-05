@@ -17,7 +17,6 @@ import {
   GlobalWorkerOptions,
   PasswordResponses,
   PDFDataRangeTransport,
-  type PDFDocumentLoadingTask,
   type PDFDocumentProxy,
 } from "pdfjs-dist";
 import { PDF_WORKERS, scriptUrl } from "@clauseo/components/lib/trusted-types.ts";
@@ -111,13 +110,10 @@ class PaperRanges extends PDFDataRangeTransport {
   }
 }
 
-/** A PDF opening: its task (destroy it to stop), and the document once it opens. `password` is asked whenever the
+/** A PDF opening: the document once it opens, and its stop. `password` is asked whenever the
  * file wants one, with `again` true after a wrong one; its answer goes back, or null to stop asking. */
 export type Opening = {
-  readonly task: Promise<PDFDocumentLoadingTask>;
   readonly document: Promise<PDFDocumentProxy>;
-  /** The tag of the version read. */
-  readonly tag: Promise<string>;
   readonly destroy: () => void;
 };
 
@@ -126,11 +122,13 @@ export function openPdf(
   password: (again: boolean) => Promise<string | null>,
   failed: (error: unknown) => void,
 ): Opening {
-  GlobalWorkerOptions.workerPort ??= parserPort();
   let stop: (() => void) | null = null;
   let stopped = false;
   const head = reader.head(HEAD_BYTES);
   const task = head.then(({ length, tag, bytes }) => {
+    // started here, so a window that cannot start it (no workers, a refused policy) gets the view's failure, never a
+    // throw from the view's effect
+    GlobalWorkerOptions.workerPort ??= parserPort();
     const whole = bytes.length >= length;
     const source = whole
       ? { data: bytes }
@@ -161,10 +159,10 @@ export function openPdf(
     if (stopped) stop();
     return loading;
   });
+  // the document's promise carries every failure, the head's included; the task's own is handled there
+  task.catch(() => {});
   return {
-    task,
     document: task.then((loading) => loading.promise),
-    tag: head.then((h) => h.tag),
     destroy: () => {
       stopped = true;
       stop?.();

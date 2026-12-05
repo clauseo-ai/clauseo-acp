@@ -281,6 +281,9 @@ export const PRELOADED_CHUNKS = [
   // first start's Skills and tools (room/first-run/first-extras.tsx), which takes the dialog primitives for a
   // suggested skill's question
   "first-extras",
+  // the PDF preview's view (room/preview/doc-tab.tsx): pdf.js's stylesheet with it, which only a preload links; it
+  // shares the small Trusted Types module with the list's colouring (vite-config.test.ts's isLazyShared)
+  "pdf-view",
 ];
 
 const HELPER = "__vitePreload(() => ";

@@ -229,10 +229,14 @@ test("the forms ChatGPT wrote on Rohan's MacBook open their papers: angle bracke
   expect(answerLinks().map((a) => a.textContent)).toEqual(opens);
   for (const name of opens) await h.click(linkNamed(name));
   await h.settle();
-  const files = papers.map((p) => p.file);
-  expect(opened()).toEqual([...files, files[4], files[4]]);
+  // the statement is a PDF: it opens as a tab of the pane (preview/which.ts), not with its program
+  const files = papers.map((p) => p.file).filter((f) => f !== uuid(31, 8));
+  expect(opened()).toEqual([...files, files[3], files[3]]);
+  expect(
+    h.host.querySelector(`[data-testid="doc-tab"][data-file="${uuid(31, 8)}"]`),
+  ).not.toBeNull();
   for (const name of opens) await enter(linkNamed(name));
-  expect(opened()).toEqual([...files, files[4], files[4], ...files, files[4], files[4]]);
+  expect(opened()).toEqual([...files, files[3], files[3], ...files, files[3], files[3]]);
   for (const name of ["outside, at a line", "not on the wall, at a line", "a bare name at a line"])
     expect(plainNamed(name)?.tagName).toBe("SPAN");
 });
