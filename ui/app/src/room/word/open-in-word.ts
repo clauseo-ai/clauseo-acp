@@ -41,7 +41,14 @@ export type WordOpener = {
 
 /** The way to a .docx's tracked changes from its tile (room/word/changes-pane.tsx): the press's label, the transport
  * and the matter. */
-export type TrackedChanges = { label: string; transport: HostTransport; matter: MatterId };
+export type TrackedChanges = {
+  label: string;
+  transport: HostTransport;
+  matter: MatterId;
+  /** Opens the file's preview at its first change, in the Changes view (preview/which.ts); false where the room has
+   * no preview, and the panel of changes stands in the tiles' place instead. */
+  review: () => boolean;
+};
 
 const NOT_SENT: WordOpened = { refused: null, protectedView: false };
 
@@ -132,7 +139,12 @@ export function useWordOpeners(
     for (const p of listed.papers.papers) {
       if (isWordFile(p.path)) {
         if (rdt === null) continue;
-        const changes: TrackedChanges = { label: rdt(lang, "Tracked changes"), transport, matter };
+        const changes: TrackedChanges = {
+          label: rdt(lang, "Tracked changes"),
+          transport,
+          matter,
+          review: () => preview?.(p.file, p.path, { change: "first" }) === true,
+        };
         word.set(p.path, {
           label: rdt(lang, "Open in Word"),
           protectedLine: rdt(

@@ -84,7 +84,17 @@ export function useRoomDocPane(
   };
   const docs = useRoomDocs(matter, pane, reveal);
   const { preview } = docs;
-  useEffect(() => bind(preview), [bind, preview]);
+  // a window with no way to a paper's bytes (a fake transport without them, as the room's tests run it) opens papers
+  // as it always did; read at the press, so a test can give its transport bytes after the room is up
+  useEffect(
+    () =>
+      bind((file, path, at, into) =>
+        transport.kind !== "tauri" && transport.paperBytes === undefined
+          ? false
+          : preview(file, path, at, into),
+      ),
+    [bind, preview, transport],
+  );
   const bytes = usePaperBytes(transport);
   const { setExpanded, kept, keep } = docs;
   const acts = useMemo<DocTabActs>(
@@ -97,6 +107,7 @@ export function useRoomDocPane(
           : refusals.track("open", matter, opened));
       },
       onLinkOut: (url, shown) => answers.openExternal(url, shown),
+      ...(matter === null ? {} : { host: { transport, matter } }),
       setExpanded,
       kept,
       keep,

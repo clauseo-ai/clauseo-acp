@@ -3,16 +3,16 @@
 // its press did before (its program, through open_file). The desktop serves a paper's bytes only for the types its own
 // list names (crates/desktop/src/paper_scheme/read.rs, PREVIEW_TYPES); which.test.ts holds the two lists together.
 //
-// A .docx keeps opening in Word until the Word view joins: then "docx" maps to "word" here, and nothing else changes.
+// A .docx opens in the Word view (word-tab.tsx over word/word-view.tsx), a PDF in the PDF view (pdf/pdf-view.tsx).
 
 /** The views a tab can hold. */
-export type PreviewKind = "pdf";
+export type PreviewKind = "pdf" | "word";
 
 /** The view for each previewed type, lower case, without the dot. */
-const VIEWS: Readonly<Record<string, PreviewKind>> = { pdf: "pdf" };
+const VIEWS: Readonly<Record<string, PreviewKind>> = { pdf: "pdf", docx: "word" };
 
 /** The types the desktop also serves for a preview, which no view takes yet. */
-export const SERVED_NOT_SHOWN: readonly string[] = ["docx"];
+export const SERVED_NOT_SHOWN: readonly string[] = [];
 
 /** The view a paper at `path` opens in, or null: it opens as it always did. */
 export function previewOf(path: string): PreviewKind | null {

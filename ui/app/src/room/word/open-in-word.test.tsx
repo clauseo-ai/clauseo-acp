@@ -31,6 +31,7 @@ import { MATTER, reset, step, uuid } from "../../testing/stream-script.ts";
 import type { FileChange, PaperSummary, ViewEntry } from "../../transport/protocol.ts";
 import { fakeNext } from "../fake-next.ts";
 import { defaultOutcome, mountRoom, type Harness, type Script } from "../thread/harness.ts";
+import { memoryPaperBytes } from "../../transport/paper-bytes.ts";
 
 let h: Harness | null = null;
 beforeAll(() => {
@@ -91,8 +92,10 @@ const opened = () => h!.transport.only("open_file").map((c) => c.file);
 const titles = (faces: readonly Element[]) =>
   faces.map((b) => b.querySelector(".paper-name")?.textContent);
 
-test("a .doc and a .docx tile open in Word, a .txt tile with the default app, by their file refs, a .pdf as a tab of the pane (preview/which.ts); a .zip doesn't", async () => {
+test("a .doc tile opens in Word, a .txt tile with the default app, by their file refs, a .docx and a .pdf as tabs of the pane (preview/which.ts); a .zip doesn't", async () => {
   h = await withPapers();
+  // a window that reads papers: a .docx and a PDF open as their tabs
+  Object.assign(h.transport, { paperBytes: memoryPaperBytes(new Map()) });
   expect(titles(h.all("open-in-word"))).toEqual(["Reply.docx", "Old notice.DOC"]);
   expect(titles(h.all("open-file"))).toEqual(["Exhibit.pdf", "brief.txt"]);
   expect(faceOf("bundle.zip")?.dataset["testid"]).toBeUndefined();
@@ -100,8 +103,11 @@ test("a .doc and a .docx tile open in Word, a .txt tile with the default app, by
     await h.click(faceOf(name));
     await h.settle();
   }
-  expect(opened()).toEqual([uuid(1, 8), uuid(2, 8), uuid(4, 8)]);
-  expect(h.host.querySelector(`[data-testid="doc-tab"][data-file="${uuid(3, 8)}"]`)).not.toBeNull();
+  expect(opened()).toEqual([uuid(2, 8), uuid(4, 8)]);
+  for (const n of [1, 3])
+    expect(
+      h.host.querySelector(`[data-testid="doc-tab"][data-file="${uuid(n, 8)}"]`),
+    ).not.toBeNull();
 });
 
 test("a paper's context menu offers Show in Finder (the computer's own words), which shows it by its ref, whatever its kind", async () => {

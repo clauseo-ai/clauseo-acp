@@ -4,7 +4,8 @@
 // a view taken off the page (a tab long out of front) comes back where it was.
 import type { ComponentType } from "react";
 import type { PaperReader } from "../../transport/paper-bytes.ts";
-import type { Revisions } from "../word/revisions.ts";
+import type { HostTransport } from "../../transport/host-transport.ts";
+import type { MatterId } from "../../transport/protocol.ts";
 
 /** Where a press asked the document to open: a page (1-based), the words to mark there, or a .docx's first tracked
  * change in the Changes view. `n` changes with each press, so the same place asked twice goes there twice. */
@@ -44,9 +45,9 @@ export type DocViewProps = {
   readonly onLinkOut: (url: string, shown: string) => void;
   /** Ask about this, with the words chosen; absent, the view offers Copy alone. */
   readonly onAsk?: (quote: Quote) => void;
-  /** A .docx's tracked changes, decided through the path that exists (word/revisions.ts): a new Revisions for this
-   * file. Absent for a PDF. */
-  readonly revisions?: () => Revisions;
+  /** Where a .docx's tracked changes are read and decided, through the path that exists (word/revisions.ts, which
+   * the Word view's chunk loads): the transport and the matter. Absent for a PDF, and where the room has no host. */
+  readonly host?: { readonly transport: HostTransport; readonly matter: MatterId };
 };
 
 /** A view, as its lazy chunk's default export. */

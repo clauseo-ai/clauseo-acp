@@ -143,7 +143,7 @@ export class AnswerHost implements MarkdownHost {
 export type PreviewPress = (
   file: string,
   path: string,
-  at?: PaperPoint,
+  at?: PaperPoint & { readonly change?: "first" },
   matter?: MatterId,
 ) => boolean;
 

@@ -8,7 +8,8 @@ import { PREVIEWED, previewOf, SERVED_NOT_SHOWN } from "./which.ts";
 test.each([
   ["Lease deed.pdf", "pdf"],
   ["evidence/Bank LETTER.PDF", "pdf"],
-  ["Notice to quit.docx", null],
+  ["Notice to quit.docx", "word"],
+  ["Old notice.doc", null],
   ["Costs.xlsx", null],
   ["notes.pdf.txt", null],
   ["folder.pdf/readme", null],

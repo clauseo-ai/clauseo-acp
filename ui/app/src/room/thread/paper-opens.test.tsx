@@ -11,6 +11,7 @@ import { MATTER, reset, step, uuid } from "../../testing/stream-script.ts";
 import type { ChangeKind, PaperSummary, ViewEntry } from "../../transport/protocol.ts";
 import { fakeNext } from "../fake-next.ts";
 import { mountRoom, type Harness } from "./harness.ts";
+import { memoryPaperBytes } from "../../transport/paper-bytes.ts";
 
 let h: Harness | null = null;
 afterEach(async () => {
@@ -91,10 +92,12 @@ test("on Windows a kind no program opens says Show in File Explorer", async () =
   expect(rows()).toEqual([["Bundle.zip", ["Show in File Explorer", "show-paper"]]]);
 });
 
-test("each press opens its own paper by its file ref, a PDF as its tab; Show in Finder shows the matter's folder", async () => {
+test("each press opens its own paper by its file ref, a PDF and a .docx as their tabs; Show in Finder shows the matter's folder", async () => {
   h = await noteWith(
     changed(["Advice memo.docx", "Damages schedule.xlsx", "Exhibit C.pdf", "Bundle.zip"]),
   );
+  // a window that reads papers: a PDF opens as its tab
+  Object.assign(h.transport, { paperBytes: memoryPaperBytes(new Map()) });
   await h.click(pressFor("Damages schedule.xlsx"));
   await h.settle();
   expect(opened()).toEqual([uuid(2, 8)]);
@@ -102,13 +105,16 @@ test("each press opens its own paper by its file ref, a PDF as its tab; Show in 
   await h.settle();
   await h.click(pressFor("Advice memo.docx"));
   await h.settle();
-  expect(opened()).toEqual([uuid(2, 8), uuid(1, 8)]);
-  expect(h.host.querySelector(`[data-testid="doc-tab"][data-file="${uuid(3, 8)}"]`)).not.toBeNull();
+  expect(opened()).toEqual([uuid(2, 8)]);
+  for (const n of [1, 3])
+    expect(
+      h.host.querySelector(`[data-testid="doc-tab"][data-file="${uuid(n, 8)}"]`),
+    ).not.toBeNull();
   expect(h.transport.only("reveal")).toEqual([]);
   await h.click(pressFor("Bundle.zip"));
   await h.settle();
   expect(h.transport.only("reveal")).toEqual([{ call: "reveal", target: { matter: MATTER } }]);
-  expect(opened()).toHaveLength(2);
+  expect(opened()).toHaveLength(1);
 });
 
 test("two Word documents on one note each open their own", async () => {

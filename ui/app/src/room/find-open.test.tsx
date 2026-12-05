@@ -24,6 +24,7 @@ import { detailed, fakeNext } from "./fake-next.ts";
 import { Room } from "./room.tsx";
 import { connectRoom } from "./start.ts";
 import { mountRoom, summary, THE_MATTER, type Harness } from "./thread/harness.ts";
+import { memoryPaperBytes } from "../transport/paper-bytes.ts";
 
 const NOW = Date.UTC(2026, 10, 3, 17, 0);
 const T2 = uuid(2, 1);
@@ -171,6 +172,8 @@ test("a paper found by its file name opens its matter and the paper, by its File
       throw new Error("not scripted");
     },
   });
+  // a window that reads papers: a PDF opens as its tab
+  Object.assign(h.transport, { paperBytes: memoryPaperBytes(new Map()) });
   await find("surety");
   const row = h.one("find-paper");
   expect(row?.querySelector(".sr-only")?.textContent).toBe("Document, \u2068Surety bond.pdf\u2069");

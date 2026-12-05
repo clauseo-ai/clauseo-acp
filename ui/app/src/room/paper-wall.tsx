@@ -174,6 +174,8 @@ export function PaperWall({
                         label: tracked.label,
                         testId: "tracked-changes",
                         onPress: () =>
+                          // the preview at its first change; without one, the panel in the tiles' place
+                          tracked.review() ||
                           void loadChanges().then(
                             (m) => {
                               setSaid(null);

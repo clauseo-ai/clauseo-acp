@@ -1,5 +1,5 @@
 // The PDF view's bar (pdf-view.tsx): "Page 6 of 18" with previous and next, the zoom (minus, its percent, which fits
-// the width again, plus), then Find, Open and Expand; over the whole window, the way back to the conversation and the
+// the width again, plus), then Find, Open and Expand, each its icon and its word as the Word view's bar draws them; over the whole window, the way back to the conversation and the
 // file's name first. Under it, while open, the find's row: the words, "3 of 12" or why nothing is found, previous and
 // next, and its close.
 import { useDisplay } from "@clauseo/components/lib/display.ts";
@@ -148,22 +148,31 @@ export function PdfBar({
         </Act>
       </div>
       <div className="pv-acts">
-        <Act
-          label={pw(lang, "Find")}
+        <Button
+          kind="quiet"
+          size="small"
           disabled={!ready}
-          pressed={finding}
-          onPress={onFind}
-          testId="pdf-find"
+          aria-pressed={finding}
+          onClick={onFind}
+          data-testid="pdf-find"
         >
           <IconSearch size={16} />
-        </Act>
-        <Act label={pw(lang, "Open")} onPress={onOpenOutside} testId="preview-open-outside">
+          {pw(lang, "Find")}
+        </Button>
+        <Button
+          kind="quiet"
+          size="small"
+          onClick={onOpenOutside}
+          data-testid="preview-open-outside"
+        >
           <IconOpen size={16} />
-        </Act>
+          {pw(lang, "Open")}
+        </Button>
         {!expanded && (
-          <Act label={bw(lang, "Expand")} onPress={onExpand} testId="preview-expand">
+          <Button kind="quiet" size="small" onClick={onExpand} data-testid="preview-expand">
             <IconExpand size={16} />
-          </Act>
+            {bw(lang, "Expand")}
+          </Button>
         )}
       </div>
     </header>

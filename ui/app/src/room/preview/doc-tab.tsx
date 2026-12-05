@@ -3,6 +3,8 @@
 // blank page where the first page will stand, so the tab shows its place in the frame it opens in.
 import { lazy, Suspense, useMemo } from "react";
 import type { PaperBytes } from "../../transport/paper-bytes.ts";
+import type { HostTransport } from "../../transport/host-transport.ts";
+import type { MatterId } from "../../transport/protocol.ts";
 import type { DocTab } from "./doc-tabs.ts";
 import type { DocView, Quote } from "./view.ts";
 import type { PreviewKind } from "./which.ts";
@@ -11,6 +13,15 @@ import "./preview.css";
 /** Each kind's view, as its lazy chunk. The Word view joins here. */
 const VIEWS: Readonly<Record<PreviewKind, DocView>> = {
   pdf: lazy(() => import("./pdf/pdf-view.tsx")),
+  // the view with its sheet loaded, so it never draws unstyled for a frame
+  word: lazy(async () => {
+    const [view, chunk] = await Promise.all([
+      import("./word-tab.tsx"),
+      import("./word/word-chunk.ts"),
+    ]);
+    await chunk.loadSheet();
+    return view;
+  }),
 };
 
 export type DocTabActs = {
@@ -18,6 +29,8 @@ export type DocTabActs = {
   readonly onOpenOutside: (tab: DocTab) => void;
   readonly onLinkOut: (url: string, shown: string) => void;
   readonly onAsk?: (tab: DocTab, quote: Quote) => void;
+  /** Where a .docx's tracked changes are read and decided (view.ts's host). */
+  readonly host?: { readonly transport: HostTransport; readonly matter: MatterId };
   readonly setExpanded: (file: string | null) => void;
   readonly kept: (file: string) => unknown;
   readonly keep: (file: string, place: unknown) => void;
@@ -39,7 +52,7 @@ export function DocTabPanel({
   // the reader follows the file alone: a new acts object (a matter's hosts made again) never reads the file again
   const { bytes } = acts;
   const reader = useMemo(() => bytes(file), [bytes, file]);
-  const { onAsk } = acts;
+  const { onAsk, host } = acts;
   return (
     <div className="dt" data-testid="doc-tab" data-file={file}>
       <Suspense fallback={<div className="dt-blank" aria-hidden="true" />}>
@@ -57,6 +70,7 @@ export function DocTabPanel({
           onKeep={(place) => acts.keep(file, place)}
           onLinkOut={acts.onLinkOut}
           {...(onAsk === undefined ? {} : { onAsk: (quote: Quote) => onAsk(tab, quote) })}
+          {...(host === undefined || tab.kind !== "word" ? {} : { host })}
         />
       </Suspense>
     </div>
