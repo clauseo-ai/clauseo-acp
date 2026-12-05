@@ -8,6 +8,7 @@ import { HI as bringIn } from "./words-bring-in.hi.ts";
 import { HI as bringOver } from "./words-bring-over.hi.ts";
 import { HI as connectors } from "./words-connectors.hi.ts";
 import { HI as connectorsRoom } from "./words-connectors-room.hi.ts";
+import { HI as docx } from "./words-docx.hi.ts";
 import { HI as errors } from "./words-errors.hi.ts";
 import { HI as find } from "./words-find.hi.ts";
 import { HI as firstLaunch } from "./words-first-launch.hi.ts";
@@ -60,6 +61,7 @@ export const HINDI = {
   "bring-over": bringOver,
   connectors,
   "connectors-room": connectorsRoom,
+  docx,
   errors,
   find,
   "first-launch": firstLaunch,
