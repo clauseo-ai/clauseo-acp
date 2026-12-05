@@ -2,8 +2,8 @@
 //! layout is accepted, the one `ChatGPT`'s and Claude's exports have, and anything else is
 //! refused, so the reader can never pick a record this check did not:
 //!
-//! - exactly one end-of-central-directory signature in the zip's last 64 KiB and 26 bytes (the
-//!   whole window the reader searches), whose comment ends exactly at the end of the file;
+//! - exactly one end-of-central-directory signature in the zip's last 128 KiB, about twice the
+//!   window the reader searches, whose comment ends exactly at the end of the file;
 //! - one disk; with ZIP64, its locator just before that record and its ZIP64 record just
 //!   before the locator, 56 bytes with no extensible data (the reader would take any record
 //!   reaching the locator, extensible data and all);
@@ -29,9 +29,11 @@ const EOCD_LEN: usize = 22;
 const LOCATOR_LEN: u64 = 20;
 const EOCD64_LEN: u64 = 56;
 
-/// How far back from a zip's end the reader searches for its end record: its 22 bytes and a
-/// 64 KiB comment, and 4 more.
-const SEARCH: u64 = 22 + 4 + (1 << 16);
+/// How far back from a zip's end this check looks for end records: 128 KiB, about twice the
+/// window the zip reader searches (an end record's 22 bytes, a comment of up to 64 KiB, and a
+/// few bytes the reader adds by its own reckoning), so no record the reader could fall back on
+/// lies outside it. The whole file when it is smaller.
+const SEARCH: u64 = 128 * 1024;
 
 /// The central directory the end records name.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

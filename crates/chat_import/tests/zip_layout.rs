@@ -88,3 +88,26 @@ fn a_second_end_signature_in_the_comment_is_refused() {
     let comment = [b"note ".as_slice(), &[0x50, 0x4b, 0x05, 0x06], &[0u8; 18]].concat();
     assert_eq!(read(zip_of(Some(&comment))), Err(ReadError::Damaged));
 }
+
+#[test]
+fn a_second_end_signature_just_outside_the_readers_window_is_refused_too() {
+    // The comment at its longest puts the end record 65,557 bytes from the end; a name ending
+    // the central directory holds a second signature 13 bytes before it, 65,570 from the end:
+    // inside the window the zip reader searches, past the 65,562 a check sized from the format
+    // alone would look at.
+    let list = json!([{"uuid": "u1", "name": "Hello",
+        "chat_messages": [{"sender": "human", "text": "Hello"}]}])
+    .to_string();
+    let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    zip.start_file("conversations.json", SimpleFileOptions::default())
+        .unwrap();
+    zip.write_all(list.as_bytes()).unwrap();
+    zip.start_file("aPK\u{5}\u{6}bcdefghij", SimpleFileOptions::default())
+        .unwrap();
+    zip.set_raw_comment(vec![b'x'; 65_535].into_boxed_slice())
+        .unwrap();
+    let bytes = zip.finish().unwrap().into_inner();
+    let second = bytes.len() - 65_570;
+    assert_eq!(&bytes[second..second + 4], [0x50, 0x4b, 0x05, 0x06]);
+    assert_eq!(read(bytes), Err(ReadError::Damaged));
+}

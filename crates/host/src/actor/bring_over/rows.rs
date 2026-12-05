@@ -65,9 +65,11 @@ impl Rows {
         }
     }
 
-    /// Whether the list holds as many chats not brought over yet as it shows: reading on could
-    /// only add rows ranked after them.
-    pub(super) fn full(&self) -> bool {
+    /// Whether the list holds as many chats not brought over yet as it shows, one row a key:
+    /// reading on could only add rows ranked after them. Trims (and so dedupes) first, so a key
+    /// read twice counts once.
+    pub(super) fn full(&mut self) -> bool {
+        self.trim();
         self.kept.iter().filter(|row| !row.imported).count() >= self.max
     }
 
@@ -113,6 +115,17 @@ mod tests {
             updated_ms: None,
             messages: Vec::new(),
         }
+    }
+
+    #[test]
+    fn a_key_read_again_never_makes_the_list_full() {
+        let mut rows = Rows::within(2);
+        for _ in 0..3 {
+            rows.add(chat("a", 1), &|_| false);
+        }
+        assert!(!rows.full(), "one chat, read three times, is one row");
+        rows.add(chat("b", 2), &|_| false);
+        assert!(rows.full());
     }
 
     #[test]
