@@ -2,7 +2,6 @@
 // The composer's Attach files in the real room: held while an answer runs anywhere in the open matter (the host takes
 // no copy into a busy matter), not only in the open conversation, and pressable again once the matter rests.
 import { afterEach, expect, test } from "vitest";
-import { reset } from "../../testing/stream-script.ts";
 import type { MatterStatus } from "../../transport/protocol.ts";
 import { detailed, fakeNext } from "../fake-next.ts";
 import { mountRoom, summary, THE_MATTER, type Harness } from "../thread/harness.ts";
@@ -11,7 +10,6 @@ let h: Harness | null = null;
 afterEach(async () => {
   await h?.unmount();
   h = null;
-  reset();
 });
 
 /** The room over a matter in `status`, its conversation resting. */
