@@ -138,7 +138,7 @@ An unknown kind has no row and no answer (`None`): its envelope's `stream` decid
 | `turn_ended` | turn, stop, usage?, checkpoint_after? | host | yes | T |
 | `step_undone` | turn, checkpoint, restored, kept, unversioned? | host, matters | yes | T |
 | `matter_created` | name, kind, import? | host | yes | M |
-| `checkpoint_recorded` | checkpoint, kind, thread?, turn? | matters, through the host | yes | M |
+| `checkpoint_recorded` | checkpoint, kind, thread?, turn?, word? (`WordEdit`: the Word file a `revisions` or `comments` checkpoint followed, and what was done, `WordDid`) | matters, through the host | yes | M |
 | `outside_edits` | checkpoint, files | matters, through the host | yes | M |
 | `version_restored` | from, checkpoint, scope, undoes? | host, matters | yes | M |
 | `matter_relocated` | folder | host, matters | yes | M |
@@ -642,7 +642,7 @@ as the room left by the blocks before it allows, so a block past the limit comes
 | `ErrorCode` | open, `Unknown` | unit | |
 | `ContentBlock` | open, `Unsupported { kind, raw_from, raw }` | data | |
 | `DetachReason`, `SteerOutcome`, `Principal`, `ToolCallContent`, `ToolLocation`, `PermissionChoice`, `ElicitationRequest`, `ConfigOptionKind`, `ChangeKind`, `RestoreScope`, `NoticeKind` | open, `Unknown { kind }` | data | |
-| `ToolKind`, `ToolCallStatus`, `PermissionKind`, `StopReason`, `NoticeLevel`, `PackSkipReason`, `Deliverable`, `CheckpointKind`, `ExpiryReason`, `RenameSource`, `Delivery`, `SkippedFileReason`, `TextKind`, `RawFrom`, `ElicitationOutcome`, `PlanPriority`, `PlanStatus`, `ConfigCategory`, `CompactionStatus`, `LimitStopReason`, `MatterKind`, `PageVia`, `SearchSource`, `DoneBy`, `SnoozeBy`, `PermissionAbout`, `MatterHold`, `HelperOutcome`, `UnsentCause`, `HandoffStatus`, `ViewChecked` | open, `Unknown` | unit | |
+| `ToolKind`, `ToolCallStatus`, `PermissionKind`, `StopReason`, `NoticeLevel`, `PackSkipReason`, `Deliverable`, `CheckpointKind`, `ExpiryReason`, `RenameSource`, `Delivery`, `SkippedFileReason`, `TextKind`, `RawFrom`, `ElicitationOutcome`, `PlanPriority`, `PlanStatus`, `ConfigCategory`, `CompactionStatus`, `LimitStopReason`, `MatterKind`, `PageVia`, `SearchSource`, `DoneBy`, `SnoozeBy`, `PermissionAbout`, `MatterHold`, `HelperOutcome`, `UnsentCause`, `HandoffStatus`, `ViewChecked`, `WordDid` | open, `Unknown` | unit | |
 | `TextOrBlob` | closed | data | Inline text or a blob reference is how Clauseo stores a payload; a third form is a new storage format. |
 | `RawPayload` | closed | data | It is the data model of JSON and MessagePack themselves. |
 | `StreamId` | closed | data (one string) | A thread's or a matter's stream is the log's own keying; a new stream kind changes the store. |
