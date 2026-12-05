@@ -314,3 +314,57 @@ test("nothing the file points to is fetched, and words that look like markup mak
   // a script link is no link
   expect($$(".wl").map((l) => l.dataset["href"])).toEqual(["https://main.sci.gov.in/", "#target"]);
 });
+
+const ACTS = { reply: () => {}, resolve: () => {}, reopen: () => {}, busy: false, held: false };
+const typeAt = async (el: Element | null, k: string, init: KeyboardEventInit = {}) => {
+  if (el === null) throw new Error("nothing to type into");
+  await act(async () =>
+    el.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, ...init })),
+  );
+};
+
+test("a review key acts only when pressed on the page: never from a field, a button, a card, with a modifier, mid-composition or held", async () => {
+  const { calls } = await mount(await notice(), { expanded: true, comments: ACTS });
+  // Find's field, the reply field in the lane, a button of the review bar, a comment card's words
+  await key("f", { metaKey: true });
+  await typeAt($("[data-testid=wv-find-field]"), "a");
+  await typeAt($("[data-testid=wv-reply-field]"), "a");
+  await typeAt($("[data-testid=wv-reply-field]"), "r");
+  await typeAt($("[data-testid=wv-accept]"), "a");
+  await typeAt($("[data-testid=wv-comment] .wv-said"), "a");
+  // on the page, but with a modifier, while an input method composes, or held down
+  await key("a", { ctrlKey: true });
+  await key("a", { altKey: true });
+  await key("a", { isComposing: true });
+  await key("Process");
+  await key("a", { repeat: true });
+  expect(calls.accept).toEqual([]);
+  expect(calls.reject).toEqual([]);
+  // a plain press on the page decides
+  await typeAt($("[data-testid=wv-sheet] .wp"), "a");
+  expect(calls.accept).toEqual([[1]]);
+});
+
+test("a press inside an open card never closes it: its reply field, its words", async () => {
+  const width = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientWidth");
+  Object.defineProperty(HTMLElement.prototype, "clientWidth", {
+    configurable: true,
+    get: () => 480,
+  });
+  try {
+    const { calls } = await mount(await notice(), { comments: ACTS });
+    await press($$("[data-testid=wv-flag]")[1] ?? null);
+    const card = () => $("[data-testid=wv-comment]");
+    expect(card()?.hasAttribute("data-open")).toBe(true);
+    // nothing covers the open card to close it
+    expect(card()?.querySelector(".wv-cardpress")).toBeNull();
+    await press($("[data-testid=wv-reply-field]"));
+    await press(card()?.querySelector(".wv-said") ?? null);
+    expect(card()?.hasAttribute("data-open")).toBe(true);
+    expect($("[data-testid=wv-reply-field]")).not.toBeNull();
+    await typeAt($("[data-testid=wv-reply-field]"), "a");
+    expect(calls.accept).toEqual([]);
+  } finally {
+    if (width !== undefined) Object.defineProperty(HTMLElement.prototype, "clientWidth", width);
+  }
+});

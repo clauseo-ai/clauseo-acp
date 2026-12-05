@@ -26,6 +26,7 @@ import { useFind } from "./use-find.ts";
 import { usePop } from "./use-pop.ts";
 import { INKS, inks } from "./render/inks.ts";
 import type { WordViewProps } from "./word-props.ts";
+import { onPage } from "./keys.ts";
 import { useKeep } from "./use-keep.ts";
 import { useMarks } from "./use-marks.ts";
 import {
@@ -504,7 +505,6 @@ export function WordView(props: WordViewProps) {
 
   // ---------- keys ----------
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    const typing = (e.target as HTMLElement).closest("input, select, textarea") !== null;
     if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "f") {
       e.preventDefault();
       onFind("");
@@ -519,11 +519,12 @@ export function WordView(props: WordViewProps) {
       e.preventDefault();
       return;
     }
-    if (typing || e.metaKey || e.ctrlKey || e.altKey || view !== "changes" || steps.length === 0)
-      return;
+    if (!onPage(e) || view !== "changes" || steps.length === 0) return;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       step(e.key === "ArrowDown" ? 1 : -1);
+    } else if (e.repeat) {
+      // a held key decides nothing: one press, one change
     } else if ((e.key === "a" || e.key === "A") && review != null) {
       e.preventDefault();
       decide("accept");

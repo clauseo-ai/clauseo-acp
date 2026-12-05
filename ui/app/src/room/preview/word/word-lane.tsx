@@ -267,13 +267,14 @@ export function WordLane({
                 data-testid="wv-fold"
               />
             )}
-            {compact && (
+            {/* the whole card opens it; open, a press inside (its field, its buttons, its words) never closes it */}
+            {compact && !isOpen && (
               <button
                 type="button"
                 className="wv-cardpress"
-                aria-expanded={isOpen}
+                aria-expanded={false}
                 aria-label={`${c.author}: ${wordsOf(c.blocks).slice(0, 80)}`}
-                onClick={() => onOpen(isOpen ? null : i)}
+                onClick={() => onOpen(i)}
               />
             )}
           </div>
