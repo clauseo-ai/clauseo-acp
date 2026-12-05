@@ -24,6 +24,7 @@ import openjpegFallback from "/node_modules/pdfjs-dist/wasm/openjpeg_nowasm_fall
 // emitted beside the other (vite.config.ts's assetFileName); pdf.js imports it by name from the same folder
 import "/node_modules/pdfjs-dist/wasm/jbig2_nowasm_fallback.js?url";
 import type { PaperReader } from "../../../transport/paper-bytes.ts";
+import { Lease } from "./lease.ts";
 
 /** The first read: the file's head, its length and its tag. A file this short or shorter is read in one. */
 export const HEAD_BYTES = 256 * 1024;
@@ -63,13 +64,26 @@ class BundledData {
   }
 }
 
-let parser: Worker | undefined;
+/** How long the parser outlives the last PDF closed: long enough that closing a tab and opening another starts no
+ * new worker, short enough that what it parsed goes back to the system soon after the last PDF tab closes. */
+const PARSER_IDLE_MS = 20_000;
 
-/** The parser's worker, started once for the window and shared by every PDF. */
-function parserPort(): Worker {
-  parser ??= new Worker(scriptUrl(PDF_WORKERS.parser), { type: "module", name: "clauseo-pdf" });
-  return parser;
-}
+/** The parser's worker, started when a PDF opens and shared by every PDF open at once (lease.ts). */
+const parser = new Lease<Worker>(
+  () => {
+    const worker = new Worker(scriptUrl(PDF_WORKERS.parser), {
+      type: "module",
+      name: "clauseo-pdf",
+    });
+    GlobalWorkerOptions.workerPort = worker;
+    return worker;
+  },
+  (worker) => {
+    worker.terminate();
+    if (GlobalWorkerOptions.workerPort === worker) GlobalWorkerOptions.workerPort = null;
+  },
+  PARSER_IDLE_MS,
+);
 
 /** The ranges pdf.js asks for, read from the paper at the tag of its head. A read that fails (the file changed, or
  * went) is handed to `failed` once; pdf.js itself has no way to hear it. */
@@ -124,11 +138,13 @@ export function openPdf(
 ): Opening {
   let stop: (() => void) | null = null;
   let stopped = false;
+  let held = false;
   const head = reader.head(HEAD_BYTES);
   const task = head.then(({ length, tag, bytes }) => {
     // started here, so a window that cannot start it (no workers, a refused policy) gets the view's failure, never a
     // throw from the view's effect
-    GlobalWorkerOptions.workerPort ??= parserPort();
+    parser.hold();
+    held = true;
     const whole = bytes.length >= length;
     const source = whole
       ? { data: bytes }
@@ -156,7 +172,12 @@ export function openPdf(
       });
     };
     stop = () => void loading.destroy();
-    if (stopped) stop();
+    // stopped while the head was read: the document goes, and the parser with it if nothing else holds it
+    if (stopped) {
+      stop();
+      parser.release();
+      held = false;
+    }
     return loading;
   });
   // the document's promise carries every failure, the head's included; the task's own is handled there
@@ -164,8 +185,11 @@ export function openPdf(
   return {
     document: task.then((loading) => loading.promise),
     destroy: () => {
+      if (stopped) return;
       stopped = true;
       stop?.();
+      if (held) parser.release();
+      held = false;
     },
   };
 }
