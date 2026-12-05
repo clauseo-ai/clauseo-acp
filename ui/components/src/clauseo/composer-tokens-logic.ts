@@ -6,23 +6,19 @@
 //   composition beside it never loses it;
 // - but a token counts (its box, delete as one unit, the caret kept out, a paper sent) only while it stands alone,
 //   whitespace or the field's edge on both sides, as a pick leaves it: typed against (`see @b.pdfx`) it reads as
-//   plain text until the space is back (`standing`);
+//   plain text until the space is back (`standing`); a paper's chip carries its own room on both sides, so it
+//   stands alone whatever is typed against it (composer-alone.ts);
 // - undo and redo bring text back without a pick, so the value is read again then for the tokens' texts: the agent's
 //   commands (`/review`) and the papers picked in this field (`@Notice.pdf`);
 // - a command the agent no longer lists is plain text, not a token.
 
+import { standsAlone } from "./composer-alone.ts";
 import { sharedEnd, sharedStart } from "./composer-diff.ts";
 
 const WS = /\s/u;
 
 /** A token: its text in the field (`/review`), from `start` to `end` (exclusive). */
 export type Token = { start: number; end: number; text: string };
-
-/** Whether a token may stand at `start` to `end`: at the field's start or after whitespace, and followed by
- * whitespace or the field's end, as the menu puts one in. */
-const standsAlone = (value: string, start: number, end: number) =>
-  (start === 0 || WS.test(value[start - 1] ?? "")) &&
-  (end >= value.length || WS.test(value[end] ?? ""));
 
 /** Moves the tokens across the edit that turned `prev` into `next`; a token the edit cut into is dropped. */
 export function shiftTokens(prev: string, next: string, tokens: readonly Token[]): Token[] {
@@ -50,7 +46,8 @@ export function shiftTokens(prev: string, next: string, tokens: readonly Token[]
   return out.filter((t) => next.slice(t.start, t.end) === t.text);
 }
 
-/** The tokens that count in `value`: those standing alone. One typed against is plain text while it is. */
+/** The tokens that count in `value`: those standing alone. One typed against is plain text while it is; a chip never
+ * is (composer-alone.ts). */
 export function standing(value: string, tokens: readonly Token[]): Token[] {
   return tokens.filter((t) => standsAlone(value, t.start, t.end));
 }
@@ -151,10 +148,23 @@ export function snapped(
   };
 }
 
+/** A letter, a digit or a mark: what a word is made of. Anything else (whitespace, punctuation) the engine's word
+ * delete passes over on its way to a word. */
+const WORDISH = /[\p{L}\p{N}\p{M}]/u;
+
+/** The character before `at` (both halves of a surrogate pair), or after it with `forward`. */
+function charBeside(value: string, at: number, forward: boolean): string {
+  if (forward) return String.fromCodePoint(value.codePointAt(at) ?? 0);
+  const low = value.charCodeAt(at - 1);
+  const pair = at >= 2 && low >= 0xdc00 && low <= 0xdfff;
+  return value.slice(pair ? at - 2 : at - 1, at);
+}
+
 /** What a word delete (Option or Ctrl with Backspace or Delete) from the caret `at` would take of a token: the
- * engine deletes the whitespace beside the caret and the word past it, which would leave a bare `/` or part of the
- * name. The range to delete instead, the whole token and the whitespace up to the caret; null when no token is in
- * reach. */
+ * engine passes over the whitespace and punctuation beside the caret and deletes the word past it, which would leave a
+ * bare `/` or part of a chip's name. Walking only over the characters outside tokens (a chip's own room and spaces are
+ * whitespace too, so a walk over them would go into its name), the range to delete instead is the whole token and
+ * what lies between it and the caret; null when a word, not a token, is the first thing in reach. */
 export function wordDelete(
   value: string,
   tokens: readonly Token[],
@@ -162,12 +172,12 @@ export function wordDelete(
   forward: boolean,
 ): { start: number; end: number } | null {
   let i = at;
-  if (forward) {
-    while (i < value.length && WS.test(value[i] ?? "")) i += 1;
-    const t = tokens.find((x) => x.start === i);
-    return t === undefined ? null : { start: at, end: t.end };
+  for (;;) {
+    const t = forward ? tokens.find((x) => x.start === i) : tokens.find((x) => x.end === i);
+    if (t !== undefined) return forward ? { start: at, end: t.end } : { start: t.start, end: at };
+    if (forward ? i >= value.length : i <= 0) return null;
+    const c = charBeside(value, i, forward);
+    if (WORDISH.test(c)) return null;
+    i += forward ? c.length : -c.length;
   }
-  while (i > 0 && WS.test(value[i - 1] ?? "")) i -= 1;
-  const t = tokens.find((x) => x.end === i);
-  return t === undefined ? null : { start: t.start, end: at };
 }

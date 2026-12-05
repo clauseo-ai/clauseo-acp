@@ -257,7 +257,7 @@ test("a matter with no papers says so; more than 50 matches show 50 with the cou
   expect(lines.every((p) => foot?.contains(p))).toBe(true);
 });
 
-test("a chip typed against at its end or its start is plain text: no box, and no paper for the send", async () => {
+test("a chip typed against at its end or its start stays a chip: its box, its paper, and a space on the wire", async () => {
   lay();
   engine();
   const { mentions } = source();
@@ -270,21 +270,20 @@ test("a chip typed against at its end or its start is plain text: no box, and no
   await edit(`see ${notice} now`);
   expect(boxes()).toHaveLength(1);
   expect(handle.current?.mentioned().map((m) => m.id)).toEqual(["f-3"]);
-  // the space after it gone and a letter typed there
+  // the space after it gone and a letter typed there: the chip's own room still stands between, so it is a chip
   await edit(`see ${notice}x now`);
-  expect(boxes()).toHaveLength(0);
-  expect(handle.current?.mentioned()).toEqual([]);
-  // and again, typed against at its start
-  await edit(`see ${notice} now`);
   expect(boxes()).toHaveLength(1);
-  await edit(`see y${notice} `);
-  expect(boxes()).toHaveLength(0);
-  expect(handle.current?.mentioned()).toEqual([]);
-  // nor does it delete as one unit, or keep the caret out: Backspace at its end takes one character
+  expect(handle.current?.mentioned().map((m) => m.id)).toEqual(["f-3"]);
+  expect(handle.current?.text()).toBe("see @Notice.pdf x now");
+  // and typed against at its start
+  await edit(`see ${notice} now`);
+  await edit(`see y${notice} now`);
+  expect(boxes()).toHaveLength(1);
+  expect(handle.current?.text()).toBe("see y @Notice.pdf now");
+  // it deletes as one unit: Backspace at its end takes it whole
   await put(5 + notice.length);
-  expect(await key("Backspace")).toBe(false);
-  await put(10);
-  expect(field().selectionStart).toBe(10);
+  expect(await key("Backspace")).toBe(true);
+  expect(field().value).toBe("see y now");
 });
 
 test("undo never brings back a picked paper from inside another paper's quoted name", async () => {

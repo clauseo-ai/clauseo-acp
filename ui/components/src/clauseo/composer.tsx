@@ -550,10 +550,8 @@ export function Composer<V extends string = string>({
             onPaste={(e) => {
               if (composing.current) return;
               // words copied with chips come back as those chips
-              if (pastePapers(e, e.currentTarget, fieldPapers)) {
-                rescan.current?.();
+              if (pastePapers(e, e.currentTarget, fieldPapers, mentions, () => rescan.current?.()))
                 return;
-              }
               pasteLong(e, chips, changed);
             }}
             onCopy={(e) => copyPapers(e, e.currentTarget, fieldPapers, false)}

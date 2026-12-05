@@ -63,3 +63,22 @@ test("two papers of one name get two chip texts, each going as its own path", ()
   expect(a).not.toBe(b);
   expect(papers.toWire(`${a} ${b}`)).toBe("@Pleadings/Notice.pdf @Notice.pdf");
 });
+
+test("a chip with words or another chip right against it still goes with its paper, its token standing alone on the wire", () => {
+  const papers = new FieldPapers();
+  const a = papers.textOf(lease);
+  const b = papers.textOf(notice);
+  // punctuation typed right after a chip: the field still shows the chip, so its paper goes, and a space keeps the
+  // token whole (`@Pleadings/Notice.pdf,` would read as a path ending in a comma)
+  expect(papers.inText(`see ${a}, and ${b}.`)).toEqual([lease, notice]);
+  expect(papers.toWire(`see ${a}, and ${b}.`)).toBe(
+    'see @"Lease deed.pdf" , and @Pleadings/Notice.pdf .',
+  );
+  // two chips with no space between, and words typed against a chip's start
+  expect(papers.inText(`${a}${b}`)).toEqual([lease, notice]);
+  expect(papers.toWire(`${a}${b}`)).toBe('@"Lease deed.pdf" @Pleadings/Notice.pdf');
+  expect(papers.toWire(`(${a})`)).toBe('( @"Lease deed.pdf" )');
+  // the words as they go come back as the same chips, and go the same way again
+  const wire = papers.toWire(`see ${a}, and ${b}.`);
+  expect(papers.toWire(papers.toChips(wire, [lease, notice]))).toBe(wire);
+});

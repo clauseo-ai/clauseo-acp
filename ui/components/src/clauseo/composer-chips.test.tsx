@@ -156,3 +156,55 @@ test("with no chip, what the field holds goes as it is", async () => {
   expect(handle.current?.text()).toBe('see @"Lease deed.pdf" typed by hand, and 2 000');
   expect(handle.current?.mentioned()).toEqual([]);
 });
+
+test("Option or Ctrl with Backspace or Delete beside a chip takes it whole, with what was typed against it", async () => {
+  const { handle, undo } = await attached();
+  const c = chip("Lease deed.pdf");
+  await edit(`${c}, see`);
+  // the words as they go: the chip's paper, its token standing alone though a comma was typed against it
+  expect(handle.current?.text()).toBe('@"Lease deed.pdf" , see');
+  expect(handle.current?.mentioned().map((m) => m.id)).toEqual(["f-1"]);
+  for (const init of [{ altKey: true }, { ctrlKey: true }]) {
+    // after the comma: the engine would pass over it and the chip's room into its name
+    await put(c.length + 1);
+    expect(await key("Backspace", init)).toBe(true);
+    expect(field().value).toBe(" see");
+    expect(handle.current?.mentioned()).toEqual([]);
+    await undo();
+    expect(field().value).toBe(`${c}, see`);
+    await put(0);
+    expect(await key("Delete", init)).toBe(true);
+    expect(field().value).toBe(", see");
+    await undo();
+    expect(handle.current?.mentioned().map((m) => m.id)).toEqual(["f-1"]);
+  }
+});
+
+test("chips pasted from another matter come back only for papers this matter has at their paths, as its own", async () => {
+  lay();
+  engine();
+  const { mentions } = source();
+  const handle = createRef<ComposerHandle>();
+  await mount(composer({ mentions, ref: handle }));
+  await focus();
+  // copied in another matter: its own FileRefIds, and a paper this matter has no file at
+  const elsewhere = [
+    { id: "b-1", label: "Lease deed.pdf", text: "Lease deed.pdf" },
+    { id: "b-2", label: "Gone.pdf", text: "Gone.pdf" },
+  ];
+  const store = new Map([
+    ["text/plain", '@"Lease deed.pdf" and @Gone.pdf'],
+    [PAPERS_TYPE, JSON.stringify(elsewhere)],
+  ]);
+  const paste = new Event("paste", { bubbles: true, cancelable: true });
+  Object.defineProperty(paste, "clipboardData", {
+    value: { getData: (t: string) => store.get(t) ?? "" },
+  });
+  await act(async () => field().dispatchEvent(paste));
+  expect(paste.defaultPrevented).toBe(true);
+  expect(field().value).toBe(`${chip("Lease deed.pdf")} and @Gone.pdf`);
+  // this matter's paper goes, never the other matter's id, and the plain words carry none
+  expect(handle.current?.mentioned().map((m) => m.id)).toEqual(["f-1"]);
+  expect(handle.current?.draft().papers?.map((m) => m.id)).toEqual(["f-1"]);
+  expect(handle.current?.text()).toBe('@"Lease deed.pdf" and @Gone.pdf');
+});

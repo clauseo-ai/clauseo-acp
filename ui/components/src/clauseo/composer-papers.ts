@@ -8,7 +8,8 @@
 // the `@` menu always wrote it (`@"Lease deed.pdf"`, mentionText), and the File blocks of the papers its chips name,
 // so the host gets exactly what it got before chips. A draft carries its papers with it, so words given back to the
 // field come back as chips.
-import type { MentionItem } from "./composer.tsx";
+import type { MentionItem, Mentions } from "./composer.tsx";
+import { standsAlone } from "./composer-alone.ts";
 import { mentionText } from "./composer-mention-text.ts";
 import { nameParts } from "./middle-cut.ts";
 
@@ -46,10 +47,6 @@ export const isChipText = (text: string): boolean =>
   text.length > CHIP_LEAD.length + CHIP_TAIL.length;
 
 const WS = /\s/u;
-/** Whether `text` stands alone at `at` in `value`: whitespace or the edge on both sides, as a pick leaves it. */
-const alone = (value: string, at: number, length: number) =>
-  (at === 0 || WS.test(value[at - 1] ?? "")) &&
-  (at + length >= value.length || WS.test(value[at + length] ?? ""));
 
 /** `text` as a pattern of itself. */
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
@@ -58,7 +55,7 @@ const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 function placesOf(value: string, text: string): number[] {
   const out: number[] = [];
   for (let at = value.indexOf(text); at !== -1; at = value.indexOf(text, at + text.length))
-    if (alone(value, at, text.length)) out.push(at);
+    if (standsAlone(value, at, at + text.length)) out.push(at);
   return out;
 }
 
@@ -100,15 +97,27 @@ export class FieldPapers {
     return this.known.current.get(text);
   }
 
-  /** `value` as it leaves the field: each chip's text as its paper's `@` token. Words with no chip (nearly every
-   * question) are given back as they are, after one search for the chips' mark. */
+  /** `value` as it leaves the field: each chip's text as its paper's `@` token. A chip's own room stood between it and
+   * any word typed against it, or another chip, so a space goes there instead and each token stands alone on the wire
+   * as the field showed it (`@"Lease deed.pdf" ,`, never `@"Lease deed.pdf",` or `@"a.pdf"@"b.pdf"`). Words with no
+   * chip (nearly every question) are given back as they are, after one search for the chips' mark. */
   toWire(value: string): string {
     if (this.known.current.size === 0 || !value.includes(MARK)) return value;
     const map = this.known.current;
-    return value.replace(this.#all(), (text) => {
-      const item = map.get(text);
-      return item === undefined ? text : mentionText(item.text);
-    });
+    let out = "";
+    let from = 0;
+    for (const m of value.matchAll(this.#all())) {
+      const item = map.get(m[0]);
+      if (item === undefined) continue;
+      const end = m.index + m[0].length;
+      out += value.slice(from, m.index);
+      if (out !== "" && !WS.test(out[out.length - 1] ?? "")) out += " ";
+      out += mentionText(item.text);
+      // a chip after it starts with its own room, and puts the space in as its turn comes
+      if (end < value.length && !WS.test(value[end] ?? "")) out += " ";
+      from = end;
+    }
+    return from === 0 ? value : out + value.slice(from);
   }
 
   /** `typed`, words as they left a field, as this field shows them: each of `papers`' `@` tokens standing alone as its
@@ -136,7 +145,11 @@ export class FieldPapers {
     const found: MentionItem[] = [];
     for (const m of value.matchAll(this.#all())) {
       const item = map.get(m[0]);
-      if (item !== undefined && !found.includes(item) && alone(value, m.index, m[0].length))
+      if (
+        item !== undefined &&
+        !found.includes(item) &&
+        standsAlone(value, m.index, m.index + m[0].length)
+      )
         found.push(item);
     }
     return found;
@@ -193,11 +206,16 @@ export function copyPapers(
 }
 
 /** A paste into the field: words copied with chips (their papers beside them, or `@` tokens of papers this field
- * already knows) go in as those chips. True when it took the event; any other paste is the composer's own. */
+ * already knows) go in as those chips, and `after` is told once they are in. A paper carried from elsewhere (another
+ * matter's field, or a list since renamed or moved) is a chip only when this matter has a paper at its path now, read
+ * from `mentions`, and then as this matter's paper; otherwise its `@` token stays plain words, as no paper goes with
+ * it. True when it took the event; any other paste is the composer's own. */
 export function pastePapers(
   e: { clipboardData: DataTransfer | null; preventDefault: () => void },
   field: HTMLTextAreaElement,
   papers: FieldPapers,
+  mentions: Mentions | undefined,
+  after: () => void,
 ): boolean {
   const data = e.clipboardData;
   if (data === null) return false;
@@ -210,9 +228,37 @@ export function pastePapers(
   } catch {
     carried = [];
   }
-  const shown = papers.toChips(text, [...carried, ...papers.known.current.values()]);
-  if (shown === text) return false;
+  const known = [...papers.known.current.values()];
+  // a paper picked in this field is one of this matter's: its chip comes back at once
+  const foreign = carried.filter((m) => !known.some((k) => k.id === m.id && k.text === m.text));
+  if (foreign.length === 0 || mentions === undefined) {
+    const shown = papers.toChips(text, known);
+    if (shown === text) return false;
+    e.preventDefault();
+    insert(field, shown);
+    after();
+    return true;
+  }
   e.preventDefault();
-  insert(field, shown);
+  const at = { start: field.selectionStart, end: field.selectionEnd, value: field.value };
+  void mentions
+    .load()
+    .then(
+      (list) => list.items,
+      () => [],
+    )
+    .then((items) => {
+      const byPath = new Map(items.map((item) => [item.text, item]));
+      const here = foreign.flatMap((m) => {
+        const item = byPath.get(m.text);
+        return item === undefined ? [] : [item];
+      });
+      if (!field.isConnected) return;
+      if (field.ownerDocument.activeElement !== field) field.focus();
+      // where the paste was made, unless the words changed while the papers were read
+      if (field.value === at.value) field.setSelectionRange(at.start, at.end);
+      insert(field, papers.toChips(text, [...here, ...known]));
+      after();
+    });
   return true;
 }

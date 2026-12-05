@@ -114,7 +114,7 @@ test("a picked paper goes in as its chip, with no quote for macOS's smart quotes
   expect(handle.current?.mentioned().map((m) => m.id)).toEqual(["f-a"]);
 });
 
-test("a word typed against a chip makes it plain words while it is; a space between makes it a chip again", async () => {
+test("a word typed against a chip leaves it a chip, its token standing apart from the word on the wire", async () => {
   lay();
   smartQuotes();
   const { mentions } = source({ items: [ANNEXURE, ...PAPERS] });
@@ -124,8 +124,9 @@ test("a word typed against a chip makes it plain words while it is; a space betw
   await edit("आदेश @ann");
   await key("Tab");
   await edit(`आदेश ${CHIP}न्यायालय`);
-  expect(boxes()).toHaveLength(0);
-  expect(handle.current?.mentioned()).toEqual([]);
+  expect(boxes()).toHaveLength(1);
+  expect(handle.current?.mentioned().map((m) => m.id)).toEqual(["f-a"]);
+  expect(handle.current?.text()).toBe('आदेश @"papers/Annexure A अनुलग्नक.pdf" न्यायालय');
   await edit(`आदेश ${CHIP} न्यायालय`);
   expect(boxes()).toHaveLength(1);
   expect(handle.current?.mentioned().map((m) => m.id)).toEqual(["f-a"]);

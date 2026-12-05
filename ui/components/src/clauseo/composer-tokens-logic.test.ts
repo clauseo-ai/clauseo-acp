@@ -171,3 +171,30 @@ test("a word delete that would cut into a token takes the token whole and the sp
   expect(wordDelete(v, t, 2, false)).toBeNull();
   expect(wordDelete(v, t, 11, true)).toBeNull();
 });
+
+/** A paper's chip as the field holds it: its icon's room (figure spaces), its name with no-break spaces, its ×'s room. */
+const chipText = `   Lease deed.pdf  `;
+
+test("a chip stands alone whatever is typed against it: it carries its own room", () => {
+  const v = `see ${chipText}, and ${chipText}${chipText}`;
+  const t = [tok(v, chipText), tok(v, chipText, 5), tok(v, chipText, v.length - chipText.length)];
+  expect(standing(v, t)).toEqual(t);
+  // a command typed against is still plain text
+  const c = "ask /review, now";
+  expect(standing(c, [tok(c, "/review")])).toEqual([]);
+});
+
+test("a word delete beside a chip takes the chip whole: its own room and spaces are no gap to walk into its name", () => {
+  const v = `see ${chipText}, now`;
+  const t = [tok(v, chipText)];
+  const end = 4 + chipText.length;
+  // right after the chip, and after the comma and space typed against it
+  expect(wordDelete(v, t, end, false)).toEqual({ start: 4, end });
+  expect(wordDelete(v, t, end + 2, false)).toEqual({ start: 4, end: end + 2 });
+  // right before it, and from before the space before it
+  expect(wordDelete(v, t, 4, true)).toEqual({ start: 4, end });
+  expect(wordDelete(v, t, 3, true)).toEqual({ start: 3, end });
+  // a word between the caret and the chip: the engine's own
+  expect(wordDelete(v, t, v.length, false)).toBeNull();
+  expect(wordDelete(v, t, 2, true)).toBeNull();
+});

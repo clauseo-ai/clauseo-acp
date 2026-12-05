@@ -190,12 +190,12 @@ test("a token deleted before the send sends no File block", async () => {
   ]);
 });
 
-// typed against, a chip is plain words: they go as its @ token typed against, with no File block
+// typed against, a chip is still a chip, as the field shows it: its @ token goes standing alone, with its File block
 for (const [edge, typed, words] of [
-  ["end", `Read ${chip("Notice.pdf")}x`, "Read @Notice.pdfx"],
-  ["start", `Read y${chip("Notice.pdf")} `, "Read y@Notice.pdf "],
+  ["end", `Read ${chip("Notice.pdf")}x`, "Read @Notice.pdf x"],
+  ["start", `Read y${chip("Notice.pdf")} `, "Read y @Notice.pdf "],
 ] as const) {
-  test(`a token typed against at its ${edge} sends no File block`, async () => {
+  test(`a chip typed against at its ${edge} sends its File block`, async () => {
     await room();
     await type("Read @no");
     await h!.settle();
@@ -204,7 +204,7 @@ for (const [edge, typed, words] of [
     await type(typed);
     expect(await h!.key({ key: "Enter", keyCode: 13 })).toBe(true);
     expect(h!.sent("send_prompt")).toEqual([
-      { thread: THREAD, content: [{ text: { text: words } }] },
+      { thread: THREAD, content: [{ text: { text: words } }, { file: { file: uuid(1, 8) } }] },
     ]);
   });
 }
