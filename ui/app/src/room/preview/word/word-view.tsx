@@ -43,7 +43,7 @@ import {
   type Scaler,
 } from "./render/fonts.ts";
 import { fitOf } from "./render/fit.ts";
-import { changeAnchor, commentAnchor, placeCards, placeFlags } from "./render/lane.ts";
+import { changeAnchor, commentAnchors, placeCards, placeFlags } from "./render/lane.ts";
 import { Page, type View } from "./render/page.ts";
 import { WordBar } from "./word-bar.tsx";
 import { WordLane } from "./word-lane.tsx";
@@ -392,14 +392,19 @@ export function WordView(props: WordViewProps) {
   }, [inHand, view, doc]);
 
   // ---------- the margin lane's places, after every layout ----------
+  const anchorsOf = useRef<{ key: string; all: Map<string, HTMLElement> } | null>(null);
   const layoutLane = () => {
     const l = lane.current;
     const s = sheet.current;
     if (l === null || s === null || doc === null) return;
+    // every comment's anchor found in one pass, again only when the drawing or the view changes
+    const key = `${arrived}|${view}|${s.childElementCount}`;
+    if (anchorsOf.current?.key !== key) anchorsOf.current = { key, all: commentAnchors(s) };
+    const all = anchorsOf.current.all;
     const anchors = new Map<string, HTMLElement | null>();
     for (const i of threads) {
       const c = doc.comments[i]!;
-      anchors.set(`m${c.id}`, commentAnchor(s, c.id));
+      anchors.set(`m${c.id}`, all.get(c.id) ?? null);
     }
     if (inHand !== null) anchors.set(`c${inHand.i}`, changeAnchor(s, CSS.escape(inHand.c.key)));
     const openCard = note === null ? null : `m${doc.comments[note]?.id ?? ""}`;
@@ -426,7 +431,7 @@ export function WordView(props: WordViewProps) {
     onFind,
     onStep: onFindStep,
     onClose: closeFind,
-  } = useFind(sheet, root, view, doc, (r) => scrollToRect(r), painter);
+  } = useFind(sheet, root, view, doc, (r) => scrollToRect(r), painter, arrived);
   const { placePins: placeMarks } = useMarks({
     sheet,
     page,

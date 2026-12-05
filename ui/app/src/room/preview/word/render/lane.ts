@@ -4,13 +4,19 @@
 
 const GAP = 8;
 
-/** The element a comment's card stands beside: its range's first words, else its mark. */
-export function commentAnchor(sheet: HTMLElement, id: string): HTMLElement | null {
-  const q = CSS.escape(id);
-  return (
-    sheet.querySelector<HTMLElement>(`[data-cm~="${q}"]`) ??
-    sheet.querySelector<HTMLElement>(`[data-cm-at="${q}"]`)
-  );
+/** Every comment's anchor, the element its card stands beside (its range's first words, else its mark), found in one
+ * pass over the page, so laying out a lane of many threads reads the page once. */
+export function commentAnchors(sheet: HTMLElement): Map<string, HTMLElement> {
+  const words = new Map<string, HTMLElement>();
+  const marks = new Map<string, HTMLElement>();
+  for (const el of sheet.querySelectorAll<HTMLElement>("[data-cm], [data-cm-at]")) {
+    for (const id of (el.dataset["cm"] ?? "").split(" "))
+      if (id !== "" && !words.has(id)) words.set(id, el);
+    const at = el.dataset["cmAt"];
+    if (at !== undefined && !marks.has(at)) marks.set(at, el);
+  }
+  for (const [id, el] of marks) if (!words.has(id)) words.set(id, el);
+  return words;
 }
 
 /** The first element the change keyed `k` (model.ts's Change.key, escaped for a selector) is drawn in: a run it
