@@ -59,7 +59,7 @@ pub fn document(chat: &Chat, today_ms: i64) -> String {
     if let Some(started) = &started {
         let _w = writeln!(out, "started: {started}");
     }
-    let _w = writeln!(out, "imported: {today}\nchat: {}\n---\n", chat.key());
+    let _w = writeln!(out, "imported: {today}\n{}\n---\n", marker(chat));
     let _w = writeln!(out, "# {}\n", one_line(&chat.title));
     let count = chat.messages.len();
     let plural = if count == 1 { "message" } else { "messages" };
@@ -93,6 +93,12 @@ pub fn document(chat: &Chat, today_ms: i64) -> String {
     out.truncate(out.trim_end().len());
     out.push('\n');
     out
+}
+
+/// The line of `chat`'s document that names it, `chat: <key>`, in its front matter: how a
+/// matter finds the document again after a write was cut short (`clauseo_matters`).
+pub fn marker(chat: &Chat) -> String {
+    format!("chat: {}", chat.key())
 }
 
 /// The file name of `chat`'s document, `.md` included.

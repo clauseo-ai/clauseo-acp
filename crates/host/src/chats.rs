@@ -8,7 +8,7 @@ use std::path::PathBuf;
 
 use clauseo_chat_import::export::read_export;
 use clauseo_chat_import::local::read_sessions;
-use clauseo_chat_import::markdown::{document, file_name};
+use clauseo_chat_import::markdown::{document, file_name, marker};
 use clauseo_chat_import::{App, Chat, Flow, ReadError, Report};
 use clauseo_matters::{Matter, NewDocument};
 use clauseo_protocol::{ChatsImported, ChatsRefusal, ErrorCode};
@@ -72,7 +72,7 @@ pub(crate) fn reply(matter: Result<&mut Matter, Error>, job: &ChatsJob) -> Matte
 }
 
 fn run(matter: &mut Matter, job: &ChatsJob) -> Result<ChatsImported, Error> {
-    let before = matter.added_keys();
+    let before = matter.added_keys()?;
     let mut batch: Vec<NewDocument> = Vec::new();
     let mut bytes = 0usize;
     let mut written = 0usize;
@@ -96,6 +96,7 @@ fn run(matter: &mut Matter, job: &ChatsJob) -> Result<ChatsImported, Error> {
         let text = document(&chat, job.today_ms);
         bytes += text.len();
         batch.push(NewDocument {
+            marker: marker(&chat),
             key,
             folder: chat.app.name().to_owned(),
             name: file_name(&chat),

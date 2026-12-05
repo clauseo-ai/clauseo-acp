@@ -15,9 +15,11 @@ use crate::{Error, NewDocument};
 )]
 impl Matter {
     /// The keys of the documents [`Matter::add_documents`] wrote that are still where it put
-    /// them. Reads Clauseo's own record and stats; writes nothing.
-    pub fn added_keys(&self) -> BTreeSet<String> {
-        crate::documents::added_keys(&self.folder)
+    /// them, after recording any a write cut short left pending (found by their markers).
+    /// [`Error::BringInFailed`] when Clauseo's record does not read or write.
+    pub fn added_keys(&mut self) -> Result<BTreeSet<String>, Error> {
+        json::check(&self.folder, self.id)?;
+        crate::documents::settle(&self.folder)
     }
 
     /// Writes new documents into the folder, never over a file, skipping each key written

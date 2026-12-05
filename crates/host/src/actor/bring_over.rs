@@ -213,11 +213,15 @@ fn list(
             why: ChatsRefusal::NothingFound,
         };
     };
-    let added: HashSet<String> = into
-        .map(clauseo_matters::added_keys)
-        .into_iter()
-        .flatten()
-        .collect();
+    let added: HashSet<String> = match into.map(clauseo_matters::added_keys) {
+        Some(Ok(keys)) => keys.into_iter().collect(),
+        Some(Err(error)) => {
+            // The import itself refuses such a record; the list marks nothing meanwhile.
+            tracing::warn!(error = %crate::log_file::Cause(&error), "the matter's record of chats brought over does not read");
+            HashSet::new()
+        }
+        None => HashSet::new(),
+    };
     let mut rows: Vec<ChatRow> = Vec::new();
     let read = source.read(&mut |chat| {
         let key = chat.key();
