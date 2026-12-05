@@ -232,11 +232,15 @@ pub(super) fn end_turn(actor: &mut Actor, thread: ThreadId, mut end: End) {
     let hint =
         std::mem::take(&mut current.case_law_hint) == crate::connectors::hint::TurnLooks::CaseLaw;
     let expiry = end.expiry;
+    let cancelled = end.stop == StopReason::Cancelled;
     let shared = std::mem::take(&mut current.tool_paths);
     let paths = shared.snapshot();
     // A turn running beside it reads them until it leaves the matter (`together.rs`).
     current.overlap.ending = Some(shared);
     current.end = Some(end);
+    if cancelled {
+        updates::compaction::turn_cancelled(actor, thread);
+    }
     let expired = (|| -> Result<(), Error> {
         let mut out = Out::new(actor, thread, None)?;
         Expiries::Pending(expiry).push_into(actor, &mut out)?;

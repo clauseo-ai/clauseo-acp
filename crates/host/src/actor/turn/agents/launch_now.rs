@@ -81,6 +81,7 @@ pub(in super::super) fn launch_now(
         run: None,
         compaction: BTreeMap::new(),
         compaction_ended: BTreeSet::new(),
+        compaction_open: BTreeSet::new(),
         replay: None,
         replayed: Vec::new(),
         preparing: false,

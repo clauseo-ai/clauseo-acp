@@ -103,6 +103,8 @@ pub(super) struct Agent {
     pub(super) compaction: BTreeMap<CompactString, String>,
     /// The compactions whose end is logged, so a repeated end logs nothing.
     pub(super) compaction_ended: BTreeSet<CompactString>,
+    /// The compactions whose start is logged and whose end is not: a cancelled turn ends them.
+    pub(super) compaction_open: BTreeSet<CompactString>,
     /// The thread's whole log folded, for replay dedupe while `session/load` runs.
     pub(super) replay: Option<SentView>,
     /// Replayed updates, and options updates while the session starts, held until the session

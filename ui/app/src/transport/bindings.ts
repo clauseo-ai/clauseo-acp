@@ -1591,8 +1591,9 @@ export type CompactionStatus =
 /**  It failed: the agent keeps its context as it was. */
 "failed" | 
 /**
- *  It was cancelled before it finished: by the agent, by a stopped turn, or, in the
- *  reducer's fold, by the agent's exit or close with it still open.
+ *  It was cancelled before it finished: by the agent; by a stopped turn, which the host
+ *  logs before the turn's end; or, in the reducer's fold, by the agent's exit, close or
+ *  switch with it still open.
  */
 "cancelled" | 
 /**  A value from a newer Clauseo that this version does not know. */

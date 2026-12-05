@@ -1,6 +1,7 @@
 //! A compaction folds into one marker: its start shows it running, and its end (completed with a
 //! summary, failed or cancelled) changes that marker in place, also after a snapshot. The agent's
-//! exit closes one left open, a turn's end does not; an end with no start stands alone.
+//! exit or switch closes one left open, a turn's end does not; an end with no start stands alone.
+//! A stopped turn's `Cancelled` end (the host's) closes it, so the next one opens its own marker.
 
 use clauseo_protocol::{
     AgentSessionDetached, CompactionChanged, CompactionStatus, DetachReason, DomainEvent, EntryId,
@@ -156,30 +157,56 @@ fn a_turns_end_leaves_an_open_one_for_its_own_end() {
 }
 
 #[test]
-fn the_agents_exit_closes_an_open_one_and_a_switch_does_not() {
+fn the_agents_exit_and_a_switch_each_close_an_open_one() {
+    let exited = DetachReason::Exited {
+        code: Some(1),
+        stderr_tail: String::new(),
+    };
+    for reason in [DetachReason::Switched, exited] {
+        let (mut log, mut state) = running();
+        push(
+            &mut log,
+            &mut state,
+            changed(CompactionStatus::Started, None),
+        );
+        push(&mut log, &mut state, AgentSessionDetached { reason });
+        let statuses: Vec<_> = markers(&state).into_iter().map(|(_, s, _)| s).collect();
+        assert_eq!(statuses, [CompactionStatus::Cancelled]);
+    }
+}
+
+/// The host logs a stopped turn's open compaction as `Cancelled` before the turn's end: the
+/// marker closes, and the next turn's compaction opens a marker of its own, after that turn's
+/// prompt, rather than being ignored as a second start.
+#[test]
+fn a_stopped_turns_cancelled_end_closes_it_and_the_next_one_opens_anew() {
     let (mut log, mut state) = running();
     push(
         &mut log,
         &mut state,
         changed(CompactionStatus::Started, None),
     );
-    let switched = DetachReason::Switched;
     push(
         &mut log,
         &mut state,
-        AgentSessionDetached { reason: switched },
+        changed(CompactionStatus::Cancelled, None),
     );
-    assert_eq!(markers(&state)[0].1, CompactionStatus::Started);
-    let exited = DetachReason::Exited {
-        code: Some(1),
-        stderr_tail: String::new(),
-    };
-    push(
+    let turn = start_turn_id(&state);
+    let checkpoint = log.fresh().unwrap();
+    push(&mut log, &mut state, turn_ended(turn, checkpoint).unwrap());
+    start_turn(&mut log, "Go on.").unwrap();
+    state = fold(log.events());
+    let next = push(
         &mut log,
         &mut state,
-        AgentSessionDetached { reason: exited },
+        changed(CompactionStatus::Started, None),
     );
-    assert_eq!(markers(&state)[0].1, CompactionStatus::Cancelled);
+    assert_eq!(next.changes.len(), 1, "{:?}", next.changes);
+    let statuses: Vec<_> = markers(&state).into_iter().map(|(_, s, _)| s).collect();
+    assert_eq!(
+        statuses,
+        [CompactionStatus::Cancelled, CompactionStatus::Started]
+    );
 }
 
 #[test]

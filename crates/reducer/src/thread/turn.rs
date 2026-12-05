@@ -53,8 +53,12 @@ pub(super) fn detached(
             return;
         }
         // The thread's agent is being replaced at a turn's start: its `agent_switched` and the
-        // new agent's attach follow, so the status stays as it is.
-        DetachReason::Switched => return,
+        // new agent's attach follow, so the status stays as it is. A compaction the old agent
+        // left open ended with it.
+        DetachReason::Switched => {
+            super::compaction::close_open(state, out);
+            return;
+        }
     };
     super::compaction::close_open(state, out);
     if state.running.is_some() {

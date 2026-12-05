@@ -23,7 +23,7 @@ use crate::error::Error;
 use crate::log_file::Cause;
 use crate::rate::{Admitted, RatedUpdate};
 
-mod compaction;
+pub(super) mod compaction;
 pub(super) mod gave_up;
 pub(super) mod guard_blocks;
 mod guard_failed;

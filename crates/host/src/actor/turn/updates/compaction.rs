@@ -4,6 +4,10 @@
 //! replayed compaction (`session/load` replays each past one as a closing update) is dropped: the
 //! log already has it. So is a second closing update for a compaction that already ended, which
 //! claude-agent-acp can send when the SDK repeats its result.
+//!
+//! A turn that ends cancelled ends its open compactions as `Cancelled` (`turn_cancelled`): the
+//! agent's own end after the cancel is `Late` and dropped, so without this the marker would stay
+//! open until the agent exits.
 
 use clauseo_acp::AgentUpdate;
 use clauseo_protocol::{CompactionStatus, ContentBlock, ThreadId};
@@ -12,6 +16,7 @@ use super::super::super::Actor;
 use super::{Context, agent, commit};
 use crate::build;
 use crate::error::Error;
+use crate::log_file::Cause;
 
 /// Logs `update`, a compaction update, unless it is replayed or repeats an end.
 pub(super) fn on_update(
@@ -28,6 +33,7 @@ pub(super) fn on_update(
             if let Some(agent) = agent(actor, thread) {
                 agent.compaction.remove(&acp_id);
                 agent.compaction_ended.remove(&acp_id);
+                agent.compaction_open.insert(acp_id);
             }
             let built = build::compaction_changed(CompactionStatus::Started, None);
             commit(actor, thread, [built.value.into()], built.blobs)
@@ -47,6 +53,7 @@ pub(super) fn on_update(
                 return Ok(());
             };
             let streamed = agent.compaction.remove(&acp_id);
+            agent.compaction_open.remove(&acp_id);
             if !agent.compaction_ended.insert(acp_id) {
                 tracing::debug!(%thread, "a compaction's end came again");
                 return Ok(());
@@ -77,5 +84,25 @@ pub(super) fn on_update(
         | AgentUpdate::SessionTitle { .. }
         | AgentUpdate::Usage { .. }
         | AgentUpdate::Notice { .. } => Ok(()),
+    }
+}
+
+/// `thread`'s turn ended cancelled: each compaction still open ended with it, logged as one
+/// `Cancelled` (the reducer keeps one open marker). An end the agent sends for one later is
+/// dropped as a repeat.
+pub(in super::super) fn turn_cancelled(actor: &mut Actor, thread: ThreadId) {
+    let Some(agent) = agent(actor, thread) else {
+        return;
+    };
+    if agent.compaction_open.is_empty() {
+        return;
+    }
+    for acp_id in std::mem::take(&mut agent.compaction_open) {
+        agent.compaction.remove(&acp_id);
+        agent.compaction_ended.insert(acp_id);
+    }
+    let built = build::compaction_changed(CompactionStatus::Cancelled, None);
+    if let Err(error) = commit(actor, thread, [built.value.into()], built.blobs) {
+        tracing::warn!(%thread, error = %Cause(&error), "a cancelled compaction's end was not logged");
     }
 }
