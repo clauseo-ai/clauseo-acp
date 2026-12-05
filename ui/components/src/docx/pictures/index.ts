@@ -28,14 +28,21 @@ export function kindOf(b: Uint8Array): "emf" | "wmf" | "tiff" | null {
   return null;
 }
 
-/** The picture drawn in a format the page takes, or null when it can't be. */
-export async function draw(b: Uint8Array): Promise<Drawn | null> {
+/** The picture drawn in a format the page takes, or null when it can't be, or when drawing it would take more than
+ * `budget` bytes (what is left of the file's picture budget: charged before decoding, not after). Never throws: a
+ * picture a decoder can't take is a placeholder, never a file that can't be opened. */
+export async function draw(b: Uint8Array, budget = 1 << 30): Promise<Drawn | null> {
   const kind = kindOf(b);
   if (kind === "tiff") {
-    const data = await tiffToPng(b).catch(() => null);
+    const data = await tiffToPng(b, budget).catch(() => null);
     return data === null ? null : { type: "image/png", data };
   }
-  const svg = kind === "emf" ? emfToSvg(b) : kind === "wmf" ? wmfToSvg(b) : null;
+  let svg: string | null = null;
+  try {
+    svg = kind === "emf" ? emfToSvg(b, budget) : kind === "wmf" ? wmfToSvg(b, budget) : null;
+  } catch {
+    return null;
+  }
   // a picture with nothing drawn in it is no picture
   if (svg === null || !/<(path|rect|ellipse|text|image)\b/.test(svg)) return null;
   return { type: "image/svg+xml", data: new TextEncoder().encode(svg) };

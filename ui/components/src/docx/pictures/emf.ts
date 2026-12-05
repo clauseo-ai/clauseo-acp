@@ -6,8 +6,10 @@ import { dibUrl, Gdi, rgb } from "./gdi.ts";
 const STYLE_NULL_PEN = 5;
 const STYLE_NULL_BRUSH = 1;
 
-/** The SVG of an EMF, or null when the bytes are not one. */
-export function emfToSvg(b: Uint8Array): string | null {
+/** The SVG of an EMF, or null when the bytes are not one; at most `budget` bytes of it. Every count, offset and length
+ * a record gives is held to that record: points past its end are not read, so a short record can't read the records
+ * after it again and again. */
+export function emfToSvg(b: Uint8Array, budget?: number): string | null {
   if (b.length < 88) return null;
   const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
   const u32 = (o: number) => (o + 4 <= b.length ? v.getUint32(o, true) : 0);
@@ -16,19 +18,22 @@ export function emfToSvg(b: Uint8Array): string | null {
   const f32 = (o: number) => (o + 4 <= b.length ? v.getFloat32(o, true) : 0);
   if (u32(0) !== 1 || u32(40) !== 0x464d4520) return null;
   const frame = { x: i32(8), y: i32(12), w: i32(16) - i32(8) + 1, h: i32(20) - i32(12) + 1 };
-  const g = new Gdi();
+  const g = new Gdi(budget);
+  // the end of the record being read: no read goes past it
+  let end = 0;
   const pts16 = (o: number, n: number): [number, number][] => {
     const out: [number, number][] = [];
-    for (let i = 0; i < n && o + i * 4 + 4 <= b.length; i++)
+    for (let i = 0; i < n && o + i * 4 + 4 <= end; i++)
       out.push([i16(o + i * 4), i16(o + i * 4 + 2)]);
     return out;
   };
   const pts32 = (o: number, n: number): [number, number][] => {
     const out: [number, number][] = [];
-    for (let i = 0; i < n && o + i * 8 + 8 <= b.length; i++)
+    for (let i = 0; i < n && o + i * 8 + 8 <= end; i++)
       out.push([i32(o + i * 8), i32(o + i * 8 + 4)]);
     return out;
   };
+  const u16in = (o: number) => (o + 2 <= end ? v.getUint16(o, true) : 0);
   const xform = (o: number): [number, number, number, number, number, number] => [
     f32(o),
     f32(o + 4),
@@ -59,6 +64,7 @@ export function emfToSvg(b: Uint8Array): string | null {
     const size = u32(at + 4);
     if (size < 8 || size % 4 !== 0 || at + size > b.length) break;
     const p = at + 8;
+    end = at + size;
     switch (type) {
       case 14: // EOF
         at = b.length;
@@ -141,7 +147,7 @@ export function emfToSvg(b: Uint8Array): string | null {
       case 82: {
         const face: number[] = [];
         for (let i = 0; i < 32; i++) {
-          const c = v.getUint16(p + 32 + i * 2, true);
+          const c = u16in(p + 32 + i * 2);
           if (c === 0) break;
           face.push(c);
         }
@@ -216,11 +222,12 @@ export function emfToSvg(b: Uint8Array): string | null {
       case 8:
       case 91: {
         const short = type >= 90;
-        const polys = Math.min(u32(p + 16), 100_000);
+        // the counts, then the points, all within the record
+        const polys = Math.min(u32(p + 16), Math.floor((end - p - 24) / 4));
         let o = p + 24 + polys * 4;
         const list: [number, number][][] = [];
-        for (let i = 0; i < polys; i++) {
-          const n = u32(p + 24 + i * 4);
+        for (let i = 0; i < polys && o < end; i++) {
+          const n = Math.min(u32(p + 24 + i * 4), Math.floor((end - o) / (short ? 4 : 8)));
           list.push(short ? pts16(o, n) : pts32(o, n));
           o += n * (short ? 4 : 8);
         }
@@ -233,13 +240,17 @@ export function emfToSvg(b: Uint8Array): string | null {
         const t = p + 28;
         const x = i32(t);
         const y = i32(t + 4);
-        const n = Math.min(u32(t + 8), 8192);
         const off = u32(t + 12);
         const offDx = u32(t + 36);
+        // the characters, within the record
+        const n = Math.min(
+          u32(t + 8),
+          8192,
+          Math.max(Math.floor((size - off) / (type === 84 ? 2 : 1)), 0),
+        );
         let words = "";
         if (type === 84)
-          for (let i = 0; i < n; i++)
-            words += String.fromCharCode(v.getUint16(at + off + i * 2, true));
+          for (let i = 0; i < n; i++) words += String.fromCharCode(u16in(at + off + i * 2));
         else for (let i = 0; i < n; i++) words += String.fromCharCode(b[at + off + i] ?? 32);
         const dx: number[] = [];
         if (offDx > 0 && at + offDx + n * 4 <= at + size)

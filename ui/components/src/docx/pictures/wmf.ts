@@ -18,8 +18,9 @@ export function splitDib(d: Uint8Array): [Uint8Array, Uint8Array] | null {
   return [d.subarray(0, head), d.subarray(head)];
 }
 
-/** The SVG of a WMF, or null when the bytes are not one. */
-export function wmfToSvg(b: Uint8Array): string | null {
+/** The SVG of a WMF, or null when the bytes are not one; at most `budget` bytes of it. Every count, offset and length
+ * a record gives is held to that record, as in emf.ts. */
+export function wmfToSvg(b: Uint8Array, budget?: number): string | null {
   const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
   const u16 = (o: number) => (o + 2 <= b.length ? v.getUint16(o, true) : 0);
   const i16 = (o: number) => (o + 2 <= b.length ? v.getInt16(o, true) : 0);
@@ -35,21 +36,26 @@ export function wmfToSvg(b: Uint8Array): string | null {
   if (b.length < at + 18 || (u16(at) !== 1 && u16(at) !== 2) || u16(at + 2) !== 9) return null;
   const slots: (number | null)[] = Array.from({ length: Math.min(u16(at + 10), 4096) }, () => null);
   at += 18;
-  const g = new Gdi();
+  const g = new Gdi(budget);
   let next = 1;
+  // the lowest slot that may be free: the table is searched from there, not from its start each time
+  let free = 0;
   const make = (o: Parameters<Gdi["objects"]["set"]>[1]) => {
-    // the lowest free slot in the file's object table holds it
-    const slot = slots.indexOf(null);
+    // the lowest free slot in the file's object table holds it; with none free, GDI makes nothing
+    while (free < slots.length && slots[free] !== null) free++;
+    if (free >= slots.length) return;
     const id = next++;
-    if (slot >= 0) slots[slot] = id;
+    slots[free] = id;
     g.objects.set(id, o);
   };
   let winOrg: [number, number] = [0, 0];
   let winExt: [number, number] | null = null;
   const color = (o: number) => rgb(u16(o) | (u16(o + 2) << 16));
+  // the end of the record being read: no read goes past it
+  let end = 0;
   const pts = (o: number, n: number): [number, number][] => {
     const out: [number, number][] = [];
-    for (let i = 0; i < n && o + i * 4 + 4 <= b.length; i++)
+    for (let i = 0; i < n && o + i * 4 + 4 <= end; i++)
       out.push([i16(o + i * 4), i16(o + i * 4 + 2)]);
     return out;
   };
@@ -63,7 +69,7 @@ export function wmfToSvg(b: Uint8Array): string | null {
     const fn = u16(at + 4);
     if (size < 6 || at + size > b.length) break;
     const p = at + 6;
-    const end = at + size;
+    end = at + size;
     switch (fn) {
       case 0x0000:
         at = b.length;
@@ -104,7 +110,10 @@ export function wmfToSvg(b: Uint8Array): string | null {
         const slot = u16(p);
         const id = slots[slot];
         if (id != null) g.objects.delete(id);
-        if (slot < slots.length) slots[slot] = null;
+        if (slot < slots.length) {
+          slots[slot] = null;
+          free = Math.min(free, slot);
+        }
         break;
       }
       case 0x02fa:
@@ -115,7 +124,7 @@ export function wmfToSvg(b: Uint8Array): string | null {
         break;
       case 0x02fb: {
         let face = "";
-        for (let i = 0; i < 32; i++) {
+        for (let i = 0; i < 32 && p + 18 + i < end; i++) {
           const c = b[p + 18 + i] ?? 0;
           if (c === 0) break;
           face += String.fromCharCode(c);
@@ -165,11 +174,12 @@ export function wmfToSvg(b: Uint8Array): string | null {
         g.polyline(pts(p + 2, u16(p)));
         break;
       case 0x0538: {
-        const n = u16(p);
+        // the counts, then the points, all within the record
+        const n = Math.min(u16(p), Math.floor((end - p - 2) / 2));
         let o = p + 2 + n * 2;
         const list: [number, number][][] = [];
-        for (let i = 0; i < n; i++) {
-          const c = u16(p + 2 + i * 2);
+        for (let i = 0; i < n && o < end; i++) {
+          const c = Math.min(u16(p + 2 + i * 2), Math.floor((end - o) / 4));
           list.push(pts(o, c));
           o += c * 4;
         }
@@ -177,9 +187,10 @@ export function wmfToSvg(b: Uint8Array): string | null {
         break;
       }
       case 0x0521: {
-        const n = u16(p);
         const s = p + 2;
+        const n = Math.min(u16(p), Math.max(end - s, 0));
         const after = s + n + (n % 2);
+        if (after + 4 > end) break;
         g.text(i16(after + 2), i16(after), String.fromCharCode(...b.subarray(s, s + n)));
         break;
       }

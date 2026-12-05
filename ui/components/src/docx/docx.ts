@@ -375,7 +375,7 @@ async function read(bytes: Uint8Array): Promise<Doc> {
     if (type === null) {
       // EMF, WMF and TIFF are drawn again as SVG or PNG, by code loaded only for a file that has one
       pictures ??= await import("./pictures/index.ts");
-      const drawn = await pictures.draw(data);
+      const drawn = await pictures.draw(data, 160 * 1024 * 1024 - spent);
       if (drawn === null) {
         degraded.add("picture in a format the page can't draw");
         continue;

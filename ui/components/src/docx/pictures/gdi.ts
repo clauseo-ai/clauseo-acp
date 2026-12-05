@@ -99,17 +99,33 @@ export class Gdi {
   #path: string[] | null = null;
   /** Bounds of everything drawn, in device units, for a WMF with no frame of its own. */
   readonly drawn = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
-  /** Elements written; a cap keeps a hostile file from building a huge picture. */
+  /** Elements written, and the bytes of everything written (paths still being built included): either cap keeps a
+   * hostile file from building a huge picture, a path of a million points as much as a million paths. */
   #count = 0;
+  #bytes = 0;
+  readonly #budget: number;
   static readonly MAX = 200_000;
+  static readonly MAX_BYTES = 32 * 1024 * 1024;
+
+  /** `budget`: the bytes the SVG may take, at most MAX_BYTES. */
+  constructor(budget: number = Gdi.MAX_BYTES) {
+    this.#budget = Math.max(Math.min(budget, Gdi.MAX_BYTES), 0);
+  }
 
   get full(): boolean {
-    return this.#count >= Gdi.MAX;
+    return this.#count >= Gdi.MAX || this.#bytes >= this.#budget;
+  }
+
+  /** Charges `s` to the picture's bytes: false, and nothing written, once they are spent. */
+  #spend(s: string): boolean {
+    if (this.full) return false;
+    this.#bytes += s.length;
+    return true;
   }
 
   // ---------- state ----------
   save(): void {
-    this.#saved.push({ ...this.#s });
+    if (this.#saved.length < 1024) this.#saved.push({ ...this.#s });
   }
   restore(n: number): void {
     // n < 0: that many back; n > 0: that saved level
@@ -224,9 +240,13 @@ export class Gdi {
 
   // ---------- drawing ----------
   #emit(el: string): void {
-    if (this.#count >= Gdi.MAX) return;
+    if (!this.#spend(el)) return;
     this.#count++;
     this.#out.push(el);
+  }
+  /** A piece of the path being built, charged as it is added. */
+  #piece(d: string): void {
+    if (this.#path !== null && this.#spend(d)) this.#path.push(d);
   }
   #paint(fill: boolean, stroke: boolean): string {
     const s = this.#s;
@@ -244,7 +264,7 @@ export class Gdi {
   }
   polygon(points: readonly [number, number][]): void {
     if (points.length < 2) return;
-    if (this.#path !== null) this.#path.push(this.#d(points, true));
+    if (this.#path !== null) this.#piece(this.#d(points, true));
     else this.#emit(`<path d="${this.#d(points, true)}"${this.#paint(true, true)}/>`);
   }
   polyPolygon(polys: readonly (readonly [number, number][])[]): void {
@@ -253,14 +273,14 @@ export class Gdi {
       .map((p) => this.#d(p, true))
       .join("");
     if (d === "") return;
-    if (this.#path !== null) this.#path.push(d);
+    if (this.#path !== null) this.#piece(d);
     else this.#emit(`<path d="${d}"${this.#paint(true, true)}/>`);
   }
   polyline(points: readonly [number, number][], from?: [number, number]): void {
     const all = from === undefined ? points : [from, ...points];
     if (all.length < 2) return;
     if (this.#path !== null) {
-      this.#path.push(
+      this.#piece(
         from === undefined ? this.#d(all, false) : this.#d(points, false).replace(/^M/, "L"),
       );
     } else this.#emit(`<path d="${this.#d(all, false)}"${this.#paint(false, true)}/>`);
@@ -272,7 +292,7 @@ export class Gdi {
     let d = `M${this.pt(...all[0]!).join(" ")}`;
     for (let i = 1; i + 2 < all.length; i += 3)
       d += `C${[all[i]!, all[i + 1]!, all[i + 2]!].map((p) => this.pt(...p).join(" ")).join(" ")}`;
-    if (this.#path !== null) this.#path.push(from === undefined ? d : d.replace(/^M[^C]*/, ""));
+    if (this.#path !== null) this.#piece(from === undefined ? d : d.replace(/^M[^C]*/, ""));
     else this.#emit(`<path d="${d}"${this.#paint(false, true)}/>`);
     this.#s.at = all[all.length - 1]!;
   }
@@ -304,16 +324,16 @@ export class Gdi {
   }
   moveTo(x: number, y: number): void {
     this.#s.at = [x, y];
-    this.#path?.push(`M${this.pt(x, y).join(" ")}`);
+    this.#piece(`M${this.pt(x, y).join(" ")}`);
   }
   lineTo(x: number, y: number): void {
-    if (this.#path !== null) this.#path.push(`L${this.pt(x, y).join(" ")}`);
+    if (this.#path !== null) this.#piece(`L${this.pt(x, y).join(" ")}`);
     else
       this.#emit(`<path d="${this.#d([this.#s.at, [x, y]], false)}"${this.#paint(false, true)}/>`);
     this.#s.at = [x, y];
   }
   closeFigure(): void {
-    this.#path?.push("Z");
+    this.#piece("Z");
   }
   #pathD = "";
   endPath(): void {

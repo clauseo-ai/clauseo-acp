@@ -16,6 +16,13 @@ const REVERSED = Uint8Array.from({ length: 256 }, (_, n) => {
 
 type Ifd = Map<number, number[]>;
 
+/** The tags this reader uses; any other's values are never read. */
+const TAGS = new Set([
+  256, 257, 258, 259, 262, 266, 273, 277, 278, 279, 284, 292, 317, 320, 322, 323, 324, 325,
+]);
+
+/** The first image's directory: the tags this reader uses, each with as many values as its count says and the file
+ * holds (a count past the file's end is not read, and no tag holds more than a million values). */
 function readIfd(b: Uint8Array): { ifd: Ifd; le: boolean } | null {
   if (b.length < 8) return null;
   const le = b[0] === 0x49 && b[1] === 0x49;
@@ -35,8 +42,10 @@ function readIfd(b: Uint8Array): { ifd: Ifd; le: boolean } | null {
     const type = u16(e + 2);
     const count = Math.min(u32(e + 4), 1 << 20);
     const size = SIZE[type];
-    if (size === undefined) continue;
+    if (size === undefined || !TAGS.has(tag) || count === 0) continue;
     const where = size * count <= 4 ? e + 8 : u32(e + 8);
+    // values must lie in the file: a count that runs past it is a file that lies
+    if (where + size * count > b.length) continue;
     const vals: number[] = [];
     for (let k = 0; k < count; k++) {
       const o = where + k * size;
@@ -117,25 +126,43 @@ function lzw(d: Uint8Array, want: number): Uint8Array {
   return out;
 }
 
+/** A Deflate strip, inflated only as far as the `want` bytes it should hold: a strip that would inflate further is
+ * cut there, never held whole. */
 async function inflate(d: Uint8Array, want: number): Promise<Uint8Array> {
-  const stream = new Blob([d as BlobPart]).stream().pipeThrough(new DecompressionStream("deflate"));
-  const all = new Uint8Array(await new Response(stream).arrayBuffer());
+  const reader = new Blob([d as BlobPart])
+    .stream()
+    .pipeThrough(new DecompressionStream("deflate"))
+    .getReader();
   const out = new Uint8Array(want);
-  out.set(all.subarray(0, want));
+  let at = 0;
+  try {
+    while (at < want) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const room = Math.min(value.length, want - at);
+      out.set(value.subarray(0, room), at);
+      at += room;
+    }
+  } finally {
+    await reader.cancel().catch(() => {});
+  }
   return out;
 }
 
 /** A TIFF's first image as rows: packed bits (1 = black) at depth 1, grey at 8, RGB at 24. */
 export type Pixels = { rows: Uint8Array; w: number; h: number; depth: 1 | 8 | 24 };
 
-/** The PNG of a TIFF's first image, or null when it is not one this reader takes. */
-export async function tiffToPng(b: Uint8Array): Promise<Uint8Array | null> {
-  const px = await decodeTiff(b);
+/** The PNG of a TIFF's first image, or null when it is not one this reader takes or its decoding would take more
+ * than `budget` bytes. */
+export async function tiffToPng(b: Uint8Array, budget = 1 << 30): Promise<Uint8Array | null> {
+  const px = await decodeTiff(b, budget);
   return px === null ? null : png(px.rows, px.w, px.h, px.depth);
 }
 
-/** A TIFF's first image decoded, or null when it is not one this reader takes. */
-export async function decodeTiff(b: Uint8Array): Promise<Pixels | null> {
+/** A TIFF's first image decoded, or null when it is not one this reader takes, or when what decoding it would hold
+ * (the image as stored, its pixels, a strip or tile's worth) passes `budget` bytes: charged before any of it is
+ * allocated. */
+export async function decodeTiff(b: Uint8Array, budget = 1 << 30): Promise<Pixels | null> {
   const head = readIfd(b);
   if (head === null) return null;
   const { ifd } = head;
@@ -149,13 +176,20 @@ export async function decodeTiff(b: Uint8Array): Promise<Pixels | null> {
   const photo = one(262, 0);
   const lsb = one(266, 1) === 2;
   if (one(284, 1) !== 1 || ![1, 2, 4, 8, 16].includes(bps)) return null;
+  // one to five samples a pixel: grey, palette, RGB, RGB with alpha, CMYK (with alpha)
+  if (spp < 1 || spp > 5) return null;
   const rowBytes = Math.ceil((w * bps * spp) / 8);
   const tiled = ifd.has(322);
   const tw = tiled ? one(322, w) : w;
   const th = tiled ? one(323, h) : Math.min(one(278, h), h);
+  if (tw <= 0 || th <= 0 || tw > 65_535 || th > 65_535 || tw * th > MAX_PIXELS) return null;
   const offsets = ifd.get(tiled ? 324 : 273) ?? [];
   const counts = ifd.get(tiled ? 325 : 279) ?? [];
   const tileRow = Math.ceil((tw * bps * spp) / 8);
+  // what decoding holds at once: the image as stored, its pixels out, and one strip or tile
+  const grey0 = (photo === 0 || photo === 1) && spp === 1;
+  const holds = rowBytes * h + w * h * (bps === 1 && spp === 1 ? 0 : grey0 ? 1 : 3) + tileRow * th;
+  if (holds > budget) return null;
   const image = new Uint8Array(rowBytes * h);
   const across = tiled ? Math.ceil(w / tw) : 1;
   for (let i = 0; i < offsets.length; i++) {

@@ -126,11 +126,22 @@ export function ccitt(
     // two-dimensional: each row's changes coded against the reference row's (b1, b2)
     let a0 = -1;
     let colour = 0;
+    // a row has at most w changes: a stream that steps more than that in one row is not a picture
+    let steps = 0;
     while (a0 < w) {
+      if (steps++ > 2 * w + 16) return y > 0 ? out : null;
       const start = Math.max(a0, 0);
-      // b1: the reference row's first change after a0 of the colour opposite to a0's
-      let i = 0;
-      while (i < ref.length && (ref[i]! <= a0 || i % 2 !== colour)) i++;
+      // b1: the reference row's first change after a0 of the colour opposite to a0's, found by halving (the
+      // changes are in order): a search from the row's start each step took time growing with the width squared
+      let lo = 0;
+      let hi = ref.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (ref[mid]! <= a0) lo = mid + 1;
+        else hi = mid;
+      }
+      let i = lo;
+      if (i < ref.length && i % 2 !== colour) i++;
       const b1 = ref[i] ?? w;
       const b2 = ref[i + 1] ?? w;
       if (bits.done) return y > 0 ? out : null;
