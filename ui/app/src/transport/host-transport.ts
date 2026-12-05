@@ -25,6 +25,7 @@ import type {
   ViewPosition,
 } from "./protocol.ts";
 import type { SendMarks } from "../start-marks.ts";
+import type { PaperBytes } from "./paper-bytes.ts";
 
 export type { DisplayInfo };
 
@@ -91,6 +92,9 @@ export interface HostTransport {
   /** Tells the desktop whether the room's sidebar and papers stand shown, so the Mac's View menu says Hide or Show for
    * each (`set_layout_menu`; room-layout.ts); only the desktop's, and a no-op off the Mac. */
   layoutMenu?: ((sidebar: boolean, papers: boolean) => Promise<void>) | undefined;
+  /** A paper's bytes for its preview where the transport reads them itself (the probe's and the tests' fake); the
+   * desktop's come through its private address (paper-bytes.ts), which the room picks by the transport's kind. */
+  paperBytes?: PaperBytes | undefined;
   /**
    * Starts receiving a stream's patches, `after` a position (the tail after it, or one `Reset`). Ref-counted per
    * stream: the host is subscribed once however many subscribers there are, and released a microtask after the last
