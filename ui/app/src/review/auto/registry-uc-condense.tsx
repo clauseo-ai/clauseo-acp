@@ -1,8 +1,9 @@
 // The agent condensing the conversation (a compaction; condense.ts, condense-row.tsx, condense-exchange.tsx), and the
-// composer's paperclip (Attach files): ids CONDENSE-nn and ATTACH-nn, apart from the UC run's numbers. Each in the real
-// room over a fake host: the lawyer's /compact running, condensed with what was kept, its summary not readable, failed,
-// stopped, sent with a note; the `/` menu's words for /compact; the paperclip's name. Every one is new copy for Rohan;
-// the Hindi is to come.
+// composer's paperclip (Attach files), and a paper's chip as assistive technology reads it: ids CONDENSE-nn, ATTACH-nn
+// and CHIPS-nn, apart from the UC run's numbers. Each in the real room over a fake host: the lawyer's /compact running,
+// condensed with what was kept, its summary not readable, failed, stopped, sent with a note; the `/` menu's words for
+// /compact; the paperclip's name; a sent question naming a paper. Every one is new copy for Rohan; the Hindi is to
+// come.
 import { agentText, step, userMessage, uuid } from "../../testing/stream-script.ts";
 import type {
   CompactionStatus,
@@ -152,6 +153,33 @@ const ENTRIES: Entry[] = [
         }
         question="/"
         send={false}
+      />
+    ),
+  },
+  {
+    // read to assistive technology for each paper's chip, in the composer and in a sent question
+    id: "CHIPS-01",
+    words: threadWords("Document, {name}"),
+    screen: "room/thread",
+    render: () => (
+      <RoomOver
+        host={host([
+          {
+            user_message: {
+              ...userMessage(10, 1, '@"Lease deed.pdf" does the notice give enough time?')
+                .user_message!,
+              content: [
+                { text: { text: '@"Lease deed.pdf" does the notice give enough time?' } },
+                {
+                  resource_link: {
+                    uri: "file:///Users/mehra/Matters/Sharma/Lease%20deed.pdf",
+                    name: "Lease deed.pdf",
+                  },
+                },
+              ],
+            },
+          },
+        ])}
       />
     ),
   },

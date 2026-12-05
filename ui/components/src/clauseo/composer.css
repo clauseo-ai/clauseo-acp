@@ -227,6 +227,59 @@
     border-radius: var(--r-label);
     background: var(--neutral-tint);
   }
+  /* a paper's chip (composer-papers.ts): the question's paper pill's own look (live.css .q-paper), a small raised pill
+     on the field's well, set inside its line by the tokens */
+  .room-token[data-paper] {
+    border-radius: var(--r-chip);
+    background: var(--surface);
+    box-shadow: var(--e1);
+  }
+  /* its icon and × over the words (composer-chips.tsx): the layer takes the tokens' overlay's box and clips as the
+     field does; only the × takes the pointer, so a press anywhere else still lands in the field */
+  .room-field-chips {
+    position: absolute;
+    z-index: 1;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .room-chip-icon {
+    position: absolute;
+    display: flex;
+  }
+  .room-chip-icon[data-tone="word"] {
+    color: var(--file-word);
+  }
+  .room-chip-icon[data-tone="pdf"] {
+    color: var(--file-pdf);
+  }
+  .room-chip-icon[data-tone="excel"] {
+    color: var(--file-excel);
+  }
+  .room-chip-icon[data-tone="powerpoint"] {
+    color: var(--file-powerpoint);
+  }
+  .room-chip-icon[data-tone="neutral"] {
+    color: var(--quiet);
+  }
+  .room-chip-x {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: var(--s5);
+    height: var(--s5);
+    border-radius: var(--r-chip);
+    color: var(--quiet);
+    pointer-events: auto;
+    cursor: default;
+    transition:
+      background-color var(--dur-quick) var(--ease-arrive),
+      color var(--dur-quick) var(--ease-arrive);
+    @apply is-hover:bg-hover is-hover:text-primary;
+  }
+  .room-chip-x:focus-visible {
+    outline: var(--ring-w) solid var(--primary);
+    outline-offset: var(--ring-gap);
+  }
   /* under a gate the field is kept, hidden, with its words */
   .room-field textarea[hidden] {
     display: none;

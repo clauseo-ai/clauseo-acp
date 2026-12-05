@@ -37,6 +37,7 @@ import {
   compose,
   lay,
   boxes,
+  chip,
   engine,
 } from "./composer-mention-fixture.tsx";
 
@@ -123,7 +124,7 @@ test("the filter narrows as the lawyer types; a query matching nothing closes it
   expect(load).toHaveBeenCalledTimes(1);
 });
 
-test("Enter picks a paper as a token, quoted when its path holds a space; the handle names the papers once, in order", async () => {
+test("Enter picks a paper as its chip; the words go with its @ token, quoted when its path holds a space; the handle names the papers once, in order", async () => {
   engine();
   const { mentions } = source();
   const handle = createRef<ComposerHandle>();
@@ -134,25 +135,35 @@ test("Enter picks a paper as a token, quoted when its path holds a space; the ha
   await edit("compare @mi");
   expect(await key("Enter", { keyCode: 13 })).toBe(true);
   expect(onAsk).not.toHaveBeenCalled();
-  expect(field().value).toBe('compare @"Pleadings/Board minutes.pdf" ');
+  const minutes = chip("Board minutes.pdf");
+  expect(field().value).toBe(`compare ${minutes} `);
+  expect(handle.current?.text()).toBe('compare @"Pleadings/Board minutes.pdf" ');
   expect(document.querySelector(".fixed.z-20")).toBeNull();
-  await edit('compare @"Pleadings/Board minutes.pdf" with @le');
+  await edit(`compare ${minutes} with @le`);
   await key("Tab");
-  expect(field().value).toBe('compare @"Pleadings/Board minutes.pdf" with @"Lease deed.pdf" ');
+  const lease = chip("Lease deed.pdf");
+  expect(field().value).toBe(`compare ${minutes} with ${lease} `);
+  expect(handle.current?.text()).toBe(
+    'compare @"Pleadings/Board minutes.pdf" with @"Lease deed.pdf" ',
+  );
   // the same paper again: one mention
   await edit(`${field().value}and @mi`);
   await key("Enter", { keyCode: 13 });
   expect(handle.current?.mentioned().map((m) => m.id)).toEqual(["f-2", "f-1"]);
-  // a token's own @ opens nothing
+  // the draft as it leaves carries its papers, so words given back come back as chips
+  expect(handle.current?.draft().papers?.map((m) => m.id)).toEqual(["f-2", "f-1"]);
+  // a chip's start opens nothing
   await put(8);
   expect(document.querySelector(".fixed.z-20")).toBeNull();
-  // with no menu open, Enter sends the words
+  // with no menu open, Enter sends the words, each chip as its @ token
   await put(field().value.length);
   expect(await key("Enter", { keyCode: 13 })).toBe(true);
-  expect(onAsk).toHaveBeenCalledOnce();
+  expect(onAsk).toHaveBeenCalledWith(
+    'compare @"Pleadings/Board minutes.pdf" with @"Lease deed.pdf" and @"Pleadings/Board minutes.pdf" ',
+  );
 });
 
-test("a deleted token mentions nothing; undo brings it back, and its paper with it", async () => {
+test("a chip goes whole with Backspace after it and mentions nothing; undo brings it back, and its paper with it", async () => {
   const { undo } = engine();
   const { mentions } = source();
   const handle = createRef<ComposerHandle>();
@@ -160,17 +171,18 @@ test("a deleted token mentions nothing; undo brings it back, and its paper with 
   await focus();
   await edit("see @no");
   await key("Enter", { keyCode: 13 });
-  expect(field().value).toBe("see @Notice.pdf ");
+  const notice = chip("Notice.pdf");
+  expect(field().value).toBe(`see ${notice} `);
   expect(handle.current?.mentioned().map((m) => m.id)).toEqual(["f-3"]);
-  await put(15);
+  await put(4 + notice.length);
   expect(await key("Backspace")).toBe(true);
   expect(field().value).toBe("see  ");
   expect(handle.current?.mentioned()).toEqual([]);
   await undo();
-  expect(field().value).toBe("see @Notice.pdf ");
+  expect(field().value).toBe(`see ${notice} `);
   expect(handle.current?.mentioned().map((m) => m.id)).toEqual(["f-3"]);
-  // a character typed into the token unmakes it: the words alone, no mention
-  await edit("see @Notixce.pdf ");
+  // a character typed into the chip unmakes it: the words alone, no mention
+  await edit(`see ${notice.replace("Notice", "Notixce")} `);
   expect(handle.current?.mentioned()).toEqual([]);
 });
 
@@ -245,7 +257,7 @@ test("a matter with no papers says so; more than 50 matches show 50 with the cou
   expect(lines.every((p) => foot?.contains(p))).toBe(true);
 });
 
-test("a paper token typed against at its end or its start is plain text: no box, and no paper for the send", async () => {
+test("a chip typed against at its end or its start is plain text: no box, and no paper for the send", async () => {
   lay();
   engine();
   const { mentions } = source();
@@ -254,22 +266,22 @@ test("a paper token typed against at its end or its start is plain text: no box,
   await focus();
   await edit("see @no");
   await key("Enter", { keyCode: 13 });
-  await edit("see @Notice.pdf now");
+  const notice = chip("Notice.pdf");
+  await edit(`see ${notice} now`);
   expect(boxes()).toHaveLength(1);
   expect(handle.current?.mentioned().map((m) => m.id)).toEqual(["f-3"]);
   // the space after it gone and a letter typed there
-  await edit("see @Notice.pdfx now");
+  await edit(`see ${notice}x now`);
   expect(boxes()).toHaveLength(0);
   expect(handle.current?.mentioned()).toEqual([]);
   // and again, typed against at its start
-  await edit("see @no");
-  await key("Enter", { keyCode: 13 });
+  await edit(`see ${notice} now`);
   expect(boxes()).toHaveLength(1);
-  await edit("see y@Notice.pdf ");
+  await edit(`see y${notice} `);
   expect(boxes()).toHaveLength(0);
   expect(handle.current?.mentioned()).toEqual([]);
   // nor does it delete as one unit, or keep the caret out: Backspace at its end takes one character
-  await put(16);
+  await put(5 + notice.length);
   expect(await key("Backspace")).toBe(false);
   await put(10);
   expect(field().selectionStart).toBe(10);
@@ -285,7 +297,7 @@ test("undo never brings back a picked paper from inside another paper's quoted n
   await focus();
   await edit("@b.");
   await key("Enter", { keyCode: 13 });
-  expect(field().value).toBe("@b.pdf ");
+  expect(field().value).toBe(`${chip("b.pdf")} `);
   expect(handle.current?.mentioned().map((m) => m.id)).toEqual(["f-b"]);
   // the other paper's quoted name typed in by hand over it (never picked), then cleared, then undone back
   await edit('@"x @b.pdf y" ', { inputType: "insertFromPaste" });
@@ -342,22 +354,23 @@ test("as typing narrows the papers the live region says the new count once typin
   expect(said()).toBe("No results");
 });
 
-test("papers attached through the handle stand at the field's end as tokens, drawn and named, as picks are", async () => {
+test("papers attached through the handle stand at the field's end as chips, drawn and named, as picks are", async () => {
   lay();
   engine();
   const { mentions } = source();
   const handle = createRef<ComposerHandle>();
   await mount(composer({ mentions, ref: handle }));
-  // the menu's chunk not landed yet: the handle's papers are tokens once it has
+  // the menu's chunk not landed yet: the handle's papers are chips once it has
   await edit("compare");
   await act(async () => handle.current?.mention([PAPERS[0]!, PAPERS[2]!]));
   await focus();
-  expect(field().value).toBe('compare @"Lease deed.pdf" @Notice.pdf ');
+  expect(field().value).toBe(`compare ${chip("Lease deed.pdf")} ${chip("Notice.pdf")} `);
+  expect(handle.current?.text()).toBe('compare @"Lease deed.pdf" @Notice.pdf ');
   expect(handle.current?.mentioned().map((m) => m.id)).toEqual(["f-1", "f-3"]);
   expect(boxes()).toHaveLength(2);
   // with the chunk in, one more goes after them
   await act(async () => handle.current?.mention([PAPERS[1]!]));
-  expect(field().value).toBe(
+  expect(handle.current?.text()).toBe(
     'compare @"Lease deed.pdf" @Notice.pdf @"Pleadings/Board minutes.pdf" ',
   );
   expect(handle.current?.mentioned().map((m) => m.id)).toEqual(["f-1", "f-3", "f-2"]);
@@ -366,20 +379,20 @@ test("papers attached through the handle stand at the field's end as tokens, dra
   expect(boxes()).toHaveLength(3);
 });
 
-test("an attached paper's quotes survive the system's smart quotes: the words go in as written, the token whole", async () => {
+test("an attached paper's chip survives an engine that changes the words as they go in: they go in as written", async () => {
   lay();
   engine();
   const plain = document.execCommand.bind(document);
-  // the engine as macOS's smart quotes leave it: the last straight quote of the words put in made curly
-  const curly = (command: string, ui?: boolean, value?: string) =>
-    plain(command, ui, value?.replace(/"(\s*)$/u, "”$1"));
-  Object.defineProperty(document, "execCommand", { value: curly, configurable: true });
+  // an engine that rewrites what it puts in (a substitution the system makes): its last letter changed
+  const rewriting = (command: string, ui?: boolean, value?: string) =>
+    plain(command, ui, value === undefined ? value : `${value.slice(0, -2)}x `);
+  Object.defineProperty(document, "execCommand", { value: rewriting, configurable: true });
   const { mentions } = source();
   const handle = createRef<ComposerHandle>();
   await mount(composer({ mentions, ref: handle }));
   await focus();
   await act(async () => handle.current?.mention([PAPERS[0]!]));
-  expect(field().value).toBe('@"Lease deed.pdf" ');
+  expect(field().value).toBe(`${chip("Lease deed.pdf")} `);
   expect(handle.current?.mentioned().map((m) => m.id)).toEqual(["f-1"]);
   expect(boxes()).toHaveLength(1);
 });

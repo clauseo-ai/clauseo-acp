@@ -128,3 +128,11 @@ test("MAX_TITLE_CHARS is the host's MAX_TITLE_CHARS in crates/protocol/src/title
   expect(match).not.toBeNull();
   expect(Number(match?.[1])).toBe(MAX_TITLE_CHARS);
 });
+
+test("a paper's @ token stands in the title as the paper's file name, as its chip showed it", () => {
+  expect(titleOf('@"Lease deed.pdf" @Pleadings/Notice.pdf which mention arrears?')).toBe(
+    "Lease deed.pdf Notice.pdf which mention arrears?",
+  );
+  // an @ word that names no file stays as written
+  expect(titleOf("ask @mehra about it")).toBe("ask @mehra about it");
+});

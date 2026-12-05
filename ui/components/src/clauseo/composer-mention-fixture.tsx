@@ -1,5 +1,6 @@
 // The composer's `@` menu tests' fixture (composer-mention.test.tsx, composer-smart-quotes.test.tsx): a room's papers,
 // the composer mounted in its providers and unmounted after each test, and the field's events as an engine sends them.
+import { CHIP_LEAD, CHIP_TAIL } from "./composer-papers.ts";
 import { act, StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, vi } from "vitest";
@@ -137,6 +138,8 @@ export function lay() {
     return [r] as unknown as DOMRectList;
   });
 }
+/** A paper's chip text in the field (composer-papers.ts), by the name it shows. */
+export const chip = (label: string) => `${CHIP_LEAD}${label.replaceAll(" ", "\u00a0")}${CHIP_TAIL}`;
 export const boxes = () => [...document.querySelectorAll(".room-field-tokens .room-token")];
 
 /** The engine's own editing with its undo stack (composer-tokens.test.tsx's). */

@@ -51,7 +51,9 @@ import {
 } from "./composer-mention-logic.ts";
 import { useMenuPlace } from "./composer-menu-place.ts";
 import { CommandRow, PaperRow } from "./composer-menu-rows.tsx";
-import { holdTokens, type Tokens } from "./composer-tokens.ts";
+import { holdTokens, type ChipLayout, type Tokens } from "./composer-tokens.ts";
+import { FieldChips } from "./composer-chips.tsx";
+import type { FieldPapers } from "./composer-papers.ts";
 
 /** What the field shows of the open menu: its list's id and the highlighted row's, for aria-controls and
  * aria-activedescendant, each undefined while the menu has no rows (the papers loading); null while it's closed. */
@@ -106,7 +108,7 @@ export function ComposerMenu({
   onShown,
   sync,
   picks,
-  known: shared,
+  papers,
   rescan,
   testIds,
   frame,
@@ -126,9 +128,10 @@ export function ComposerMenu({
   sync?: { current: (() => void) | null } | undefined;
   /** Where the composer's handle finds the papers the field's tokens mention now. */
   picks?: { current: (() => readonly MentionItem[]) | null } | undefined;
-  /** The papers mentioned in this field, by their token's text: the composer's own, so papers it attached (its
-   * handle's `mention`) count as picks; this menu's own map without it. */
-  known?: { current: Map<string, MentionItem> } | undefined;
+  /** The field's papers (composer-papers.ts): a paper picked here goes in as its chip, and the papers the composer
+   * put in (its handle's `mention`, words given back) count as picks. Without them a pick is its `@` token, as before
+   * chips. */
+  papers?: FieldPapers | undefined;
   /** Where the composer finds how to have the tokens find papers it attached. */
   rescan?: { current: (() => void) | null } | undefined;
   testIds?: { menu?: string | undefined; item?: string | undefined } | undefined;
@@ -179,7 +182,9 @@ export function ComposerMenu({
   const loads = useRef(0);
   // the papers picked in this field, by their token's text: undo brings a token back, and it mentions its paper again
   const own = useRef(new Map<string, MentionItem>());
-  const known = shared ?? own;
+  const known = papers?.known ?? own;
+  // where the field's chips stand, as the tokens last drew them, for their icons and ×s (composer-chips.tsx)
+  const [chips, setChips] = useState<ChipLayout | null>(null);
 
   /** Every token text the field can hold: the agent's commands, and the papers picked here. */
   const texts = () => [...now.current.commands.map((c) => `/${c.name}`), ...known.current.keys()];
@@ -311,10 +316,11 @@ export function ComposerMenu({
   const pick = (i: number) => {
     const cur = now.current.open;
     if (cur === null) return;
-    const token = tokenOf(cur, i);
+    const m = cur.kind === "mention" ? cur.items[i] : undefined;
+    // a paper goes in as its chip where the field has papers, else as its `@` token
+    const token = m !== undefined && papers !== undefined ? papers.textOf(m) : tokenOf(cur, i);
     if (token === undefined) return;
     if (cur.kind === "mention") {
-      const m = cur.items[i];
       if (m !== undefined) known.current.set(token, m);
       tokens.current?.texts(texts());
     }
@@ -350,7 +356,7 @@ export function ComposerMenu({
   useEffect(() => {
     const el = cover.current;
     if (el === null) return;
-    const t = holdTokens(field, el, composing, texts());
+    const t = holdTokens(field, el, composing, texts(), setChips);
     tokens.current = t;
     if (sync !== undefined) sync.current = t.sync;
     const mentioned = () => mentionedIn(t.now(), known.current);
@@ -491,6 +497,14 @@ export function ComposerMenu({
     <>
       {live}
       {overlay}
+      {papers !== undefined && (
+        <FieldChips
+          layout={chips}
+          papers={papers}
+          field={field}
+          onRemove={(p) => tokens.current?.remove(p)}
+        />
+      )}
       {open !== null &&
         createPortal(
           // the rows scroll inside, up to about eight; the lines under them (the count past 50, a list that stops

@@ -56,17 +56,20 @@ export function QuestionLine({
   who,
   time,
   text,
+  render,
 }: {
   who: string;
   /** When the question was sent; without it, the name alone. */
   time?: string | undefined;
   text: string;
+  /** How the question's words draw (FoldedQuestion's). */
+  render?: ((shown: string) => ReactNode) | undefined;
 }) {
   const { nodes } = useRoom();
   return (
     <>
       <Who name={who} time={time} ref={nodes.slot("askedWho")} />
-      <FoldedQuestion text={text} ref={nodes.slot("asked")} />
+      <FoldedQuestion text={text} ref={nodes.slot("asked")} render={render} />
     </>
   );
 }

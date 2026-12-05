@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import axe from "axe-core";
 import { act } from "react";
 import { settled } from "@clauseo/components/lib/late.ts";
+import { chip } from "@clauseo/components/clauseo/composer-mention-fixture.tsx";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { header, reset, THREAD, userMessage, uuid } from "../../testing/stream-script.ts";
 import type {
@@ -109,15 +110,18 @@ test("@ lists the matter's papers from list_papers, asked for as it opens; Enter
   ]);
   await type("Compare @bo");
   expect(await h!.key({ key: "Enter", keyCode: 13 })).toBe(true);
-  expect(field().value).toBe('Compare @"Pleadings/Board minutes.pdf" ');
+  // the field shows the paper as its chip
+  expect(field().value).toBe(`Compare ${chip("Board minutes.pdf")} `);
   expect(h!.sent("send_prompt")).toEqual([]);
-  await type('Compare @"Pleadings/Board minutes.pdf" with @no');
+  await type(`${field().value}with @no`);
   await h!.key({ key: "Enter", keyCode: 13 });
   await type(`${field().value}and @bo`);
   await h!.key({ key: "Enter", keyCode: 13 });
   // a second @ within 30 s took the kept list
   expect(listPapers()).toHaveLength(atMount + 1);
-  const words = field().value;
+  // the words go as they always went: each paper as the @ token the menu wrote
+  const words =
+    'Compare @"Pleadings/Board minutes.pdf" with @Notice.pdf and @"Pleadings/Board minutes.pdf" ';
   expect(await h!.key({ key: "Enter", keyCode: 13 })).toBe(true);
   expect(h!.sent("send_prompt")).toEqual([
     {
@@ -131,7 +135,7 @@ test("@ lists the matter's papers from list_papers, asked for as it opens; Enter
   ]);
 });
 
-/** Two papers picked into the field: Board minutes, then Notice, then words after them. */
+/** Two papers picked into the field: Board minutes, then Notice, then words after them; the words as they go. */
 async function pickTwo(): Promise<string> {
   await type("Compare @bo");
   await h!.settle();
@@ -139,7 +143,7 @@ async function pickTwo(): Promise<string> {
   await type(`${field().value}with @no`);
   await h!.key({ key: "Enter", keyCode: 13 });
   await type(`${field().value}again`);
-  return field().value;
+  return 'Compare @"Pleadings/Board minutes.pdf" with @Notice.pdf again';
 }
 const BOTH = [{ file: { file: uuid(2, 8) } }, { file: { file: uuid(1, 8) } }];
 
@@ -177,7 +181,7 @@ test("a token deleted before the send sends no File block", async () => {
   await type("Read @no");
   await h!.settle();
   await h!.key({ key: "Enter", keyCode: 13 });
-  expect(field().value).toBe("Read @Notice.pdf ");
+  expect(field().value).toBe(`Read ${chip("Notice.pdf")} `);
   // a character typed into the token makes it plain words
   await type("Read @Notices.pdf ");
   expect(await h!.key({ key: "Enter", keyCode: 13 })).toBe(true);
@@ -186,20 +190,21 @@ test("a token deleted before the send sends no File block", async () => {
   ]);
 });
 
-for (const [edge, typed] of [
-  ["end", "Read @Notice.pdfx"],
-  ["start", "Read y@Notice.pdf "],
+// typed against, a chip is plain words: they go as its @ token typed against, with no File block
+for (const [edge, typed, words] of [
+  ["end", `Read ${chip("Notice.pdf")}x`, "Read @Notice.pdfx"],
+  ["start", `Read y${chip("Notice.pdf")} `, "Read y@Notice.pdf "],
 ] as const) {
   test(`a token typed against at its ${edge} sends no File block`, async () => {
     await room();
     await type("Read @no");
     await h!.settle();
     await h!.key({ key: "Enter", keyCode: 13 });
-    expect(field().value).toBe("Read @Notice.pdf ");
+    expect(field().value).toBe(`Read ${chip("Notice.pdf")} `);
     await type(typed);
     expect(await h!.key({ key: "Enter", keyCode: 13 })).toBe(true);
     expect(h!.sent("send_prompt")).toEqual([
-      { thread: THREAD, content: [{ text: { text: typed } }] },
+      { thread: THREAD, content: [{ text: { text: words } }] },
     ]);
   });
 }

@@ -332,4 +332,6 @@ export const HI = {
   "Condense the conversation so far, to leave room to keep going": null,
   // the composer's paperclip, which brings files from the computer into the matter (bring-in): its name. Hindi later
   "Attach files": null,
+  // a paper's chip in the composer and in a sent question, as assistive technology reads it. Hindi later
+  "Document, {name}": null,
 } as const;

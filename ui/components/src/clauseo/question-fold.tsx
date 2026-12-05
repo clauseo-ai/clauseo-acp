@@ -4,7 +4,7 @@
 // only its start while folded: a 50-page or 6 MiB question costs a few lines of layout until Show all. A shorter one
 // is drawn whole under the clamp and measured only as its box changes size (a ResizeObserver), to know whether the
 // clamp cut anything; eight lines or fewer, it looks as it always did and offers no toggle.
-import { useId, useLayoutEffect, useRef, useState, type Ref } from "react";
+import { useId, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { langOfText } from "../lib/script.ts";
 import { th } from "../lib/words-thread.ts";
 import { useWords } from "../lib/words.ts";
@@ -27,7 +27,17 @@ function threadOf(el: HTMLElement | null): HTMLElement | null {
 
 /** The question's words, folded past eight lines. `ref` is the paragraph's (the room's "asked" node, which the
  * pinned question measures). */
-export function FoldedQuestion({ text, ref }: { text: string; ref?: Ref<HTMLParagraphElement> }) {
+export function FoldedQuestion({
+  text,
+  ref,
+  render,
+}: {
+  text: string;
+  ref?: Ref<HTMLParagraphElement>;
+  /** How the shown words draw, such as with the papers they name as chips (each text run in a Say of its own); the
+   * words as they are without it. */
+  render?: ((shown: string) => ReactNode) | undefined;
+}) {
   const w = useWords();
   const id = useId();
   const long = text.length > FOLD_CHARS;
@@ -82,7 +92,7 @@ export function FoldedQuestion({ text, ref }: { text: string; ref?: Ref<HTMLPara
         lang={langOfText(text)}
         data-folded={open ? undefined : ""}
       >
-        <Say>{shown}</Say>
+        {render === undefined ? <Say>{shown}</Say> : render(shown)}
       </p>
       {folds && (
         <button

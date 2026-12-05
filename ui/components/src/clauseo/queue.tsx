@@ -3,7 +3,7 @@
 // The queue sends the next message once an answer finishes; after the lawyer stops an answer, or an answer fails, it
 // holds until the lawyer sends. Here too: the wait for another conversation in the same matter, and the note an answer
 // carries when the lawyer's words moved a running search aside.
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "../ui/button.tsx";
 import { IconFold } from "../icons/icons.tsx";
 import { useMatterWords } from "../lib/words-matters.ts";
@@ -26,8 +26,11 @@ function QueueItem({
   onRemove,
   onSendNow,
   testIds,
+  renderText,
 }: {
   item: QueuedMessage;
+  /** How its words draw, such as with the papers they name as chips; the words as they are without it. */
+  renderText?: ((item: QueuedMessage) => ReactNode) | undefined;
   index: number;
   when: string | null;
   onEdit: OnEdit;
@@ -103,7 +106,7 @@ function QueueItem({
   return (
     <li className="queue-item" data-testid={testIds?.row} data-turn={item.turn}>
       <p className="queue-text">
-        <Say>{item.text}</Say>
+        {renderText === undefined ? <Say>{item.text}</Say> : renderText(item)}
       </p>
       <span className="queue-acts">
         <span className="queue-more">
@@ -167,6 +170,7 @@ const SHOWN = 2;
  * head says nothing goes until the lawyer sends, so the rows say nothing of it. */
 export function QueueStrip({
   items,
+  renderText,
   held: heldProp = null,
   copyOf = null,
   resume = null,
@@ -181,6 +185,8 @@ export function QueueStrip({
   testIds,
 }: {
   items: readonly QueuedMessage[];
+  /** How each message's words draw (QueueItem's); the words as they are without it. */
+  renderText?: ((item: QueuedMessage) => ReactNode) | undefined;
   held?: QueueHold | null;
   /** A queued message is the host's copy of one held for an update or a sign-in (copy_of), with the agent's
    * name for a sign-in: a line says why it waits, while no update is installing (whose own line says it). */
@@ -372,6 +378,7 @@ export function QueueStrip({
             onRemove={(id) => press(id, onRemove)}
             onSendNow={(id) => press(id, onSendNow)}
             testIds={testIds}
+            renderText={renderText}
           />
         ))}
       </ol>

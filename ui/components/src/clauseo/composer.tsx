@@ -20,7 +20,7 @@ import { useThreadWords } from "../lib/words-thread.ts";
 import type { Paper } from "./matter.ts";
 import { dur, ease } from "./motion.ts";
 import { mayTakeFocus, pressOwn, replaceAll } from "./composer-edit.ts";
-import { mentionText } from "./composer-mention-text.ts";
+import { copyPapers, FieldPapers, pastePapers } from "./composer-papers.ts";
 import { useFieldFit } from "./composer-fit.ts";
 import { sendsOnEnter } from "./composer-keys.ts";
 import type { MenuShown } from "./composer-menu.tsx";
@@ -219,14 +219,24 @@ export function Composer<V extends string = string>({
   // changes as the lawyer types, so passing the prop through would rewrite the field's child mid-composition
   // a draft's long pastes come back as their chips (paste-chips.tsx), as they were, and its typed words into the field
   const [start] = useState(() => draftIn(initialText));
-  const initial = start.typed;
+  // the field's papers, each shown as a chip and going as its `@` token (composer-papers.ts)
+  const [fieldPapers] = useState(() => new FieldPapers());
+  const initial = fieldPapers.toChips(start.typed, start.papers);
   const chips = usePasteChips(start.pastes.map(chipOf));
   const [boxEmpty, setEmpty] = useState(() => initial.trim() === "");
   const empty = boxEmpty && chips.list.length === 0;
   const area = useRef<HTMLTextAreaElement>(null);
   const composing = useRef(false);
   // what the composer holds, its words and chips apart: per keystroke, with no copy of a long paste
-  const draft = (): Draft => ({ typed: area.current?.value ?? "", pastes: chips.pastes() });
+  // chips go as their papers' `@` tokens, with the papers beside the words; a field with none reads as it is
+  const draft = (): Draft => {
+    const value = area.current?.value ?? "";
+    const named = fieldPapers.inText(value);
+    const typed = fieldPapers.toWire(value);
+    return named.length === 0
+      ? { typed, pastes: chips.pastes() }
+      : { typed, pastes: chips.pastes(), papers: named };
+  };
   // all the composer holds as the one string it goes as: built only to send, or to check what was sent
   const asked = () => sentOf(draft());
   // a clear asked for while an input method composed: what the field held then, cleared at the composition's end
@@ -249,9 +259,7 @@ export function Composer<V extends string = string>({
   const tokenSync = useRef<(() => void) | null>(null);
   // the menu's chunk answers the handle's `mentioned` through this; before it lands there are no tokens
   const picks = useRef<(() => readonly MentionItem[]) | null>(null);
-  // the papers mentioned here, by their token's text: the menu's picks and the handle's `mention`s alike; and how the
-  // menu's chunk, once it has landed, finds the tokens of papers the handle put in
-  const mentionKnown = useRef(new Map<string, MentionItem>());
+  // how the menu's chunk, once it has landed, finds the chips of papers the handle put in
   const rescan = useRef<(() => void) | null>(null);
   const hasCommands = commands !== undefined && commands.length > 0;
   const hasMenu = hasCommands || mentions !== undefined;
@@ -295,13 +303,15 @@ export function Composer<V extends string = string>({
   // the field's words and the chips together set to `next`, as it holds them apart: the chips first, so the field's
   // input event reads them, and one undo step for both (usePasteChips); a field the engine left as it was is told here
   const replace = (a: HTMLTextAreaElement, next: Draft, focus: boolean, inPlace = false) => {
-    const { typed } = next;
+    const typed = fieldPapers.toChips(next.typed, next.papers);
     const was = a.value;
     const step = chips.set(chipsFor(chips.now(), next.pastes), typed);
     if (inPlace) a.value = typed;
     const engine = !inPlace && replaceAll(a, typed, focus);
     if (step !== null) step.engine = engine && was !== typed;
     if (!engine || was === typed) changed();
+    // words given back with their papers: the tokens find their chips
+    if ((next.papers?.length ?? 0) > 0) rescan.current?.();
   };
   const put = (next: string | Draft) => {
     const a = area.current;
@@ -348,7 +358,9 @@ export function Composer<V extends string = string>({
       replace(a, next, mayTakeFocus(a), inPlace);
       return;
     }
-    const joined = joinDrafts(draft(), next, "\n\n");
+    // in the field's own words: its chips as chips, and the words added with theirs
+    const shownNext = { ...next, typed: fieldPapers.toChips(next.typed, next.papers) };
+    const joined = joinDrafts({ typed: a.value, pastes: chips.pastes() }, shownNext, "\n\n");
     const { selectionStart, selectionEnd, selectionDirection } = a;
     const focused = a.ownerDocument.activeElement === a;
     const step = chips.set(chipsFor(chips.now(), joined.pastes), joined.typed);
@@ -362,6 +374,7 @@ export function Composer<V extends string = string>({
     a.setSelectionRange(selectionStart, selectionEnd, selectionDirection);
     if (step !== null) step.engine = engine;
     if (!engine) changed();
+    if ((next.papers?.length ?? 0) > 0) rescan.current?.();
   };
   // the held clear, fill and append, once the composition is over; in place when the field is losing focus, which it
   // never takes back
@@ -381,9 +394,8 @@ export function Composer<V extends string = string>({
   const mention = (items: readonly MentionItem[]) => {
     const a = area.current;
     if (a === null || items.length === 0 || composing.current) return;
-    for (const item of items) mentionKnown.current.set(mentionText(item.text), item);
     const words = `${a.value === "" || /\s$/u.test(a.value) ? "" : " "}${items
-      .map((item) => mentionText(item.text))
+      .map((item) => fieldPapers.textOf(item))
       .join(" ")} `;
     a.focus();
     const at = a.value.length;
@@ -411,7 +423,7 @@ export function Composer<V extends string = string>({
     clear: (only) => clear(only),
     fill: (text) => fill(text),
     append: (text) => append(text),
-    mentioned: () => picks.current?.() ?? [],
+    mentioned: () => picks.current?.() ?? fieldPapers.inText(area.current?.value ?? ""),
     mention,
   }));
   // the room keeps the composer's height, so what scrolls into view on a phone stands above it, and the turned page
@@ -536,8 +548,16 @@ export function Composer<V extends string = string>({
             }}
             onInput={(e) => changed(true, (e.nativeEvent as InputEvent).inputType)}
             onPaste={(e) => {
-              if (!composing.current) pasteLong(e, chips, changed);
+              if (composing.current) return;
+              // words copied with chips come back as those chips
+              if (pastePapers(e, e.currentTarget, fieldPapers)) {
+                rescan.current?.();
+                return;
+              }
+              pasteLong(e, chips, changed);
             }}
+            onCopy={(e) => copyPapers(e, e.currentTarget, fieldPapers, false)}
+            onCut={(e) => copyPapers(e, e.currentTarget, fieldPapers, true)}
             onCompositionStart={() => {
               composing.current = true;
             }}
@@ -592,7 +612,7 @@ export function Composer<V extends string = string>({
                 onShown={setShown}
                 sync={tokenSync}
                 picks={picks}
-                known={mentionKnown}
+                papers={fieldPapers}
                 rescan={rescan}
                 testIds={{ menu: testIds?.menu, item: testIds?.menuItem }}
                 frame={frameRef}

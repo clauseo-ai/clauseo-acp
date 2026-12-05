@@ -41,10 +41,10 @@ a window, so a dialog is a seam the desktop fills (as `BringInConfirm` is).
   `BringIn`, but it can't choose a computer path that gets copied without one of the two.
 - **In the composer.** A paperclip ("Attach files") at the field's start, shown only with a
   matter open (Quick questions included); on Home, with no matter open, there is no button.
-  Each copy is then named in the field as an `@` paper token, found by its path in the matter's
-  list (`list_papers`), as a pick from the `@` menu is; a folder, or a copy the list doesn't name
-  yet, goes by its quoted name. A drop's copies are named the same way. A closed picker changes
-  nothing.
+  Each copy is then named in the field as its paper's chip, found by its path in the matter's
+  list (`list_papers`), as a pick from the `@` menu is, and goes as that paper's `@` token with
+  its File block; a folder, or a copy the list doesn't name yet, goes by its quoted name. A
+  drop's copies are named the same way. A closed picker changes nothing.
 
 ## Consequences
 

@@ -11,6 +11,7 @@
 // queued message (the strip gone or going with it) the composer also says it had gone. Never the host's message. An edit's key is its own
 // (`edit:${turn}`), so Remove and Send now still go while it is on its way.
 import { useEffect, useMemo, useRef, useState } from "react";
+import { AskedText } from "./thread/asked-papers.tsx";
 import { QueueStrip } from "@clauseo/components/clauseo/queue.tsx";
 import type { QueueHold } from "@clauseo/components/clauseo/queue-model.ts";
 import { errorWords } from "@clauseo/components/lib/words-errors.ts";
@@ -181,6 +182,13 @@ export function LiveQueueStrip({
   return (
     <QueueStrip
       items={queue}
+      // the papers a queued message names show as chips in its words, as the sent question's do
+      renderText={(item) => {
+        const entry = queue.find((q) => q.id === item.id)?.entry;
+        return entry === undefined ? undefined : (
+          <AskedText text={item.text} content={entry.content} />
+        );
+      }}
       held={hold}
       copyOf={copy === null ? null : { cause: copy, agent: planNameOf(plan) }}
       resume={resume}

@@ -40,6 +40,8 @@ import { stamp } from "./clock.ts";
 import { useAgentPlan } from "./agent-plan.ts";
 import { LiveHandoff, LiveModelSwitch } from "./handoff-divider.tsx";
 import { CondenseRow } from "./condense-row.tsx";
+import { AskedText } from "./asked-papers.tsx";
+import { askedRuns } from "./asked-papers.ts";
 import { isolated, shownOf } from "./content.ts";
 import { downloadNameOf, noticeLine, toolNotStartedLine } from "./notice-words.ts";
 import { isCaseLawOutOfCredit } from "./case-law-notice.ts";
@@ -112,18 +114,24 @@ function Question({
   // UD2: the first read's prompt never shows, by its turn (first-read/marks.ts), never by its words
   useSyncExternalStore(subscribeMarks, firstReadMarks, firstReadMarks);
   const text = isFirstReadTurn(entry.turn) ? frd(w.lang, "Clauseo's first read") : asked;
+  // the papers its words name show as chips in them, as the composer showed them, and need no line of their own
+  const { drawn } = askedRuns(text, entry.content);
+  const render =
+    drawn.size === 0
+      ? undefined
+      : (shown: string) => <AskedText text={shown} content={entry.content} />;
   return (
     <div data-testid="message-user" data-entry-id={id}>
       {slots ? (
-        <QuestionLine who={w.t("You")} time={at} text={text} />
+        <QuestionLine who={w.t("You")} time={at} text={text} render={render} />
       ) : (
         <>
           <Who name={w.t("You")} time={at} />
-          <FoldedQuestion text={text} />
+          <FoldedQuestion text={text} render={render} />
         </>
       )}
       {entry.content.map((block, i) =>
-        block.text === undefined ? <ContentLine key={i} block={block} /> : null,
+        block.text === undefined && !drawn.has(i) ? <ContentLine key={i} block={block} /> : null,
       )}
     </div>
   );

@@ -33,6 +33,13 @@
     "hi_at": "2026-12-05",
     "hi_by": "Claude, for Rohan's review (0.1.1 compaction and Attach files, 2026-12-05)"
   },
+  "CHIPS-01": {
+    "en": "Document, {name}",
+    "hi": null,
+    "status": "provisional",
+    "at": "2026-12-05",
+    "by": "Claude, for Rohan's review (0.1.1 compaction and Attach files, 2026-12-05)"
+  },
   "CONDENSE-01": {
     "en": "Condensing the conversation so far…",
     "hi": null,

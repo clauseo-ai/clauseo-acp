@@ -5,6 +5,7 @@
 // the typed words, a blank line between. A draft is never split again by searching its joined string: it comes back as
 // the Draft it was. A sent string coming back from the host (a stopped question, a steer not sent, a lost edit) is
 // looked up whole among the questions this app sent (draftOf); a long one not found is one chip, as it stands.
+import type { MentionItem } from "./composer.tsx";
 
 /** A paste of this many UTF-16 units or more (about eight pages) is a chip. Measured on the probe in headless
  * Chromium: with 20,000 characters in the field no keystroke reached Event Timing's 16 ms floor. */
@@ -53,8 +54,13 @@ export function chipOf(text: string): PasteChip {
 
 /** What the composer holds, and what a conversation's draft keeps: the words typed in the field, and each long paste's
  * text in paste order. Kept apart, never joined and split again, so a chip whose text holds another's comes back
- * byte for byte. */
-export type Draft = { typed: string; pastes: readonly string[] };
+ * byte for byte. `typed` holds each paper as its `@` token, as it goes; `papers`, when there are any, are the papers
+ * those tokens name, so words given back to a field show them as chips again (composer-papers.ts). */
+export type Draft = {
+  typed: string;
+  pastes: readonly string[];
+  papers?: readonly MentionItem[] | undefined;
+};
 
 export const EMPTY_DRAFT: Draft = { typed: "", pastes: [] };
 
@@ -78,7 +84,12 @@ export function joinDrafts(there: Draft, back: Draft, sep: string): Draft {
       : back.typed === ""
         ? there.typed
         : there.typed + sep + back.typed;
-  return { typed, pastes: [...there.pastes, ...back.pastes] };
+  const papers = [...(there.papers ?? []), ...(back.papers ?? [])];
+  return {
+    typed,
+    pastes: [...there.pastes, ...back.pastes],
+    ...(papers.length === 0 ? {} : { papers }),
+  };
 }
 
 /** The questions sent lately, by the string they went as, newest last: what draftOf finds whole. Bounded, as each can

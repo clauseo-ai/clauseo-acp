@@ -1,5 +1,6 @@
 // A new conversation's title, taken from its first message (HANDOFF item 9): its words with the whitespace
-// collapsed and a leading "Without using web search," dropped, whole when 48 characters or fewer, else cut short
+// collapsed, each paper's `@` token as the paper's file name (as its chip showed it), and a leading "Without using web
+// search," dropped, whole when 48 characters or fewer, else cut short
 // with "…" (D-070): at the end of its first clause or sentence when that comes late enough, else at the last space,
 // never mid-word; only a word longer than the whole title is cut inside it. Characters are graphemes here, so a Hindi
 // vowel sign stays with its letter, and a cut falls at a space or a danda. The host counts code points
@@ -125,9 +126,21 @@ export function isTitle(title: string): boolean {
   return points.some((p, i) => !WHITESPACE.test(p) && !within(INVISIBLE, codes[i] ?? 0));
 }
 
+/** A paper's `@` token as the composer wrote it (`@"Lease deed.pdf"`, `@Pleadings/Notice.pdf`): quoted, or a path
+ * that ends in a file's extension, standing alone. */
+const PAPER = /(^|\s)@(?:"([^"\n]+)"|(\S+\.[A-Za-z0-9]{1,8}))(?=\s|$)/gu;
+
+/** `message` with each paper's `@` token as the paper's file name, as its chip showed it. */
+function papersNamed(message: string): string {
+  return message.replace(PAPER, (_, before: string, quoted?: string, bare?: string) => {
+    const path = quoted ?? bare ?? "";
+    return before + path.slice(path.lastIndexOf("/") + 1);
+  });
+}
+
 /** The title a first message gives its conversation, or null when it gives none the host would take. */
 export function titleOf(message: string): string | null {
-  const whole = message
+  const whole = papersNamed(message)
     .split(/\s+/u)
     .filter((word) => word !== "")
     .join(" ");

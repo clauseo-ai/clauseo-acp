@@ -19,6 +19,37 @@
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
+  /* a paper the question names (asked-papers.tsx): the composer's chip, a small raised pill in the question's line */
+  .asked-paper {
+    @apply text-small-row font-ui text-primary;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s1);
+    max-width: 100%;
+    margin: 0 var(--s0-5);
+    padding: 0 var(--s2) 0 var(--s1);
+    vertical-align: middle;
+    border-radius: var(--r-chip);
+    background: var(--surface);
+    box-shadow: var(--e1);
+    white-space: nowrap;
+  }
+  .asked-paper-icon {
+    display: flex;
+    color: var(--quiet);
+  }
+  .asked-paper-icon[data-tone="word"] {
+    color: var(--file-word);
+  }
+  .asked-paper-icon[data-tone="pdf"] {
+    color: var(--file-pdf);
+  }
+  .asked-paper-icon[data-tone="excel"] {
+    color: var(--file-excel);
+  }
+  .asked-paper-icon[data-tone="powerpoint"] {
+    color: var(--file-powerpoint);
+  }
   /* a question past eight lines, folded by the line clamp, which needs no measure (question-fold.tsx); eight lines
      or fewer, nothing is cut and it draws as it did */
   .asked[data-folded] {

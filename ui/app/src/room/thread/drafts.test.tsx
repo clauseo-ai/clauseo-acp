@@ -2,6 +2,7 @@
 // Each matter's draft outlives its Work: the room keeps the drafts above Work's key (room.tsx), so leaving a matter and
 // coming back finds the words where the lawyer left them, as a refused send's "Your question is kept." promises. A
 // picked paper or command comes back at least as its own words, never dropped.
+import { chip } from "@clauseo/components/clauseo/composer-mention-fixture.tsx";
 import { act, createRef } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { settled } from "@clauseo/components/lib/late.ts";
@@ -110,7 +111,7 @@ test("a question accepted after the lawyer left its matter doesn't come back as 
   expect(field().value).toBe("And clause ten?");
 });
 
-test("tokens survive a visit to another conversation as their own words: a paper's @\"path\" and a command's /name", async () => {
+test("tokens survive a visit to another conversation: a command's /name as words, a paper as its chip, still sent with it", async () => {
   const drafts: Drafts = new Map();
   host = document.createElement("div");
   document.body.append(host);
@@ -162,14 +163,23 @@ test("tokens survive a visit to another conversation as their own words: a paper
   await enter();
   await insert("/review compare @bo");
   await enter();
+  // the draft keeps the words as they go, and the paper they name
   const words = '/review compare @"Pleadings/Board minutes.pdf" ';
-  expect(field().value).toBe(words);
+  const shown = `/review compare ${chip("Board minutes.pdf")} `;
+  const paper = {
+    id: "f-1",
+    label: "Board minutes.pdf",
+    detail: "Pleadings",
+    text: "Pleadings/Board minutes.pdf",
+  };
+  expect(field().value).toBe(shown);
   expect(handle.current?.mentioned().map((m) => m.id)).toEqual(["f-1"]);
-  expect(drafts.get(A)).toEqual({ typed: words, pastes: [] });
-  // to another conversation and back: the words exactly, the tokens' text in them
+  expect(drafts.get(A)).toEqual({ typed: words, pastes: [], papers: [paper] });
+  // to another conversation and back: the words exactly, the paper as its chip again, still mentioned
   await show(B);
   expect(field().value).toBe("");
   await show(A);
-  expect(drafts.get(A)).toEqual({ typed: words, pastes: [] });
-  expect(field().value).toBe(words);
+  expect(drafts.get(A)).toEqual({ typed: words, pastes: [], papers: [paper] });
+  expect(field().value).toBe(shown);
+  expect(handle.current?.mentioned().map((m) => m.id)).toEqual(["f-1"]);
 });

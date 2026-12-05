@@ -15,6 +15,7 @@
 //   would split the run, and kerning across the split moved the words after it: the spike's M3), and draws only the
 //   boxes, each placed from a Range over the token's characters. Built with text nodes and createElement only.
 import { FACE } from "./composer-menu-logic.ts";
+import { isChipText } from "./composer-papers.ts";
 import {
   scanTokens,
   shiftTokens,
@@ -36,6 +37,25 @@ const STRAIGHT: Readonly<Record<string, string>> = {
   "\u2019": "'",
 };
 
+/** Where one paper's chip stands (composer-papers.ts): its range in the field, its text, and the box of each line its
+ * characters stand on, in px from the overlay's top left as it shows (its scroll taken off). */
+export type ChipPlace = {
+  start: number;
+  end: number;
+  text: string;
+  rects: readonly { left: number; top: number; width: number; height: number }[];
+};
+
+/** The chips of a draw, and the overlay's box they stand in (px from the field's box), for the layer over the words
+ * to take. */
+export type ChipLayout = {
+  box: { left: number; top: number; width: number; height: number };
+  places: readonly ChipPlace[];
+};
+
+/** A chip's box stands this far inside its line's, top and bottom, so a chip reads as a chip, not a highlight. */
+const CHIP_INSET = 2;
+
 export type Tokens = {
   /** The tokens that count now, in order: those standing alone (one typed against is plain text while it is). */
   now: () => readonly Token[];
@@ -53,6 +73,8 @@ export type Tokens = {
   rescan: () => void;
   /** Takes the listeners off and empties the overlay. */
   stop: () => void;
+  /** Deletes the range through the engine, so undo brings it back: a chip's ×. */
+  remove: (range: { start: number; end: number }) => void;
 };
 
 const px = (v: string) => {
@@ -66,6 +88,7 @@ export function holdTokens(
   overlay: HTMLElement,
   composing: { readonly current: boolean },
   texts: readonly string[],
+  onChips?: (layout: ChipLayout) => void,
 ): Tokens {
   const doc = field.ownerDocument;
   const view = doc.defaultView;
@@ -75,12 +98,29 @@ export function holdTokens(
   let tokens: Token[] = scanTokens(value, listed, []);
   let pending: Token | null = null;
   const text = doc.createTextNode("");
+  // the chips last told, as one string, so a draw that moves none tells nothing
+  let told = "";
+  const NONE = "none";
+  const tell = (places: ChipPlace[]) => {
+    const box = {
+      left: field.offsetLeft,
+      top: field.offsetTop,
+      width: overlay.offsetWidth,
+      height: overlay.offsetHeight,
+    };
+    const layout = { box, places };
+    const now = places.length === 0 ? NONE : JSON.stringify(layout);
+    if (now === told) return;
+    told = now;
+    onChips?.(layout);
+  };
 
   /** The overlay laid over the field, the field's words in it, and a box behind each token. */
   const draw = () => {
     const shown = standing(value, tokens);
     if (shown.length === 0) {
       if (overlay.firstChild !== null) overlay.replaceChildren();
+      tell([]);
       return;
     }
     const style = view?.getComputedStyle(field);
@@ -105,24 +145,40 @@ export function holdTokens(
     const left = base.left + overlay.clientLeft - overlay.scrollLeft;
     const top = base.top + overlay.clientTop - overlay.scrollTop;
     const boxes: HTMLElement[] = [];
+    const places: ChipPlace[] = [];
     for (const t of shown) {
       if (t.end > value.length) continue;
       const range = doc.createRange();
       range.setStart(text, t.start);
       range.setEnd(text, t.end);
-      // one box for each line the token's characters stand on
+      const chip = isChipText(t.text);
+      const rects: ChipPlace["rects"][number][] = [];
+      // one box for each line the token's characters stand on; a paper's chip set inside its line
       for (const r of range.getClientRects()) {
+        const inset = chip && r.height > 4 * CHIP_INSET ? CHIP_INSET : 0;
         const box = doc.createElement("span");
         box.className = "room-token";
-        box.style.left = `${r.left - left}px`;
-        box.style.top = `${r.top - top}px`;
-        box.style.width = `${r.width}px`;
-        box.style.height = `${r.height}px`;
+        if (chip) box.dataset["paper"] = "";
+        // a chip's box a pixel in from each side too, so two chips a space apart read as two
+        const side = inset === 0 ? 0 : 1;
+        box.style.left = `${r.left - left + side}px`;
+        box.style.top = `${r.top - top + inset}px`;
+        box.style.width = `${r.width - 2 * side}px`;
+        box.style.height = `${r.height - 2 * inset}px`;
         boxes.push(box);
+        if (chip)
+          rects.push({
+            left: r.left - base.left,
+            top: r.top - base.top + inset,
+            width: r.width,
+            height: r.height - 2 * inset,
+          });
       }
+      if (chip) places.push({ start: t.start, end: t.end, text: t.text, rects });
     }
     overlay.replaceChildren(...boxes, text);
     overlay.scrollTop = field.scrollTop;
+    tell(places);
   };
 
   /** The field's value read again: the tokens moved across the edit, a pick's made, and after undo or redo, the
@@ -252,7 +308,10 @@ export function holdTokens(
   };
 
   const onScroll = () => {
-    if (tokens.length > 0) overlay.scrollTop = field.scrollTop;
+    if (tokens.length === 0) return;
+    overlay.scrollTop = field.scrollTop;
+    // a chip's icon and × stand outside the overlay's own scroll: drawn again where the chip now shows
+    if (told !== "" && told !== NONE) draw();
   };
   const resized = typeof ResizeObserver === "function" ? new ResizeObserver(() => draw()) : null;
   resized?.observe(field);
@@ -283,6 +342,7 @@ export function holdTokens(
     },
     sync: () => read(false),
     rescan: () => read(true),
+    remove: (range) => remove(range, "deleteContentBackward"),
     stop: () => {
       field.removeEventListener("beforeinput", onBeforeInput);
       field.removeEventListener("input", onInput);
