@@ -11,6 +11,7 @@
 import { lazy, memo, Suspense, use, useState, useSyncExternalStore } from "react";
 import { QuestionLine, Who } from "@clauseo/components/clauseo/answer.tsx";
 import { FoldedQuestion } from "@clauseo/components/clauseo/question-fold.tsx";
+import { FOLD_CHARS } from "@clauseo/components/clauseo/question-fold-logic.ts";
 import { Say } from "@clauseo/components/clauseo/say.tsx";
 import { useDisplay } from "@clauseo/components/lib/display.ts";
 import { revealKey } from "@clauseo/components/lib/words-ui.ts";
@@ -42,6 +43,7 @@ import { LiveHandoff, LiveModelSwitch } from "./handoff-divider.tsx";
 import { CondenseRow } from "./condense-row.tsx";
 import { AskedText } from "./asked-papers.tsx";
 import { askedRuns } from "./asked-papers.ts";
+import { useMatterFolder } from "../folder-support.ts";
 import { isolated, shownOf } from "./content.ts";
 import { downloadNameOf, noticeLine, toolNotStartedLine } from "./notice-words.ts";
 import { isCaseLawOutOfCredit } from "./case-law-notice.ts";
@@ -114,24 +116,27 @@ function Question({
   // UD2: the first read's prompt never shows, by its turn (first-read/marks.ts), never by its words
   useSyncExternalStore(subscribeMarks, firstReadMarks, firstReadMarks);
   const text = isFirstReadTurn(entry.turn) ? frd(w.lang, "Clauseo's first read") : asked;
-  // the papers its words name show as chips in them, as the composer showed them, and need no line of their own
-  const { drawn } = askedRuns(text, entry.content);
+  // the papers its words name show as chips in them, as the composer showed them, and need no line of their own, but
+  // while the fold may hide a chip every paper keeps its line, so none is missing until Show all
+  const { drawn } = askedRuns(text, entry.content, useMatterFolder());
+  const [folded, setFolded] = useState(() => text.length > FOLD_CHARS);
   const render =
     drawn.size === 0
       ? undefined
       : (shown: string) => <AskedText text={shown} content={entry.content} />;
+  const lined = (i: number) => !drawn.has(i) || folded;
   return (
     <div data-testid="message-user" data-entry-id={id}>
       {slots ? (
-        <QuestionLine who={w.t("You")} time={at} text={text} render={render} />
+        <QuestionLine who={w.t("You")} time={at} text={text} render={render} onFolded={setFolded} />
       ) : (
         <>
           <Who name={w.t("You")} time={at} />
-          <FoldedQuestion text={text} render={render} />
+          <FoldedQuestion text={text} render={render} onFolded={setFolded} />
         </>
       )}
       {entry.content.map((block, i) =>
-        block.text === undefined && !drawn.has(i) ? <ContentLine key={i} block={block} /> : null,
+        block.text === undefined && lined(i) ? <ContentLine key={i} block={block} /> : null,
       )}
     </div>
   );

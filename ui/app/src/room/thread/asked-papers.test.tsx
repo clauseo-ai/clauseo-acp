@@ -3,6 +3,7 @@
 // attached document is that document's chip in the question's words, and its "Attached" line goes; an `@` word that
 // names no attached document, or one typed against, stays as written, and a document the words don't name keeps its
 // line.
+import { act } from "react";
 import { afterEach, expect, test } from "vitest";
 import { header, reset, userMessage } from "../../testing/stream-script.ts";
 import type { ContentBlock, ViewEntry } from "../../transport/protocol.ts";
@@ -67,4 +68,43 @@ test("the sent question shows its papers as chips in its words, with no Attached
   // the names in the Attached lines are isolated (content.ts): Notes.docx keeps its line, the Lease deed has none
   expect(question.textContent).toMatch(/Attached: \u2068Notes\.docx\u2069/u);
   expect(question.textContent).not.toMatch(/Attached: \u2068Lease deed/u);
+});
+
+test("a token names the document at its own path in the matter, never a deeper one whose path ends the same", () => {
+  // the deeper Notice.pdf first, as a find by path end would take it for both
+  const content = [link("Pleadings/Notice.pdf"), link("Notice.pdf")];
+  const text = "@Pleadings/Notice.pdf and @Notice.pdf";
+  for (const folder of [null, "Matters/Sharma", "/Users/mehra/Matters/Sharma"]) {
+    const { drawn } = askedRuns(text, content, folder);
+    expect([...drawn].sort((a, b) => a - b)).toEqual([0, 1]);
+  }
+  // with the matter's folder known, a token names only the document at that path: the deeper one keeps its line
+  expect(askedRuns("@Notice.pdf", [link("Pleadings/Notice.pdf")], "Matters/Sharma").drawn).toEqual(
+    new Set(),
+  );
+  // a folder written another way than the links (a link elsewhere): the nearest by path end
+  expect(askedRuns("@Notice.pdf", content, "Elsewhere/Other").drawn).toEqual(new Set([1]));
+});
+
+test("while the fold may hide a paper's chip, every paper keeps its Attached line; Show all draws the chips", async () => {
+  const filler = "The tenant says the notice came late and the deposit is held back. ".repeat(80);
+  const q = userMessage(10, 1, `${filler}@"Lease deed.pdf" does the notice give enough time?`);
+  const entry: ViewEntry = {
+    user_message: {
+      ...q.user_message!,
+      content: [...q.user_message!.content, link("Lease deed.pdf")],
+    },
+  };
+  h = await mountRoom();
+  h.deliver([reset([entry], header())]);
+  await h.settle();
+  const question = () => h!.one("message-user")!;
+  // folded, the paper is past the words drawn: its line stands
+  expect(h.all("asked-paper")).toHaveLength(0);
+  expect(question().textContent).toMatch(/Attached: ⁨Lease deed\.pdf⁩/u);
+  const toggle = question().querySelector<HTMLButtonElement>(".asked-fold");
+  await act(async () => toggle?.click());
+  await h.settle();
+  expect(h.all("asked-paper")).toHaveLength(1);
+  expect(question().textContent).not.toMatch(/Attached: ⁨Lease deed/u);
 });

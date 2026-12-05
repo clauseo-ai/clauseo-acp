@@ -31,9 +31,13 @@ export function FoldedQuestion({
   text,
   ref,
   render,
+  onFolded,
 }: {
   text: string;
   ref?: Ref<HTMLParagraphElement>;
+  /** Told whether the fold hides some of the question now (folded, not open): a caller that draws something of the
+   * words elsewhere (the papers' Attached lines) can keep it while the fold may hide it. */
+  onFolded?: ((folded: boolean) => void) | undefined;
   /** How the shown words draw, such as with the papers they name as chips (each text run in a Say of its own); the
    * words as they are without it. */
   render?: ((shown: string) => ReactNode) | undefined;
@@ -78,6 +82,8 @@ export function FoldedQuestion({
   }, [open]);
 
   const folds = long || cut || open;
+  const folded = folds && !open;
+  useLayoutEffect(() => onFolded?.(folded), [folded, onFolded]);
   const shown = long && !open ? startOf(text, FOLD_CHARS) : text;
   return (
     <>

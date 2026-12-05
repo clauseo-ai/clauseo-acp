@@ -6,11 +6,12 @@ import { fileToneOf, fileTypeIcon } from "@clauseo/components/icons/file-type.ts
 import { useThreadWords } from "@clauseo/components/lib/words-thread.ts";
 import { chipLabel } from "@clauseo/components/clauseo/composer-papers.ts";
 import type { ContentBlock } from "../../transport/protocol.ts";
+import { useMatterFolder } from "../folder-support.ts";
 import { askedRuns } from "./asked-papers.ts";
 
 export function AskedText({ text, content }: { text: string; content: readonly ContentBlock[] }) {
   const w = useThreadWords();
-  const { runs } = askedRuns(text, content);
+  const { runs } = askedRuns(text, content, useMatterFolder());
   return (
     <>
       {runs.map((run, i) => {

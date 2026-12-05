@@ -1,7 +1,9 @@
 // The papers a sent question names, drawn in its words as chips (asked-papers.tsx), as the composer showed them: each
 // `@` token the composer wrote for a paper (`@"Lease deed.pdf"`, `@Pleadings/Notice.pdf`; composer-papers.ts) that
-// stands alone and names one of the question's attached documents (a resource link whose path ends in the token's
-// path) is that document's chip; any other `@` word stays as written. A document drawn this way needs no "Attached"
+// stands alone and names one of the question's attached documents is that document's chip; any other `@` word stays as
+// written. The token's path is in the matter folder and the link's is the whole path: the link at the matter folder
+// and that path is the one, and with the folder unknown (or written another way than the links), the link nearest the
+// folder's top whose path ends in the token's, so `@Notice.pdf` never takes `Pleadings/Notice.pdf` when both went. A document drawn this way needs no "Attached"
 // line of its own under the question; one the words don't name keeps it. Pure: rows.tsx reads it per question.
 import type { ContentBlock } from "../../transport/protocol.ts";
 
@@ -20,10 +22,38 @@ function pathOf(uri: string): string {
   }
 }
 
-/** The question's words as runs, and the indexes of the content blocks a chip in them draws. */
+/** The link of `links` that `path`, a path in the matter folder, names. With `folder` (the matter's folder for display,
+ * MatterSummary's folder_display: below the home folder the part after it, elsewhere the whole path) written as the
+ * links write it, only the link at that folder and path; else the shortest link whose path ends in it, the one nearest
+ * the folder's top. None when no link fits. */
+function linkOf<L extends { path: string }>(
+  links: readonly L[],
+  path: string,
+  folder: string | null,
+): L | undefined {
+  const tail = `/${path}`;
+  if (folder !== null && folder !== "") {
+    const base = folder.replaceAll("\\", "/").replace(/\/+$/u, "");
+    const at = base.startsWith("/") ? base : `/${base}`;
+    if (links.some((l) => l.path.startsWith(`${base}/`) || l.path.includes(`${at}/`)))
+      return links.find((l) => l.path === `${base}${tail}` || l.path.endsWith(`${at}${tail}`));
+  }
+  let best: L | undefined;
+  for (const l of links)
+    if (
+      (l.path === path || l.path.endsWith(tail)) &&
+      (best === undefined || l.path.length < best.path.length)
+    )
+      best = l;
+  return best;
+}
+
+/** The question's words as runs, and the indexes of the content blocks a chip in them draws. `folder` is the open
+ * matter's folder for display, null when unknown. */
 export function askedRuns(
   text: string,
   content: readonly ContentBlock[],
+  folder: string | null = null,
 ): { runs: AskedRun[]; drawn: ReadonlySet<number> } {
   const links = content.flatMap((block, i) =>
     block.resource_link === undefined
@@ -46,9 +76,7 @@ export function askedRuns(
     const alone =
       (at === 0 || WS.test(text[at - 1] ?? "")) && (end >= text.length || WS.test(text[end] ?? ""));
     const path = m[1] ?? m[2] ?? "";
-    const link = alone
-      ? links.find((l) => l.path === path || l.path.endsWith(`/${path}`))
-      : undefined;
+    const link = alone ? linkOf(links, path, folder) : undefined;
     if (link === undefined) continue;
     if (at > from) runs.push({ text: text.slice(from, at) });
     runs.push({ paper: { path, name: link.name } });
