@@ -170,7 +170,7 @@ test("more chats than one list holds: an export says choose the zip again, an ap
   );
   await rig.press("bo-look-codex");
   expect(rig.text("bo-more")).toBe(
-    "1,240 more than one list holds. Bring these over, then look at them again for the rest.",
+    "There are more on this computer than one list holds. Bring these over, then look at them again for the rest.",
   );
 });
 
@@ -196,4 +196,25 @@ test("no tools left to bring over says so, with the way to add one by its addres
     "No tools left to bring over from Claude Desktop, Claude Code or Codex.",
   );
   expect(rig.pane().textContent).toContain("add it in Tools by its web address");
+});
+
+test("a folder picker that fails says so beside the destination, with Try again; a cancelled one changes nothing", async () => {
+  let opens = 0;
+  rig = await mount(new FakeBringOver(), {
+    folder: () => {
+      opens += 1;
+      if (opens === 1) throw new Error("the dialog failed");
+      if (opens === 2) return null;
+      return { folder: "f1", display: "Documents/Cases" };
+    },
+  });
+  const before = rig.text("bo-where-line");
+  await rig.press("bo-change-folder");
+  expect(rig.text("bo-folder-failed")).toBe("Clauseo couldn't open the folder picker.Try again");
+  expect(rig.text("bo-where-line")).toBe(before);
+  await rig.press("bo-folder-again");
+  expect(rig.q('[data-testid="bo-folder-failed"]')).toBeNull();
+  expect(rig.text("bo-where-line")).toBe(before);
+  await rig.press("bo-change-folder");
+  expect(rig.text("bo-where-line")).toBe("A new matter, Imported chats, in Documents/Cases");
 });

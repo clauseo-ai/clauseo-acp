@@ -61,7 +61,8 @@ export const HI = {
   "Showing {shown} of {n}. Search to find the others.": null,
   "{n} left out: too large to read, or with nothing said in them.": null,
   "{n} more than one list holds. Bring these over, then choose the zip again for the rest.": null,
-  "{n} more than one list holds. Bring these over, then look at them again for the rest.": null,
+  "There are more on this computer than one list holds. Bring these over, then look at them again for the rest.":
+    null,
   "All of these are in {matter} already.": null,
   "Bring over 1 chat": null,
   "Bring over {n} chats": null,
@@ -87,6 +88,7 @@ export const HI = {
   "Look again": null,
   "Clauseo couldn't bring those chats over, so nothing was changed.": null,
   "Clauseo couldn't open the file picker.": null,
+  "Clauseo couldn't open the folder picker.": null,
   "Try again": null,
   // while the page looks, and when it could not
   "Looking for other apps on this computer…": null,

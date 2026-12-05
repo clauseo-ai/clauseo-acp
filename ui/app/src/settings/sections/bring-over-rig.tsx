@@ -19,7 +19,7 @@ export async function mount(
   host = new FakeBringOver(),
   {
     exportPath = "/Users/r/Downloads/chatgpt-export.zip" as string | null | (() => string | null),
-    folder = null as PickedFolder | null,
+    folder = null as PickedFolder | null | (() => PickedFolder | null),
     imports = {} as FakeImports,
   } = {},
 ) {
@@ -39,7 +39,7 @@ export async function mount(
     dispatch: async (envelope) => (await host.dispatch(envelope)) ?? "done",
     pickSkill: () => "/Users/r/Downloads/lease-review.zip",
     pickExport: () => (typeof exportPath === "function" ? exportPath() : exportPath),
-    pickChatsFolder: () => folder,
+    pickChatsFolder: () => (typeof folder === "function" ? folder() : folder),
   });
   provideTools(
     transport,

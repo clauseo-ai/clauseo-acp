@@ -139,7 +139,7 @@ export function ChatList({
             lang,
             appOf(phase.from) === null
               ? "{n} more than one list holds. Bring these over, then choose the zip again for the rest."
-              : "{n} more than one list holds. Bring these over, then look at them again for the rest.",
+              : "There are more on this computer than one list holds. Bring these over, then look at them again for the rest.",
             { n: phase.more.toLocaleString() },
           )}
         </p>

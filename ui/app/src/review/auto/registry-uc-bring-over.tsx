@@ -7,7 +7,11 @@ import { bo, type BringOverKey } from "@clauseo/components/lib/words-bring-over.
 import type { Entry } from "../entry.ts";
 import type { WordsRef } from "../words.ts";
 import { BringOverLine } from "../../room/home/bring-over-line.tsx";
-import { ChatsPanel, OldChats } from "../../settings/sections/bring-over-chats.tsx";
+import {
+  ChatsPanel,
+  FolderPickerFailed,
+  OldChats,
+} from "../../settings/sections/bring-over-chats.tsx";
 import { ExportGuide } from "../../settings/sections/bring-over-guide.tsx";
 import type { ChatsPhase } from "../../settings/sections/bring-over-model.ts";
 import { BringSkills, ClaudeSkillSteps } from "../../settings/sections/bring-over-skills.tsx";
@@ -351,7 +355,7 @@ const UC_BRING_OVER: Entry[] = [
   ),
   e(
     "OVER-87",
-    "{n} more than one list holds. Bring these over, then look at them again for the rest.",
+    "There are more on this computer than one list holds. Bring these over, then look at them again for the rest.",
     panel({
       k: "list",
       from: { app: "codex" },
@@ -370,6 +374,9 @@ const UC_BRING_OVER: Entry[] = [
   e("OVER-90", "Looking for other apps on this computer…", () => pane(<BringOverLooking />)),
   e("OVER-91", "Clauseo couldn't look for other apps on this computer.", () =>
     pane(<BringOverLookFailed onRetry={() => {}} />),
+  ),
+  e("OVER-92", "Clauseo couldn't open the folder picker.", () =>
+    pane(<FolderPickerFailed onRetry={() => {}} />),
   ),
 ];
 export default UC_BRING_OVER;

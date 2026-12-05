@@ -132,13 +132,18 @@ export function OldChats({
       into === null ? folder : null,
       newName,
     );
+  // a picker that fails says so beside the destination; a cancelled one changes nothing
+  const [folderFailed, setFolderFailed] = useState(false);
   const chooseFolder =
     transport.pickChatsFolder === undefined
       ? null
       : () =>
           void transport.pickChatsFolder?.().then(
-            (picked) => picked !== null && setFolder(picked),
-            () => {},
+            (picked) => {
+              setFolderFailed(false);
+              if (picked !== null) setFolder(picked);
+            },
+            () => setFolderFailed(true),
           );
   const panel = (app: ChatApp) =>
     active === app && (
@@ -173,6 +178,7 @@ export function OldChats({
           </Button>
         )}
       </PlateRow>
+      {folderFailed && chooseFolder !== null && <FolderPickerFailed onRetry={chooseFolder} />}
       {(["chatgpt", "claude"] as const).map((app) => (
         <Fragment key={app}>
           <PlateRow className="bo-row">
@@ -243,5 +249,20 @@ export function OldChats({
         );
       })}
     </Group>
+  );
+}
+
+/** The folder picker for a new matter's place did not open: said beside the destination, with Try again. */
+export function FolderPickerFailed({ onRetry }: { onRetry: () => void }) {
+  const { lang } = useDisplay();
+  return (
+    <PlateRow className="bo-row">
+      <div className="bo-panel bo-trouble" role="alert" data-testid="bo-folder-failed">
+        <p>{bo(lang, "Clauseo couldn't open the folder picker.")}</p>
+        <Button kind="tone" size="small" data-testid="bo-folder-again" onClick={onRetry}>
+          {bo(lang, "Try again")}
+        </Button>
+      </div>
+    </PlateRow>
   );
 }
