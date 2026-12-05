@@ -8,7 +8,10 @@ import type { Block, Change, Inline, Rev } from "./model.ts";
 type Place = Change["place"];
 
 type Proto = {
+  /** The file's w:ids, as the host names them. */
   ids: Set<number>;
+  /** The handles its revision elements carry (Rev.c until renumbered): one per part and w:id. */
+  handles: Set<number>;
   kind: Change["kind"];
   author: string;
   at: string | null;
@@ -21,7 +24,11 @@ type Proto = {
 const MAX_TEXT = 200;
 
 export class Changes {
-  readonly #byId = new Map<number, Proto>();
+  /** A part and w:id (a body change and a header's with the same id are two changes) to its handle, and each
+   * handle's change. */
+  readonly #byKey = new Map<string, number>();
+  readonly #keys: string[] = [];
+  readonly #byHandle = new Map<number, Proto>();
   readonly #protos: Proto[] = [];
   /** A change element with no usable w:id gets one of these, past any id a file can hold. */
   #spare = 2 ** 32;
@@ -40,20 +47,21 @@ export class Changes {
       this.#moving.set(id, name);
   }
 
-  /** The change a revision element stands for: one per w:id, the first meeting setting its author and date. */
+  /** The change a revision element stands for: one per part and w:id, the first meeting setting its author and
+   * date. Its Rev carries the change's handle, never the w:id: a file that uses an id again in another part (the body
+   * and a header) has two changes, each drawn, inked and decided as its own. */
   rev(t: Rev["t"], a: Readonly<Record<string, string>>, kind?: Change["kind"]): Rev {
     const raw = a["w:id"];
     const id = raw !== undefined && /^\d{1,10}$/.test(raw) ? Number(raw) : this.#spare++;
-    if ((t === "mf" || t === "mt") && this.#moving.size > 0) {
-      const name = [...this.#moving.values()].at(-1)!;
-      const ids = this.#moves.get(name) ?? new Set<number>();
-      if (ids.size < 10_000) ids.add(id);
-      this.#moves.set(name, ids);
-    }
-    let p = this.#byId.get(id);
-    if (p === undefined) {
-      p = {
+    const key = `${this.place ?? "body"}:${id}`;
+    let h = this.#byKey.get(key);
+    if (h === undefined) {
+      h = this.#byKey.size;
+      this.#byKey.set(key, h);
+      this.#keys.push(key);
+      const p: Proto = {
         ids: new Set([id]),
+        handles: new Set([h]),
         kind: kind ?? (t === "ins" ? "insert" : t === "del" ? "delete" : "move"),
         author: (a["w:author"] ?? "").slice(0, 200),
         at: a["w:date"] ?? null,
@@ -61,39 +69,55 @@ export class Changes {
         text: "",
         order: this.#protos.length,
       };
-      this.#byId.set(id, p);
+      this.#byHandle.set(h, p);
       this.#protos.push(p);
     }
-    return { t, c: id };
+    if ((t === "mf" || t === "mt") && this.#moving.size > 0) {
+      const name = [...this.#moving.values()].at(-1)!;
+      const handles = this.#moves.get(name) ?? new Set<number>();
+      if (handles.size < 10_000) handles.add(h);
+      this.#moves.set(name, handles);
+    }
+    return { t, c: h };
   }
 
   /** Adds words to a change's text. */
   words(rev: Rev, text: string): void {
-    const p = this.#byId.get(rev.c);
+    const p = this.#byHandle.get(rev.c);
     if (p !== undefined && p.text.length < MAX_TEXT) p.text = (p.text + text).slice(0, MAX_TEXT);
   }
 
-  /** Makes the changes these ids stand for one change: a paragraph or row inserted or deleted whole. */
-  join(ids: readonly number[]): void {
+  /** Makes the changes these handles stand for one change: a paragraph or row inserted or deleted whole, a move. */
+  join(handles: readonly number[]): void {
     const groups = [
-      ...new Set(ids.map((id) => this.#byId.get(id)).filter((p): p is Proto => p !== undefined)),
+      ...new Set(
+        handles.map((h) => this.#byHandle.get(h)).filter((p): p is Proto => p !== undefined),
+      ),
     ];
     const [first, ...rest] = groups.sort((x, y) => x.order - y.order);
     if (first === undefined) return;
     for (const p of rest) {
-      for (const id of p.ids) {
-        first.ids.add(id);
-        this.#byId.set(id, first);
+      for (const id of p.ids) first.ids.add(id);
+      for (const h of p.handles) {
+        first.handles.add(h);
+        this.#byHandle.set(h, first);
       }
       if (first.text.length < MAX_TEXT && p.text !== "")
         first.text = `${first.text} ${p.text}`.trim().slice(0, MAX_TEXT);
       p.ids.clear();
+      p.handles.clear();
     }
   }
 
-  /** The author of the change an id belongs to. */
-  authorOf(id: number): string | undefined {
-    return this.#byId.get(id)?.author;
+  /** A handle's part and w:id: what a block's hash names a change by, so it stays the same when changes elsewhere
+   * come or go. */
+  keyOf(h: number): string {
+    return this.#keys[h] ?? String(h);
+  }
+
+  /** The author of the change a handle belongs to. */
+  authorOf(h: number): string | undefined {
+    return this.#byHandle.get(h)?.author;
   }
 
   /** The changes in the order they were met, and each id's index among them. */
@@ -102,16 +126,16 @@ export class Changes {
     const list: Change[] = [];
     const index = new Map<number, number>();
     for (const p of this.#protos) {
-      if (p.ids.size === 0) continue;
+      if (p.handles.size === 0) continue;
       const ids = [...p.ids].filter((id) => id < 2 ** 32).sort((x, y) => x - y);
-      for (const id of p.ids) index.set(id, list.length);
+      for (const h of p.handles) index.set(h, list.length);
       list.push({ ids, kind: p.kind, author: p.author, at: p.at, place: p.place, text: p.text });
     }
     return { list, index };
   }
 }
 
-/** Every Rev in `blocks` and the changes lists on blocks re-pointed from w:ids to change indexes. */
+/** Every Rev in `blocks` and the changes lists on blocks re-pointed from handles to change indexes. */
 export function renumber(
   blocks: Block[],
   index: Map<number, number>,

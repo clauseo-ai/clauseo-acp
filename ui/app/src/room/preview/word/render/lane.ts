@@ -13,14 +13,11 @@ export function commentAnchor(sheet: HTMLElement, id: string): HTMLElement | nul
   );
 }
 
-/** The first element a change is drawn in: a run it covers, else the paragraph or table it is on. */
-export function changeAnchor(sheet: HTMLElement, ids: readonly number[]): HTMLElement | null {
-  for (const id of ids) {
-    const el = sheet.querySelector<HTMLElement>(`[data-r="${id}"]`);
-    if (el !== null && el.getClientRects().length > 0) return el;
-  }
-  for (const id of ids) {
-    const el = sheet.querySelector<HTMLElement>(`[data-ids~="${id}"], [data-mark~="${id}"]`);
+/** The first element change `i` (its index in Doc.changes) is drawn in: a run it covers, else the paragraph or table
+ * it is on, or its paragraph mark. */
+export function changeAnchor(sheet: HTMLElement, i: number): HTMLElement | null {
+  for (const sel of [`[data-c="${i}"]`, `[data-cs~="${i}"], [data-ck~="${i}"]`]) {
+    const el = sheet.querySelector<HTMLElement>(sel);
     if (el !== null && el.getClientRects().length > 0) return el;
   }
   return null;

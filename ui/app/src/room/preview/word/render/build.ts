@@ -226,6 +226,8 @@ function revWrap(rev: Rev, env: Env): { outer: HTMLElement; inner: HTMLElement }
     const w = document.createElement(r.t === "ins" || r.t === "mt" ? "ins" : "del");
     w.className = REV_CLASS[r.t];
     if (r.c >= 0) {
+      // the change's index (data-c) for the view's own lookups; its w:id (data-r) for the host's
+      w.dataset["c"] = String(r.c);
       w.dataset["r"] = String(env.wid(r.c));
       w.dataset["a"] = String(env.ink(r.c));
     }
@@ -298,6 +300,7 @@ function textEl(
     }
     if (x.fc !== undefined && x.fc >= 0) {
       span.classList.add("r-fmt");
+      span.dataset["c"] = String(x.fc);
       span.dataset["r"] = String(env.wid(x.fc));
       span.dataset["a"] = String(env.ink(x.fc));
       if (x.fw !== undefined) span.dataset["fw"] = String(x.fw);
@@ -541,11 +544,15 @@ function paragraph(p: Para, env: Env): HTMLElement {
     el.dataset["ch"] = String(env.ink(changes[0]!));
     if (changes.some(env.own)) el.dataset["own"] = "";
     el.dataset["ids"] = changes.map(env.wid).join(" ");
+    el.dataset["cs"] = changes.join(" ");
   }
   // the mark's changes, every one where they nest (inserted, then deleted)
   const marks: number[] = [];
-  for (let r = p.mark; r !== undefined; r = r.under) if (r.c >= 0) marks.push(env.wid(r.c));
-  if (marks.length > 0) el.dataset["mark"] = marks.join(" ");
+  for (let r = p.mark; r !== undefined; r = r.under) if (r.c >= 0) marks.push(r.c);
+  if (marks.length > 0) {
+    el.dataset["mark"] = marks.map(env.wid).join(" ");
+    el.dataset["ck"] = marks.join(" ");
+  }
   if (p.num !== undefined) {
     const n = document.createElement("span");
     n.className = "wn";
@@ -641,6 +648,7 @@ function table(t: Table, env: Env): HTMLElement {
     el.dataset["ch"] = String(env.ink(t.ch[0]!));
     if (t.ch.some(env.own)) el.dataset["own"] = "";
     el.dataset["ids"] = t.ch.map(env.wid).join(" ");
+    el.dataset["cs"] = t.ch.join(" ");
   }
   const body = document.createElement("tbody");
   for (const row of t.rows) {
@@ -648,6 +656,7 @@ function table(t: Table, env: Env): HTMLElement {
     if (row.h !== undefined) tr.style.setProperty("height", `${row.h}px`);
     if (row.rev !== undefined && row.rev.c >= 0) {
       tr.className = row.rev.t === "del" ? "r-row-del" : "r-row-ins";
+      tr.dataset["c"] = String(row.rev.c);
       tr.dataset["r"] = String(env.wid(row.rev.c));
       tr.dataset["a"] = String(env.ink(row.rev.c));
     }

@@ -95,7 +95,7 @@ export function WordView(props: WordViewProps) {
   );
   // the ids the page draws, once it is all there: a change it doesn't draw is never a step (render/drawn.ts)
   const [shown, setShown] = useState<ReadonlySet<number> | null>(null);
-  const drawnHere = (c: Change) => shown === null || c.ids.some((id) => shown.has(id));
+  const drawnHere = (i: number) => shown === null || shown.has(i);
   /** The changes the review bar steps through: every one drawn, or one person's. */
   const steps = useMemo(
     () =>
@@ -103,7 +103,7 @@ export function WordView(props: WordViewProps) {
         ? []
         : doc.changes
             .map((c, i) => ({ c, i }))
-            .filter((x) => (only === null || x.c.author === only) && drawnHere(x.c)),
+            .filter((x) => (only === null || x.c.author === only) && drawnHere(x.i)),
     // oxlint-disable-next-line react-hooks/exhaustive-deps
     [doc, only, shown],
   );
@@ -244,7 +244,7 @@ export function WordView(props: WordViewProps) {
         setActive(0);
         page.current?.setView("changes");
         setViewState("changes");
-        requestAnimationFrame(() => reveal(d.changes[0]!, true));
+        requestAnimationFrame(() => reveal(0, true));
       }
       return;
     }
@@ -338,10 +338,8 @@ export function WordView(props: WordViewProps) {
   useEffect(() => {
     const s = sheet.current;
     if (s === null || doc === null) return;
-    const author = new Map<string, string>();
-    for (const c of doc.changes) for (const id of c.ids) author.set(String(id), c.author);
-    for (const el of s.querySelectorAll<HTMLElement>("[data-r]")) {
-      const off = only !== null && author.get(el.dataset["r"] ?? "") !== only;
+    for (const el of s.querySelectorAll<HTMLElement>("[data-c]")) {
+      const off = only !== null && doc.changes[Number(el.dataset["c"])]?.author !== only;
       if (off) el.dataset["off"] = "";
       else delete el.dataset["off"];
     }
@@ -349,19 +347,18 @@ export function WordView(props: WordViewProps) {
   }, [only, doc]);
 
   // ---------- the change in hand: ringed in the text, its card outlined in the lane ----------
-  const reveal = (c: Change, scroll: boolean) => {
+  /** Rings change `i` (its index in Doc.changes) wherever it is drawn. */
+  const reveal = (i: number, scroll: boolean) => {
     const s = sheet.current;
     if (s === null) return;
     for (const el of s.querySelectorAll(".wv-ring")) el.classList.remove("wv-ring");
     let any = false;
-    for (const id of c.ids)
-      for (const el of s.querySelectorAll<HTMLElement>(`[data-r="${id}"]`)) {
-        el.classList.add("wv-ring");
-        any = true;
-      }
-    if (!any)
-      for (const id of c.ids) s.querySelector(`[data-ids~="${id}"]`)?.classList.add("wv-ring");
-    const at = changeAnchor(s, c.ids);
+    for (const el of s.querySelectorAll<HTMLElement>(`[data-c="${i}"]`)) {
+      el.classList.add("wv-ring");
+      any = true;
+    }
+    if (!any) s.querySelector(`[data-cs~="${i}"], [data-ck~="${i}"]`)?.classList.add("wv-ring");
+    const at = changeAnchor(s, i);
     if (scroll && at !== null) scrollToRect(at.getBoundingClientRect());
   };
   const scrollToRect = (r: DOMRect) => {
@@ -378,7 +375,7 @@ export function WordView(props: WordViewProps) {
     setSaid(null);
     setActive(next);
     activeId.current = s.c;
-    reveal(s.c, true);
+    reveal(s.i, true);
   };
   useEffect(() => {
     // nothing in hand, or another view: no ring anywhere, a kept element's included
@@ -387,7 +384,7 @@ export function WordView(props: WordViewProps) {
         el.classList.remove("wv-ring");
       return;
     }
-    reveal(inHand.c, false);
+    reveal(inHand.i, false);
   }, [inHand, view, doc]);
 
   // ---------- the margin lane's places, after every layout ----------
@@ -400,7 +397,7 @@ export function WordView(props: WordViewProps) {
       const c = doc.comments[i]!;
       anchors.set(`m${c.id}`, commentAnchor(s, c.id));
     }
-    if (inHand !== null) anchors.set(`c${inHand.i}`, changeAnchor(s, inHand.c.ids));
+    if (inHand !== null) anchors.set(`c${inHand.i}`, changeAnchor(s, inHand.i));
     const openCard = note === null ? null : `m${doc.comments[note]?.id ?? ""}`;
     if (folded) placeFlags(l, s, anchors, flag);
     else placeCards(l, anchors, !compact && inHand !== null ? `c${inHand.i}` : openCard);
@@ -484,10 +481,10 @@ export function WordView(props: WordViewProps) {
 
   /** Takes in hand the change drawn at `t`, if any: its run, or the paragraph or table it changed. */
   const take = (t: HTMLElement): boolean => {
-    const el = t.closest<HTMLElement>("[data-r], .wp[data-ids], .wtbl[data-ids]");
-    const wid = Number(el?.dataset["r"] ?? el?.dataset["ids"]?.split(" ")[0]);
-    if (!Number.isFinite(wid)) return false;
-    const at = steps.findIndex((s) => s.c.ids.includes(wid));
+    const el = t.closest<HTMLElement>("[data-c], .wp[data-cs], .wtbl[data-cs]");
+    const i = Number(el?.dataset["c"] ?? el?.dataset["cs"]?.split(" ")[0]);
+    if (!Number.isFinite(i)) return false;
+    const at = steps.findIndex((s) => s.i === i);
     if (at < 0 || at === active) return at >= 0;
     setSaid(null);
     setActive(at);
@@ -500,7 +497,7 @@ export function WordView(props: WordViewProps) {
     window.clearTimeout(dwell.current);
     if (view !== "changes" || e.pointerType === "touch") return;
     const t = e.target as HTMLElement;
-    if (t.closest("[data-r]") === null) return;
+    if (t.closest("[data-c]") === null) return;
     dwell.current = window.setTimeout(() => take(t), 450);
   };
   useEffect(() => () => window.clearTimeout(dwell.current), []);
@@ -647,7 +644,7 @@ export function WordView(props: WordViewProps) {
         <WordReview
           index={active}
           total={steps.length}
-          unshown={doc === null ? 0 : doc.changes.filter((c) => !drawnHere(c)).length}
+          unshown={doc === null ? 0 : doc.changes.filter((_, i) => !drawnHere(i)).length}
           onOpenInWord={props.onOpenInWord}
           said={said}
           busy={review.busy || stale}

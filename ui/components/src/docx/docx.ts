@@ -385,16 +385,20 @@ async function read(bytes: Uint8Array): Promise<Doc> {
     const el = await xml(zip, ask.part).catch(() => undefined);
     if (el !== undefined) wordsOfObject(ask.obj, el);
   }
-  // hashes before ids become indexes, with every look by value, so a block keeps its hash when a change or a look
-  // elsewhere comes or goes
+  // hashes before handles become indexes, with every look by value and every change by its part and w:id, so a
+  // block keeps its hash when a change or a look elsewhere comes or goes
   const looks = (k: string, v: unknown): unknown =>
-    typeof v !== "number"
-      ? v
-      : k === "f" || k === "fw" || k === "mf" || k === "rf"
-        ? fmts[v]
-        : k === "pf" || k === "pfw"
-          ? pfmts[v]
-          : v;
+    k === "ch" && Array.isArray(v)
+      ? v.map((h: number) => changes.keyOf(h))
+      : typeof v !== "number"
+        ? v
+        : k === "f" || k === "fw" || k === "mf" || k === "rf"
+          ? fmts[v]
+          : k === "pf" || k === "pfw"
+            ? pfmts[v]
+            : k === "c" || k === "fc" || k === "pc"
+              ? changes.keyOf(v)
+              : v;
   const hashes = body.map((b) => hash(JSON.stringify(b, looks)));
   // after the hashes: a paragraph's place in a box is its neighbours' doing
   boxes(body, pfmts);

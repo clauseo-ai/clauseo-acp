@@ -559,3 +559,22 @@ test("after a reload the change in hand is the same change, even renumbered; nev
   expect(($("[data-testid=wv-accept]") as HTMLButtonElement).disabled).toBe(true);
   expect($(".wv-ring")).toBeNull();
 });
+
+test("an id used again in another part is another change: drawn, inked, filtered and ringed as its own", async () => {
+  const sect = `<w:sectPr><w:headerReference w:type="default" r:id="rIdH"/><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708"/></w:sectPr>`;
+  const bytes = await docx({
+    body: p(r("Body ") + ins(3, "Asha Rao", r("body words"))) + sect,
+    header: p(r("Head ") + ins(3, "Ben Cole", r("header words"))),
+    rels: `<Relationship Id="rIdH" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>`,
+  });
+  await mount(bytes, { expanded: true });
+  expect($("[data-testid=wv-review-said]")?.textContent).toBe("Change 1 of 2");
+  // two inks: Ben's header words are not drawn in Asha's
+  const [head, body] = $$("ins.r-ins");
+  expect(new Set([head?.dataset["a"], body?.dataset["a"]]).size).toBe(2);
+  // filtered to Ben: one step, his header words ringed, Asha's body words not
+  await setValue($<HTMLSelectElement>("[data-testid=wv-only]")!, "Ben Cole");
+  await key("ArrowDown");
+  expect($("[data-testid=wv-review-said]")?.textContent).toBe("Change 1 of 1");
+  expect($$(".wv-ring").map((e) => e.textContent)).toEqual(["header words"]);
+});
