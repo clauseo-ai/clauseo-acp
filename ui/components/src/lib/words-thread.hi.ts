@@ -334,4 +334,9 @@ export const HI = {
   "Attach files": null,
   // a paper's chip in the composer and in a sent question, as assistive technology reads it. Hindi later
   "Document, {name}": null,
+  // words quoted from a document's preview (Ask about this), as their chip in the composer and in a sent question:
+  // the page they stand on and the words; as assistive technology reads it; and its remove button (Hindi provisional)
+  "Page {n} · “{words}”": "पेज {n} · “{words}”",
+  "Quote from {name}": "{name} से उद्धरण",
+  "Remove quote": "उद्धरण हटाएँ",
 } as const;

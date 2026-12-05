@@ -6,6 +6,7 @@
 // the Draft it was. A sent string coming back from the host (a stopped question, a steer not sent, a lost edit) is
 // looked up whole among the questions this app sent (draftOf); a long one not found is one chip, as it stands.
 import type { MentionItem } from "./composer.tsx";
+import { quoteAt } from "./quote-text.ts";
 
 /** A paste of this many UTF-16 units or more (about eight pages) is a chip. Measured on the probe in headless
  * Chromium: with 20,000 characters in the field no keystroke reached Event Timing's 16 ms floor. */
@@ -111,12 +112,21 @@ export function forgetChipsForTests(): void {
 }
 
 /** A string from outside the composer as a draft: a question this app sent as exactly `text`, as it was; else a text
- * of PASTE_CHIP_MIN units or more as one chip, whole, so the field never takes a long text; else typed words. Found
- * whole or not at all: never searched for chips inside it. */
+ * of PASTE_CHIP_MIN units or more as one chip, whole, so the field never takes a long text; else typed words, after
+ * the chips of the quotes it opens with (quote-text.ts). Found whole or not at all: never searched for long pastes
+ * inside it. */
 export function draftOf(text: string): Draft {
   const sent = text.length >= PASTE_CHIP_MIN ? SENT.get(text) : undefined;
   if (sent !== undefined) return sent;
-  return text.length >= PASTE_CHIP_MIN
-    ? { typed: "", pastes: [text] }
-    : { typed: text, pastes: [] };
+  if (text.length >= PASTE_CHIP_MIN) return { typed: "", pastes: [text] };
+  // words quoted from a document at its head (quote-text.ts) come back as their chips
+  const pastes: string[] = [];
+  let from = 0;
+  for (let at = quoteAt(text); at !== null; at = quoteAt(text.slice(from))) {
+    const end = from + at.length;
+    if (end !== text.length && !text.startsWith(CHIP_GAP, end)) break;
+    pastes.push(text.slice(from, end));
+    from = Math.min(text.length, end + CHIP_GAP.length);
+  }
+  return { typed: text.slice(from), pastes };
 }

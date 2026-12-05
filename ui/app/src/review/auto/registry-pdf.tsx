@@ -11,8 +11,10 @@ import {
   PdfTabsState,
 } from "../pdf-states.tsx";
 import { versionsHost } from "../registry-u8.tsx";
+import { quoteText } from "@clauseo/components/clauseo/quote-text.ts";
+import { Pasted } from "../paste-chip-state.tsx";
 import { RoomClicking } from "../states.tsx";
-import { previewWords, versionWords } from "../words.ts";
+import { previewWords, threadWords, versionWords } from "../words.ts";
 
 const SCREEN = "room/preview";
 const pane = { width: 1100, height: 760 };
@@ -85,4 +87,32 @@ ENTRIES.push({
     />
   ),
 });
+// words a preview asked about, as their quote's chip in the composer: its page and words, its name read aloud, and its
+// remove button focused
+const QUOTE =
+  quoteText({
+    path: "Leases/Lease deed.pdf",
+    page: 6,
+    words: "The Lessee shall give not less than two months' notice in writing",
+  }) ?? "";
+ENTRIES.push(
+  {
+    id: "PDF-35",
+    words: threadWords("Page {n} · “{words}”"),
+    screen: "room/composer",
+    render: () => <Pasted text={QUOTE} />,
+  },
+  {
+    id: "PDF-36",
+    words: threadWords("Quote from {name}"),
+    screen: "room/composer",
+    render: () => <Pasted text={QUOTE} />,
+  },
+  {
+    id: "PDF-37",
+    words: threadWords("Remove quote"),
+    screen: "room/composer",
+    render: () => <Pasted text={QUOTE} focus />,
+  },
+);
 export default ENTRIES;

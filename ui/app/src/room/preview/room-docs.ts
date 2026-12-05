@@ -3,8 +3,8 @@
 // and what a tab does outside itself: Open with the file's program, a link to the web through the answers' host.
 //
 // The press is made before the pane's tab state exists, so it is one stable function for the room's life that reaches
-// the tabs once they do (usePreviewPress). Ask about this is not wired yet: the composer's quote of a document comes
-// when the Word view joins (the view then offers Copy alone).
+// the tabs once they do (usePreviewPress). Ask about this puts the words chosen in the open conversation's composer as a
+// quote's chip (ask-quote.ts), the reading size giving the conversation back first.
 import { useDisplay } from "@clauseo/components/lib/display.ts";
 import { createElement, useCallback, useEffect, useMemo, useRef } from "react";
 import type { HostTransport } from "../../transport/host-transport.ts";
@@ -18,8 +18,10 @@ import { quietly, type PreviewPress } from "../open.ts";
 import type { RoomHosts } from "../room-hosts.ts";
 import type { DocShown } from "../room-pane.tsx";
 import type { PaneTab } from "../thread/helper-pane.ts";
+import { askQuote } from "./ask-quote.ts";
 import { DocTabPanel, type DocTabActs } from "./doc-tab.tsx";
 import { fileOfTab, useRoomDocs, versionOf, type DocTab, type RoomDocs } from "./doc-tabs.ts";
+import type { Quote } from "./view.ts";
 
 /** The press, stable for the room's life, and where the tabs bind to it. */
 export type PreviewPressOf = {
@@ -107,7 +109,16 @@ export function useRoomDocPane(
           : refusals.track("open", matter, opened));
       },
       onLinkOut: (url, shown) => answers.openExternal(url, shown),
-      ...(matter === null ? {} : { host: { transport, matter } }),
+      ...(matter === null
+        ? {}
+        : {
+            host: { transport, matter },
+            onAsk: (tab: DocTab, quote: Quote) => {
+              setExpanded(null);
+              const page = quote.page === undefined ? {} : { page: quote.page };
+              askQuote(transport, { path: tab.path, words: quote.text, ...page });
+            },
+          }),
       setExpanded,
       kept,
       keep,

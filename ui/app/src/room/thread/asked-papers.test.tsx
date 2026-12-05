@@ -109,3 +109,20 @@ test("while the fold may hide a paper's chip, every paper keeps its Attached lin
   expect(h.all("asked-paper")).toHaveLength(1);
   expect(question().textContent).not.toMatch(/Attached: ⁨Lease deed/u);
 });
+
+test("quotes from a document at the question's head are each its chip; one inside the words stays as written", () => {
+  const quote = 'From page 6 of "Leases/Lease deed.pdf":\n> not less than\n> two months';
+  const word = 'From "Reply.docx":\n> the bank\'s letter';
+  const text = `${quote}\n\n${word}\n\nIs this @"Lease deed.pdf" right?\n\n${word}`;
+  const { runs } = askedRuns(text, [link("Lease deed.pdf")]);
+  expect(runs).toEqual([
+    { quote: { path: "Leases/Lease deed.pdf", page: 6, words: "not less than\ntwo months" } },
+    { quote: { path: "Reply.docx", words: "the bank's letter" } },
+    { text: "Is this " },
+    { paper: { path: "Lease deed.pdf", name: "Lease deed.pdf" } },
+    { text: ` right?\n\n${word}` },
+  ]);
+  // a head not followed by the composer's gap is the lawyer's own words
+  expect(askedRuns(`${word}\nand more`, []).runs).toEqual([{ text: `${word}\nand more` }]);
+  expect(askedRuns("", []).runs).toEqual([{ text: "" }]);
+});

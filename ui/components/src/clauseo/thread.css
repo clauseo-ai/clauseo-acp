@@ -50,6 +50,26 @@
   .asked-paper-icon[data-tone="powerpoint"] {
     color: var(--file-powerpoint);
   }
+  /* a paper's chip in a sent question opens it: its preview, or its program (asked-papers.tsx) */
+  button.asked-paper {
+    cursor: default;
+    @apply is-hover:bg-hover is-active:bg-press;
+  }
+  /* words quoted from a document, at the question's head (asked-papers.tsx): the composer's quote chip, pressed to
+     open the document at them */
+  .asked-quote {
+    @apply text-small-row font-ui text-primary is-hover:bg-hover is-active:bg-press;
+    display: flex;
+    align-items: center;
+    gap: var(--s1-5);
+    max-width: min(100%, var(--size-card-ref));
+    margin-block: var(--s0-5) var(--s1-5);
+    padding: var(--s0-5) var(--s2) var(--s0-5) var(--s1-5);
+    border-radius: var(--r-small);
+    background: var(--surface);
+    box-shadow: var(--e1);
+    white-space: normal;
+  }
   /* a question past eight lines, folded by the line clamp, which needs no measure (question-fold.tsx); eight lines
      or fewer, nothing is cut and it draws as it did */
   .asked[data-folded] {

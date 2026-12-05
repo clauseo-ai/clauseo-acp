@@ -46,6 +46,7 @@ import {
 import { paperMentions } from "./paper-mentions.ts";
 import { WorkComposer } from "./work-composer.tsx";
 import { useTaskFill } from "./task-fill.ts";
+import { useQuoteSink } from "../preview/ask-quote.ts";
 import { ArchivedLine } from "../archived.tsx";
 import { matterBusy } from "../bring-in/bring-in.ts";
 import { FolderSupportContext, MatterFolderContext, notedFolder } from "../folder-support.ts";
@@ -159,6 +160,8 @@ export function Work({
   const field = useRef<ComposerHandle>(null);
   // a task Home's cards put in (task-fill.ts)
   useTaskFill(transport, field);
+  // words a document's preview asks about (preview/ask-quote.ts)
+  useQuoteSink(transport, field);
   useEffect(() => {
     if (focus !== null) field.current?.focus();
   }, [focus]);

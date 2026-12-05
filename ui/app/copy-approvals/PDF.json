@@ -236,5 +236,26 @@
     "status": "provisional",
     "at": "2026-12-06",
     "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+  },
+  "PDF-35": {
+    "en": "Page {n} · “{words}”",
+    "hi": "पेज {n} · “{words}”",
+    "status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+  },
+  "PDF-36": {
+    "en": "Quote from {name}",
+    "hi": "{name} से उद्धरण",
+    "status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+  },
+  "PDF-37": {
+    "en": "Remove quote",
+    "hi": "उद्धरण हटाएँ",
+    "status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   }
 }

@@ -251,6 +251,37 @@
     flex-direction: column;
     min-width: 0;
   }
+  /* words quoted from a document (quote-chip.tsx): its type's icon, its name over the page and the words, one line
+     each, in the composer and in a sent question */
+  .q-quote {
+    max-width: min(100%, var(--size-card-ref));
+  }
+  .q-quote-icon {
+    display: flex;
+    flex: none;
+    color: var(--quiet);
+  }
+  .q-quote-icon[data-tone="word"] {
+    color: var(--file-word);
+  }
+  .q-quote-icon[data-tone="pdf"] {
+    color: var(--file-pdf);
+  }
+  .q-quote-words {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    text-align: start;
+  }
+  .q-quote-name,
+  .q-quote-said {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .q-quote-said {
+    color: var(--muted);
+  }
   .q-paper-remove {
     display: grid;
     place-items: center;
