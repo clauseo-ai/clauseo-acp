@@ -199,10 +199,10 @@ const CELL_SIDES: readonly (readonly [string, readonly string[]])[] = [
  * past the header rows and the first column, in runs of the style's band sizes. */
 function conditions(
   look: El | undefined,
-  at: { row: number; rows: number; col: number; cols: number; header: number },
+  at: { row: number; rows: number; col: number; span: number; cols: number; header: number },
   band: { rows: number; cols: number },
 ): string[] {
-  const { row, rows, col, cols, header } = at;
+  const { row, rows, col, span, cols, header } = at;
   const a = look?.a ?? {};
   const bits = Number.parseInt(a["w:val"] ?? "0", 16) || 0;
   const flag = (name: string, bit: number, dflt: boolean) => {
@@ -222,7 +222,8 @@ function conditions(
   const top = firstRow && row < header;
   const bottom = lastRow && row === rows - 1;
   const left = firstCol && col === 0;
-  const right = lastCol && col === cols - 1;
+  // a cell spanning into the last column is in it, as Word shades it
+  const right = lastCol && col + span >= cols;
   const out = ["wholeTable"];
   const dataCol = col - (firstCol ? 1 : 0);
   const dataRow = row - (firstRow ? header : 0);
@@ -339,7 +340,7 @@ function table(el: El, ctx: Ctx): Table {
       const cont = vm !== undefined && (vm.a["w:val"] ?? "continue") === "continue";
       const conds = conditions(
         look,
-        { row: ri, rows: trs.length, col, cols: Math.max(cols.length, 1), header },
+        { row: ri, rows: trs.length, col, span, cols: Math.max(cols.length, 1), header },
         band,
       );
       const rPr: El[] = [];

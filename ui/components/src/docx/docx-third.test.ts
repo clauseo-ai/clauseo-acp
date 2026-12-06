@@ -442,3 +442,25 @@ test("a link's Hyperlink style is not drawn in a table of contents or a page ref
     ["", "", false],
   ]);
 });
+
+test("table conditions as Word applies them: every header row takes the first row's look over the last column's, and a cell spanning into the last column takes the last column's", async () => {
+  const styles = `<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style><w:style w:type="table" w:styleId="T"><w:name w:val="T"/><w:tblStylePr w:type="firstRow"><w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="0070C0"/></w:tcPr></w:tblStylePr><w:tblStylePr w:type="lastCol"><w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="FF0000"/></w:tcPr></w:tblStylePr></w:style>`;
+  const c = (t: string, span = 1) =>
+    `<w:tc><w:tcPr>${span > 1 ? `<w:gridSpan w:val="${span}"/>` : ""}</w:tcPr>${para(t)}</w:tc>`;
+  const hdr = `<w:trPr><w:tblHeader/></w:trPr>`;
+  const doc = await parseDocx(
+    await docx({
+      styles,
+      body: `<w:tbl><w:tblPr><w:tblStyle w:val="T"/><w:tblLook w:firstRow="1" w:lastRow="0" w:firstColumn="0" w:lastColumn="1" w:noHBand="1" w:noVBand="1"/></w:tblPr><w:tblGrid><w:gridCol w:w="2000"/><w:gridCol w:w="2000"/><w:gridCol w:w="2000"/></w:tblGrid><w:tr>${hdr}${c("a")}${c("b")}${c("c")}</w:tr><w:tr>${hdr}${c("a")}${c("b")}${c("c")}</w:tr><w:tr>${c("a")}${c("b")}${c("c")}</w:tr><w:tr>${c("a")}${c("bc", 2)}</w:tr></w:tbl>`,
+    }),
+  );
+  const t = doc.body[0];
+  const fills = t?.k === "tbl" ? t.rows.map((r) => r.cells.map((x) => x.bg ?? "")) : [];
+  // Word for Mac on this file
+  expect(fills).toEqual([
+    ["#0070c0", "#0070c0", "#0070c0"],
+    ["#0070c0", "#0070c0", "#0070c0"],
+    ["", "", "#ff0000"],
+    ["", "#ff0000"],
+  ]);
+});
