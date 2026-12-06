@@ -112,6 +112,7 @@ export function WordView(props: WordViewProps) {
     revisions,
     steps,
     inHand,
+    all: doc?.changes ?? [],
     only,
     version: props.version,
     setSaid,
@@ -278,7 +279,16 @@ export function WordView(props: WordViewProps) {
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [props.openAt]);
 
-  useInHand({ doc, steps, inHand, was: activeId, said, setActive, setSaid });
+  useInHand({
+    doc,
+    steps,
+    inHand,
+    was: activeId,
+    said,
+    setActive,
+    setSaid,
+    ready: shown === null || shown.doc === doc,
+  });
   useEffect(() => {
     if (!firstWanted.current || doc === null || shown?.doc !== doc) return;
     firstWanted.current = false;

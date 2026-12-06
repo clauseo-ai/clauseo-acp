@@ -17,11 +17,20 @@ type Proto = {
   at: string | null;
   place: Place;
   text: string;
+  /** All its words' fingerprint, not only the first 200 characters'. */
+  sum: number;
   /** The order it was first met in. */
   order: number;
 };
 
 const MAX_TEXT = 200;
+
+/** FNV-1a over `s`, from `h`. */
+function mix(h: number, s: string): number {
+  let x = h;
+  for (let i = 0; i < s.length; i++) x = Math.imul(x ^ s.charCodeAt(i), 0x01000193) >>> 0;
+  return x;
+}
 
 export class Changes {
   /** A part and w:id (a body change and a header's with the same id are two changes) to its handle, and each
@@ -33,6 +42,9 @@ export class Changes {
   /** A change element with no usable w:id gets one of these, past any id a file can hold. */
   #spare = 2 ** 32;
   place: Place = null;
+  /** The part the walk is in where the place has several (a header part, the footnotes or the endnotes): a w:id is
+   * the file's within its part, so two header parts that use the same id hold two changes. */
+  part: string | null = null;
   /** The move ranges open where the walk is (a range's w:id to its w:name), and each move's ids by name: a move's
    * two sides, its source and its landing, are one change, as Word decides them and the host lists them. */
   readonly #moving = new Map<string, string>();
@@ -53,7 +65,7 @@ export class Changes {
   rev(t: Rev["t"], a: Readonly<Record<string, string>>, kind?: Change["kind"]): Rev {
     const raw = a["w:id"];
     const id = raw !== undefined && /^\d{1,10}$/.test(raw) ? Number(raw) : this.#spare++;
-    const key = `${this.place ?? "body"}:${id}`;
+    const key = `${this.part ?? this.place ?? "body"}:${id}`;
     let h = this.#byKey.get(key);
     if (h === undefined) {
       h = this.#byKey.size;
@@ -67,6 +79,7 @@ export class Changes {
         at: a["w:date"] ?? null,
         place: this.place,
         text: "",
+        sum: 0x811c9dc5,
         order: this.#protos.length,
       };
       this.#byHandle.set(h, p);
@@ -81,10 +94,12 @@ export class Changes {
     return { t, c: h };
   }
 
-  /** Adds words to a change's text. */
+  /** Adds words to a change's text, and to the fingerprint of all of them. */
   words(rev: Rev, text: string): void {
     const p = this.#byHandle.get(rev.c);
-    if (p !== undefined && p.text.length < MAX_TEXT) p.text = (p.text + text).slice(0, MAX_TEXT);
+    if (p === undefined) return;
+    if (p.text.length < MAX_TEXT) p.text = (p.text + text).slice(0, MAX_TEXT);
+    p.sum = mix(p.sum, text);
   }
 
   /** Makes the changes these handles stand for one change: a paragraph or row inserted or deleted whole, a move. */
@@ -104,6 +119,7 @@ export class Changes {
       }
       if (first.text.length < MAX_TEXT && p.text !== "")
         first.text = `${first.text} ${p.text}`.trim().slice(0, MAX_TEXT);
+      first.sum = mix(first.sum, `\u0000${p.sum}`);
       p.ids.clear();
       p.handles.clear();
     }
@@ -138,6 +154,7 @@ export class Changes {
         at: p.at,
         place: p.place,
         text: p.text,
+        sum: `${p.sum.toString(36)}`,
       });
     }
     return { list, index };

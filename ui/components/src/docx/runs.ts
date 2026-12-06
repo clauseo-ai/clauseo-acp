@@ -316,7 +316,9 @@ function note(p: Para, el: El, ctx: Ctx, kind: "foot" | "end", f: number): void 
   ctx.notes.push({ kind, label, blocks: [] });
   if (source !== undefined && ctx.depth < 12) {
     const place = ctx.changes.place;
+    const part = ctx.changes.part;
     ctx.changes.place = "note";
+    ctx.changes.part = `notes:${kind}`;
     ctx.depth++;
     const saved = ctx.noteLabel;
     ctx.noteLabel = label;
@@ -324,6 +326,7 @@ function note(p: Para, el: El, ctx: Ctx, kind: "foot" | "end", f: number): void 
     ctx.noteLabel = saved;
     ctx.depth--;
     ctx.changes.place = place;
+    ctx.changes.part = part;
   }
   if (!visible(p)) return;
   push(p, { k: "note", n: index, label, f }, ctx);

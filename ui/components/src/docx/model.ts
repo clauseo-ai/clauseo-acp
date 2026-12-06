@@ -250,7 +250,7 @@ export type Block = Para | Table;
 /** One tracked change as a decision names it: the w:ids it covers, ascending, as the host's revisions list them. */
 export type Change = {
   /** What the page's elements name it by, the same across reloads: its part and first w:id ("body:3",
-   * "header_footer:3"), so an id used again in another part is another change. */
+   * "word/header2.xml:3", "comment:3", "notes:foot:3"), so an id used again in another part is another change. */
   key: string;
   ids: number[];
   kind: "insert" | "delete" | "move" | "format";
@@ -260,6 +260,8 @@ export type Change = {
   place: "header_footer" | "note" | "comment" | null;
   /** The words it inserts, deletes or moves, cut to 200 characters; "" for formatting. */
   text: string;
+  /** A fingerprint of all its words, so two changes alike in their first 200 characters are told apart. */
+  sum?: string;
 };
 
 export type Comment = {

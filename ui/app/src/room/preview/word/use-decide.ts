@@ -20,6 +20,8 @@ export function useDecide(o: {
   /** The changes the bar steps through: drawn, and the filter's (where set); and the one in hand. */
   steps: readonly Step[];
   inHand: Step | null;
+  /** Every change in the file: an id one of them carries that is not on screen is never sent. */
+  all: readonly Change[];
   only: string | null;
   version: string;
   setSaid: Dispatch<SetStateAction<Said>>;
@@ -29,6 +31,9 @@ export function useDecide(o: {
   const stale = drawn === null || drawn !== o.version;
   const { review } = o;
   const shown = new Set(o.steps.flatMap((s) => s.c.ids));
+  // ids a change not on screen also carries (a header part the page doesn't draw that uses the same w:id)
+  const onScreen = new Set(o.steps.map((s) => s.c));
+  const unseen = new Set(o.all.filter((c) => !onScreen.has(c)).flatMap((c) => c.ids));
 
   /** The ids deciding `c` writes: its own and every id of each host revision it touches; null where one of them is
    * not a change on screen, or where it has none. */
@@ -36,7 +41,7 @@ export function useDecide(o: {
     const out = new Set(c.ids);
     if (o.revisions != null)
       for (const g of o.revisions) if (g.some((id) => out.has(id))) for (const id of g) out.add(id);
-    if (out.size === 0 || [...out].some((id) => !shown.has(id))) return null;
+    if (out.size === 0 || [...out].some((id) => !shown.has(id) || unseen.has(id))) return null;
     return [...out].sort((a, b) => a - b);
   };
   /** What Accept all decides: every step it can, and how many it leaves. */

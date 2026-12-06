@@ -335,8 +335,10 @@ async function read(bytes: Uint8Array): Promise<Doc> {
     ctx.rels = await relsOf(zip, part);
     ctx.dir = dirOf(part);
     changes.place = "header_footer";
+    changes.part = part;
     const blocks = walk(el.c, ctx);
     changes.place = null;
+    changes.part = null;
     ctx.rels = saved.rels;
     ctx.dir = saved.dir;
     stories.set(part, blocks);
