@@ -64,7 +64,7 @@ export function usePress(o: {
       if (href.startsWith("#")) {
         const to = o.sheet.current?.querySelector(`[data-bm="${CSS.escape(href.slice(1))}"]`);
         if (to) o.scrollToRect(to.getBoundingClientRect());
-      } else o.onOpenLink?.(href, labelOf(link!, o.view).slice(0, 200));
+      } else o.onOpenLink?.(href, labelOf(link!, o.view));
       return;
     }
     const ref = t.closest<HTMLElement>(".wnr");

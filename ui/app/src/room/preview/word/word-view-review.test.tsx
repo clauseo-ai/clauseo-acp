@@ -458,6 +458,21 @@ test("a link's label is all of its words as shown, however formatting cuts them 
   expect(opened).toEqual([["https://main.sci.gov.in/", "main.sci.gov.in"]]);
 });
 
+test("a link's label is never cut, however long: the place a long label names at its end reaches the check", async () => {
+  const T = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+  const words = `${"The judgment of the court, read in full at ".repeat(6)}main.sci.gov.in`;
+  const bytes = await docx({
+    body: p(`<w:hyperlink r:id="rIdL">${r(words)}</w:hyperlink>`),
+    rels: `<Relationship Id="rIdL" Type="${T}/hyperlink" Target="https://elsewhere.example/" TargetMode="External"/>`,
+  });
+  const opened: [string, string | undefined][] = [];
+  await show(bytes, { onOpenLink: (url, label) => void opened.push([url, label]) });
+  document.getSelection()?.removeAllRanges();
+  await press($(".wl"));
+  expect(words.length).toBeGreaterThan(200);
+  expect(opened).toEqual([["https://elsewhere.example/", words]]);
+});
+
 test("a comment write dispatched while a newer file is on its way is never sent: Enter in the reply field included", async () => {
   const sent: string[] = [];
   const comments = {

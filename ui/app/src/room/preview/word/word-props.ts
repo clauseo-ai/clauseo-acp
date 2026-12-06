@@ -71,8 +71,9 @@ export type WordViewProps = {
   /** Ask about this, with the selected words as they read in the view in front. */
   onAsk: (words: string) => void;
   /** A link to the web pressed in the document; without it such links are drawn but do nothing. `label` is the text
-   * the lawyer sees on the link (its words in the view in front, trimmed, at most 200 characters), so the app can ask
-   * before opening a link whose words name another place than it goes to. */
+   * the lawyer sees on the link (all its words in the view in front, trimmed, never cut: a prefix of a long label can
+   * name a place its end contradicts), so the app can ask before opening a link whose words name another place than
+   * it goes to; a check that cannot read that many asks. */
   onOpenLink?: (url: string, label?: string) => void;
   /** The `version` the document now on screen was loaded with, told once it is drawn (not when its bytes come in):
    * the identity every write carries as `drawn`. */
