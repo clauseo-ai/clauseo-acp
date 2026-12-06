@@ -155,3 +155,35 @@ fn a_restore_held_to_a_files_bytes_refuses_other_bytes_found_by_its_own_walk() {
     assert_eq!(fx.read("a.txt"), b"one");
     assert_no_temp_files(&fx.folder);
 }
+
+/// Windows: a same-length rewrite in place with the write time put back passes the stat cache's
+/// check (size, creation and write times), so the walk may reuse the old blob for the file; a
+/// restore held to the file's bytes reads them from the file, never from that blob, and refuses.
+#[cfg(windows)]
+#[test]
+fn a_restore_held_to_a_files_bytes_reads_them_past_the_stat_cache() {
+    let fx = Fixture::new("restore-unchanged-cache");
+    fx.write("a.txt", "one");
+    let mut matter = fx.import();
+    matter.before_turn(&meta(2)).unwrap();
+    fx.write("a.txt", "written");
+    created(matter.after_turn(&meta(3), &tools(&["a.txt"])).unwrap(), 3);
+    let modified = std::fs::metadata(fx.file("a.txt"))
+        .unwrap()
+        .modified()
+        .unwrap();
+    fx.write("a.txt", "wrxtten");
+    support::set_mtime(fx.file("a.txt"), modified);
+    let a = path("a.txt");
+    let left = |bytes: &[u8]| bytes == b"written";
+    let held = Unchanged {
+        path: &a,
+        is: &left,
+    };
+    let refused = matter.restore_unchanged(&request(1, None, 4, 5), &held);
+    assert!(
+        matches!(refused, Err(Error::ChangedSince { .. })),
+        "{refused:?}"
+    );
+    assert_eq!(fx.read("a.txt"), b"wrxtten");
+}

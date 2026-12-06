@@ -455,7 +455,7 @@ fn prepare(
         .scan(folder, settings, None, &mut |_| {}, OnHeld::Report)?
         .ok_or_else(|| Error::history("walk", "cancelled without a cancel flag"))?;
     if let Some(unchanged) = unchanged {
-        still(core, &walked, unchanged)?;
+        still(folder, settings, &walked, unchanged)?;
     }
     // 3. The plan and every check before anything is committed.
     let plan = plan(
@@ -479,31 +479,25 @@ fn prepare(
     Ok((plan, outside))
 }
 
-/// `ChangedSince` unless the walk found `unchanged.path` and read it, not held, as bytes
-/// `unchanged.is` takes: those bytes are read back from the blob the walk stored.
-fn still(core: &Core, walked: &Walked, unchanged: &Unchanged<'_>) -> Result<(), Error> {
+/// `ChangedSince` unless `unchanged.path`, which the walk did not find held, holds bytes
+/// `unchanged.is` takes, read from the file now, after the walk: never the blob the walk may
+/// have reused from its stat cache (on Windows a same-length rewrite that keeps the write time
+/// passes the cache's check).
+fn still(
+    folder: &Path,
+    settings: &Settings,
+    walked: &Walked,
+    unchanged: &Unchanged<'_>,
+) -> Result<(), Error> {
     let changed = || Error::ChangedSince {
         path: unchanged.path.clone(),
     };
     if walked.held().contains(unchanged.path) {
         return Err(changed());
     }
-    let blob = walked
-        .entries()
-        .iter()
-        .find(|entry| entry.path == *unchanged.path)
-        .and_then(|entry| match entry.state {
-            EntryState::Read(blob) => Some(blob),
-            EntryState::Unread(_) | EntryState::Skipped => None,
-        })
-        .ok_or_else(changed)?;
-    let mut bytes = Vec::new();
-    core.history
-        .read_blob(blob, unchanged.path.as_str(), &mut bytes)?;
-    if (unchanged.is)(&bytes) {
-        Ok(())
-    } else {
-        Err(changed())
+    match crate::replace::read_local(folder, settings, unchanged.path) {
+        Ok(bytes) if (unchanged.is)(&bytes) => Ok(()),
+        Ok(_) | Err(_) => Err(changed()),
     }
 }
 
