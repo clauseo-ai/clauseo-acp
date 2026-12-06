@@ -165,3 +165,31 @@ test("the latest write is undone with the bytes it left; one with no version kep
   expect(r.comments.view()).toMatchObject({ last: null, unversioned: true });
   expect(await r.comments.undo()).toBe("not-sent");
 });
+
+test("Cancel pressed while the list is read again after the lock answers the waiting reply cancelled", async () => {
+  let release = () => {};
+  let readsHeld = false;
+  const transport = new FakeTransport({
+    query: async () => {
+      if (readsHeld) await new Promise<void>((done) => (release = done));
+      return {
+        revisions: { path: PATH, version: "list", revisions: [], truncated: false, total: 0 },
+      } as unknown as { revisions: RevisionList };
+    },
+    dispatch: () => {
+      throw { code: "matter.file_locked", message: "held", retryable: false };
+    },
+  });
+  const revisions = new Revisions(transport, MATTER, PATH);
+  revisions.start();
+  const comments = new CommentWrites(transport, MATTER, PATH, revisions);
+  await revisions.read();
+  readsHeld = true;
+  const reply = comments.reply("7", "Agreed.", "drawn-v1");
+  // the dialog opens; the list's read again is still running when the lawyer presses Cancel
+  await new Promise((done) => setTimeout(done, 0));
+  expect(comments.view().held).toBe(true);
+  comments.closeLock();
+  release();
+  expect(await reply).toBe("cancelled");
+});

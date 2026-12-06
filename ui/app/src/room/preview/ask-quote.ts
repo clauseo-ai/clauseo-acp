@@ -38,11 +38,20 @@ export function useCanQuote(transport: HostTransport): boolean {
 
 /** Puts `quote` in the window's open composer; false when none takes it or it can't be quoted. */
 export function askQuote(transport: HostTransport, quote: QuoteText): boolean {
+  const put = quoteFor(transport, quote);
+  put?.();
+  return put !== null;
+}
+
+/** The way to put `quote` in the window's open composer, or null when none takes it or it can't be quoted: asked
+ * before anything moves, so a quote that can't go leaves the reader where they are with the words still chosen. */
+export function quoteFor(transport: HostTransport, quote: QuoteText): (() => void) | null {
   const text = quoteText(quote);
   const open = sinks.get(transport);
-  if (text === null || open === undefined || open.size === 0) return false;
-  for (const sink of open) sink(text);
-  return true;
+  if (text === null || open === undefined || open.size === 0) return null;
+  return () => {
+    for (const sink of open) sink(text);
+  };
 }
 
 /** The work's composer takes each quote a preview asks about. */

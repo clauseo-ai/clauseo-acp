@@ -11,7 +11,7 @@ import { quietly, type PreviewPress } from "../open.ts";
 import type { RoomHosts } from "../room-hosts.ts";
 import type { DocShown } from "../room-pane.tsx";
 import type { PaneTab } from "../thread/helper-pane.ts";
-import { askQuote, useCanQuote } from "./ask-quote.ts";
+import { quoteFor, useCanQuote } from "./ask-quote.ts";
 import type { DocTabActs } from "./doc-tab.tsx";
 import { fileOfTab, useRoomDocs, versionOf, type DocTab, type RoomDocs } from "./doc-tabs.ts";
 import type { Quote } from "./view.ts";
@@ -146,9 +146,13 @@ export function useRoomDocPane(
             ...(canQuote
               ? {
                   onAsk: (tab: DocTab, quote: Quote) => {
-                    backToWork();
                     const page = quote.page === undefined ? {} : { page: quote.page };
-                    askQuote(transport, { path: tab.path, words: quote.text, ...page });
+                    // asked first: a quote no composer can take (one closed since the button showed) moves nothing,
+                    // and the words stay chosen in the document
+                    const put = quoteFor(transport, { path: tab.path, words: quote.text, ...page });
+                    if (put === null) return;
+                    backToWork();
+                    put();
                   },
                 }
               : {}),

@@ -10,10 +10,11 @@ export type QuoteText = { readonly path: string; readonly page?: number; readonl
 /** The head and its lines, as made below: the path a JSON string (a `"` or `\\` in a file's name escaped). */
 const FORM = /^From (?:page ([1-9]\d{0,5}) of )?("(?:[^"\\\n]|\\.)+"):\n(> [^\n]*(?:\n> [^\n]*)*)/u;
 
-/** `quote` as the text it goes as; null for no words, or a path with a line break, which no file's name holds. */
+/** `quote` as the text it goes as; null for no words. The path goes as a JSON string, so a line break or a quote mark
+ * in a file's name (macOS and Linux allow both) is escaped and comes back as it was. */
 export function quoteText(quote: QuoteText): string | null {
   const words = quote.words.trim();
-  if (words === "" || /[\n\r]/u.test(quote.path)) return null;
+  if (words === "" || quote.path === "") return null;
   const page = quote.page === undefined ? "" : `page ${quote.page} of `;
   const lines = words
     .split(/\r\n|\r|\n/u)

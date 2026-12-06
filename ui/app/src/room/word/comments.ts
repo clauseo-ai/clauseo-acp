@@ -127,16 +127,28 @@ export class CommentWrites {
     const comment = Number(id);
     if (this.#view.busy || this.#waiting !== null || version === null) return "not-sent";
     if (!Number.isSafeInteger(comment) || comment < 0 || String(comment) !== id) return "not-sent";
-    const outcome = await this.#send(id, act, version);
-    if (outcome !== "held") return outcome;
-    return new Promise<Outcome>((resolve, reject) => {
+    // the act waits on the lock's dialog from the moment Word is found holding the file, before the list is read
+    // again: a Cancel pressed while that read runs answers it
+    let resolve: (outcome: Outcome) => void = () => {};
+    let reject: (error: HostError) => void = () => {};
+    const held = new Promise<Outcome>((done, failed) => {
+      resolve = done;
+      reject = failed;
+    });
+    const outcome = await this.#send(id, act, version, () => {
       this.#waiting = { id, act, version, resolve, reject };
     });
+    return outcome === "held" ? held : outcome;
   }
 
   /** One `write_comment`; "held" when Word holds the file (the dialog opens); "changed" or "refused" for the host's
    * other refusals, as outcomeOf says; throws a failure a second try may get past. */
-  async #send(id: string, act: Act, version: DocVersion): Promise<Outcome | "held"> {
+  async #send(
+    id: string,
+    act: Act,
+    version: DocVersion,
+    onHeld: () => void = () => {},
+  ): Promise<Outcome | "held"> {
     this.#set({ busy: true, refused: null });
     try {
       const outcome = await this.#transport.dispatch({
@@ -168,6 +180,7 @@ export class CommentWrites {
     } catch (error) {
       const refused = toHostError(error);
       if (refused.code === LOCKED) {
+        onHeld();
         this.#set({ held: true });
         return "held";
       }

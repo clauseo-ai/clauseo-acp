@@ -192,6 +192,8 @@ export class Revisions {
   ): Promise<Outcome> {
     if (version === null || ids.length === 0 || this.#view.sending)
       return Promise.resolve("not-sent");
+    // a failed edit's press still waiting on its Try again is let go: the lawyer decided something else
+    if (this.#view.locked === null) this.#settle("cancelled");
     return this.#send({ ids, decision, version });
   }
 
@@ -247,10 +249,14 @@ export class Revisions {
     } catch (error) {
       const refused = refusedOf(toHostError(error));
       const { code } = refused;
-      if (code === LOCKED) {
-        this.#set({ locked: d, lockAct: d.decision });
-        // the first press's outcome waits on the dialog: Try again's own, or Cancel's; a Try again that meets the
-        // lock again leaves it waiting
+      if (code === LOCKED || code === EDIT_FAILED) {
+        this.#set(
+          code === LOCKED
+            ? { locked: d, lockAct: d.decision }
+            : { locked: null, refused: { ...refused, again: d } },
+        );
+        // the first press's outcome waits on its Try again (the lock dialog's, or the bar's after a failed edit), or
+        // on Cancel; a Try again that meets the same again leaves it waiting
         const held =
           this.#waiting === null
             ? new Promise<Outcome>((resolve, reject) => {
@@ -261,10 +267,7 @@ export class Revisions {
         await this.read();
         return held;
       }
-      this.#set({
-        locked: null,
-        refused: { ...refused, again: code === EDIT_FAILED ? d : null },
-      });
+      this.#set({ locked: null, refused: { ...refused, again: null } });
       outcome = outcomeOf(toHostError(error)) ?? { failed: toHostError(error) };
       // whatever refused it, the panel shows the list as the file is now
       await this.read();

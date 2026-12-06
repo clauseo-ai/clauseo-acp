@@ -25,6 +25,13 @@ test("a path with a quote mark or a backslash goes and comes back whole", () => 
   expect(quoteOf(text)).toEqual(named);
 });
 
+test("a path with a line break in a file's name (macOS and Linux allow one) goes and comes back whole", () => {
+  const odd = { path: "Drafts/Reply\nfinal.docx", words: "the deposit" };
+  const text = quoteText(odd);
+  expect(text).toBe('From "Drafts/Reply\\nfinal.docx":\n> the deposit');
+  expect(quoteOf(text ?? "")).toEqual(odd);
+});
+
 test("no words is no quote; other text is none", () => {
   expect(quoteText({ path: "a.pdf", words: "  \n " })).toBeNull();
   expect(quoteOf('From "a.pdf":\nno marker')).toBeNull();
