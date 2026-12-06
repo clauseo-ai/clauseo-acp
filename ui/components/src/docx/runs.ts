@@ -2,6 +2,7 @@
 // read into the model's inlines. A field shows its stored result, as Word prints it until fields are updated; its
 // instructions are read only for a HYPERLINK's target. Pictures are asked for by part name and filled in after the
 // walk; a picture the file links to outside itself is never fetched and stands as its words.
+import { hyperlinkInstr, linkOf } from "./links.ts";
 import { sameRev } from "./revs.ts";
 import type { Ctx } from "./ctx.ts";
 import { partOf } from "./ctx.ts";
@@ -55,16 +56,6 @@ export type Para = {
   /** The label of the note being walked, for its own w:footnoteRef. */
   noteLabel?: string;
 };
-
-const SAFE_LINK = /^(https?:|mailto:)/i;
-
-/** A link target the view may offer: the web, mail, or a bookmark in the file; anything else is not a link. */
-export function linkOf(target: string | undefined, anchor: string | undefined): string | undefined {
-  if (anchor !== undefined && anchor !== "") return `#${anchor}`;
-  if (target === undefined) return undefined;
-  const t = target.trim();
-  return SAFE_LINK.test(t) ? t.slice(0, 2048) : undefined;
-}
 
 /** The branch of an mc:AlternateContent this reader understands: a Choice that needs only what it reads, else the
  * Fallback. */
@@ -548,16 +539,6 @@ function run(p: Para, r: El, ctx: Ctx): void {
         break;
     }
   }
-}
-
-/** A HYPERLINK field's target: its URL, or its \l bookmark. */
-function hyperlinkInstr(instr: string): string | undefined {
-  const m = /^\s*HYPERLINK\s+(.*)$/i.exec(instr);
-  if (m === null) return undefined;
-  const args = m[1] ?? "";
-  const anchor = /\\l\s+"([^"]*)"/.exec(args)?.[1];
-  const url = /^"([^"]*)"/.exec(args.trim())?.[1];
-  return linkOf(url, anchor);
 }
 
 function withRev(p: Para, rev: Rev, els: readonly (El | string)[], ctx: Ctx): void {
