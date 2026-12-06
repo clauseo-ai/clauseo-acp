@@ -93,6 +93,22 @@ pdfjs-dist 6, in the PDF view's own lazy chunk with its stylesheet.
   files of the app (`assets/pdfjs/`, by name, as pdf.js imports them). ICC colour profiles are not
   applied (pdf.js's colour management is WebAssembly only): a calibrated image shows with the
   default conversion. PDF scripting and XFA forms are off.
+- pdf.js runs as its legacy build (`pdf/pdfjs.ts` and `pdfjs-viewer.ts` on the page, the parser's
+  `components/src/lib/pdf-parser-worker.ts`), which polyfills the newer built-ins the modern build
+  calls, among them Map's `getOrInsertComputed` (WebKit has it from Safari 26.2) and Uint8Array's
+  `toHex` (18.2). Three it uses unguarded and does not supply are set in both threads by
+  `components/src/lib/pdf-builtins.ts`: `Promise.withResolvers` and `AbortSignal.any` (Safari
+  17.4, Chromium 119 and 116) and ArrayBuffer's `transferToFixedLength` (17.4, Chromium 114; the
+  parser calls it on every font it sends). `pdf/old-webview.test.ts` deletes those and the ones the
+  legacy build supplies before pdf.js loads, and still opens, shows and reads a PDF. Its syntax
+  still needs Safari 17.0 and Chromium 112 (a regular expression with the `v` flag in the viewer;
+  class static blocks need 16.4), short of the app's floors (macOS 13.0, whose Safari 16.1 a Mac
+  without Safari updates keeps; WebView2 111): there the view's code fails to load and the tab says
+  it couldn't show the document, with Open (`pdf/unopened.tsx`), and a parser that cannot start
+  fails its opens the same way rather than leave them waiting. Neither has run on such a webview.
+  Cost, measured: the view's code 164.4 KB brotli before, 184.1 KB after, the parser 303.1 KB and
+  317.4 KB; press to first page on the mini, warm medians, 133 and 137 ms for the 1,000-page file,
+  86.5 and 84 ms for a 130-page report (cold, about 550 and 450 ms both ways).
 
 ### The view (`ui/app/src/room/preview/pdf/`)
 
@@ -120,8 +136,15 @@ and copying words, link layers for links inside the file. On top of it:
   one go kept all 18,000 spans (153 MB); emptied one at a time, none (64 MB). pdf.js empties a
   page's layer in one go when the page scrolls out of the few it keeps drawn and when the file
   closes: twenty opens of the 1,000-page file read to page 34 kept 22,934 spans in the app before,
-  85 after. A closed file's page views are destroyed once its box is off the page, so their
-  canvases are zeroed then, not at WebKit's next collection.
+  85 after. The emptying wraps pdf.js's own clearing of a layer (`TextLayerBuilder`'s `cancel`):
+  a pdf.js without that method is left unwrapped and its PDFs open as before, without the emptying,
+  which the console says once, and `stage.test.ts` fails on such an upgrade. The wrap is marked, so
+  a module evaluated again never wraps it twice. Detaching a layer and letting pdf.js clear it off
+  the page keeps the same nodes (300 layers of 400 spans: 33,200 held, as with no detaching).
+  Emptying node by node costs the frame a close falls in about 1 to 3 ms (median 29 ms before, 30.5
+  after, a 130-page report closed with ten pages drawn) and nothing measurable while scrolling. A
+  closed file's page views are destroyed once its box is off the page, so their canvases are
+  zeroed then, not at WebKit's next collection.
 - The bar: "Page 6 of 18" with previous and next, the zoom (minus, its percent or Fit width, plus),
   Find, Open (the program, as the line did before), Expand. Over the whole window a page opens at a
   reading size (its widest page 900 CSS px, centred on the desk), not blown up to the window's
@@ -309,6 +332,14 @@ also carries an answer's marks. A view joins with one line in `which.ts` and one
   its notes, page marks and comment pins (`word/render/page.ts`, `word/render/marks.ts`), and the
   composer's token boxes (`components/src/clauseo/composer-tokens.ts`). Each keeps what its
   `replaceChildren` takes out until WebKit's low-memory handler runs.
+- The Word reader's worker unzips a file with `DecompressionStream("deflate-raw")`, which WebKit
+  has from Safari 16.4, without a test for it; the rest of the Word view's code uses nothing newer
+  than Safari 16.4 that is not guarded (scanned against the same list as pdf.js).
+- WebKit keeps one font face per PDF opened, through its low-memory release (WebCore's FontFace
+  objects: 20, 40 and 60 after 20, 40 and 60 opens of the 1,000-page file; none in Chromium), its
+  size not measured; its cache of the fonts drawn levels off (about 990, 944, 922 entries). pdf.js's
+  `disableFontFace` (glyphs drawn as paths) avoids both; its cost to drawing is not measured, so it
+  stays off.
 - A later change must keep: papers named by file ref, never a path; the scheme to the main
   window's origin; pdf.js fetching nothing and evaluating nothing; one switch point for which papers
   preview.
