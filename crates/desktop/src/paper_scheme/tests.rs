@@ -7,8 +7,9 @@ use tauri::http::{StatusCode, Uri};
 use uuid::Uuid;
 
 use super::read::{Failed, RANGE_MAX};
+use super::reads::{READS_MAX, Reads, WAITING_MAX};
 use super::route::{Asked, Want, route, want};
-use super::{READS_MAX, Reads, Refused, answer, respond};
+use super::{Refused, answer, respond};
 use crate::dialogs::BoxFuture;
 use crate::open::{Locate, LocatedFile, MarkerCheck};
 use crate::test_support::Scratch;
@@ -470,7 +471,7 @@ fn other_bytes_of_the_same_length_and_time_are_another_version() {
 }
 
 #[test]
-fn reads_past_the_limit_are_503_until_a_running_one_ends() {
+fn a_read_past_the_limit_waits_its_turn_and_is_503_only_past_its_bound() {
     let (_root, folder, path, id) = matter("Lease deed.pdf", b"%PDF-1.7");
     let host = host(&folder, &path, id);
     let mine = own();
@@ -478,10 +479,65 @@ fn reads_past_the_limit_are_503_until_a_running_one_ends() {
         .take(READS_MAX + 1)
         .collect();
     assert_eq!(busy.len(), READS_MAX);
+    // every place held for longer than the bound: 503
     assert_eq!(
-        run(answer(&host, &asked(&host, None, None), WAIT, mine)).unwrap_err(),
+        run(answer(
+            &host,
+            &asked(&host, None, None),
+            Duration::from_millis(50),
+            mine
+        ))
+        .unwrap_err(),
         Failed::Late
     );
+    // a place given back while one waits goes to it, and it is served
+    let whole = asked(&host, None, None);
+    let waiting = answer(&host, &whole, WAIT, mine);
+    let freed = async {
+        async_io::Timer::after(Duration::from_millis(20)).await;
+        drop(busy);
+    };
+    let (served, ()) = run(futures::future::join(waiting, freed));
+    assert!(served.is_ok());
+    // and every place is free again: four at once
+    let again: Vec<_> = std::iter::from_fn(|| mine.take())
+        .take(READS_MAX + 1)
+        .collect();
+    assert_eq!(again.len(), READS_MAX);
+}
+
+#[test]
+fn a_place_handed_to_a_turn_no_one_waits_on_is_given_back() {
+    let mine = own();
+    let busy: Vec<_> = std::iter::from_fn(|| mine.take()).take(READS_MAX).collect();
+    // a turn taken, then dropped as its request goes away, after its place was handed over
+    let mut waiting = Box::pin(mine.place(WAIT));
+    let woken = futures::task::noop_waker();
+    let mut cx = std::task::Context::from_waker(&woken);
+    assert!(waiting.as_mut().poll(&mut cx).is_pending());
     drop(busy);
-    assert!(run(answer(&host, &asked(&host, None, None), WAIT, mine)).is_ok());
+    drop(waiting);
+    let again: Vec<_> = std::iter::from_fn(|| mine.take())
+        .take(READS_MAX + 1)
+        .collect();
+    assert_eq!(again.len(), READS_MAX);
+}
+
+#[test]
+fn past_the_queue_a_request_is_503_at_once() {
+    let mine = own();
+    let _busy: Vec<_> = std::iter::from_fn(|| mine.take()).take(READS_MAX).collect();
+    let woken = futures::task::noop_waker();
+    let mut cx = std::task::Context::from_waker(&woken);
+    let mut queued: Vec<_> = (0..WAITING_MAX)
+        .map(|_| Box::pin(mine.place(WAIT)))
+        .collect();
+    for turn in &mut queued {
+        assert!(turn.as_mut().poll(&mut cx).is_pending());
+    }
+    let mut over = Box::pin(mine.place(WAIT));
+    assert!(matches!(
+        over.as_mut().poll(&mut cx),
+        std::task::Poll::Ready(None)
+    ));
 }

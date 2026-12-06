@@ -25,20 +25,20 @@
 //!   before and after its bytes; a request with `tag` that no longer matches gets 412, and so
 //!   does a read the file changed under, so a view never joins bytes of two versions of a file.
 //! - The reads run on a thread of their own for at most `open::FOLDER_WAIT` (a share that does
-//!   not answer gets 503), never on the async runtime, at most [`READS_MAX`] at once counted
-//!   until each thread ends.
+//!   not answer gets 503), never on the async runtime, at most four at once counted until each
+//!   thread ends; a request past them waits its turn within the same bound (`reads.rs`).
 //! - Every answer: `Access-Control-Allow-Origin` with the app's origin, the headers a reader
 //!   needs exposed, `Cache-Control: no-store`, `nosniff`, `no-referrer`. Nothing is logged: not a
 //!   name, a path or a byte.
 
 mod held;
 mod read;
+mod reads;
 mod route;
 #[cfg(test)]
 mod tests;
 
 use std::borrow::Cow;
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use clauseo_protocol::ErrorCode;
@@ -54,6 +54,7 @@ use crate::bridge::Bridge;
 use crate::open::Locate;
 
 use read::{Failed, Served};
+pub(crate) use reads::{READS, Reads};
 use route::Asked;
 
 /// The scheme's name.
@@ -110,44 +111,9 @@ pub(crate) fn register<R: Runtime>(builder: tauri::Builder<R>) -> tauri::Builder
     })
 }
 
-/// The most paper reads at once, counting each until its thread has truly finished, not until
-/// its answer stopped being waited for: a share that stalls ties up at most these threads, and a
-/// request past them is answered 503 at once.
-pub(crate) const READS_MAX: usize = 4;
-
-/// The paper reads running, against [`READS_MAX`]: the app's one ([`READS`]), or a test's own.
-pub(crate) struct Reads(AtomicUsize);
-
-impl Reads {
-    pub(crate) const fn new() -> Self {
-        Self(AtomicUsize::new(0))
-    }
-
-    /// A place among [`READS_MAX`], or none when every one is taken.
-    fn take(&'static self) -> Option<Reading> {
-        self.0
-            .try_update(Ordering::AcqRel, Ordering::Acquire, |now| {
-                (now < READS_MAX).then_some(now + 1)
-            })
-            .ok()
-            .map(|_was| Reading(self))
-    }
-}
-
-/// The app's paper reads.
-pub(crate) static READS: Reads = Reads::new();
-
-/// One running read's place, given back when the read's own thread drops it.
-struct Reading(&'static Reads);
-
-impl Drop for Reading {
-    fn drop(&mut self) {
-        self.0.0.fetch_sub(1, Ordering::AcqRel);
-    }
-}
-
 /// What `asked` gets: the file located by the host, then read off the async runtime for at most
-/// `wait`, by at most [`READS_MAX`] reads at once.
+/// `wait`, by at most [`reads::READS_MAX`] reads at once, a place waited for within the same
+/// bound.
 pub(crate) async fn answer(
     locate: &dyn Locate,
     asked: &Asked,
@@ -158,7 +124,7 @@ pub(crate) async fn answer(
         .locate_file(asked.file)
         .await
         .map_err(|_refused| Failed::Gone)?;
-    let place = reads.take().ok_or(Failed::Late)?;
+    let place = reads.place(wait).await.ok_or(Failed::Late)?;
     let owned = asked.clone();
     let read = crate::open::bounded(
         "paper read",
