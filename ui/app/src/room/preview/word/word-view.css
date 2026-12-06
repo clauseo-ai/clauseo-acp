@@ -1241,7 +1241,14 @@
     color: var(--muted);
     font-size: 11px;
   }
-  /* replies kept after their thread changed in the file: over the page's top corner, never sent */
+  /* replies kept after their thread changed in the file: over the page's top corner, staying there as the page
+     scrolls, never sent */
+  .wv-loose-at {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    height: 0;
+  }
   .wv-loose {
     position: absolute;
     top: 12px;

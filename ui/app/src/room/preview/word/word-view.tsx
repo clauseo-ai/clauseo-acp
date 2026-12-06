@@ -581,6 +581,7 @@ export function WordView(props: WordViewProps) {
         findField={findField}
       />
       <div ref={desk} className="wv-desk" data-testid="wv-desk">
+        <LooseDrafts drafts={drafts.loose} onDrop={drafts.drop} />
         {doc?.repair === true && failed === null && (
           <WordRepair onOpenInWord={props.onOpenInWord} />
         )}
@@ -648,7 +649,6 @@ export function WordView(props: WordViewProps) {
           )}
         </div>
       </div>
-      <LooseDrafts drafts={drafts.loose} onDrop={drafts.drop} />
       {showReview && review != null && (
         <WordReview
           index={active}

@@ -212,40 +212,42 @@ export function LooseDrafts({
   const { lang } = useDisplay();
   if (drafts.length === 0) return null;
   return (
-    <div className="wv-loose" role="status" data-testid="wv-loose">
-      {drafts.map((d) => (
-        <div key={d.k} className="wv-loose-one" data-testid="wv-loose-draft">
-          <p className="wv-well-note">
-            {dw(lang, "Not sent. The comment this reply was for changed in the file.")}
-          </p>
-          <p className="wv-loose-words">{d.text}</p>
-          <div className="wv-well">
-            <span className="wv-well-gap" />
-            <button
-              tabIndex={0}
-              type="button"
-              className="wv-well-act"
-              onClick={() =>
-                void navigator.clipboard
-                  ?.writeText(d.text)
-                  .catch(() => document.execCommand("copy"))
-              }
-              data-testid="wv-loose-copy"
-            >
-              {dw(lang, "Copy")}
-            </button>
-            <button
-              tabIndex={0}
-              type="button"
-              className="wv-well-act"
-              onClick={() => onDrop(d.k)}
-              data-testid="wv-loose-drop"
-            >
-              {dw(lang, "Discard")}
-            </button>
+    <div className="wv-loose-at">
+      <div className="wv-loose" role="status" data-testid="wv-loose">
+        {drafts.map((d) => (
+          <div key={d.k} className="wv-loose-one" data-testid="wv-loose-draft">
+            <p className="wv-well-note">
+              {dw(lang, "Not sent. The comment this reply was for changed in the file.")}
+            </p>
+            <p className="wv-loose-words">{d.text}</p>
+            <div className="wv-well">
+              <span className="wv-well-gap" />
+              <button
+                tabIndex={0}
+                type="button"
+                className="wv-well-act"
+                onClick={() =>
+                  void navigator.clipboard
+                    ?.writeText(d.text)
+                    .catch(() => document.execCommand("copy"))
+                }
+                data-testid="wv-loose-copy"
+              >
+                {dw(lang, "Copy")}
+              </button>
+              <button
+                tabIndex={0}
+                type="button"
+                className="wv-well-act"
+                onClick={() => onDrop(d.k)}
+                data-testid="wv-loose-drop"
+              >
+                {dw(lang, "Discard")}
+              </button>
+            </div>
           </div>
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   );
 }
