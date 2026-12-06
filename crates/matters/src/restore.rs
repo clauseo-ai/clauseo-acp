@@ -479,24 +479,48 @@ fn prepare(
     Ok((plan, outside))
 }
 
-/// `ChangedSince` unless `unchanged.path`, which the walk did not find held, holds bytes
-/// `unchanged.is` takes, read from the file now, after the walk: never the blob the walk may
-/// have reused from its stat cache (on Windows a same-length rewrite that keeps the write time
-/// passes the cache's check).
+/// `ChangedSince` unless `unchanged.path` is a file the walk read (no link on the way, not held)
+/// and holds bytes `unchanged.is` takes, read from the file now, after the walk, never from the
+/// blob the walk may have reused from its stat cache (on Windows a same-length rewrite that keeps
+/// the write time passes the cache's check). The file is opened without following a link at its
+/// name (`write::open_to_copy`) and must be a regular file: a link swapped in after the walk is
+/// refused, never read through.
 fn still(
     folder: &Path,
     settings: &Settings,
     walked: &Walked,
     unchanged: &Unchanged<'_>,
 ) -> Result<(), Error> {
+    use std::io::Read as _;
     let changed = || Error::ChangedSince {
         path: unchanged.path.clone(),
     };
-    if walked.held().contains(unchanged.path) {
+    let read = walked
+        .entries()
+        .iter()
+        .any(|entry| entry.path == *unchanged.path && matches!(entry.state, EntryState::Read(_)));
+    if !read || walked.held().contains(unchanged.path) {
         return Err(changed());
     }
-    match crate::replace::read_local(folder, settings, unchanged.path) {
-        Ok(bytes) if (unchanged.is)(&bytes) => Ok(()),
+    #[cfg(feature = "test-support")]
+    crate::test_support::held_read_next();
+    let cap = settings.limits.effective_cap();
+    let bytes = crate::write::open_to_copy(&folder.join(unchanged.path.as_str())).and_then(
+        |(file, _, regular)| {
+            if !regular {
+                return Err(std::io::Error::other("not a regular file"));
+            }
+            let mut bytes = Vec::new();
+            file.take(cap.saturating_add(1)).read_to_end(&mut bytes)?;
+            Ok(bytes)
+        },
+    );
+    match bytes {
+        Ok(bytes)
+            if u64::try_from(bytes.len()).is_ok_and(|len| len <= cap) && (unchanged.is)(&bytes) =>
+        {
+            Ok(())
+        }
         Ok(_) | Err(_) => Err(changed()),
     }
 }

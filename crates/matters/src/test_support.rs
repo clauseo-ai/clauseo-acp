@@ -252,3 +252,27 @@ pub(crate) fn bring_in_checked() {
         step();
     }
 }
+
+/// The step [`before_held_read`] armed.
+static BEFORE_HELD_READ: std::sync::Mutex<Option<Step>> = std::sync::Mutex::new(None);
+
+/// From now on, for the whole process, the next restore held to a file's bytes
+/// (`Matter::restore_unchanged`) runs `step` after its walk and before it reads that file: the
+/// file swapped in that instant. Once per call; process-wide, as [`before_bring_in_copy`].
+pub fn before_held_read(step: impl FnOnce() + Send + 'static) {
+    let mut armed = BEFORE_HELD_READ
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    *armed = Some(Box::new(step));
+}
+
+/// A held restore is about to read its file: the armed step, once.
+pub(crate) fn held_read_next() {
+    let step = BEFORE_HELD_READ
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .take();
+    if let Some(step) = step {
+        step();
+    }
+}

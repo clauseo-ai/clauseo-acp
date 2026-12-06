@@ -187,3 +187,39 @@ fn a_restore_held_to_a_files_bytes_reads_them_past_the_stat_cache() {
     );
     assert_eq!(fx.read("a.txt"), b"wrxtten");
 }
+
+/// The guarded file swapped for a link after the walk, the link leading to a file holding the
+/// bytes the write left: the restore opens the name without following the link, finds no
+/// regular file, and refuses, writing nothing.
+#[cfg(unix)]
+#[test]
+fn a_restore_held_to_a_files_bytes_refuses_a_link_swapped_in_after_its_walk() {
+    let fx = Fixture::new("restore-unchanged-link");
+    fx.write("a.txt", "one");
+    let mut matter = fx.import();
+    matter.before_turn(&meta(2)).unwrap();
+    fx.write("a.txt", "written");
+    created(matter.after_turn(&meta(3), &tools(&["a.txt"])).unwrap(), 3);
+    let outside = fx
+        .folder
+        .with_file_name("restore-unchanged-link-outside.txt");
+    support::write(&outside, "written");
+    let (file, target) = (fx.file("a.txt"), outside.clone());
+    clauseo_matters::test_support::before_held_read(move || {
+        support::remove_file(&file);
+        support::symlink(&target, &file);
+    });
+    let a = path("a.txt");
+    let left = |bytes: &[u8]| bytes == b"written";
+    let held = Unchanged {
+        path: &a,
+        is: &left,
+    };
+    let refused = matter.restore_unchanged(&request(1, None, 4, 5), &held);
+    assert!(
+        matches!(refused, Err(Error::ChangedSince { .. })),
+        "{refused:?}"
+    );
+    assert_eq!(std::fs::read(&outside).unwrap(), b"written");
+    support::remove_file(&outside);
+}
