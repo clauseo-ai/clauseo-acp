@@ -34,9 +34,18 @@ function whenOf(at: Timestamp | undefined, now: Timestamp, zone: string, lang: L
 }
 
 const rowOf = (r: Revision, now: Timestamp, zone: string, lang: Lang): TrackedChange => ({
-  // a row is the same row only while it is the same change: its ids, author, kind, place and words. A change read
-  // again under a reused id is a new row, so no focus stays on a button that now means another change
-  key: JSON.stringify([r.ids, r.author, r.kind, r.place ?? null, r.text ?? null]),
+  // a row is the same row only while it is the same change: its ids, author, kind, place, words, where it stands
+  // (its block) and when it was made. A change read again under a reused id is a new row, so no focus stays on a
+  // button that now means another change
+  key: JSON.stringify([
+    r.ids,
+    r.author,
+    r.kind,
+    r.place ?? null,
+    r.text ?? null,
+    r.block ?? null,
+    r.at ?? null,
+  ]),
   ids: r.ids,
   kind: KINDS.includes(r.kind) ? r.kind : "unknown",
   author: r.author,

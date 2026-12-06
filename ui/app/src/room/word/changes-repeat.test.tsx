@@ -86,3 +86,48 @@ test("a stale refusal's reread with id 7 reused makes a new row; repeated presse
   expect(first.isConnected).toBe(false);
   expect(document.activeElement).not.toBe(host.querySelector(".rd-accept"));
 });
+
+test("id 7 reused in another paragraph, with the same author, kind and words, is a new row too", async () => {
+  let lists = 0;
+  const transport = new FakeTransport({
+    query: () => {
+      lists += 1;
+      return {
+        revisions: {
+          path: "Reply.docx",
+          version: lists === 1 ? "v1" : "v2",
+          // the same insertion of the same words by the same author, now in paragraph 9
+          revisions: [
+            {
+              ids: [7],
+              kind: "insert",
+              author: "Asha",
+              block: lists === 1 ? "p3" : "p9",
+              text: "in writing",
+            },
+          ],
+          truncated: false,
+          total: 1,
+        },
+      } as unknown as QueryResult;
+    },
+    dispatch: () => {
+      throw { code: "word.revisions_stale", message: "changed", retryable: false };
+    },
+  });
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  await act(async () =>
+    root!.render(
+      <ChangesPane transport={transport} matter={MATTER} path="Reply.docx" onBack={() => {}} />,
+    ),
+  );
+  await rounds();
+  const first = host.querySelector<HTMLElement>(".rd-accept")!;
+  first.focus();
+  await act(async () => first.click());
+  await rounds();
+  expect(lists).toBe(2);
+  expect(first.isConnected).toBe(false);
+});
