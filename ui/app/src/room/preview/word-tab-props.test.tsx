@@ -375,3 +375,10 @@ test("a press made from a drawing no longer on screen is changed, and nothing is
   expect(m.transport.only("dispatch")).toEqual([]);
   await act(async () => m.root.unmount());
 });
+
+test("with no composer to take words the view gets no Ask about this, so it offers Copy alone", async () => {
+  const m = mount(() => decided, null);
+  await m.render();
+  expect(seen.props!.onAsk).toBeUndefined();
+  await act(async () => m.root.unmount());
+});

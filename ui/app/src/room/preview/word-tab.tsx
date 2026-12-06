@@ -224,7 +224,8 @@ export default function WordTab(props: DocViewProps) {
         revisions={grouped}
         review={pageWrites ? review : null}
         clauseoAuthor={CLAUSEO_AUTHOR}
-        onAsk={(words) => onAsk?.({ text: words })}
+        // offered only while a composer can take the words: without one the page offers Copy alone
+        {...(onAsk === undefined ? {} : { onAsk: (words: string) => onAsk({ text: words }) })}
         // the words on the link as the lawyer sees them; none known, the address alone, which always asks
         onOpenLink={(url, label) => onLinkOut(url, label ?? "")}
         onDrawn={setDrawn}
