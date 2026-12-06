@@ -528,5 +528,135 @@
     "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)",
     "hi_at": "2026-12-06",
     "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
+  },
+  "DOCX-54": {
+    "en": "Changes and comments by",
+    "hi": "बदलाव और टिप्पणियाँ किसकी",
+    "status": "provisional",
+    "hi_status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
+  },
+  "DOCX-55": {
+    "en": "This file changed after it was shown, so nothing was written. The page now shows it as it is.",
+    "hi": "यह फ़ाइल दिखाए जाने के बाद बदल गई, इसलिए कुछ नहीं लिखा गया। पेज अब इसे वैसा ही दिखाता है जैसी यह अभी है।",
+    "status": "provisional",
+    "hi_status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
+  },
+  "DOCX-56": {
+    "en": "Accepted. {n} left from {name}",
+    "hi": "स्वीकार किया गया। {name} के {n} बाक़ी",
+    "status": "provisional",
+    "hi_status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
+  },
+  "DOCX-57": {
+    "en": "Rejected. {n} left from {name}",
+    "hi": "अस्वीकार किया गया। {name} के {n} बाक़ी",
+    "status": "provisional",
+    "hi_status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
+  },
+  "DOCX-58": {
+    "en": "Accepted. No changes left from {name}. {n} from others.",
+    "hi": "स्वीकार किया गया। {name} का कोई बदलाव बाक़ी नहीं। दूसरों के {n}।",
+    "status": "provisional",
+    "hi_status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
+  },
+  "DOCX-59": {
+    "en": "Rejected. No changes left from {name}. {n} from others.",
+    "hi": "अस्वीकार किया गया। {name} का कोई बदलाव बाक़ी नहीं। दूसरों के {n}।",
+    "status": "provisional",
+    "hi_status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
+  },
+  "DOCX-60": {
+    "en": "No changes left from {name}. {n} from others.",
+    "hi": "{name} का कोई बदलाव बाक़ी नहीं। दूसरों के {n}।",
+    "status": "provisional",
+    "hi_status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
+  },
+  "DOCX-61": {
+    "en": "Show everyone's changes",
+    "hi": "सबके बदलाव दिखाएँ",
+    "status": "provisional",
+    "hi_status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
+  },
+  "DOCX-62": {
+    "en": "Clauseo couldn't add your reply.",
+    "hi": "Clauseo आपका जवाब नहीं जोड़ सका।",
+    "status": "provisional",
+    "hi_status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
+  },
+  "DOCX-63": {
+    "en": "Clauseo couldn't resolve this comment.",
+    "hi": "Clauseo यह टिप्पणी हल नहीं कर सका।",
+    "status": "provisional",
+    "hi_status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
+  },
+  "DOCX-64": {
+    "en": "Clauseo couldn't reopen this comment.",
+    "hi": "Clauseo यह टिप्पणी फिर से नहीं खोल सका।",
+    "status": "provisional",
+    "hi_status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
+  },
+  "DOCX-65": {
+    "en": "Clauseo couldn't undo that.",
+    "hi": "Clauseo इसे पूर्ववत नहीं कर सका।",
+    "status": "provisional",
+    "hi_status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
+  },
+  "DOCX-66": {
+    "en": "{file}, expanded",
+    "hi": "{file}, बड़ा किया गया",
+    "status": "provisional",
+    "hi_status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
   }
 }

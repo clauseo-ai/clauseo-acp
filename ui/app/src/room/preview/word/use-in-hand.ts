@@ -32,7 +32,7 @@ export function useInHand(o: {
     if (at >= 0) setActive(at);
     else if (steps.length === 0 || o.said === null) setActive(-1);
     else setActive((a) => Math.min(Math.max(a, 0), steps.length - 1));
-    setSaid((s) => (s === null ? null : { ...s, left: steps.length }));
+    setSaid((s) => (s === null || "changed" in s ? s : { ...s, left: steps.length }));
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [doc, steps]);
   // whatever is in hand, however it came there (from the start, a step, a press): what a reload looks for; after the

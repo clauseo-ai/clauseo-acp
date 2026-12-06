@@ -73,6 +73,28 @@ const ENTRIES: Entry[] = [
   ["Accept all {n} from {name}", { press: "only" }],
   ["Clauseo couldn't undo that. Try again.", { comments: "fail", press: "undo" }],
   ["Changes not shown here: {n}", { make: unshown }],
+  ["Changes and comments by", { expanded: true }],
+  [
+    "This file changed after it was shown, so nothing was written. The page now shows it as it is.",
+    { comments: "changed", press: "resolve" },
+  ],
+  ["Accepted. {n} left from {name}", { expanded: true, press: "only-accept" }],
+  ["Rejected. {n} left from {name}", { expanded: true, press: "only-reject" }],
+  [
+    "Accepted. No changes left from {name}. {n} from others.",
+    { expanded: true, press: "only-none", review: { decided: "accept" } },
+  ],
+  [
+    "Rejected. No changes left from {name}. {n} from others.",
+    { expanded: true, press: "only-none", review: { decided: "reject" } },
+  ],
+  ["No changes left from {name}. {n} from others.", { expanded: true, press: "only-none" }],
+  ["Show everyone's changes", { expanded: true, press: "only-none" }],
+  ["Clauseo couldn't add your reply.", { comments: "refused", press: "reply" }],
+  ["Clauseo couldn't resolve this comment.", { comments: "refused", press: "resolve" }],
+  ["Clauseo couldn't reopen this comment.", { comments: "refused", press: "reopen" }],
+  ["Clauseo couldn't undo that.", { comments: "refused", press: "undo" }],
+  ["{file}, expanded", { expanded: true }],
 ].map(([key, state], i) => ({
   id: `DOCX-${String(i + 1).padStart(2, "0")}`,
   words: docxWords(key as Parameters<typeof docxWords>[0]),

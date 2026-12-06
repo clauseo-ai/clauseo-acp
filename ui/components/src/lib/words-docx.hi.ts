@@ -75,4 +75,25 @@ export const HI = {
   "Clauseo couldn't undo that. Try again.": "Clauseo इसे पूर्ववत नहीं कर सका। फिर से प्रयास करें।",
   // changes in parts the view doesn't draw (a first-page header, a comment's words): never stepped through here
   "Changes not shown here: {n}": "यहाँ न दिखाए गए बदलाव: {n}",
+  // the filter by person: it hides the others' changes and their comments alike, as Word's Specific People does
+  "Changes and comments by": "बदलाव और टिप्पणियाँ किसकी",
+  // a write refused because the file changed: never "Try again"
+  "This file changed after it was shown, so nothing was written. The page now shows it as it is.":
+    "यह फ़ाइल दिखाए जाने के बाद बदल गई, इसलिए कुछ नहीं लिखा गया। पेज अब इसे वैसा ही दिखाता है जैसी यह अभी है।",
+  // filtered to one person: what is left is theirs, and the others' are counted apart
+  "Accepted. {n} left from {name}": "स्वीकार किया गया। {name} के {n} बाक़ी",
+  "Rejected. {n} left from {name}": "अस्वीकार किया गया। {name} के {n} बाक़ी",
+  "Accepted. No changes left from {name}. {n} from others.":
+    "स्वीकार किया गया। {name} का कोई बदलाव बाक़ी नहीं। दूसरों के {n}।",
+  "Rejected. No changes left from {name}. {n} from others.":
+    "अस्वीकार किया गया। {name} का कोई बदलाव बाक़ी नहीं। दूसरों के {n}।",
+  "No changes left from {name}. {n} from others.": "{name} का कोई बदलाव बाक़ी नहीं। दूसरों के {n}।",
+  "Show everyone's changes": "सबके बदलाव दिखाएँ",
+  // a write the host refused: trying again would be refused the same way
+  "Clauseo couldn't add your reply.": "Clauseo आपका जवाब नहीं जोड़ सका।",
+  "Clauseo couldn't resolve this comment.": "Clauseo यह टिप्पणी हल नहीं कर सका।",
+  "Clauseo couldn't reopen this comment.": "Clauseo यह टिप्पणी फिर से नहीं खोल सका।",
+  "Clauseo couldn't undo that.": "Clauseo इसे पूर्ववत नहीं कर सका।",
+  // the expanded view's name, heard as the focus moves into it
+  "{file}, expanded": "{file}, बड़ा किया गया",
 } satisfies Hindi<string>;

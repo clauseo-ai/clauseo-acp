@@ -30,6 +30,7 @@ import { onPage } from "./keys.ts";
 import { drawnIds } from "./render/drawn.ts";
 import { useDecide } from "./use-decide.ts";
 import { useInHand } from "./use-in-hand.ts";
+import { useExpandFocus } from "./use-expand.ts";
 import { usePress } from "./use-press.ts";
 import { useKeep } from "./use-keep.ts";
 import { useMarks } from "./use-marks.ts";
@@ -95,8 +96,10 @@ export function WordView(props: WordViewProps) {
     [clauseoAuthor],
   );
   // the ids the page draws, once it is all there: a change it doesn't draw is never a step (render/drawn.ts)
-  const [shown, setShown] = useState<ReadonlySet<string> | null>(null);
-  const drawnHere = (i: number) => shown === null || shown.has(doc?.changes[i]?.key ?? "");
+  // (a set read from another drawing says nothing of this one: its keys may be other changes')
+  const [shown, setShown] = useState<{ doc: Doc; keys: ReadonlySet<string> } | null>(null);
+  const drawnHere = (i: number) =>
+    shown === null || shown.doc !== doc || shown.keys.has(doc?.changes[i]?.key ?? "");
   /** The changes the review bar steps through: every one drawn, or one person's. */
   const steps = useMemo(
     () =>
@@ -108,6 +111,11 @@ export function WordView(props: WordViewProps) {
     // oxlint-disable-next-line react-hooks/exhaustive-deps
     [doc, only, shown],
   );
+  /** Filtered to one person: how many changes drawn are everyone else's. */
+  const others =
+    doc === null || only === null
+      ? 0
+      : doc.changes.filter((c, i) => c.author !== only && drawnHere(i)).length;
   const threads = useMemo(
     () =>
       doc === null
@@ -144,7 +152,11 @@ export function WordView(props: WordViewProps) {
     doc !== null &&
     view === "changes" &&
     review != null &&
-    (steps.length > 0 || review.decided !== null || said !== null || review.refused != null);
+    (steps.length > 0 ||
+      review.decided !== null ||
+      said !== null ||
+      review.refused != null ||
+      others > 0);
 
   // ---------- reading the file, and again whenever it changes on disk ----------
   useEffect(() => {
@@ -263,7 +275,7 @@ export function WordView(props: WordViewProps) {
     setArrived((a) => a + 1);
     // the document now on screen, and the identity every write carries
     setDrawn(v);
-    setShown(sheet.current === null ? null : drawnIds(sheet.current));
+    setShown(sheet.current === null ? null : { doc: d, keys: drawnIds(sheet.current) });
     props.onDrawn?.(v);
     // the words a press marked stay marked across a reload only while they still stand on the page
     if (painter.get("wv-open").some((r) => !r.startContainer.isConnected))
@@ -324,6 +336,12 @@ export function WordView(props: WordViewProps) {
   };
 
   // ---------- the views, and one person's changes ----------
+  const onOnly = (a: string | null) => {
+    setOnly(a);
+    setActive(-1);
+    activeId.current = null;
+    setSaid(null);
+  };
   const onView = (v: View) => {
     page.current?.setView(v);
     setViewState(v);
@@ -342,6 +360,12 @@ export function WordView(props: WordViewProps) {
     onZoom,
     asked: props.openAt != null,
   });
+  // a file with no tracked changes has one way to read: the switch is gone, and the view is Changes, with its comments
+  useEffect(() => {
+    if (doc !== null && doc.changes.length === 0 && view !== "changes") onView("changes");
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [doc, view, arrived]);
+  useExpandFocus(root, expanded);
   useEffect(() => {
     const s = sheet.current;
     if (s === null || doc === null) return;
@@ -352,7 +376,8 @@ export function WordView(props: WordViewProps) {
       else delete el.dataset["off"];
     }
     page.current?.relayout();
-  }, [only, doc]);
+    // after every drawing too: blocks built after the file came in are marked as well
+  }, [only, doc, arrived]);
 
   // ---------- the change in hand: ringed in the text, its card outlined in the lane ----------
   /** Rings change `i` (its index in Doc.changes) wherever it is drawn. */
@@ -393,9 +418,11 @@ export function WordView(props: WordViewProps) {
         el.classList.remove("wv-ring");
       return;
     }
+    // and only on the page drawn from this file: a key read against the drawing before names another change
+    if (shown !== null && shown.doc !== doc) return;
     reveal(inHand.i, false);
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [inHand, view, doc]);
+  }, [inHand, view, doc, shown]);
 
   // ---------- the margin lane's places, after every layout ----------
   const anchorsOf = useRef<{ key: string; all: Map<string, HTMLElement> } | null>(null);
@@ -524,7 +551,8 @@ export function WordView(props: WordViewProps) {
       ref={root}
       className="wv"
       tabIndex={-1}
-      aria-label={props.name}
+      role="region"
+      aria-label={expanded ? dw(lang, "{file}, expanded", { file: props.name }) : props.name}
       onKeyDown={onKey}
       // where the last press landed, by whichever event the engine sends (WebKit can send a mouse press alone)
       onPointerDownCapture={(e) => (pressed.current = e.target as Element)}
@@ -546,15 +574,17 @@ export function WordView(props: WordViewProps) {
         onFind={onFind}
         onFindStep={onFindStep}
         onFindClose={closeFind}
+        // everyone with a change or a thread in this file; the person filtered to stays offered with none of theirs
+        // left, so the filter never names no one
         authors={[...ink.keys()].filter(
-          (a) => steps.length > 0 || doc?.changes.some((c) => c.author === a),
+          (a) =>
+            a === only ||
+            doc?.changes.some((c) => c.author === a) ||
+            doc?.comments.some((c) => c.parent === null && c.author === a),
         )}
+        views={doc !== null && doc.changes.length > 0}
         only={only}
-        onOnly={(a) => {
-          setOnly(a);
-          setActive(-1);
-          activeId.current = null;
-        }}
+        onOnly={onOnly}
         zoom={zoom}
         onZoom={onZoom}
         findField={findField}
@@ -607,7 +637,11 @@ export function WordView(props: WordViewProps) {
               acts={
                 props.comments == null
                   ? null
-                  : { ...props.comments, busy: props.comments.busy || stale }
+                  : {
+                      ...props.comments,
+                      busy: props.comments.busy || stale,
+                      told: review?.refused != null,
+                    }
               }
               drawn={drawn ?? undefined}
             />
@@ -638,6 +672,8 @@ export function WordView(props: WordViewProps) {
           onReject={() => decide("reject")}
           onAcceptAll={acceptAll}
           from={from}
+          filter={only === null ? null : { name: only, others }}
+          onEveryone={() => onOnly(null)}
           onUndo={() => {
             review.undo();
             setSaid(null);

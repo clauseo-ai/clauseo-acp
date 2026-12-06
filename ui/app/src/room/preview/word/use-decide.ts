@@ -40,6 +40,8 @@ export function useDecide(o: {
     void Promise.resolve(r).then(
       (outcome) => {
         if (outcome === "done") o.setSaid(said);
+        // refused because the file changed: the bar says so, and that the page now shows it as it is
+        else if (outcome === "changed") o.setSaid({ changed: true });
       },
       () => {},
     );
@@ -68,7 +70,8 @@ export function useDecide(o: {
     // filtered to one person: that person's changes, and no one else's
     const ids = [...new Set(o.steps.flatMap((s) => idsOf(s.c)))].sort((a, b) => a - b);
     if (ids.length === 0) return;
-    tell(review.accept(ids, drawn), { decision: "accept", left: o.total - o.steps.length });
+    // none of the person's left; how many of everyone else's are, the bar counts as it says it
+    tell(review.accept(ids, drawn), { decision: "accept", left: 0 });
   };
   return {
     drawn,

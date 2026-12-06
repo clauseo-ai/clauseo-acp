@@ -10,10 +10,12 @@ export type { WordCommentProps };
  * s.last, s.sending and s.locked !== null; its lock dialog (WordLockDialog) is the binder's to show, as
  * changes-pane.tsx shows it. */
 /** What a write came to, as the tab knows it: written; refused by the host (its sentence comes through `refused`);
- * cancelled by the lawyer (the lock dialog's Cancel); or never sent (the list not read yet, nothing to name, a newer
- * file on its way). The view says a write was done, and clears a reply's words, only on "done"; a call that returns
- * nothing is taken as no news, and the view says nothing of it. */
-export type WordOutcome = "done" | "refused" | "cancelled" | "not-sent";
+ * refused because the file changed after it was drawn ("changed": nothing written, and the page shows the file as it
+ * is once it comes in; the view says so, never "Try again"); cancelled by the lawyer (the lock dialog's Cancel); or
+ * never sent (the list not read yet, nothing to name, a newer file on its way). The view says a write was done, and
+ * clears a reply's words, only on "done"; a call that returns nothing is taken as no news, and the view says nothing
+ * of it. A call that rejects is a failure a second try may get past, and the comment card says "Try again". */
+export type WordOutcome = "done" | "refused" | "changed" | "cancelled" | "not-sent";
 
 /** Every write also carries `drawn`: the `version` string the document on screen was loaded with (the identity of
  * the bytes the change and comment ids came from), so the tab can refuse a write whose ids belong to other bytes.

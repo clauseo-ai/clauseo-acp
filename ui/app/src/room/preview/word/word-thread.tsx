@@ -1,15 +1,18 @@
 // A comment thread's controls in the margin lane, drawn only where the host can write them (word-view.tsx's
 // `comments` prop): under an open thread a reply field with Resolve beside it (Reply once there are words to send, as
 // the approved design has it), under a resolved one Reopen. Each call names the thread by its first comment's w:id.
-// While one is on its way, or while Word holds the file, the controls wait; a call that fails says so in a sentence.
+// While one is on its way, or while Word holds the file, the controls wait; a call that doesn't write says why in the
+// sentence true for its outcome: Try again only where a second try may pass.
 import { useState, type KeyboardEvent } from "react";
 import { useDisplay } from "@clauseo/components/lib/display.ts";
 import { dw } from "@clauseo/components/lib/words-docx.ts";
 import type { WordOutcome } from "./word-props.ts";
 
 /** What the host can do to a thread: each by the thread's first comment's w:id, with `drawn` (word-props.ts: the
- * identity of the document on screen); a returned promise that rejects says the call failed. A reply's words leave
- * the field only when the call says "done" (word-props.ts's WordOutcome). */
+ * identity of the document on screen). A reply's words leave the field only when the call says "done"
+ * (word-props.ts's WordOutcome). What the card says of the others: "changed", that the file changed and the page now
+ * shows it as it is; "refused", that Clauseo couldn't, with no Try again; "cancelled" and "not-sent", nothing. A
+ * returned promise that rejects is a failure a second try may get past: "… Try again." */
 export type WordCommentProps = {
   reply: (id: string, text: string, drawn: string) => Promise<void | WordOutcome> | void;
   resolve: (id: string, drawn: string) => Promise<void | WordOutcome> | void;
@@ -21,16 +24,29 @@ export type WordCommentProps = {
   busy: boolean;
   /** Word holds the file: nothing can be written until it lets go. */
   held: boolean;
+  /** Set by the view, never by the binder: the host's refusal of the latest write is said in the review bar, in the
+   * host's own words, so a call that doesn't write adds nothing here. */
+  told?: boolean;
 };
 
 type Act = "reply" | "resolve" | "reopen" | "undo";
 
+/** A call that failed in a way a second try may get past. */
 const FAILED = {
   reply: "Clauseo couldn't add your reply. Try again.",
   resolve: "Clauseo couldn't resolve this comment. Try again.",
   reopen: "Clauseo couldn't reopen this comment. Try again.",
   undo: "Clauseo couldn't undo that. Try again.",
 } as const;
+/** A call the host refused: trying again would be refused the same way. */
+const REFUSED = {
+  reply: "Clauseo couldn't add your reply.",
+  resolve: "Clauseo couldn't resolve this comment.",
+  reopen: "Clauseo couldn't reopen this comment.",
+  undo: "Clauseo couldn't undo that.",
+} as const;
+
+type Why = { act: Act; why: "failed" | "refused" | "changed" };
 
 export function ThreadActs({
   id,
@@ -48,7 +64,7 @@ export function ThreadActs({
 }) {
   const { lang } = useDisplay();
   const [text, setText] = useState("");
-  const [failed, setFailed] = useState<Act | null>(null);
+  const [failed, setFailed] = useState<Why | null>(null);
   const [going, setGoing] = useState(false);
   const waiting = acts.busy || acts.held || going;
   const run = (act: Act, call: () => Promise<void | WordOutcome> | void) => {
@@ -60,8 +76,9 @@ export function ThreadActs({
         // the words go only once the reply is written: refused, cancelled or never sent, they stay to send again
         (outcome) => {
           if (act === "reply" && outcome === "done") setText("");
+          if (outcome === "refused" || outcome === "changed") setFailed({ act, why: outcome });
         },
-        () => setFailed(act),
+        () => setFailed({ act, why: "failed" }),
       )
       .finally(() => setGoing(false));
   };
@@ -142,9 +159,14 @@ export function ThreadActs({
         </div>
       )}
       {acts.held && <p className="wv-well-note">{dw(lang, "Word has this file open")}</p>}
-      {failed !== null && (
+      {failed !== null && acts.told !== true && (
         <p className="wv-well-note" role="alert" data-testid="wv-thread-failed">
-          {dw(lang, FAILED[failed])}
+          {failed.why === "changed"
+            ? dw(
+                lang,
+                "This file changed after it was shown, so nothing was written. The page now shows it as it is.",
+              )
+            : dw(lang, (failed.why === "failed" ? FAILED : REFUSED)[failed.act])}
         </p>
       )}
     </div>

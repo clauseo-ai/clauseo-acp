@@ -6,9 +6,13 @@ import { dw } from "@clauseo/components/lib/words-docx.ts";
 import { rdt } from "@clauseo/components/lib/words-reader.ts";
 import { Button } from "@clauseo/components/ui/button.tsx";
 
-/** What the bar says after a decision: what it did and how many are left; `kept` once the file it changed has come
- * back, so the next change on disk (someone else's) drops it. */
-export type Said = { decision: "accept" | "reject"; left: number; kept?: boolean } | null;
+/** What the bar says after a decision: what it did and how many are left (under a filter, the person's); `kept` once
+ * the file it changed has come back, so the next change on disk (someone else's) drops it. `changed`: the write was
+ * refused because the file changed after it was drawn, and the page now shows it as it is. */
+export type Said =
+  | { decision: "accept" | "reject"; left: number; kept?: boolean }
+  | { changed: true; kept?: boolean }
+  | null;
 
 export function WordReview({
   index,
@@ -24,6 +28,8 @@ export function WordReview({
   onReject,
   onAcceptAll,
   from = null,
+  filter = null,
+  onEveryone,
   unshown = 0,
   onOpenInWord,
   onUndo,
@@ -44,6 +50,10 @@ export function WordReview({
   onAcceptAll: () => void;
   /** Filtered to one person: Accept all names how many of theirs it decides, and whose. */
   from?: { n: number; name: string } | null;
+  /** Filtered to one person: whose, and how many of everyone else's changes are left, so the bar never says the
+   * file has none while others' remain; with none of theirs left, `onEveryone` shows everyone's again. */
+  filter?: { name: string; others: number } | null;
+  onEveryone?: () => void;
   /** How many changes are in parts the view doesn't draw (never steps here), and the way to see them. */
   unshown?: number;
   onOpenInWord?: () => void;
@@ -53,10 +63,29 @@ export function WordReview({
   let line: string;
   // with no change left and nothing said yet, the latest decision speaks, so Undo stands beside its words
   const spoken = said ?? (total === 0 && decided !== null ? { decision: decided, left: 0 } : null);
+  // filtered, with none of the person's left but others': whose are gone, and how many others' remain
+  const othersLeft = filter !== null && filter.others > 0;
+  const by = filter === null ? null : { name: filter.name, n: filter.others };
   if (refused != null) line = refused.sentence;
+  // refused because the file changed: nothing was written, and the page now shows the file as it is; never "Try
+  // again", which would be refused the same way
+  else if (spoken !== null && "changed" in spoken)
+    line = dw(
+      lang,
+      "This file changed after it was shown, so nothing was written. The page now shows it as it is.",
+    );
   else if (spoken !== null) {
     const n = { n: spoken.left };
-    if (spoken.decision === "accept")
+    const accept = spoken.decision === "accept";
+    if (by !== null && spoken.left > 0)
+      line = accept
+        ? dw(lang, "Accepted. {n} left from {name}", { n: spoken.left, name: by.name })
+        : dw(lang, "Rejected. {n} left from {name}", { n: spoken.left, name: by.name });
+    else if (by !== null && othersLeft)
+      line = accept
+        ? dw(lang, "Accepted. No changes left from {name}. {n} from others.", by)
+        : dw(lang, "Rejected. No changes left from {name}. {n} from others.", by);
+    else if (accept)
       line =
         spoken.left === 0
           ? dw(lang, "Accepted. No changes left")
@@ -66,7 +95,9 @@ export function WordReview({
         spoken.left === 0
           ? dw(lang, "Rejected. No changes left")
           : dw(lang, "Rejected. {n} changes left", n);
-  } else line = dw(lang, "Change {n} of {total}", { n: Math.max(index, 0) + 1, total });
+  } else if (by !== null && total === 0 && othersLeft)
+    line = dw(lang, "No changes left from {name}. {n} from others.", by);
+  else line = dw(lang, "Change {n} of {total}", { n: Math.max(index, 0) + 1, total });
   const none = total === 0 || index < 0;
   return (
     <div
@@ -99,6 +130,11 @@ export function WordReview({
           </>
         )}
       </span>
+      {othersLeft && total === 0 && onEveryone !== undefined && (
+        <Button kind="tone" size="small" onClick={onEveryone} data-testid="wv-everyone">
+          {dw(lang, "Show everyone's changes")}
+        </Button>
+      )}
       {refused?.way !== undefined && (
         <Button kind="tone" size="small" onClick={refused.way.onPress} data-testid="wv-refused-way">
           {refused.way.label}

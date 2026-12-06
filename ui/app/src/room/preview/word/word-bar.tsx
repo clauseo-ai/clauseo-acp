@@ -53,6 +53,7 @@ export function WordBar({
   zoom,
   onZoom,
   findField,
+  views: offer = true,
 }: {
   view: View;
   onView: (v: View) => void;
@@ -71,6 +72,8 @@ export function WordBar({
   zoom: { now: number; fit: boolean };
   onZoom: (to: number | "fit") => void;
   findField: React.RefObject<HTMLInputElement | null>;
+  /** The three views are offered: false for a file with no tracked changes, where all three read the same. */
+  views?: boolean;
 }) {
   const { lang } = useDisplay();
   const select = useRef<HTMLSelectElement>(null);
@@ -157,24 +160,27 @@ export function WordBar({
           <span aria-hidden="true">‹</span> {dw(lang, "Conversation")}
         </Button>
       )}
-      <div className="wv-seg" role="group" aria-label={dw(lang, "How the document reads")}>
-        {views.map(([v, said]) => (
-          <button
-            key={v}
-            type="button"
-            aria-pressed={view === v}
-            onClick={() => onView(v)}
-            data-testid={`wv-view-${v}`}
-          >
-            {said}
-          </button>
-        ))}
-      </div>
+      {offer && (
+        <div className="wv-seg" role="group" aria-label={dw(lang, "How the document reads")}>
+          {views.map(([v, said]) => (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={view === v}
+              onClick={() => onView(v)}
+              data-testid={`wv-view-${v}`}
+            >
+              {said}
+            </button>
+          ))}
+        </div>
+      )}
       {expanded && authors.length > 1 && view === "changes" && (
         <select
           ref={select}
           className="wv-who"
-          aria-label={dw(lang, "Changes by")}
+          // the filter hides the others' changes and their comments alike, as Word's Specific People does
+          aria-label={dw(lang, "Changes and comments by")}
           value={only ?? ""}
           onChange={(e) => onOnly(e.target.value === "" ? null : e.target.value)}
           data-testid="wv-only"

@@ -1,7 +1,7 @@
 // The third round's samples, for the gallery, the tests and comparing with Word: what Word draws itself (a chart, a
 // SmartArt diagram), a picture with no name, a table style with every condition. Never imported by shipped code.
 import { CHART } from "./samples-pictures.ts";
-import { base, p, r, STYLES } from "./samples.ts";
+import { base, del, ins, p, r, STYLES } from "./samples.ts";
 import {
   anchoredDrawing,
   docx,
@@ -355,6 +355,32 @@ export function links(): Promise<Uint8Array> {
   return docx({ ...base(""), styles, body });
 }
 
+/** Two people's changes, Asha Rao's three before Bina Shah's two, and a comment from each; without Bina's changes
+ * when `bina` is false, as the file reads once hers are decided: the review under a filter by person. */
+export function twoHands(bina = true): Promise<Uint8Array> {
+  const cm = (id: number, author: string, text: string) =>
+    `<w:comment w:id="${id}" w:author="${author}" w:date="2026-12-05T20:39:00Z" w:initials="${author[0]}"><w:p><w:r><w:annotationRef/></w:r>${r(text)}</w:p></w:comment>`;
+  const around = (id: number, runs: string) =>
+    `<w:commentRangeStart w:id="${id}"/>${runs}<w:commentRangeEnd w:id="${id}"/><w:r><w:commentReference w:id="${id}"/></w:r>`;
+  return docx({
+    ...base(
+      p(r("The tenant ") + ins(1, "Asha Rao", r("shall")) + del(2, "Asha Rao", " may")) +
+        p(
+          r("Rent is ") +
+            (bina ? ins(3, "Bina Shah", r("due monthly")) : "") +
+            around(20, r(" in advance")),
+        ) +
+        p(
+          r("Notice ") +
+            ins(4, "Asha Rao", r("in writing")) +
+            (bina ? del(5, "Bina Shah", " by phone") : "") +
+            around(21, r(" to the landlord")),
+        ),
+    ),
+    comments: cm(20, "Asha Rao", "Check the date.") + cm(21, "Bina Shah", "Agreed."),
+  });
+}
+
 export const THIRD: Readonly<Record<string, () => Promise<Uint8Array>>> = {
   objects,
   smartArt,
@@ -368,4 +394,5 @@ export const THIRD: Readonly<Record<string, () => Promise<Uint8Array>>> = {
   nested,
   unshown,
   links,
+  twoHands: () => twoHands(),
 };

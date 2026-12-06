@@ -1,8 +1,9 @@
 // The Word preview's states for the copy review (auto/registry-docx.tsx): the real preview over a sample file, at a
 // pane's width or expanded, after the presses a state takes once the page is in (a view, Find with words in it, a
 // decision, a comment opened), or over a file that can't be drawn.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { notice } from "@clauseo/components/docx/samples.ts";
+import { twoHands } from "@clauseo/components/docx/samples-third.ts";
 import { WordView, type WordReviewProps } from "../room/preview/word/word-view.tsx";
 import "../room/preview/word/word-view.css";
 
@@ -19,12 +20,20 @@ export type DocxPress =
   | "resolve"
   | "reopen"
   | "only"
-  | "undo";
+  | "undo"
+  // filtered to Bina Shah over two people's changes: one of hers accepted or rejected; or the file coming back
+  // without hers, the others' left
+  | "only-accept"
+  | "only-reject"
+  | "only-none";
 
 const noop = () => {};
 /** A write the tab reports as written. */
 const done = () => Promise.resolve("done" as const);
 const fail = () => Promise.reject(new Error("the host could not write it"));
+/** A write the tab reports as refused: by the host, or because the file changed after it was drawn. */
+const refused = () => Promise.resolve("refused" as const);
+const changed = () => Promise.resolve("changed" as const);
 
 /** The notice in the preview, `press` done once it is drawn; `bytes` stands in for the file where it can't be drawn,
  * and `make` for another sample. */
@@ -45,10 +54,13 @@ export function DocxState({
   review?: Partial<WordReviewProps>;
   failLoad?: boolean;
   marks?: readonly { n: number; words: string }[];
-  /** The threads' controls: working, or each call failing. */
-  comments?: "ok" | "fail";
+  /** The threads' controls: working, each call failing, refused, or refused because the file changed. */
+  comments?: "ok" | "fail" | "refused" | "changed";
 }) {
   const box = useRef<HTMLDivElement>(null);
+  const hands = press === "only-accept" || press === "only-reject" || press === "only-none";
+  // the file as it comes back after the press: Bina's changes gone
+  const [after, setAfter] = useState(false);
   useEffect(() => {
     const at = (sel: string) => box.current?.querySelector<HTMLElement>(sel) ?? null;
     const typeIn = (sel: string, words: string) => {
@@ -86,6 +98,18 @@ export function DocxState({
           first,
         );
         only.dispatchEvent(new Event("change", { bubbles: true }));
+      } else if (hands) {
+        const only = at("[data-testid=wv-only]") as HTMLSelectElement | null;
+        if (only === null) return;
+        Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")?.set?.call(
+          only,
+          "Bina Shah",
+        );
+        only.dispatchEvent(new Event("change", { bubbles: true }));
+        window.setTimeout(() => {
+          if (press === "only-none") setAfter(true);
+          else at(`[data-testid=wv-${press === "only-accept" ? "accept" : "reject"}]`)?.click();
+        }, 50);
       } else if (press === "undo") at("[data-testid=wv-thread-undo]")?.click();
       else if (press === "resolve") at("[data-testid=wv-resolve]")?.click();
       else if (press === "reopen") {
@@ -102,18 +126,30 @@ export function DocxState({
       }
     }, 50);
     return () => window.clearInterval(timer);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [press]);
+  const write =
+    comments === "fail"
+      ? fail
+      : comments === "refused"
+        ? refused
+        : comments === "changed"
+          ? changed
+          : null;
   return (
     <div ref={box} className="h-full">
       <WordView
         name="Notice to quit.docx"
-        version="1"
+        version={after ? "2" : "1"}
         load={() =>
           failLoad
             ? Promise.reject(new Error("gone"))
-            : (bytes === undefined ? (make ?? notice)() : Promise.resolve(bytes)).then(
-                (b) => b.slice().buffer,
-              )
+            : (bytes === undefined
+                ? hands
+                  ? twoHands(!after)
+                  : (make ?? notice)()
+                : Promise.resolve(bytes)
+              ).then((b) => b.slice().buffer)
         }
         expanded={expanded}
         onExpand={noop}
@@ -135,15 +171,15 @@ export function DocxState({
         {...(marks !== undefined && { marks, hand: marks[0]?.n ?? null })}
         {...(comments !== undefined && {
           comments: {
-            reply: comments === "fail" ? fail : done,
-            resolve: comments === "fail" ? fail : noop,
-            reopen: comments === "fail" ? fail : noop,
+            reply: write ?? done,
+            resolve: write ?? noop,
+            reopen: write ?? noop,
             busy: false,
             held: false,
             // Priya's thread's reply, taken back
             ...(press === "undo" && {
               undoable: { id: "10", act: "reply" as const },
-              undo: comments === "fail" ? fail : noop,
+              undo: write ?? noop,
             }),
           },
         })}
