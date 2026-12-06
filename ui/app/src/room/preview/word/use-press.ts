@@ -53,6 +53,8 @@ export function usePress(o: {
   scrollToRect: (r: DOMRect) => void;
   onOpenLink: ((url: string, label?: string) => void) | undefined;
   setNote: Dispatch<SetStateAction<number | null>>;
+  /** The thread open now. */
+  note: number | null;
 }) {
   const onPress = (e: MouseEvent) => {
     const t = e.target as HTMLElement;
@@ -79,7 +81,11 @@ export function usePress(o: {
     const id = cm?.dataset["cm"]?.split(" ")[0] ?? cm?.dataset["cmAt"];
     if (id !== undefined && o.doc !== null && o.view === "changes") {
       const i = o.doc.comments.findIndex((c) => c.id === id);
-      o.setNote(i >= 0 ? (o.doc.comments[i]!.parent ?? i) : null);
+      const thread = i >= 0 ? (o.doc.comments[i]!.parent ?? i) : null;
+      // pressed again with its thread open: the paragraph's change, where it has one, is taken in hand, so a change
+      // whose paragraph a comment covers whole is never out of reach
+      if (pressing && thread !== null && thread === o.note && take(t)) return;
+      o.setNote(thread);
       return;
     }
     if (pressing) take(t);

@@ -7,7 +7,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { twoHands, unshown } from "@clauseo/components/docx/samples-third.ts";
 import { docx } from "@clauseo/components/docx/samples-build.ts";
-import { everyChange, p, r } from "@clauseo/components/docx/samples.ts";
+import { everyChange, ins, p, r } from "@clauseo/components/docx/samples.ts";
 import type { WordOutcome } from "./word-props.ts";
 import { WordView, type WordViewProps } from "./word-view.tsx";
 
@@ -475,4 +475,26 @@ test("a comment write dispatched while a newer file is on its way is never sent:
   );
   expect(sent).toEqual([]);
   expect(field.value).toBe("Agreed.");
+});
+
+test("a change whose paragraph a comment covers whole is in reach: a press opens the comment, a second press takes the change", async () => {
+  const at = (id: number) => `w:id="${id}" w:author="Asha Rao" w:date="2026-12-05T20:39:00Z"`;
+  const bytes = await docx({
+    body:
+      p(r("First ") + ins(1, "Asha Rao", r("added"))) +
+      `<w:p><w:pPr><w:jc w:val="center"/><w:pPrChange ${at(2)}><w:pPr/></w:pPrChange></w:pPr><w:commentRangeStart w:id="9"/>${r("A centred clause, commented whole.")}<w:commentRangeEnd w:id="9"/><w:r><w:commentReference w:id="9"/></w:r></w:p>`,
+    comments: `<w:comment w:id="9" w:author="Bina Shah" w:date="2026-12-05T20:39:00Z" w:initials="B"><w:p>${r("Why centred?")}</w:p></w:comment>`,
+  });
+  await show(bytes, { expanded: false });
+  expect(said()).toBe("Change 1 of 2");
+  const words = () =>
+    $$("[data-cm]").find((e) => e.textContent === "A centred clause, commented whole.") ?? null;
+  // the first press: the comment, which is what the words show
+  document.getSelection()?.removeAllRanges();
+  await press(words());
+  expect($("[data-testid=wv-comment][data-open]")?.textContent).toContain("Why centred?");
+  expect(said()).toBe("Change 1 of 2");
+  // the second: the paragraph's change
+  await press(words());
+  expect(said()).toBe("Change 2 of 2");
 });

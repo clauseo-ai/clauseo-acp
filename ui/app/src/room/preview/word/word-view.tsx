@@ -504,6 +504,7 @@ export function WordView(props: WordViewProps) {
     scrollToRect: (r) => scrollToRect(r),
     onOpenLink: props.onOpenLink,
     setNote,
+    note,
   });
 
   // ---------- keys ----------
