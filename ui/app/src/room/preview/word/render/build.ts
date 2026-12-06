@@ -13,11 +13,11 @@ import type {
   ParaFmt,
   Rev,
   RunFmt,
-  Table,
 } from "@clauseo/components/docx/model.ts";
 import { cropped, floatAs } from "./float.ts";
 import type { FontMap } from "./fonts.ts";
 import { mathEl } from "./math-el.ts";
+import { side, tableEl } from "./table.ts";
 import { isSymbolFont, symbolText } from "./symbols.ts";
 
 export type Env = {
@@ -166,24 +166,21 @@ export const apply = (el: HTMLElement, css: Css) => {
 };
 
 /** The paragraph's own line height: Word's single line of its face, times its spacing. */
-function lineHeight(pf: ParaFmt, env: Env): string {
+function lineHeight(pf: ParaFmt, env: Env, set?: number): string {
   const f = env.doc.fmts[pf.rf] ?? {};
-  const single = env.fonts.line(f.ff);
+  const single = set ?? env.fonts.line(f.ff);
   if (pf.lh === undefined) return String(single);
   if (pf.lhExact) return `${pf.lh}px`;
   if (pf.lhMin) return `${Math.max(pf.lh, (f.sz ?? 13.333) * single)}px`;
   return String(pf.lh * single);
 }
 
-const side = (s: { w: number; s: string; c: string } | undefined) =>
-  s === undefined ? "none" : `${s.w}px ${s.s} ${s.c}`;
-
 type Box = Para["box"];
 
 /** A paragraph's own look. A bordered paragraph is drawn as Word draws its box: the spacing before and after falls
  * outside the border (margins), the border's own distance inside it, and in a run of paragraphs boxed together
  * (`box`) the top border goes above the first, the bottom below the last, and only the between border in between. */
-function paraCss(el: HTMLElement, pf: ParaFmt, env: Env, box: Box): void {
+function paraCss(el: HTMLElement, pf: ParaFmt, env: Env, box: Box, single?: number): void {
   const s = el.style;
   if (pf.ml) s.setProperty("margin-left", `${pf.ml}px`);
   if (pf.mr) s.setProperty("margin-right", `${pf.mr}px`);
@@ -208,7 +205,7 @@ function paraCss(el: HTMLElement, pf: ParaFmt, env: Env, box: Box): void {
     if (top?.p) s.setProperty("padding-top", `${top.p + (opens ? 0 : (pf.mt ?? 0))}px`);
     if (bottom?.p) s.setProperty("padding-bottom", `${bottom.p}px`);
   }
-  s.setProperty("line-height", lineHeight(pf, env));
+  s.setProperty("line-height", lineHeight(pf, env, single));
   for (const [k, v] of runCss(env.doc.fmts[pf.rf] ?? {}, env))
     if (!RUN_ONLY.has(k)) s.setProperty(k, v);
 }
@@ -500,7 +497,16 @@ function paragraph(p: Para, env: Env): HTMLElement {
   const pf = env.doc.pfmts[p.pf] ?? { rf: 0 };
   env.pfNow = pf;
   if (p.box !== undefined) el.dataset["box"] = p.box;
-  paraCss(el, pf, env, p.box);
+  // Word sets a line by the faces of the words on it: the tallest single line among the paragraph's words' faces,
+  // not the paragraph's own face where none of its words use it (Times New Roman lines for Helvetica words stood 15%
+  // taller than Word's)
+  const faces = new Set<string | undefined>();
+  for (const x of p.r)
+    if ((x.k === "t" || x.k === "tab") && env.doc.fmts[x.f]?.va === undefined)
+      faces.add(env.doc.fmts[x.f]?.ff);
+  const single =
+    faces.size === 0 ? undefined : Math.max(...[...faces].map((ff) => env.fonts.line(ff)));
+  paraCss(el, pf, env, p.box, single);
   // words all smaller than the paragraph's own size: Word sets each line by the words on it and the last by its mark,
   // so the paragraph's own size gives way (CSS would hold every line to it), kept for what it holds through --wfs
   const lo = smallest(p, pf, env);
@@ -515,6 +521,10 @@ function paragraph(p: Para, env: Env): HTMLElement {
   if (pf.ml) el.style.setProperty("--ml", `${pf.ml}px`);
   if (pf.tabs !== undefined) el.dataset["tabs"] = JSON.stringify(pf.tabs);
   if (p.pageBefore) el.dataset["page"] = "";
+  // how the page estimate may break it (render/pagination.ts)
+  if (pf.keepNext) el.dataset["kn"] = "";
+  if (pf.keepLines) el.dataset["kl"] = "";
+  if (pf.widows) el.dataset["wc"] = "";
   if (p.gone !== undefined) el.dataset["gone"] = p.gone;
   if (p.join !== undefined) el.dataset["join"] = p.join;
   if (p.pfw !== undefined) {
@@ -605,75 +615,9 @@ function paragraph(p: Para, env: Env): HTMLElement {
   return el;
 }
 
-function table(t: Table, env: Env): HTMLElement {
-  const el = document.createElement("table");
-  el.className = "wtbl";
-  const width = t.cols.reduce((n, c) => n + c, 0);
-  if (width > 0) {
-    const cg = document.createElement("colgroup");
-    // columns as shares of the table, so a table wider than a narrowed page keeps its proportions
-    for (const c of t.cols) {
-      const col = document.createElement("col");
-      col.style.setProperty("width", `${(c / width) * 100}%`);
-      cg.append(col);
-    }
-    el.append(cg);
-    el.style.setProperty("width", `${width}px`);
-    el.style.setProperty("table-layout", "fixed");
-  }
-  if (t.ind) el.style.setProperty("margin-left", `${t.ind}px`);
-  if (t.pageBefore) el.dataset["page"] = "";
-  if (t.align === "center") el.style.setProperty("margin-inline", "auto");
-  if (t.align === "right") el.style.setProperty("margin-left", "auto");
-  if (t.rtl) el.style.setProperty("direction", "rtl");
-  if (t.ch !== undefined && t.ch.length > 0) {
-    el.dataset["ch"] = String(env.ink(t.ch[0]!));
-    if (t.ch.some(env.own)) el.dataset["own"] = "";
-    el.dataset["ids"] = t.ch.map(env.wid).join(" ");
-    el.dataset["cs"] = t.ch.map(env.key).join(" ");
-  }
-  const body = document.createElement("tbody");
-  for (const row of t.rows) {
-    const tr = document.createElement("tr");
-    if (row.h !== undefined) tr.style.setProperty("height", `${row.h}px`);
-    if (row.rev !== undefined && row.rev.c >= 0) {
-      tr.className = row.rev.t === "del" ? "r-row-del" : "r-row-ins";
-      tr.dataset["c"] = env.key(row.rev.c);
-      tr.dataset["r"] = String(env.wid(row.rev.c));
-      tr.dataset["a"] = String(env.ink(row.rev.c));
-    }
-    for (const cell of row.cells) {
-      if (cell.rs === 0) continue;
-      const td = document.createElement("td");
-      if (cell.cs > 1) td.colSpan = cell.cs;
-      if (cell.rs > 1) td.rowSpan = cell.rs;
-      const [pt, pr, pb, pl] = cell.pad ?? t.pad;
-      td.style.setProperty("padding", `${pt}px ${pr}px ${pb}px ${pl}px`);
-      if (cell.bg) td.style.setProperty("background-color", cell.bg);
-      td.style.setProperty("border-top", side(cell.bd?.t));
-      td.style.setProperty("border-bottom", side(cell.bd?.b));
-      td.style.setProperty("border-left", side(cell.bd?.l));
-      td.style.setProperty("border-right", side(cell.bd?.r));
-      if (cell.va) td.style.setProperty("vertical-align", cell.va);
-      if (row.h !== undefined && row.hExact) {
-        // an exact row's height holds whatever its cells hold, as Word cuts them off
-        const box = document.createElement("div");
-        box.className = "wcell";
-        box.style.setProperty("height", `${Math.max(row.h - pt - pb, 1)}px`);
-        for (const b of cell.blocks) box.append(buildBlock(b, env));
-        td.append(box);
-      } else for (const b of cell.blocks) td.append(buildBlock(b, env));
-      tr.append(td);
-    }
-    body.append(tr);
-  }
-  el.append(body);
-  return el;
-}
-
 /** One block's element. */
 export function buildBlock(b: Block, env: Env): HTMLElement {
-  return b.k === "p" ? paragraph(b, env) : table(b, env);
+  return b.k === "p" ? paragraph(b, env) : tableEl(b, env, buildBlock);
 }
 
 /** The look a run with a formatting change has in a view: its look now, or (Original) the look before the change. */

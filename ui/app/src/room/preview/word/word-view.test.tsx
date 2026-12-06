@@ -648,3 +648,23 @@ test("a change the file gave no id is never sent; Enter that ends an input metho
   await typeAt(field, "Enter");
   expect(sent).toEqual(["नमस्ते"]);
 });
+
+test("a hairline across a table is drawn inside the cell below it, its width in the padding, never a border to lay out", async () => {
+  const line = `w:val="single" w:sz="1" w:color="000000"`;
+  const cell = (t: string) =>
+    `<w:tc><w:tcPr><w:tcBorders><w:top ${line}/><w:bottom ${line}/></w:tcBorders></w:tcPr>${p(r(t))}</w:tc>`;
+  await mount(
+    await docx({
+      body: `<w:tbl><w:tblPr><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tr>${cell("one")}</w:tr><w:tr>${cell("two")}</w:tr></w:tbl>`,
+    }),
+  );
+  const [first, last] = $$(".wtbl td");
+  for (const td of [first!, last!]) {
+    expect(td.style.borderTop).not.toContain("solid");
+    expect(td.style.boxShadow).toContain("inset 0 0.33px");
+    expect(td.style.paddingTop).toBe("0.33px");
+  }
+  // the last row draws its own bottom; the first row's bottom is the second's top
+  expect(last!.style.boxShadow).toContain("inset 0 -0.33px");
+  expect(first!.style.boxShadow).not.toContain("-0.33px");
+});

@@ -24,28 +24,36 @@ type Stack = {
 export function stackPages(panels: readonly Panel[], zoom: number, top: number): Stack {
   let page = 0;
   let used = 0;
+  // the page in hand began at a natural break (its first paragraph's space before is not drawn, as in Word), not at
+  // a section's start or an explicit break (where it is)
+  let natural = false;
   const first: number[] = [];
   const last: number[] = [];
   const starts: number[] = [];
   const at = new Map<HTMLElement, number>();
-  // a new page, starting at viewport y
-  const newPage = (y: number) => {
+  // the blocks kept with what follows them (w:keepNext), at the foot of the page in hand, with where each began
+  let chain: { el: HTMLElement; h: number; y: number }[] = [];
+  const newPage = (y: number, byFlow: boolean) => {
     page += 1;
     used = 0;
+    natural = byFlow;
+    chain = [];
     if (page > 1) starts.push((y - top) / zoom);
+  };
+  const fields = (el: HTMLElement, n: number) => {
+    for (const f of el.querySelectorAll<HTMLElement>(".wpg")) at.set(f, n);
   };
   for (const [i, { body, s }] of panels.entries()) {
     const room = Math.max(s.page.h - s.page.mt - s.page.mb, 100);
     // in a pane narrower than the page the lines are shorter and more of them: heights at the page's own width
     const text = Math.max(s.page.w - s.page.ml - s.page.mr, 1);
     const k = Math.min(body.getBoundingClientRect().width / zoom / text, 1) || 1;
-    if (i === 0 || !s.continuous) newPage(body.getBoundingClientRect().top);
+    if (i === 0 || !s.continuous) newPage(body.getBoundingClientRect().top, false);
     first.push(page);
     for (const el of body.children) {
       if (!(el instanceof HTMLElement) || el.getClientRects().length === 0) continue;
       const box = el.getBoundingClientRect();
-      if (el.hasAttribute("data-page") && used > 0) newPage(box.top);
-      const h = (box.height / zoom) * k;
+      if (el.hasAttribute("data-page") && used > 0) newPage(box.top, false);
       const breaks = [...el.querySelectorAll<HTMLElement>(".wpm[data-kind='break']")].map(
         (m) => m.getBoundingClientRect().top,
       );
@@ -55,7 +63,7 @@ export function stackPages(panels: readonly Panel[], zoom: number, top: number):
         let from = box.top;
         for (const y of breaks) {
           used += ((y - from) / zoom) * k;
-          newPage(y);
+          newPage(y, false);
           from = y;
         }
         used += ((box.bottom - from) / zoom) * k;
@@ -65,33 +73,58 @@ export function stackPages(panels: readonly Panel[], zoom: number, top: number):
         }
         continue;
       }
-      for (const f of el.querySelectorAll<HTMLElement>(".wpg")) at.set(f, page);
-      if (used + h <= room) used += h;
-      else if (el.tagName === "TABLE") {
-        // rows whole
+      const table = el.tagName === "TABLE";
+      const cs = table ? null : getComputedStyle(el);
+      const padT = cs === null ? 0 : px(cs.paddingTop) + px(cs.marginTop);
+      const padB = cs === null ? 0 : px(cs.paddingBottom) + px(cs.marginBottom);
+      const raw = box.height / zoom;
+      const h = (raw - padT - padB) * k + padT + padB;
+      // at the head of a page after a natural break, a paragraph's space before is not drawn
+      const lead = () => (used === 0 && natural ? padT : 0);
+      // the blocks kept with this one go over with it, where they leave something on the page behind them
+      const carryChain = (): boolean => {
+        const kept = chain.reduce((n, c) => n + c.h, 0);
+        if (chain.length === 0 || kept >= used || kept >= room) return false;
+        const moved = chain;
+        newPage(moved[0]!.y, true);
+        for (const c of moved) {
+          used += c.h;
+          fields(c.el, page);
+        }
+        return true;
+      };
+      fields(el, page);
+      // whole, its space after allowed past the foot of the page, as Word lets it
+      if (used + h - lead() - padB <= room) {
+        used += h - lead();
+      } else if (table) {
+        // rows whole; the blocks kept with the table go over with its first row
+        let row0 = true;
         for (const row of (el as HTMLTableElement).rows) {
           const r = row.getBoundingClientRect();
           const rh = (r.height / zoom) * k;
-          if (used + rh > room && used > 0) newPage(r.top);
+          if (used + rh > room && used > 0) {
+            if (!(row0 && carryChain())) newPage(r.top, true);
+            if (row0) fields(el, page);
+          }
           used += rh;
+          row0 = false;
         }
       } else {
-        const cs = getComputedStyle(el);
-        const line = px(cs.lineHeight) || 16;
-        const pad = px(cs.paddingTop) + px(cs.marginTop);
-        const lines = Math.max(
-          Math.round((h - pad - px(cs.paddingBottom) - px(cs.marginBottom)) / line),
-          1,
-        );
-        let fit = Math.floor((room - used - pad) / line);
-        // two lines at least on each side, or the paragraph goes over whole
-        if (lines - fit === 1) fit -= 1;
-        if (fit < 2 || lines < 4) {
-          if (used > 0) newPage(box.top);
-          used += h;
+        const line = px(cs!.lineHeight) || 16;
+        const lines = Math.max(Math.round((h - padT - padB) / line), 1);
+        // a single line may stand at the foot or head of a page unless widow control keeps two
+        const least = el.hasAttribute("data-wc") ? 2 : 1;
+        let fit = Math.floor((room - used - (padT - lead())) / line);
+        if (lines - fit < least) fit = lines - least;
+        const split = !el.hasAttribute("data-kl") && fit >= least && lines - fit >= least;
+        if (split) {
+          newPage(box.top + ((padT + fit * line) / k) * zoom, true);
+          used = (lines - fit) * line + padB;
         } else {
-          newPage(box.top + ((pad + fit * line) / k) * zoom);
-          used = (lines - fit) * line + px(cs.paddingBottom);
+          if (!carryChain() && used > 0) newPage(box.top, true);
+          fields(el, page);
+          used += h - lead();
         }
         // a block taller than a page goes on over as many as it fills
         let y = box.bottom - (used / k) * zoom;
@@ -102,6 +135,8 @@ export function stackPages(panels: readonly Panel[], zoom: number, top: number):
           starts.push((y - top) / zoom);
         }
       }
+      if (el.hasAttribute("data-kn")) chain.push({ el, h, y: box.top });
+      else chain = [];
     }
     last.push(page);
   }

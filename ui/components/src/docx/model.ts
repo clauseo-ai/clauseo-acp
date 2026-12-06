@@ -77,7 +77,12 @@ export type ParaFmt = {
   rf: number;
   /** A heading's outline level, 0-based, for Find's sense of place and screen readers. */
   lvl?: number;
+  /** Kept on one page with the paragraph after it (w:keepNext), kept whole on one page (w:keepLines), and kept from
+   * leaving a single line at the foot or head of a page (w:widowControl, off unless the file sets it): what the page
+   * estimate (render/pagination.ts) honours where it breaks pages. */
   keepNext?: boolean;
+  keepLines?: boolean;
+  widows?: boolean;
 };
 
 /** Where a floating picture or text box stands, px, and how text wraps round it: floated to a side, on a line of

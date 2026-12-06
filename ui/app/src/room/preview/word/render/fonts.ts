@@ -48,7 +48,8 @@ const FACES: Readonly<Record<string, Face>> = {
   arial: { kind: "sans", width: 37.615, line: 1.15 },
   arimo: { kind: "sans", width: 37.615, line: 1.15 },
   "liberation sans": { kind: "sans", width: 37.615, line: 1.15 },
-  helvetica: { kind: "sans", width: 37.615, line: 1.15 },
+  // Helvetica's ascent and descent fill its em with no gap: a single line is its size (CoreText, and Word's lines)
+  helvetica: { kind: "sans", width: 37.615, line: 1.0 },
   "helvetica neue": { kind: "sans", width: 37.862, line: 1.192 },
   aptos: { kind: "sans", width: 35.842, line: 1.2207 },
   verdana: { kind: "sans", width: 43.356, line: 1.2153 },
@@ -440,6 +441,11 @@ export function fontMap(
       pick(ff);
       return weights.get(ff.toLowerCase());
     },
-    line: (ff) => FACES[(ff ?? "times new roman").toLowerCase()]?.line ?? 1.17,
+    // a face named by its weight ("Helvetica Light") sets lines as its family does
+    line: (ff) => {
+      const name = (ff ?? "times new roman").toLowerCase();
+      const family = byWeight(name)?.family.toLowerCase();
+      return FACES[name]?.line ?? (family === undefined ? undefined : FACES[family]?.line) ?? 1.17;
+    },
   };
 }

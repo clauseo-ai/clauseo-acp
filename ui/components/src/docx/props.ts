@@ -361,6 +361,8 @@ export type PP = {
   ilvl?: number | undefined;
   outline?: number | undefined;
   keepNext?: boolean | undefined;
+  keepLines?: boolean | undefined;
+  widowControl?: boolean | undefined;
   pageBreakBefore?: boolean | undefined;
   pStyle?: string | undefined;
 };
@@ -481,6 +483,12 @@ export function mergePara(base: PP, pPr: El | undefined, theme: Theme): PP {
       case "w:keepNext":
         p.keepNext = on(e);
         break;
+      case "w:keepLines":
+        p.keepLines = on(e);
+        break;
+      case "w:widowControl":
+        p.widowControl = on(e);
+        break;
       case "w:pageBreakBefore":
         p.pageBreakBefore = on(e);
         break;
@@ -547,5 +555,7 @@ export function paraFmt(p: PP, rf: number, autoSpacing: boolean): ParaFmt {
   if (p.tabs !== undefined && p.tabs.length > 0) f.tabs = p.tabs;
   if (p.outline !== undefined && p.outline >= 0 && p.outline < 9) f.lvl = p.outline;
   if (p.keepNext) f.keepNext = true;
+  if (p.keepLines) f.keepLines = true;
+  if (p.widowControl) f.widows = true;
   return f;
 }
