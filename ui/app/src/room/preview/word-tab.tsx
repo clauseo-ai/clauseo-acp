@@ -11,19 +11,20 @@
 import { WordLockDialog } from "@clauseo/components/clauseo/draft-review.tsx";
 import { useDisplay } from "@clauseo/components/lib/display.ts";
 import { errorWordsOf } from "@clauseo/components/lib/words-errors.ts";
-import { pw } from "@clauseo/components/lib/words-preview.ts";
+import { dw } from "@clauseo/components/lib/words-docx.ts";
 import { rdt } from "@clauseo/components/lib/words-reader.ts";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { DocVersion } from "../../transport/protocol.ts";
 import { CommentWrites, type CommentsView } from "../word/comments.ts";
-import { Revisions, UNVERSIONED, type RevisionsView } from "../word/revisions.ts";
+import { Revisions, STALE, UNVERSIONED, type RevisionsView } from "../word/revisions.ts";
 import { CLAUSEO_AUTHOR } from "./author.ts";
 import { versionOfBytes } from "./doc-version.ts";
 import type { DocViewProps } from "./view.ts";
 import { WordView, type WordReviewProps } from "./word/word-chunk.ts";
 
-/** The host's refusal of a write named from bytes the file no longer is. */
-const STALE = "word.revisions_stale";
+/** The view's own words for a write the file changed under (word-review.tsx, word-thread.tsx). */
+const CHANGED =
+  "This file changed after it was shown, so nothing was written. The page now shows it as it is.";
 const NO_REVISIONS: RevisionsView | null = null;
 const NO_COMMENTS: CommentsView | null = null;
 const noComments = () => NO_COMMENTS;
@@ -96,20 +97,21 @@ export default function WordTab(props: DocViewProps) {
             : null,
     [at],
   );
-  // the host's refusal of the last decision, or what the last comment write came to that the bar should say: a
-  // comment write refused because the file changed says so in its own words (the decisions' speak of the list)
+  // the host's refusal of the last decision or Undo, or what the last comment write came to, that the bar should say.
+  // A write refused because the file changed is the view's to say (its outcome is "changed"), except a decision's
+  // Undo, whose outcome the view never hears: the bar says that one, in the view's own words
+  const decided = s?.refused ?? null;
   const written = c?.unversioned === true ? UNVERSIONED : (c?.refused ?? null);
   const sentence =
-    s?.refused != null
-      ? errorWordsOf(lang, s.refused)
-      : written === STALE
-        ? pw(
-            lang,
-            "This file changed after it was shown, so nothing was written. It now shows the file as it is.",
-          )
-        : written !== null
-          ? errorWordsOf(lang, { code: written })
-          : null;
+    decided !== null
+      ? decided.code !== STALE
+        ? errorWordsOf(lang, decided)
+        : decided.undo === true
+          ? dw(lang, CHANGED)
+          : null
+      : written !== null && written !== STALE
+        ? errorWordsOf(lang, { code: written })
+        : null;
   const again = s?.refused?.again ?? null;
   const review: WordReviewProps | null =
     revisions === null || s === null
@@ -118,7 +120,8 @@ export default function WordTab(props: DocViewProps) {
           accept: (ids, from) => revisions.decide(ids, "accept", hashOf(from)),
           reject: (ids, from) => revisions.decide(ids, "reject", hashOf(from)),
           acceptAll: (from) => revisions.decideAll("accept", hashOf(from)),
-          undo: () => void revisions.undo(),
+          // a failure a second try may pass shows in the bar with the host's sentence
+          undo: () => void revisions.undo().catch(() => {}),
           decided: s.last?.decision ?? null,
           busy: s.sending,
           held: s.locked !== null,

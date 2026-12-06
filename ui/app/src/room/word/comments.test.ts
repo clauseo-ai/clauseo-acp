@@ -96,7 +96,7 @@ test("Word holding the file: the act waits; Cancel answers cancelled and nothing
   expect(r.sent()).toHaveLength(1);
 });
 
-test("Try again sends the same version, even after a newer list; a refusal then closes the dialog and rejects", async () => {
+test("Try again sends the same version, even after a newer list; the file changed meanwhile closes the dialog as changed", async () => {
   let code = "matter.file_locked";
   const r = rig(() => {
     throw { code, message: "refused", retryable: false };
@@ -107,7 +107,7 @@ test("Try again sends the same version, even after a newer list; a refusal then 
   // the file was replaced while the dialog stood: the retry names the bytes the reply was written against
   code = "word.revisions_stale";
   await r.comments.again();
-  await expect(reply).rejects.toMatchObject({ code: "word.revisions_stale" });
+  expect(await reply).toBe("changed");
   expect(r.sent().map((w) => w.version)).toEqual(["drawn-v1", "drawn-v1"]);
   expect(r.comments.view()).toMatchObject({ held: false, refused: "word.revisions_stale" });
 });
@@ -125,14 +125,18 @@ test("Try again that is written answers the waiting act done", async () => {
   expect(await reply).toBe("done");
 });
 
-test("any other refusal rejects with its code", async () => {
+test("a refusal a second try would meet again is refused, with its code; only a failure one may pass rejects", async () => {
+  let refusal = { code: "command.invalid", message: "no such comment", retryable: false };
   const r = rig(() => {
-    throw { code: "command.invalid", message: "no such comment", retryable: false };
+    throw refusal;
   });
-  await expect(r.comments.resolve("7", "drawn-v1")).rejects.toMatchObject({
-    code: "command.invalid",
-  });
+  expect(await r.comments.resolve("7", "drawn-v1")).toBe("refused");
   expect(r.comments.view().refused).toBe("command.invalid");
+  refusal = { code: "word.edit_failed", message: "stetdoc timed out", retryable: true };
+  await expect(r.comments.resolve("7", "drawn-v1")).rejects.toMatchObject({
+    code: "word.edit_failed",
+  });
+  expect(r.comments.view().refused).toBe("word.edit_failed");
 });
 
 test("the latest write is undone with the bytes it left; one with no version kept after it has no Undo", async () => {

@@ -1,6 +1,6 @@
 // A .docx's tracked changes, read and decided through the host: list_revisions reads them, decide_revisions accepts or
-// rejects the ones named (or all of them) against the version the list was read from, and the latest decision is undone by restoring
-// the file from the checkpoint the host took just before it (restore_version, this file only). Every send carries a
+// rejects the ones named (or all of them) against the bytes the view drew them from, and the latest decision is undone
+// (undo_word_edit) only while the file is still what it left. Every send carries a
 // command id of its own, so Try again is a new command. After each decision and undo the list is read again: the
 // decided changes leave it. A file Word holds asks for the lock's dialog, whose Try again sends the same decision; every
 // refused decision or undo reads the list again; a failed edit offers Try again. Not a component: the panel
@@ -49,7 +49,7 @@ export type RevisionsView = {
   /** What the last decision or undo was refused with (its code, and the files, refusal and write failure
    * matter.file_refused's and matter.file_write_failed's lines name), and the decision Try again sends again, where it
    * offers one. */
-  refused: (Refused & { again: Decision | null }) | null;
+  refused: (Refused & { again: Decision | null; undo?: true }) | null;
   /** The decision a file Word holds kept back: the lock's dialog is open while it is set. */
   locked: Decision | null;
   /** The dialog's act, kept past its closing, so its words don't change as it fades. */
@@ -106,9 +106,19 @@ export async function listRevisions(
   return answer.revisions;
 }
 
-/** What a write came to (the Word view's WordOutcome): written; refused by the host (its line says why); cancelled at
- * the lock's dialog; or never sent (no version to name, nothing to name, or one already on its way). */
-export type Outcome = "done" | "refused" | "cancelled" | "not-sent";
+/** What a write came to (the Word view's WordOutcome): written; refused by the host for good (its line says why);
+ * refused because the file is no longer the bytes drawn ("changed": the view says so itself); cancelled at the lock's
+ * dialog; or never sent (no version to name, nothing to name, or one already on its way). A failure a second try may
+ * get past (the edit failed, the folder didn't answer) is no outcome: the call rejects with it. */
+export type Outcome = "done" | "refused" | "changed" | "cancelled" | "not-sent";
+
+/** The host's refusal of a write named from bytes the file no longer is. */
+export const STALE = "word.revisions_stale";
+
+/** What a host refusal makes of a write: "changed" when the file is not the bytes drawn, "refused" when a second try
+ * would meet the same refusal; null when one may not (the caller rejects with it). */
+export const outcomeOf = (refused: HostError): "changed" | "refused" | null =>
+  refused.code === STALE ? "changed" : refused.retryable ? null : "refused";
 
 /** One panel's tracked changes: its file's list, its sends and what they came back with. */
 export class Revisions {
@@ -119,7 +129,8 @@ export class Revisions {
   /** The latest read asked for: an earlier read that answers after it changes nothing. */
   #reads = 0;
   /** The outcome a decision Word held the file against waits on, until Try again or Cancel. */
-  #waiting: ((outcome: Outcome) => void) | null = null;
+  #waiting: { resolve: (outcome: Outcome) => void; reject: (error: HostError) => void } | null =
+    null;
 
   private readonly transport: HostTransport;
   private readonly matter: MatterId;
@@ -195,7 +206,8 @@ export class Revisions {
   /** The failed edit's Try again, or the lock dialog's: the same decision, with the same version, as a new command. */
   again(): void {
     const decision = this.#view.locked ?? this.#view.refused?.again ?? null;
-    if (decision !== null) void this.#send(decision);
+    // a failure a second try may pass is shown with its own Try again (refused.again)
+    if (decision !== null) void this.#send(decision).catch(() => {});
   }
 
   /** The lock dialog's Cancel: the decision held back comes to nothing. */
@@ -204,17 +216,18 @@ export class Revisions {
     this.#settle("cancelled");
   }
 
-  /** Answers the decision waiting on the lock, if one is. */
-  #settle(outcome: Outcome): void {
+  /** Answers the decision waiting on the lock, if one is: its outcome, or the failure it met. */
+  #settle(outcome: Outcome | { failed: HostError }): void {
     const waiting = this.#waiting;
     this.#waiting = null;
-    waiting?.(outcome);
+    if (typeof outcome === "string") waiting?.resolve(outcome);
+    else waiting?.reject(outcome.failed);
   }
 
   async #send(d: Decision): Promise<Outcome> {
     if (this.#view.sending) return "not-sent";
     this.#set({ sending: true, refused: null });
-    let outcome: Outcome = "refused";
+    let outcome: Outcome | { failed: HostError } = "refused";
     try {
       const answer = await this.transport.dispatch({
         command_id: crypto.randomUUID(),
@@ -249,8 +262,8 @@ export class Revisions {
         // lock again leaves it waiting
         const held =
           this.#waiting === null
-            ? new Promise<Outcome>((resolve) => {
-                this.#waiting = resolve;
+            ? new Promise<Outcome>((resolve, reject) => {
+                this.#waiting = { resolve, reject };
               })
             : Promise.resolve<Outcome>("not-sent");
         this.#set({ sending: false });
@@ -261,12 +274,14 @@ export class Revisions {
         locked: null,
         refused: { ...refused, again: code === EDIT_FAILED ? d : null },
       });
+      outcome = outcomeOf(toHostError(error)) ?? { failed: toHostError(error) };
       // whatever refused it, the panel shows the list as the file is now
       await this.read();
     } finally {
       this.#set({ sending: false });
     }
     this.#settle(outcome);
+    if (typeof outcome !== "string") throw outcome.failed;
     return outcome;
   }
 
@@ -290,9 +305,12 @@ export class Revisions {
       await this.read();
       return "done";
     } catch (error) {
-      this.#set({ refused: { ...refusedOf(toHostError(error)), again: null } });
+      const refused = toHostError(error);
+      this.#set({ refused: { ...refusedOf(refused), again: null, undo: true } });
       await this.read();
-      return "refused";
+      const outcome = outcomeOf(refused);
+      if (outcome === null) throw refused;
+      return outcome;
     } finally {
       this.#set({ sending: false });
     }

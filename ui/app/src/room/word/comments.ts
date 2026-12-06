@@ -10,7 +10,7 @@
 // left. After each write the list is read again. Not a component: the Word tab binds it to the view's `comments`.
 import { toHostError, type HostTransport } from "../../transport/host-transport.ts";
 import type { CheckpointId, DocVersion, HostError, MatterId } from "../../transport/protocol.ts";
-import type { Outcome, Revisions } from "./revisions.ts";
+import { outcomeOf, type Outcome, type Revisions } from "./revisions.ts";
 
 /** The lock's code, as the decision's path names it. */
 const LOCKED = "matter.file_locked";
@@ -134,7 +134,8 @@ export class CommentWrites {
     });
   }
 
-  /** One `write_comment`; "held" when Word holds the file (the dialog opens); throws the host's other refusals. */
+  /** One `write_comment`; "held" when Word holds the file (the dialog opens); "changed" or "refused" for the host's
+   * other refusals, as outcomeOf says; throws a failure a second try may get past. */
   async #send(id: string, act: Act, version: DocVersion): Promise<Outcome | "held"> {
     this.#set({ busy: true, refused: null });
     try {
@@ -171,7 +172,9 @@ export class CommentWrites {
         return "held";
       }
       this.#set({ held: false, refused: refused.code });
-      throw refused;
+      const outcome = outcomeOf(refused);
+      if (outcome === null) throw refused;
+      return outcome;
     } finally {
       this.#set({ busy: false });
       // the file as it is now
@@ -201,7 +204,9 @@ export class CommentWrites {
     } catch (error) {
       const refused = toHostError(error);
       this.#set({ refused: refused.code });
-      throw refused;
+      const outcome = outcomeOf(refused);
+      if (outcome === null) throw refused;
+      return outcome;
     } finally {
       this.#set({ busy: false });
       await this.#revisions.read();

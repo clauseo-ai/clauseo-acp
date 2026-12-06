@@ -178,7 +178,7 @@ test("a write named from a load the tab never hashed is not sent, and says so", 
   await act(async () => m.root.unmount());
 });
 
-test("a comment write names the drawn bytes too; a refused one rejects for the view to say", async () => {
+test("a comment write names the drawn bytes too; a refusal for good is refused, and the bar says why", async () => {
   let refuse = false;
   const m = mount((command) => {
     if (refuse) throw { code: "command.invalid", message: "no such comment", retryable: false };
@@ -203,11 +203,14 @@ test("a comment write names the drawn bytes too; a refused one rejects for the v
     },
   ]);
   refuse = true;
+  let outcome: unknown;
   await act(async () => {
-    await expect(seen.props!.comments!.resolve("11", "a")).rejects.toMatchObject({
-      code: "command.invalid",
-    });
+    outcome = await seen.props!.comments!.resolve("11", "a");
   });
+  expect(outcome).toBe("refused");
+  expect(seen.props!.review!.refused?.sentence).toBe(
+    "Clauseo couldn't take that request as it was.",
+  );
   await act(async () => m.root.unmount());
 });
 
@@ -232,17 +235,34 @@ test("a comment write's Undo is offered only while the file is what the write le
   await act(async () => m.root.unmount());
 });
 
-test("a comment write refused because the file changed says so in its own words", async () => {
-  const m = mount(() => {
+test("a write refused because the file changed is changed, for the view to say; only a decision's Undo, whose outcome the view never hears, is said in the bar", async () => {
+  let stale = true;
+  const m = mount((command) => {
+    if ("decide_revisions" in command && !stale) return decided;
     throw { code: "word.revisions_stale", message: "changed", retryable: false };
   }, null);
   await m.render();
   await m.draw();
+  let reply: unknown;
+  let accept: unknown;
   await act(async () => {
-    await Promise.resolve(seen.props!.comments!.reply("11", "Agreed.", "a")).catch(() => {});
+    reply = await seen.props!.comments!.reply("11", "Agreed.", "a");
+    accept = await seen.props!.review!.accept([4], "a");
   });
+  expect([reply, accept]).toEqual(["changed", "changed"]);
+  expect(seen.props!.review!.refused ?? null).toBeNull();
+  // a decision written, then the file changed: its Undo is refused, and the bar says so in the view's words
+  stale = false;
+  m.relist("after");
+  await act(async () => void (await seen.props!.review!.accept([4], "a")));
+  stale = true;
+  await act(async () => {
+    seen.props!.review!.undo();
+    await Promise.resolve();
+  });
+  await act(async () => {});
   expect(seen.props!.review!.refused?.sentence).toBe(
-    "This file changed after it was shown, so nothing was written. It now shows the file as it is.",
+    "This file changed after it was shown, so nothing was written. The page now shows it as it is.",
   );
   await act(async () => m.root.unmount());
 });
