@@ -223,9 +223,25 @@ export type Cell = {
   bd?: Borders;
   va?: "top" | "middle" | "bottom";
   pad?: [number, number, number, number];
+  /** Its look before a tracked change of its formatting (w:tcPrChange), as Original draws it and rejecting leaves
+   * it. */
+  was?: {
+    bg?: string;
+    bd?: Borders;
+    va?: "top" | "middle" | "bottom";
+    pad?: [number, number, number, number];
+  };
 };
 
-export type Row = { cells: Cell[]; h?: number; hExact?: boolean; rev?: Rev; header?: boolean };
+export type Row = {
+  cells: Cell[];
+  h?: number;
+  hExact?: boolean;
+  rev?: Rev;
+  header?: boolean;
+  /** Its height before a tracked change of its formatting (w:trPrChange). */
+  was?: { h?: number; hExact?: boolean };
+};
 
 export type Table = {
   k: "tbl";
@@ -233,6 +249,8 @@ export type Table = {
   cols: number[];
   ind?: number;
   align?: "left" | "center" | "right";
+  /** Its indent and alignment before a tracked change of its formatting (w:tblPrChange). */
+  was?: { ind?: number; align?: "left" | "center" | "right" };
   bd?: Borders;
   /** Inner borders, drawn on the cells. */
   ih?: Side;

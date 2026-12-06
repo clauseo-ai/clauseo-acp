@@ -6,11 +6,11 @@
 const HIDDEN: Readonly<Record<string, string>> = {
   // filtered to one person, the others' deletions are gone from Changes as from Final
   changes:
-    ".wv-marks, .wv-pins, .wn, sup.wnr, .wobj-kind, .wobj-open, rt, [data-off].r-del, [data-off].r-mf",
+    ".wv-marks, .wv-pins, .wn, sup.wnr, .wobj-kind, .wobj-open, rt, [data-off].r-del, [data-off].r-mf, .wn-tab-off",
   final:
-    ".wv-marks, .wv-pins, .wobj-kind, .wobj-open, rt, .r-del, .r-mf, .wp[data-gone~='final'], tr.r-row-del",
+    ".wv-marks, .wv-pins, .wobj-kind, .wobj-open, rt, .r-del, .r-mf, .wp[data-gone~='final'], tr.r-row-del, .wn-tab-off",
   original:
-    ".wv-marks, .wv-pins, .wobj-kind, .wobj-open, .r-ins, .r-mt, .wp[data-gone~='original'], tr.r-row-ins",
+    ".wv-marks, .wv-pins, .wobj-kind, .wobj-open, .r-ins, .r-mt, .wp[data-gone~='original'], tr.r-row-ins, .wn-tab-off",
 };
 
 /** Words folded the way Find matches them. */

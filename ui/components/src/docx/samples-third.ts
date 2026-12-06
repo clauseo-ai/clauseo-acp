@@ -381,6 +381,29 @@ export function twoHands(bina = true): Promise<Uint8Array> {
   });
 }
 
+/** Tracked changes of formatting only, each as Word writes them: a black sentence made red (w:rPrChange), a paragraph
+ * centred (w:pPrChange), a cell shaded (w:tcPrChange), a row made taller (w:trPrChange) and a table indented
+ * (w:tblPrChange). Final draws each as it is now, Original as it was: what accepting and rejecting all leave. */
+export function formatChanges(): Promise<Uint8Array> {
+  const at = (id: number) => `w:id="${id}" w:author="Asha Rao" w:date="2026-12-05T20:39:00Z"`;
+  const red = `<w:r><w:rPr><w:color w:val="C00000"/><w:rPrChange ${at(1)}><w:rPr/></w:rPrChange></w:rPr><w:t xml:space="preserve">This sentence was black.</w:t></w:r>`;
+  const centred = `<w:p><w:pPr><w:jc w:val="center"/><w:pPrChange ${at(2)}><w:pPr/></w:pPrChange></w:pPr>${r("A centred heading")}</w:p>`;
+  const cell = (pr: string, words: string) =>
+    `<w:tc><w:tcPr><w:tcW w:w="3000" w:type="dxa"/>${pr}</w:tcPr>${p(r(words))}</w:tc>`;
+  const table =
+    `<w:tbl><w:tblPr><w:tblW w:w="6000" w:type="dxa"/><w:tblInd w:w="720" w:type="dxa"/><w:tblBorders><w:top w:val="single" w:sz="4" w:color="000000"/><w:bottom w:val="single" w:sz="4" w:color="000000"/></w:tblBorders>` +
+    `<w:tblPrChange ${at(3)}><w:tblPr><w:tblW w:w="6000" w:type="dxa"/><w:tblBorders><w:top w:val="single" w:sz="4" w:color="000000"/><w:bottom w:val="single" w:sz="4" w:color="000000"/></w:tblBorders></w:tblPr></w:tblPrChange></w:tblPr>` +
+    `<w:tblGrid><w:gridCol w:w="3000"/><w:gridCol w:w="3000"/></w:tblGrid>` +
+    `<w:tr><w:trPr><w:trHeight w:val="720"/><w:trPrChange ${at(4)}><w:trPr/></w:trPrChange></w:trPr>` +
+    cell(
+      `<w:shd w:val="clear" w:color="auto" w:fill="FFF2CC"/><w:tcPrChange ${at(5)}><w:tcPr><w:tcW w:w="3000" w:type="dxa"/></w:tcPr></w:tcPrChange>`,
+      "Rent",
+    ) +
+    cell("", "1,000") +
+    `</w:tr></w:tbl>`;
+  return docx({ ...base(`<w:p>${red}</w:p>${centred}${table}${p(r("After the table."))}`) });
+}
+
 export const THIRD: Readonly<Record<string, () => Promise<Uint8Array>>> = {
   objects,
   smartArt,
@@ -395,4 +418,5 @@ export const THIRD: Readonly<Record<string, () => Promise<Uint8Array>>> = {
   unshown,
   links,
   twoHands: () => twoHands(),
+  formatChanges,
 };

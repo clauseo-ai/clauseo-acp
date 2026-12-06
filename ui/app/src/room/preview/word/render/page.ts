@@ -6,6 +6,7 @@ import type { Doc } from "@clauseo/components/docx/model.ts";
 import { buildBlock, repara, restyle, type Env } from "./build.ts";
 import { Joins } from "./joins.ts";
 import { geometry, panelOf, placeAnchored, type Panel } from "./panels.ts";
+import { relook } from "./table.ts";
 import { numberPages, stackPages } from "./pagination.ts";
 import { reink } from "./reink.ts";
 import { layoutTabs } from "./tabs.ts";
@@ -240,7 +241,7 @@ export class Page {
       ) {
         const i = waiting[at++]!;
         const built = buildBlock(doc.body[i]!, env);
-        if (this.#view === "original") this.#applyView(built);
+        if (this.#view !== "changes") this.#applyView(built);
         els[i]!.replaceWith(built);
         els[i] = built;
       }
@@ -287,7 +288,7 @@ export class Page {
       if (k < made.length && lastPanel !== undefined) lastPanel.body.append(...made.slice(k));
       this.#els.push(...made);
       this.#hashes.push(...doc.hashes.slice(start, i));
-      if (this.#view === "original") for (const el of made) this.#applyView(el);
+      if (this.#view !== "changes") for (const el of made) this.#applyView(el);
       this.#tabs(made);
       if (i < doc.body.length) this.#frame = requestAnimationFrame(() => step(i));
       else
@@ -359,6 +360,8 @@ export class Page {
     const original = this.#view === "original";
     for (const el of scope.querySelectorAll<HTMLElement>("[data-fw]")) restyle(el, env, original);
     for (const el of scope.querySelectorAll<HTMLElement>("[data-pfw]")) repara(el, env, original);
+    for (const el of scope.querySelectorAll<HTMLElement>("[data-look-now]")) relook(el, this.#view);
+    if (scope.matches("[data-look-now]")) relook(scope, this.#view);
   }
 
   /** Switches view, keeping the paragraph at the top of the window where it was. */

@@ -11,6 +11,56 @@ export const side = (s: { w: number; s: string; c: string } | undefined) =>
 /** A solid border thinner than a pixel: drawn, not laid out. */
 const hairline = (s: Side | undefined): s is Side => s !== undefined && s.s === "solid" && s.w < 1;
 
+type Look = (e: HTMLElement) => void;
+
+/** Draws an element's look in each view that has its own: Changes the look now; Final the look now with the table's
+ * last row its last shown (a deleted last row is gone); Original the look before a tracked change of its formatting,
+ * with the last row its last shown there. Where a view's differs from now's, every one is kept on the element
+ * (data-look-now, -final, -was) for the view to put on (render/page.ts's relook); the look now is drawn. */
+function looks(el: HTMLElement, now: Look, final?: Look, was?: Look) {
+  const base = el.style.cssText;
+  const css = (look: Look) => {
+    const copy = document.createElement(el.tagName);
+    copy.style.cssText = base;
+    look(copy);
+    return copy.style.cssText;
+  };
+  const f = final === undefined ? undefined : css(final);
+  const w = was === undefined ? undefined : css(was);
+  now(el);
+  const n = el.style.cssText;
+  if (f !== undefined && f !== n) el.dataset["lookFinal"] = f;
+  if (w !== undefined && w !== n) el.dataset["lookWas"] = w;
+  if (el.dataset["lookFinal"] !== undefined || el.dataset["lookWas"] !== undefined)
+    el.dataset["lookNow"] = n;
+}
+
+/** An element drawn with a look per view, in `view`: only the properties the looks set are touched; what the page
+ * set since (its breaks) stays. */
+export function relook(el: HTMLElement, view: "changes" | "final" | "original"): void {
+  const parse = (css: string | undefined) => {
+    const e = document.createElement("div");
+    e.style.cssText = css ?? "";
+    return e.style;
+  };
+  const { lookNow, lookFinal, lookWas } = el.dataset;
+  const want = parse(
+    view === "original"
+      ? (lookWas ?? lookNow)
+      : view === "final"
+        ? (lookFinal ?? lookNow)
+        : lookNow,
+  );
+  for (const css of [lookNow, lookFinal, lookWas]) {
+    const s = parse(css);
+    for (let i = 0; i < s.length; i++) el.style.removeProperty(s.item(i));
+  }
+  for (let i = 0; i < want.length; i++) {
+    const k = want.item(i);
+    el.style.setProperty(k, want.getPropertyValue(k));
+  }
+}
+
 /** A table, its cells' blocks built by `block`. */
 export function tableEl(
   t: Table,
@@ -32,11 +82,14 @@ export function tableEl(
     el.style.setProperty("width", `${width}px`);
     el.style.setProperty("table-layout", "fixed");
   }
-  if (t.ind) el.style.setProperty("margin-left", `${t.ind}px`);
   if (t.pageBefore) el.dataset["page"] = "";
-  if (t.align === "center") el.style.setProperty("margin-inline", "auto");
-  if (t.align === "right") el.style.setProperty("margin-left", "auto");
   if (t.rtl) el.style.setProperty("direction", "rtl");
+  const place = (l: { ind?: number; align?: Table["align"] }) => (e: HTMLElement) => {
+    if (l.ind) e.style.setProperty("margin-left", `${l.ind}px`);
+    if (l.align === "center") e.style.setProperty("margin-inline", "auto");
+    if (l.align === "right") e.style.setProperty("margin-left", "auto");
+  };
+  looks(el, place(t), undefined, t.was === undefined ? undefined : place(t.was));
   if (t.ch !== undefined && t.ch.length > 0) {
     el.dataset["ch"] = String(env.ink(t.ch[0]!));
     if (t.ch.some(env.own)) el.dataset["own"] = "";
@@ -45,12 +98,22 @@ export function tableEl(
   }
   const body = document.createElement("tbody");
   const last = t.rows.length - 1;
+  // the last row each view shows: Final leaves out deleted rows, Original inserted ones
+  const lastShown = (gone: "del" | "ins") => {
+    for (let i = last; i >= 0; i--) if (t.rows[i]?.rev?.t !== gone) return i;
+    return last;
+  };
+  const lastFinal = lastShown("del");
+  const lastOriginal = lastShown("ins");
   // per grid column, the bottom border of the cell that ends just above the row being built, and the row it ends in
   const above: ({ s: Side | undefined; at: number } | undefined)[] = [];
   for (const [r, row] of t.rows.entries()) {
     let col = 0;
     const tr = document.createElement("tr");
-    if (row.h !== undefined) tr.style.setProperty("height", `${row.h}px`);
+    const height = (l: { h?: number }) => (e: HTMLElement) => {
+      if (l.h !== undefined) e.style.setProperty("height", `${l.h}px`);
+    };
+    looks(tr, height(row), undefined, row.was === undefined ? undefined : height(row.was));
     if (row.rev !== undefined && row.rev.c >= 0) {
       tr.className = row.rev.t === "del" ? "r-row-del" : "r-row-ins";
       tr.dataset["c"] = env.key(row.rev.c);
@@ -65,37 +128,50 @@ export function tableEl(
       const td = document.createElement("td");
       if (cell.cs > 1) td.colSpan = cell.cs;
       if (cell.rs > 1) td.rowSpan = cell.rs;
-      const [pt0, pr, pb0, pl] = cell.pad ?? t.pad;
-      if (cell.bg) td.style.setProperty("background-color", cell.bg);
       // a hairline across the table is drawn, not laid out as a border: a browser lays a border under a device pixel
       // out a whole device pixel wide, half a pixel and more a row past Word's. The cell below an edge draws it (its
       // own top, else the bottom of the cell above), the last row its own bottom, and its width goes into the
       // padding, so a row costs what it costs in Word at any zoom, in any engine.
       const fromAbove = above[at]?.at === r - 1 ? above[at]?.s : undefined;
-      const top = cell.bd?.t ?? fromAbove;
       const ends = r + Math.max(cell.rs, 1) - 1;
-      const bottom = cell.bd?.b;
-      const shadows: string[] = [];
-      let pt = pt0;
-      let pb = pb0;
-      if (hairline(top)) {
-        shadows.push(`inset 0 ${top.w}px 0 0 ${top.c}`);
-        pt += top.w;
-        td.style.setProperty("border-top", "none");
-      } else td.style.setProperty("border-top", side(cell.bd?.t));
-      if (hairline(bottom)) {
-        if (ends === last) {
-          shadows.push(`inset 0 -${bottom.w}px 0 0 ${bottom.c}`);
-          pb += bottom.w;
-        }
-        td.style.setProperty("border-bottom", "none");
-      } else td.style.setProperty("border-bottom", side(bottom));
-      for (let c = at; c < at + span; c++) above[c] = { s: bottom, at: ends };
-      if (shadows.length > 0) td.style.setProperty("box-shadow", shadows.join(", "));
-      td.style.setProperty("padding", `${pt}px ${pr}px ${pb}px ${pl}px`);
-      td.style.setProperty("border-left", side(cell.bd?.l));
-      td.style.setProperty("border-right", side(cell.bd?.r));
-      if (cell.va) td.style.setProperty("vertical-align", cell.va);
+      let pt = 0;
+      let pb = 0;
+      type CellLook = Pick<typeof cell, "bg" | "bd" | "va" | "pad">;
+      const cellLook = (l: CellLook, lastRow: number) => (e: HTMLElement) => {
+        const [pt0, pr, pb0, pl] = l.pad ?? cell.pad ?? t.pad;
+        if (l.bg) e.style.setProperty("background-color", l.bg);
+        const top = l.bd?.t ?? fromAbove;
+        const bottom = l.bd?.b;
+        const shadows: string[] = [];
+        pt = pt0;
+        pb = pb0;
+        if (hairline(top)) {
+          shadows.push(`inset 0 ${top.w}px 0 0 ${top.c}`);
+          pt += top.w;
+          e.style.setProperty("border-top", "none");
+        } else e.style.setProperty("border-top", side(l.bd?.t));
+        if (hairline(bottom)) {
+          if (ends === lastRow) {
+            shadows.push(`inset 0 -${bottom.w}px 0 0 ${bottom.c}`);
+            pb += bottom.w;
+          }
+          e.style.setProperty("border-bottom", "none");
+        } else e.style.setProperty("border-bottom", side(bottom));
+        if (shadows.length > 0) e.style.setProperty("box-shadow", shadows.join(", "));
+        e.style.setProperty("padding", `${pt}px ${pr}px ${pb}px ${pl}px`);
+        e.style.setProperty("border-left", side(l.bd?.l));
+        e.style.setProperty("border-right", side(l.bd?.r));
+        if (l.va) e.style.setProperty("vertical-align", l.va);
+      };
+      looks(
+        td,
+        cellLook(cell, last),
+        lastFinal === last ? undefined : cellLook(cell, lastFinal),
+        cell.was === undefined && lastOriginal === last
+          ? undefined
+          : cellLook(cell.was ?? cell, lastOriginal),
+      );
+      for (let c = at; c < at + span; c++) above[c] = { s: cell.bd?.b, at: ends };
       if (row.h !== undefined && row.hExact) {
         // an exact row's height holds whatever its cells hold, as Word cuts them off
         const box = document.createElement("div");

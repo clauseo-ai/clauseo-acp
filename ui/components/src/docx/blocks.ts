@@ -252,6 +252,19 @@ function table(el: El, ctx: Ctx): Table {
   let ind: number | undefined;
   let jc: string | undefined;
   let fixed = false;
+  /** The indent and alignment `own` (the table's w:tblPr, or the one before a tracked change) gives over its style. */
+  const placeOf = (own: El | undefined) => {
+    let i: number | undefined;
+    let j: string | undefined;
+    for (const l of [...style.tblPr, ...(own === undefined ? [] : [own])]) {
+      const x = child(l, "w:tblInd");
+      if (x !== undefined && (x.a["w:type"] ?? "dxa") === "dxa") i = tw(x.a["w:w"]);
+      j = val(l, "w:jc") ?? j;
+    }
+    const align: Table["align"] =
+      j === "center" ? "center" : j === "right" || j === "end" ? "right" : undefined;
+    return { ...(i ? { ind: i } : {}), ...(align ? { align } : {}) };
+  };
   for (const l of layers) {
     e = edges(child(l, "w:tblBorders"), ctx, e);
     pad = margins(child(l, "w:tblCellMar"), pad);
@@ -287,7 +300,10 @@ function table(el: El, ctx: Ctx): Table {
   if (child(tblPr, "w:bidiVisual") !== undefined) t.rtl = true;
   const ids = new Set<number>();
   const tChange = child(tblPr, "w:tblPrChange");
-  if (tChange !== undefined) ids.add(ctx.changes.rev("ins", tChange.a, "format").c);
+  if (tChange !== undefined) {
+    ids.add(ctx.changes.rev("ins", tChange.a, "format").c);
+    t.was = placeOf(child(tChange, "w:tblPr"));
+  }
   const trs = kids(el).flatMap((r) =>
     r.n === "w:tr"
       ? [r]
@@ -314,13 +330,17 @@ function table(el: El, ctx: Ctx): Table {
         ids.add(row.rev.c);
       }
     }
+    const heightOf = (pr: El | undefined): { h?: number; hExact?: boolean } => {
+      const h = child(pr, "w:trHeight");
+      const v = h === undefined ? undefined : tw(h.a["w:val"]);
+      if (h === undefined || !v) return {};
+      return { h: Math.min(v, 2000), ...(h.a["w:hRule"] === "exact" && { hExact: true }) };
+    };
+    Object.assign(row, heightOf(trPr));
     const trChange = child(trPr, "w:trPrChange");
-    if (trChange !== undefined) ids.add(ctx.changes.rev("ins", trChange.a, "format").c);
-    const h = child(trPr, "w:trHeight");
-    if (h !== undefined) {
-      const v = tw(h.a["w:val"]);
-      if (v) row.h = Math.min(v, 2000);
-      if (h.a["w:hRule"] === "exact") row.hExact = true;
+    if (trChange !== undefined) {
+      ids.add(ctx.changes.rev("ins", trChange.a, "format").c);
+      row.was = heightOf(child(trChange, "w:trPr"));
     }
     if (child(trPr, "w:tblHeader") !== undefined) row.header = true;
     let col = Number(val(trPr, "w:gridBefore") ?? "0") || 0;
@@ -368,11 +388,32 @@ function table(el: El, ctx: Ctx): Table {
         cellEdges = edges(child(c.tcPr, "w:tcBorders"), ctx, cellEdges);
         note(child(c.tcPr, "w:tcBorders"));
       }
-      bg = shade(theme, child(tcPr, "w:shd")) ?? bg;
-      cellEdges = edges(child(tcPr, "w:tcBorders"), ctx, cellEdges);
-      note(child(tcPr, "w:tcBorders"));
-      cpad = margins(child(tcPr, "w:tcMar"), cpad);
+      // the cell's own layer over its style's and conditions': on its w:tcPr, and on the one a tracked change of
+      // its formatting replaced (w:tcPrChange), for Original
+      const styled = { bg, cellEdges, own: new Set(own), cpad };
+      const ownLayer = (pr: El | undefined) => {
+        const o = new Set(styled.own);
+        for (const [side, names] of CELL_SIDES)
+          if (names.some((n) => child(child(pr, "w:tcBorders"), n) !== undefined)) o.add(side);
+        const va = val(pr, "w:vAlign");
+        return {
+          bg: shade(theme, child(pr, "w:shd")) ?? styled.bg,
+          cellEdges: edges(child(pr, "w:tcBorders"), ctx, styled.cellEdges),
+          own: o,
+          cpad: margins(child(pr, "w:tcMar"), styled.cpad),
+          va:
+            va === "center"
+              ? ("middle" as const)
+              : va === "bottom"
+                ? ("bottom" as const)
+                : undefined,
+        };
+      };
+      const mine = ownLayer(tcPr);
+      ({ bg, cellEdges, cpad } = mine);
+      for (const s of mine.own) own.add(s);
       const tcChange = child(tcPr, "w:tcPrChange");
+      const before = tcChange === undefined ? undefined : ownLayer(child(tcChange, "w:tcPr"));
       if (tcChange !== undefined) ids.add(ctx.changes.rev("ins", tcChange.a, "format").c);
       if (cont) {
         const above = open.get(col);
@@ -386,16 +427,19 @@ function table(el: El, ctx: Ctx): Table {
           pPr: [...style.pPr, ...pPr],
         });
         const lastRow = ri === trs.length - 1;
-        const bd: Borders = {};
-        const top = ri === 0 || own.has("t") ? cellEdges.t : (cellEdges.h ?? cellEdges.t);
-        const bottom = lastRow || own.has("b") ? cellEdges.b : (cellEdges.h ?? cellEdges.b);
-        const left = col === 0 || own.has("l") ? cellEdges.l : (cellEdges.v ?? cellEdges.l);
-        const right =
-          col + span >= cols.length || own.has("r") ? cellEdges.r : (cellEdges.v ?? cellEdges.r);
-        if (top) bd.t = top;
-        if (bottom) bd.b = bottom;
-        if (left) bd.l = left;
-        if (right) bd.r = right;
+        const bordersOf = (ce: Edges, mineSides: ReadonlySet<string>): Borders => {
+          const out: Borders = {};
+          const top = ri === 0 || mineSides.has("t") ? ce.t : (ce.h ?? ce.t);
+          const bottom = lastRow || mineSides.has("b") ? ce.b : (ce.h ?? ce.b);
+          const left = col === 0 || mineSides.has("l") ? ce.l : (ce.v ?? ce.l);
+          const right = col + span >= cols.length || mineSides.has("r") ? ce.r : (ce.v ?? ce.r);
+          if (top) out.t = top;
+          if (bottom) out.b = bottom;
+          if (left) out.l = left;
+          if (right) out.r = right;
+          return out;
+        };
+        const bd = bordersOf(cellEdges, own);
         const cell: Cell = { blocks, cs: span, rs: 1, pad: cpad };
         const w = child(tcPr, "w:tcW");
         if (w !== undefined && (w.a["w:type"] ?? "dxa") === "dxa") {
@@ -404,9 +448,16 @@ function table(el: El, ctx: Ctx): Table {
         }
         if (bg !== undefined) cell.bg = bg;
         if (Object.keys(bd).length > 0) cell.bd = bd;
-        const va = val(tcPr, "w:vAlign");
-        if (va === "center") cell.va = "middle";
-        else if (va === "bottom") cell.va = "bottom";
+        if (mine.va !== undefined) cell.va = mine.va;
+        if (before !== undefined) {
+          const wbd = bordersOf(before.cellEdges, before.own);
+          cell.was = {
+            ...(before.bg !== undefined && { bg: before.bg }),
+            ...(Object.keys(wbd).length > 0 && { bd: wbd }),
+            ...(before.va !== undefined && { va: before.va }),
+            pad: before.cpad,
+          };
+        }
         if (vm !== undefined) open.set(col, cell);
         else open.delete(col);
         row.cells.push(cell);

@@ -608,7 +608,8 @@
   .wv[data-view="final"] .wn:not([data-f]),
   .wv[data-view="final"] .wn:not([data-f]) + .wn-tab,
   .wv[data-view="original"] .wn:not([data-o]),
-  .wv[data-view="original"] .wn:not([data-o]) + .wn-tab {
+  .wv[data-view="original"] .wn:not([data-o]) + .wn-tab,
+  .wn-tab.wn-tab-off {
     display: none;
   }
   /* a paragraph deleted whole: its number goes with it */

@@ -558,14 +558,17 @@ function paragraph(p: Para, env: Env): HTMLElement {
     el.append(n);
     // in a hanging indent the number fills the hang and the words start at the indent, as Word's tab there sets them:
     // a width CSS can give without measuring
-    if (p.num.suff === "tab" && pf.ti !== undefined && pf.ti < 0) {
-      n.classList.add("wnh");
-      n.style.setProperty("min-width", `${-pf.ti}px`);
-    } else if (p.num.suff === "tab") {
+    // the tab after a number, where a view draws it: one whose look has no hanging indent (Original's may differ)
+    const hangs = (f: ParaFmt | undefined) => f !== undefined && f.ti !== undefined && f.ti < 0;
+    const before = p.pfw === undefined ? undefined : env.doc.pfmts[p.pfw];
+    if (p.num.suff === "tab" && hangs(pf) && (before === undefined || hangs(before)))
+      numberHang(n, pf);
+    else if (p.num.suff === "tab") {
       const t = document.createElement("span");
       t.className = "wt wn-tab";
       t.append("\t");
       el.append(t);
+      numberFit(el, pf);
     }
   }
   let wrap: HTMLElement | null = null;
@@ -623,8 +626,31 @@ export function buildBlock(b: Block, env: Env): HTMLElement {
 /** The look a run with a formatting change has in a view: its look now, or (Original) the look before the change. */
 export function restyle(el: HTMLElement, env: Env, original: boolean): void {
   const base = Number(el.dataset["base"]);
-  const f = Number(original ? el.dataset["fw"] : el.dataset["fn"]);
-  if (Number.isFinite(base) && Number.isFinite(f)) apply(el, diff(env, base, f));
+  const was = Number(el.dataset["fw"]);
+  const now = Number(el.dataset["fn"]);
+  if (!Number.isFinite(base) || !Number.isFinite(was) || !Number.isFinite(now)) return;
+  // what either look sets goes first: a look equal to the paragraph's sets nothing, and must not leave the other's
+  for (const [k] of [...diff(env, base, was), ...diff(env, base, now)]) el.style.removeProperty(k);
+  apply(el, diff(env, base, original ? was : now));
+}
+
+/** A number in a hanging indent: it fills the hang, as Word's tab there sets it. */
+function numberHang(n: HTMLElement, pf: ParaFmt): void {
+  n.classList.add("wnh");
+  n.style.setProperty("min-width", `${-pf.ti!}px`);
+}
+
+/** A number followed by a tab whose look differs between views, set as this view's look has it: in a hanging indent
+ * the number fills the hang and its tab is not drawn; else the tab goes on to the next stop. */
+function numberFit(el: HTMLElement, pf: ParaFmt): void {
+  const n = el.querySelector<HTMLElement>(":scope > .wn");
+  const tab = el.querySelector<HTMLElement>(":scope > .wn-tab");
+  if (n === null || tab === null) return;
+  const hang = pf.ti !== undefined && pf.ti < 0;
+  n.classList.toggle("wnh", hang);
+  if (hang) numberHang(n, pf);
+  else n.style.removeProperty("min-width");
+  tab.classList.toggle("wn-tab-off", hang);
 }
 
 /** A paragraph whose own formatting changed, in a view. */
@@ -635,5 +661,6 @@ export function repara(el: HTMLElement, env: Env, original: boolean): void {
   // every look of the other view goes, borders and line spacing too: only paraCss sets a paragraph's style
   el.style.cssText = "";
   paraCss(el, pf, env, el.dataset["box"] as Box);
+  numberFit(el, pf);
   if (el.dataset["lo"] !== undefined) giveWay(el);
 }
