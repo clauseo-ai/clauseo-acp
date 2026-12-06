@@ -472,7 +472,7 @@ export interface AppOptions {
   /** The fake_agent scenario `agents.claude-acp` plays, or null for none (smoke, control). */
   scenario: string | null;
   /** The matter folder's files at the start, `/`-separated relative path to content. */
-  matterFiles: Readonly<Record<string, string>>;
+  matterFiles: Readonly<Record<string, string | Uint8Array>>;
   /** More fake_agent arguments after the scenario (the scoreboard's `--pace-ms 5`). */
   agentArgs: readonly string[];
   /** More agents, with a scenario only: agent id (`codex-acp`) to the scenario it plays. */

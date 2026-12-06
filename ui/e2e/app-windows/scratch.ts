@@ -39,7 +39,7 @@ export interface ScratchOptions {
   /** A scenario bundled with fake_agent (`fake_agent --scenario <name>`), or null for no agent. */
   scenario: string | null;
   /** Files the matter folder starts with: `/`-separated relative path to content. */
-  matterFiles: Readonly<Record<string, string>>;
+  matterFiles: Readonly<Record<string, string | Uint8Array>>;
   /** More arguments for fake_agent after `--scenario <name>`, e.g. `--pace-ms 5`. */
   agentArgs?: readonly string[];
   /** More agents beside `agents.claude-acp`: agent id (`codex-acp`) to the scenario it plays. */
