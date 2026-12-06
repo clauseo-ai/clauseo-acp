@@ -102,10 +102,15 @@ pub(crate) fn register<R: Runtime>(builder: tauri::Builder<R>) -> tauri::Builder
         match routed {
             Err(refused) => responder.respond(refusal(refused, &origin)),
             Ok(asked) => {
+                // the request's bound runs from its arrival, the host's start included
+                let start = now();
                 drop(tauri::async_runtime::spawn(async move {
                     let bridge = app.state::<Bridge>();
                     let answer = match bridge.host().await {
-                        Ok(host) => answer(host, &asked, crate::open::FOLDER_WAIT, &READS).await,
+                        Ok(host) => {
+                            answer_since(host, &asked, start, crate::open::FOLDER_WAIT, &READS)
+                                .await
+                        }
                         Err(_late) => Err(Failed::Late),
                     };
                     responder.respond(respond(answer, &origin));
@@ -126,34 +131,50 @@ fn now() -> Instant {
 
 /// What `asked` gets: the file's owner from the host's records (nothing on disk is read for it:
 /// the read opens and checks the file by handle), then the file read off the async runtime, by
-/// at most [`reads::READS_MAX`] reads at once in its matter's folder. The owner, the wait for a
-/// place and the read share one bound, `wait`, from when the request came: no request starts a
-/// thread on a folder before it has a place there.
+/// at most [`reads::READS_MAX`] reads at once in its matter's folder, the owner asked again once
+/// the place is its. The host's start, the owner, the wait for a place and the read share one
+/// bound, `wait`, from `start`, when the request came: no request starts a thread on a folder
+/// before it has a place there.
+pub(crate) async fn answer_since(
+    locate: &dyn Locate,
+    asked: &Asked,
+    start: Instant,
+    wait: Duration,
+    reads: &'static Reads,
+) -> Result<Served, Failed> {
+    answer_by(locate, asked, start, wait, reads, read::read).await
+}
+
+/// [`answer_since`] for a request that comes now (the tests').
+#[cfg(test)]
 pub(crate) async fn answer(
     locate: &dyn Locate,
     asked: &Asked,
     wait: Duration,
     reads: &'static Reads,
 ) -> Result<Served, Failed> {
-    answer_by(locate, asked, wait, reads, read::read).await
+    answer_since(locate, asked, now(), wait, reads).await
 }
 
-/// [`answer`], with the read the place is held for given (the tests' stalled read).
+/// [`answer_since`], with the read the place is held for given (the tests' stalled read).
 pub(crate) async fn answer_by(
     locate: &dyn Locate,
     asked: &Asked,
+    start: Instant,
     wait: Duration,
     reads: &'static Reads,
     read: impl FnOnce(&LocatedFile, &Asked) -> Result<Served, Failed> + Send + 'static,
 ) -> Result<Served, Failed> {
-    let start = now();
-    let owner =
-        futures::future::select(locate.file_owner(asked.file), async_io::Timer::after(wait)).await;
+    let left = |start: Instant| wait.saturating_sub(now().saturating_duration_since(start));
+    let owner = futures::future::select(
+        locate.file_owner(asked.file),
+        async_io::Timer::after(left(start)),
+    )
+    .await;
     let located = match owner {
         futures::future::Either::Left((owner, _)) => owner.map_err(|_refused| Failed::Gone)?,
         futures::future::Either::Right(_) => return Err(Failed::Late),
     };
-    let left = |start: Instant| wait.saturating_sub(now().saturating_duration_since(start));
     let place =
         reads
             .place(&located.folder, left(start))
@@ -162,6 +183,19 @@ pub(crate) async fn answer_by(
                 reads::Refusal::Busy => Failed::Busy,
                 reads::Refusal::Late => Failed::Late,
             })?;
+    // the wait for a place may have been long: the file's owner is asked again, before any byte
+    // is read, so a matter forgotten or moved meanwhile gives nothing (its marker may still be on
+    // disk)
+    let again = futures::future::select(
+        locate.file_owner(asked.file),
+        async_io::Timer::after(left(start)),
+    )
+    .await;
+    match again {
+        futures::future::Either::Left((Ok(now), _)) if now == located => {}
+        futures::future::Either::Left(_) => return Err(Failed::Gone),
+        futures::future::Either::Right(_) => return Err(Failed::Late),
+    }
     let left = left(start);
     if left.is_zero() {
         return Err(Failed::Late);

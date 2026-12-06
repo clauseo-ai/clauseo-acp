@@ -9,7 +9,7 @@ use uuid::Uuid;
 use super::read::{Failed, RANGE_MAX};
 use super::reads::{READS_MAX, Reads, WAITING_MAX};
 use super::route::{Asked, Want, route, want};
-use super::{Refused, answer, answer_by, respond};
+use super::{Refused, answer, answer_by, answer_since, respond};
 use crate::dialogs::BoxFuture;
 use crate::open::{Locate, LocatedFile, MarkerCheck};
 use crate::test_support::Scratch;
@@ -151,6 +151,8 @@ struct OneRef {
     located: LocatedFile,
     check: MarkerCheck,
     stalled: bool,
+    /// The matter forgotten: the host no longer knows the ref's owner.
+    forgotten: std::sync::atomic::AtomicBool,
 }
 
 impl Locate for OneRef {
@@ -166,7 +168,8 @@ impl Locate for OneRef {
         if self.stalled {
             return Box::pin(futures::future::pending());
         }
-        let answer = if file == self.file {
+        let forgotten = self.forgotten.load(std::sync::atomic::Ordering::SeqCst);
+        let answer = if file == self.file && !forgotten {
             Ok(self.located.clone())
         } else {
             Err(HostError::new(ErrorCode::CommandInvalid, "not issued"))
@@ -199,6 +202,7 @@ fn host(folder: &Path, path: &Path, matter: MatterId) -> OneRef {
         },
         check,
         stalled: false,
+        forgotten: std::sync::atomic::AtomicBool::new(false),
     }
 }
 
@@ -537,6 +541,46 @@ fn a_rewrite_in_place_while_a_range_is_read_is_changed() {
     assert_eq!(read.unwrap_err(), Failed::Changed);
 }
 
+/// A request that waits for a read place while its matter is forgotten reads nothing: the owner
+/// is asked again once the place is its, and the marker still on disk passes nothing.
+#[test]
+fn a_matter_forgotten_while_a_request_waits_for_its_place_gives_nothing() {
+    let (_root, folder, path, id) = matter("Lease deed.pdf", b"%PDF-1.7 inside");
+    let host = host(&folder, &path, id);
+    let mine = own();
+    let busy: Vec<_> = std::iter::from_fn(|| mine.take(&folder))
+        .take(READS_MAX)
+        .collect();
+    let asked = asked(&host, None, None);
+    let mut waiting = Box::pin(answer(&host, &asked, WAIT, mine));
+    let woken = futures::task::noop_waker();
+    let mut cx = std::task::Context::from_waker(&woken);
+    assert!(waiting.as_mut().poll(&mut cx).is_pending());
+    host.forgotten
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+    drop(busy);
+    assert_eq!(run(waiting).unwrap_err(), Failed::Gone);
+}
+
+/// The bound runs from the request's arrival, before the host had started: a request whose bound
+/// ran out while the host started is late, whatever the host answers then.
+#[test]
+fn the_bound_runs_from_the_requests_arrival() {
+    let (_root, folder, path, id) = matter("Lease deed.pdf", b"%PDF-1.7 inside");
+    let host = host(&folder, &path, id);
+    let wait = Duration::from_millis(30);
+    // it came twice the bound ago: the host took that long to start
+    let arrived = super::now().checked_sub(wait * 2).unwrap();
+    let late = run(answer_since(
+        &host,
+        &asked(&host, None, None),
+        arrived,
+        wait,
+        own(),
+    ));
+    assert_eq!(late.unwrap_err(), Failed::Late);
+}
+
 #[test]
 fn a_read_past_the_limit_waits_its_turn_and_is_503_only_past_its_bound() {
     let (_root, folder, path, id) = matter("Lease deed.pdf", b"%PDF-1.7");
@@ -607,6 +651,7 @@ fn a_read_that_timed_out_keeps_its_place_until_its_thread_ends() {
     let late = run(answer_by(
         &slow,
         &asked(&slow, None, None),
+        super::now(),
         short,
         mine,
         stalled,
