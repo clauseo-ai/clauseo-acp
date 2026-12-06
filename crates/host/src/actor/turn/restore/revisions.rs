@@ -198,6 +198,7 @@ pub(crate) fn on_decided(actor: &mut Actor, ask: &RevisionsAsk, reply: MatterRep
         Ok(decided) => {
             let log = log(actor, ask, *decided);
             send_log(actor, ask.matter, log);
+            super::wrote(actor, ask.matter);
         }
         Err(error) => give_up(actor, ask.matter, ask.ctx, error),
     }

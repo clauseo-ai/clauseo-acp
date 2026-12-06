@@ -282,9 +282,22 @@ pub(crate) fn on_restored(actor: &mut Actor, ask: &RestoreAsk, result: Result<Re
         answer_refused(actor, ctx, &restored.refused, of, "a restore");
     }
     match result.and_then(|done| restore_log(actor, ask, done)) {
-        Ok(log) => send_log(actor, matter, log),
+        Ok(log) => {
+            send_log(actor, matter, log);
+            wrote(actor, matter);
+        }
         Err(error) => give_up(actor, matter, ctx, error),
     }
+}
+
+/// The host wrote files of `matter` itself (a restore, an undo, a Word decision or comment
+/// write): the window is told the papers changed, on every OS, so an open preview reads the
+/// file as it now is without waiting for a folder watch (Windows has none, 0055).
+pub(super) fn wrote(actor: &mut Actor, matter: MatterId) {
+    crate::actor::app::publish(
+        actor,
+        &clauseo_protocol::HostEvent::PapersChanged { matter },
+    );
 }
 
 /// A restore or an undo done but for the files the folder `refused` (of the `of` it wrote or

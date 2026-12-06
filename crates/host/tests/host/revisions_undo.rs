@@ -79,3 +79,35 @@ fn undo_of_a_file_that_is_not_word_is_refused() {
     rig.host.refused(command, ErrorCode::WordNotDocx);
     rig.host.shutdown();
 }
+
+/// Every write the host makes to a Word file tells the window the papers changed, so an open
+/// preview reads the file as it now is with no folder watch (Windows has none): a decision, a
+/// comment write and an undo each send `PapersChanged` for the matter.
+#[test]
+fn each_word_write_and_its_undo_tell_the_window_the_papers_changed() {
+    let rig = Rig::new("word-write-papers-changed", true);
+    write::write(&rig.bin.join("view.json"), COMMENTS.as_bytes());
+    let (mut sub, _first) = crate::settings::subscribe_app(&rig.host);
+    let changed = |sub: &mut clauseo_host::AppSubscription| {
+        rig.host.settle();
+        crate::settings::ready(sub)
+            .contains(&clauseo_protocol::HostEvent::PapersChanged { matter: rig.matter })
+    };
+    let outcome = rig.host.ok(HostCommand::WriteComment(WriteComment {
+        matter: rig.matter,
+        path: lease("Lease.docx"),
+        version: version_of(ORIGINAL),
+        comment: 7,
+        act: CommentAct::Resolve,
+    }));
+    let CommandOutcome::CommentWritten { before, .. } = outcome else {
+        panic!("not written: {outcome:?}");
+    };
+    assert!(changed(&mut sub), "the comment write");
+    let left = rig.lease_bytes();
+    rig.host.ok(undo(&rig, before, &left));
+    assert!(changed(&mut sub), "the undo");
+    rig.host.ok(rig.decide(version_of(ORIGINAL), vec![1]));
+    assert!(changed(&mut sub), "the decision");
+    rig.host.shutdown();
+}
