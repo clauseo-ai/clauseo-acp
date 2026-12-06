@@ -82,3 +82,13 @@ export function viewKeys(o: {
     }
   };
 }
+
+/** A press that decides or writes: the second click of a double click (the system's own count, within its own time
+ * and at the same spot) does nothing, so a double click is one decision, never a second one on whatever the first
+ * brought under the pointer. */
+export const single =
+  (act: () => void) =>
+  (e: { detail: number }): void => {
+    if (e.detail > 1) return;
+    act();
+  };

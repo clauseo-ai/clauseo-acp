@@ -6,6 +6,7 @@
 // buttons and went on to the bar's (Base UI's name one); with it the order is the same in every engine: the field,
 // the card's buttons, then out. While one is on its way, or while Word holds the file, the controls wait; a call that doesn't write says why in the
 // sentence true for its outcome: Try again only where a second try may pass.
+import { single } from "./keys.ts";
 import { useState, type KeyboardEvent } from "react";
 import { useDisplay } from "@clauseo/components/lib/display.ts";
 import { dw } from "@clauseo/components/lib/words-docx.ts";
@@ -113,7 +114,7 @@ export function ThreadActs({
             type="button"
             className="wv-well-act"
             disabled={waiting}
-            onClick={() => run("reopen", () => acts.reopen(id, drawn ?? ""))}
+            onClick={single(() => run("reopen", () => acts.reopen(id, drawn ?? "")))}
             data-testid="wv-reopen"
           >
             {dw(lang, "Reopen")}
@@ -137,7 +138,7 @@ export function ThreadActs({
               type="button"
               className="wv-well-act"
               disabled={waiting}
-              onClick={() => run("resolve", () => acts.resolve(id, drawn ?? ""))}
+              onClick={single(() => run("resolve", () => acts.resolve(id, drawn ?? "")))}
               data-testid="wv-resolve"
             >
               {dw(lang, "Resolve")}
@@ -149,7 +150,7 @@ export function ThreadActs({
               className="wv-well-act"
               data-send=""
               disabled={waiting}
-              onClick={send}
+              onClick={single(send)}
               data-testid="wv-reply-send"
             >
               {dw(lang, "Reply")}
@@ -164,7 +165,7 @@ export function ThreadActs({
             type="button"
             className="wv-well-act"
             disabled={waiting}
-            onClick={() => run("undo", () => acts.undo?.())}
+            onClick={single(() => run("undo", () => acts.undo?.()))}
             data-testid="wv-thread-undo"
           >
             {dw(lang, "Undo")}

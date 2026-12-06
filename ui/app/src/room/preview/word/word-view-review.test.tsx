@@ -593,7 +593,8 @@ test("every button the view draws names its tab index, so Tab goes the same way 
   await show(await twoHands(), { comments });
   const field = $$("[data-testid=wv-reply-field]")[0] as HTMLInputElement;
   await type(field, "Draft");
-  const buttons = $$("button");
+  // (a key kept in its place with nothing to do is out of reach, tab index -1)
+  const buttons = $$("button:not([data-away])");
   expect(buttons.length).toBeGreaterThan(10);
   expect(
     buttons.filter((b) => b.getAttribute("tabindex") !== "0").map((b) => b.outerHTML.slice(0, 80)),
@@ -604,4 +605,48 @@ test("every button the view draws names its tab index, so Tab goes the same way 
   );
   const at = order.indexOf(field);
   expect(order[at + 1]?.dataset["testid"]).toBe("wv-reply-send");
+});
+
+/** A double click as the browser sends it: a click, then a click whose detail is 2. */
+const doubleClick = async (el: Element | null) => {
+  if (el === null) throw new Error("nothing to press");
+  await act(async () => {
+    el.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+    el.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 2 }));
+  });
+};
+
+test("a double click on Accept or Reject is one decision, in the bar and on the change's card", async () => {
+  const { sent, review } = recording();
+  // the host says each write is drawn at once, so only the double click itself can hold the second press back
+  await show(await twoHands(), { review, redrawing: false });
+  await doubleClick($("[data-testid=wv-accept]"));
+  expect(sent.accept).toEqual([[1]]);
+  await doubleClick($("[data-testid=wv-reject]"));
+  expect(sent.reject).toHaveLength(1);
+  const card = $("[data-testid=wv-change-card]");
+  const cardAccept = [...(card?.querySelectorAll("button") ?? [])].find(
+    (b) => b.textContent === "Accept",
+  );
+  await doubleClick(cardAccept ?? null);
+  expect(sent.accept).toHaveLength(2);
+  // two single clicks are two decisions
+  await press($("[data-testid=wv-accept]"));
+  expect(sent.accept).toHaveLength(3);
+});
+
+test("the bar's keys keep their places: Undo's place is held when there is none, and keys with nothing to do stay, unseen", async () => {
+  await show(await twoHands());
+  const keys = () =>
+    [...$("[data-testid=wv-review] .wv-review-keys")!.children].map((b) => b.textContent);
+  const before = keys();
+  expect(before).toEqual(["Undo", "‹", "›", "Reject", "Accept"]);
+  // no Undo yet: its place is kept, unseen and out of reach
+  const undo = $(".wv-review-keys > button:first-child")!;
+  expect(undo.hasAttribute("data-away")).toBe(true);
+  expect(undo.getAttribute("tabindex")).toBe("-1");
+  // with a decision to take back, the same five in the same order
+  await show(await twoHands(), { review: { ...REVIEW, decided: "accept" } });
+  expect(keys()).toEqual(before);
+  expect($(".wv-review-keys > button:first-child")?.hasAttribute("data-away")).toBe(false);
 });

@@ -420,8 +420,10 @@
     outline: none;
   }
   .wv-count {
+    min-width: 6.5rem;
     color: var(--quiet);
     font-size: var(--t12);
+    text-align: end;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
@@ -1241,16 +1243,20 @@
   }
 
   /* ---------- the review bar, at the foot of the page ---------- */
-  /* the review bar: a raised pill floating over the page's foot */
+  /* the review bar: a raised pill floating over the page's foot. Its keys (Undo's place, previous, next, Reject,
+     Accept) stand in the middle column of a bar whose width is set, never its content's, so nothing it says or shows
+     moves them: what it says grows away from them at the start, Accept all at the end, and a taller bar grows up from
+     its foot, where they stand */
   .wv-review {
     position: absolute;
     left: 50%;
     bottom: 12px;
     z-index: 3;
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    max-width: calc(100% - 24px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: end;
+    column-gap: 7px;
+    width: min(calc(100% - 24px), 860px);
     padding: 5px 6px 5px 13px;
     border-radius: 13px;
     background: var(--tile);
@@ -1272,11 +1278,40 @@
     border-radius: 50%;
     background: var(--yellow);
   }
-  /* the bar's words are never cut: in a pane they stand on a line of their own above the buttons, wrapping if they
-     must, in either language */
+  /* the bar's words are never cut: they wrap if they must, in either language, and in a pane stand on a line of
+     their own above the keys */
+  .wv-review-words {
+    grid-column: 1;
+    align-self: center;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 7px;
+    min-width: 0;
+  }
   .wv-review-said {
     margin-right: var(--s1);
+    white-space: normal;
     font-variant-numeric: tabular-nums;
+  }
+  .wv-review-keys {
+    grid-column: 2;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  /* Accept all's place never reaches the keys: what does not fit is cut, never drawn over them */
+  .wv-review-all {
+    grid-column: 3;
+    justify-self: end;
+    display: flex;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+  }
+  /* a key with nothing to do keeps its place, unseen */
+  .wv-review [data-away] {
+    visibility: hidden;
   }
   .wv-unshown {
     padding: 0;
@@ -1292,21 +1327,54 @@
     color: var(--primary);
     font-weight: 550;
   }
+  /* in a pane, and in a narrow window: what the bar says and Accept all on a line of their own, above the keys,
+     which stand alone in the middle of theirs */
   .wv[data-compact] .wv-review {
     left: 12px;
     right: 12px;
-    width: fit-content;
-    max-width: none;
-    margin: 0 auto;
+    width: auto;
     transform: none;
-    flex-wrap: wrap;
-    row-gap: 4px;
-    justify-content: flex-end;
   }
-  .wv[data-compact] .wv-review-said {
-    flex: 1 0 100%;
+  .wv[data-compact] .wv-review {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 4px;
+  }
+  .wv[data-compact] .wv-review-words {
+    grid-column: 1;
+    grid-row: 1;
     padding-top: 2px;
-    white-space: normal;
+  }
+  .wv[data-compact] .wv-review-all {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .wv[data-compact] .wv-review-keys {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: center;
+  }
+  @media (max-width: 720px) {
+    .wv[data-expanded] .wv-review {
+      left: 12px;
+      right: 12px;
+      width: auto;
+      transform: none;
+      grid-template-columns: minmax(0, 1fr) auto;
+      row-gap: 4px;
+    }
+    .wv[data-expanded] .wv-review-words {
+      grid-column: 1;
+      grid-row: 1;
+    }
+    .wv[data-expanded] .wv-review-all {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    .wv[data-expanded] .wv-review-keys {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      justify-self: center;
+    }
   }
 
   /* ---------- selected words: Ask about this, Copy ---------- */
@@ -1452,6 +1520,14 @@
 .wv-acts button {
   height: 24px;
   padding-inline: 9px;
+}
+/* Accept all's words may run long ("Accept all 12 from Asha Rao", in Hindi longer): they wrap, up from the foot */
+.wv-review .wv-review-all button {
+  height: auto;
+  min-height: 26px;
+  padding-block: 4px;
+  white-space: normal;
+  text-align: end;
 }
 .wv-review button[aria-label] {
   width: 26px;

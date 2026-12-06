@@ -115,13 +115,17 @@ export function WordBar({
           onKeyDown={onKey}
           data-testid="wv-find-field"
         />
-        {find.query.trim() !== "" && (
-          <span className="wv-count" aria-live="polite" data-testid="wv-find-count">
-            {find.hits === 0
-              ? dw(lang, "Not found")
-              : dw(lang, "{n} of {total}", { n: find.now + 1, total: find.hits })}
-          </span>
-        )}
+        {/* the count's place is kept, empty before any words are typed and as wide at 9 as at 100, so previous and
+            next never move as it changes */}
+        <span className="wv-count" aria-live="polite">
+          {find.query.trim() !== "" && (
+            <span data-testid="wv-find-count">
+              {find.hits === 0
+                ? dw(lang, "Not found")
+                : dw(lang, "{n} of {total}", { n: find.now + 1, total: find.hits })}
+            </span>
+          )}
+        </span>
         <Button
           kind="quiet"
           size="small"

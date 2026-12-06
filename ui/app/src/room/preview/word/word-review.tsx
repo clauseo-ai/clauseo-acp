@@ -5,6 +5,7 @@ import { useDisplay } from "@clauseo/components/lib/display.ts";
 import { dw } from "@clauseo/components/lib/words-docx.ts";
 import { rdt } from "@clauseo/components/lib/words-reader.ts";
 import { Button } from "@clauseo/components/ui/button.tsx";
+import { single } from "./keys.ts";
 
 /** What the bar says after a decision: what it did and how many are left (under a filter, the person's); `kept` once
  * the file it changed has come back, so the next change on disk (someone else's) drops it. `changed`: the write was
@@ -125,6 +126,13 @@ export function WordReview({
   else if (total === 0) line = dw(lang, "No changes here");
   else line = dw(lang, "Change {n} of {total}", { n: Math.max(index, 0) + 1, total });
   const none = total === 0 || index < 0;
+  // filtered, with none of the person's left: nothing to step through or decide, only the way back
+  const idle = othersLeft && total === 0;
+  /** A key with nothing to do here: kept in its place, unseen and out of reach, so the keys never move. */
+  const away = (gone: boolean, testId: string) =>
+    gone
+      ? { "data-away": "", "aria-hidden": true as const, tabIndex: -1, disabled: true }
+      : { "data-testid": testId };
   return (
     <div
       className="wv-review"
@@ -132,108 +140,122 @@ export function WordReview({
       aria-label={rdt(lang, "Tracked changes")}
       data-testid="wv-review"
     >
-      <span
-        className="wv-review-said"
-        aria-live="polite"
-        data-testid="wv-review-said"
-        {...(refused != null && { "data-refused": "" })}
-      >
-        <span className="wv-dot" aria-hidden="true" />
-        {line}
-        {held && refused == null && <> · {dw(lang, "Word has this file open")}</>}
-        {unshown > 0 && refused == null && (
-          <>
-            {" · "}
-            <button
-              tabIndex={0}
-              type="button"
-              className="wv-unshown"
-              title={rdt(lang, "Open in Word")}
-              onClick={onOpenInWord}
-              data-testid="wv-unshown"
-            >
-              {dw(lang, "Changes not shown here: {n}", { n: unshown })}
-            </button>
-          </>
+      {/* what the bar says, and the way on from it: at the start, growing away from the keys */}
+      <span className="wv-review-words">
+        <span
+          className="wv-review-said"
+          aria-live="polite"
+          data-testid="wv-review-said"
+          {...(refused != null && { "data-refused": "" })}
+        >
+          <span className="wv-dot" aria-hidden="true" />
+          {line}
+          {held && refused == null && <> · {dw(lang, "Word has this file open")}</>}
+          {unshown > 0 && refused == null && (
+            <>
+              {" · "}
+              <button
+                tabIndex={0}
+                type="button"
+                className="wv-unshown"
+                title={rdt(lang, "Open in Word")}
+                onClick={onOpenInWord}
+                data-testid="wv-unshown"
+              >
+                {dw(lang, "Changes not shown here: {n}", { n: unshown })}
+              </button>
+            </>
+          )}
+        </span>
+        {othersLeft && total === 0 && onEveryone !== undefined && (
+          <Button kind="tone" size="small" onClick={onEveryone} data-testid="wv-everyone">
+            {dw(lang, "Show everyone's changes")}
+          </Button>
         )}
-      </span>
-      {othersLeft && total === 0 && onEveryone !== undefined && (
-        <Button kind="tone" size="small" onClick={onEveryone} data-testid="wv-everyone">
-          {dw(lang, "Show everyone's changes")}
-        </Button>
-      )}
-      {refused?.way !== undefined && (
-        <Button kind="tone" size="small" onClick={refused.way.onPress} data-testid="wv-refused-way">
-          {refused.way.label}
-        </Button>
-      )}
-      {refused == null && canUndo ? (
-        <Button kind="quiet" size="small" disabled={busy} onClick={onUndo} data-testid="wv-undo">
-          {dw(lang, "Undo")}
-        </Button>
-      ) : null}
-      {/* filtered, with none of the person's left: nothing to step through or decide, only the way back */}
-      {!(othersLeft && total === 0) && (
-        <>
-          <Button
-            kind="quiet"
-            size="small"
-            shape="icon"
-            aria-label={dw(lang, "Previous change")}
-            disabled={none || index === 0}
-            onClick={() => onStep(-1)}
-            data-testid="wv-prev"
-          >
-            <span aria-hidden="true">‹</span>
-          </Button>
-          <Button
-            kind="quiet"
-            size="small"
-            shape="icon"
-            aria-label={dw(lang, "Next change")}
-            disabled={none || index >= total - 1}
-            onClick={() => onStep(1)}
-            data-testid="wv-next"
-          >
-            <span aria-hidden="true">›</span>
-          </Button>
+        {refused?.way !== undefined && (
           <Button
             kind="tone"
             size="small"
-            disabled={none || busy}
-            onClick={onReject}
-            data-testid="wv-reject"
+            onClick={refused.way.onPress}
+            data-testid="wv-refused-way"
           >
-            {rdt(lang, "Reject")}
+            {refused.way.label}
           </Button>
-          <Button
-            kind="primary"
-            size="small"
-            disabled={none || busy}
-            onClick={onAccept}
-            data-testid="wv-accept"
-          >
-            {rdt(lang, "Accept")}
-          </Button>
-          <Button
-            kind="quiet"
-            size="small"
-            disabled={total === 0 || busy}
-            onClick={onAcceptAll}
-            data-testid="wv-accept-all"
-          >
-            {from !== null && from.n === 1
-              ? dw(lang, "Accept the one from {name}", { name: from.name })
-              : from !== null && from.n > 1
-                ? dw(lang, "Accept all {n} from {name}", { n: from.n, name: from.name })
-                : shownHere === 1
-                  ? dw(lang, "Accept the one shown here")
-                  : shownHere !== null && shownHere > 1
-                    ? dw(lang, "Accept all {n} shown here", { n: shownHere })
-                    : rdt(lang, "Accept all")}
-          </Button>
-        </>
-      )}
+        )}
+      </span>
+      {/* the keys stand in one place whatever the bar says or shows: Undo's place is kept when there is none, and a
+          key with nothing to do stays where it is, unseen, so nothing else comes under the pointer */}
+      <span className="wv-review-keys">
+        <Button
+          kind="quiet"
+          size="small"
+          disabled={busy}
+          onClick={single(onUndo)}
+          {...away(!(refused == null && canUndo), "wv-undo")}
+        >
+          {dw(lang, "Undo")}
+        </Button>
+        <Button
+          kind="quiet"
+          size="small"
+          shape="icon"
+          aria-label={dw(lang, "Previous change")}
+          disabled={none || index === 0}
+          onClick={() => onStep(-1)}
+          {...away(idle, "wv-prev")}
+        >
+          <span aria-hidden="true">‹</span>
+        </Button>
+        <Button
+          kind="quiet"
+          size="small"
+          shape="icon"
+          aria-label={dw(lang, "Next change")}
+          disabled={none || index >= total - 1}
+          onClick={() => onStep(1)}
+          {...away(idle, "wv-next")}
+        >
+          <span aria-hidden="true">›</span>
+        </Button>
+        <Button
+          kind="tone"
+          size="small"
+          disabled={none || busy}
+          onClick={single(onReject)}
+          {...away(idle, "wv-reject")}
+        >
+          {rdt(lang, "Reject")}
+        </Button>
+        <Button
+          kind="primary"
+          size="small"
+          disabled={none || busy}
+          onClick={single(onAccept)}
+          {...away(idle, "wv-accept")}
+        >
+          {rdt(lang, "Accept")}
+        </Button>
+      </span>
+      {/* Accept all at the bar's edge: its words grow away from the keys */}
+      <span className="wv-review-all">
+        <Button
+          kind="quiet"
+          size="small"
+          disabled={total === 0 || busy}
+          onClick={single(onAcceptAll)}
+          {...away(idle, "wv-accept-all")}
+        >
+          {from !== null && from.n === 1
+            ? dw(lang, "Accept the one from {name}", { name: from.name })
+            : from !== null && from.n > 1
+              ? dw(lang, "Accept all {n} from {name}", { n: from.n, name: from.name })
+              : shownHere === 1
+                ? dw(lang, "Accept the one shown here")
+                : shownHere !== null && shownHere > 1
+                  ? dw(lang, "Accept all {n} shown here", { n: shownHere })
+                  : rdt(lang, "Accept all")}
+        </Button>
+      </span>
     </div>
   );
 }

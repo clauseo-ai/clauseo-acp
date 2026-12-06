@@ -3,6 +3,7 @@
 // press. A resolved thread is folded to its first line, quiet, until pressed. Reply, Resolve and Reopen are drawn
 // only where the host can write them (word-thread.tsx): a control that does nothing is worse than none.
 // Where each card stands is render/lane.ts's work, after the page is laid out.
+import { single } from "./keys.ts";
 import { useState, type RefObject } from "react";
 import type { Change, Doc } from "@clauseo/components/docx/model.ts";
 import { useDisplay, type Lang } from "@clauseo/components/lib/display.ts";
@@ -202,10 +203,10 @@ export function WordLane({
           </p>
           {onAccept !== null && onReject !== null && (
             <div className="wv-acts">
-              <Button kind="tone" size="small" disabled={busy} onClick={onReject}>
+              <Button kind="tone" size="small" disabled={busy} onClick={single(onReject)}>
                 {rdt(lang, "Reject")}
               </Button>
-              <Button kind="primary" size="small" disabled={busy} onClick={onAccept}>
+              <Button kind="primary" size="small" disabled={busy} onClick={single(onAccept)}>
                 {rdt(lang, "Accept")}
               </Button>
             </div>
