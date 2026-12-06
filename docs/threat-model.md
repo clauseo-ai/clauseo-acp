@@ -197,12 +197,24 @@ converted document. From there they can call any IPC command the page can reach.
   opened: on Unix each part below the folder with `O_NOFOLLOW` through the folder's handle, so no
   symlink or swapped folder below it leads outside, and a marker that cannot be read, or names
   another matter, is a refusal; on Windows the same by handle (`NtCreateFile` relative to the
-  folder's handle, a junction or symbolic link refused; Windows CI runs it, we cannot here).
-  Every refusal of that kind is the same empty 404. The tag is the open
-  file's identity (device, inode, length, modification and change times), read before and after
-  the bytes, so two versions of a file never join; at most four reads run at once in one matter's
-  folder and at most 64 wait there, each within the folder bound, so a stalled share starves no
-  other matter. The app's CSP
+  folder's handle, a junction or symbolic link refused; run on Windows 11 and by Windows CI).
+  Every refusal of that kind is the same empty 404. The folder at the matter's recorded path that
+  carries the matter's own marker is the matter as far as the scheme can know: a folder swapped in
+  at that path before it is opened, holding a copy of the marker, is served, and so is whatever a
+  mount below the folder shows (`O_NOFOLLOW` refuses links, not mount points). Whoever can do
+  either can already change any file of the matter, so the window is shown nothing the lawyer's
+  own folder could not hold. The tag is the open file's identity (device, inode, length,
+  modification and change times; on Windows volume, file index, length, last-write and change
+  times), taken with the length served from one look at the handle, before the bytes and again
+  after them, so two versions of a file never join. On Windows a process that may write the file
+  can rewrite it in place at the same length and set both its times back, keeping every field;
+  a range read across such a rewrite draws a garbled page, never a write. Accepted: closing it
+  needs an identity Windows changes on every write whatever the times say (the change journal's
+  update number, which shares and some volumes do not keep). A request asks the host only for its
+  file's owner, from the host's records, and starts no thread on the folder before it has a read
+  place there; at most four reads run at once in one matter's folder and at most 64 wait there,
+  the owner, the wait and the read within one bound, so a stalled share starves no other
+  matter. The app's CSP
   names the scheme in `connect-src` only. pdf.js parses the file in a module worker of the app's
   origin, started through the Trusted Types policy, with no eval and no WebAssembly, and fetches
   nothing itself; a link in a PDF or a Word file to the web goes through `open_external`'s
@@ -212,8 +224,9 @@ converted document. From there they can call any IPC command the page can reach.
 - `built`: Writes to a Word file from its preview (a decision of tracked changes, a comment
   reply, resolve or reopen, an Undo of either) name the SHA-256 of the exact bytes the preview drew
   its ids from; the host refuses (`word.revisions_stale`) when the file is not those bytes, and an
-  Undo when the file is no longer the bytes the write left, so a write never lands on a newer file's
-  change or comment. An id the file gives to two changes is refused, since stetdoc decides by id
+  Undo when the file is no longer the bytes the write left, checked again on the restore's own
+  walk, so a write never lands on a newer file's change or comment and an Undo never replaces a
+  save made after its check. An id the file gives to two changes is refused, since stetdoc decides by id
   alone
 - `designed`: Markdown renders without raw HTML; DOMPurify only on the few HTML-string paths
 
