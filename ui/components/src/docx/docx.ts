@@ -167,6 +167,17 @@ export function hash(s: string): string {
   return `${(h >>> 0).toString(16)}.${(g >>> 0).toString(16)}.${s.length.toString(36)}`;
 }
 
+/** The faces a file names, at most MAX_FACES, each name cut to 64 characters: a name past the cap is not kept, and a
+ * run in that face is drawn in its paragraph's (docx.ts's ctx.fmt). */
+const MAX_FACES = 256;
+class Faces extends Set<string> {
+  override add(face: string): this {
+    const name = face.slice(0, 64);
+    if (this.size >= MAX_FACES && !this.has(name)) return this;
+    return super.add(name);
+  }
+}
+
 /** Reads a Word file. Throws DocxError with the reason it can't be drawn. */
 export async function parseDocx(bytes: Uint8Array): Promise<Doc> {
   try {
@@ -278,8 +289,29 @@ async function read(bytes: Uint8Array): Promise<Doc> {
     degraded,
     blocks: 0,
     depth: 0,
-    fonts: new Set(),
-    fmt: table(fmts),
+    fonts: new Faces(),
+    fmt: (() => {
+      const add = table(fmts);
+      // at most MAX_FACES faces in a file, each name at most 64 characters (Word's own are 31): the page asks the
+      // computer about each face a file names, so a file of thousands of invented names would cost thousands of asks
+      return (f: RunFmt) => {
+        const keep = (ff: string | undefined) => {
+          if (ff === undefined) return undefined;
+          const name = ff.slice(0, 64);
+          ctx.fonts.add(name);
+          return ctx.fonts.has(name) ? name : undefined;
+        };
+        const ff = keep(f.ff);
+        const ffcs = keep(f.ffcs);
+        if (ff === f.ff && ffcs === f.ffcs) return add(f);
+        const out: RunFmt = { ...f };
+        if (ff === undefined) delete out.ff;
+        else out.ff = ff;
+        if (ffcs === undefined) delete out.ffcs;
+        else out.ffcs = ffcs;
+        return add(out);
+      };
+    })(),
     pfmt: table(pfmts),
     pfmtOf: (i) => pfmts[i] ?? { rf: 0 },
     fmtOf: (i) => fmts[i] ?? {},

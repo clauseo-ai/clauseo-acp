@@ -464,3 +464,16 @@ test("table conditions as Word applies them: every header row takes the first ro
     ["", "#ff0000"],
   ]);
 });
+
+test("a file of thousands of invented faces names at most 256 of them, each at most 64 characters", async () => {
+  const runs = Array.from(
+    { length: 2000 },
+    (_, i) =>
+      `<w:r><w:rPr><w:rFonts w:ascii="Face ${i} ${"x".repeat(100)}"/></w:rPr><w:t>w</w:t></w:r>`,
+  ).join("");
+  const doc = await parseDocx(await docx({ body: `<w:p>${runs}</w:p>` }));
+  expect(doc.fonts.length).toBeLessThanOrEqual(256);
+  expect(Math.max(...doc.fonts.map((f) => f.length))).toBeLessThanOrEqual(64);
+  const faces = new Set(doc.fmts.map((f) => f.ff).filter((f) => f !== undefined));
+  expect(faces.size).toBeLessThanOrEqual(256);
+});
