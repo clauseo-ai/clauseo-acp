@@ -112,6 +112,9 @@ impl FakeHost {
 }
 
 impl Locate for FakeHost {
+    fn file_owner(&self, file: FileRefId) -> BoxFuture<'_, Result<LocatedFile, HostError>> {
+        self.locate_file(file)
+    }
     fn locate_file(&self, file: FileRefId) -> BoxFuture<'_, Result<LocatedFile, HostError>> {
         let answer = if file == self.file {
             Ok(self.located.clone())

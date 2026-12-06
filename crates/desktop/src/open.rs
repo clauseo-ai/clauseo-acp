@@ -85,6 +85,10 @@ pub(crate) trait Locate: Send + Sync {
     /// The file `file` names and its matter's folder. The host refuses a ref it did not issue
     /// and a file outside its matter's folder.
     fn locate_file(&self, file: FileRefId) -> BoxFuture<'_, Result<LocatedFile, HostError>>;
+    /// What `file` names, from the host's records alone: nothing on disk read, for a caller
+    /// that opens and checks the file itself (the paper scheme). The host refuses a ref it did
+    /// not issue and a file in no matter's folder.
+    fn file_owner(&self, file: FileRefId) -> BoxFuture<'_, Result<LocatedFile, HostError>>;
     /// The folder of `matter`, or `command.unknown_matter`.
     fn matter_folder(&self, matter: MatterId) -> BoxFuture<'_, Result<PathBuf, HostError>>;
     /// The marker check: whether a folder is still a matter's folder, by its

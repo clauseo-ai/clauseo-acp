@@ -96,6 +96,15 @@ pub(super) fn on_request(actor: &mut Actor, request: Request) {
                 let _gone = reply.send(Err(error));
             }
         },
+        Request::FileOwner {
+            principal,
+            file,
+            reply,
+        } => {
+            let owner = authorize(&principal, Access::LocateFile)
+                .and_then(|()| locate::file_owner(actor, file));
+            let _gone = reply.send(owner);
+        }
         Request::MatterFolder {
             principal,
             matter,

@@ -1,7 +1,7 @@
 //! `locate_file` and `matter_folder`, the desktop's `open_file` and `reveal` (0026): a known ref
 //! answers its matter, folder and file; an unknown ref, a file outside its matter's folder and a
-//! moved folder are refused at call time; an unknown matter is refused; and a principal other
-//! than the local desktop gets neither.
+//! moved folder are refused at call time; an unknown matter is refused; `file_owner` answers
+//! from the records alone; and a principal other than the local desktop gets none of them.
 
 use std::path::PathBuf;
 
@@ -128,6 +128,43 @@ fn a_ref_is_checked_again_when_asked() {
     host.shutdown();
 }
 
+/// `file_owner`, the paper scheme's ask: the same matter, folder and file from the host's
+/// records alone, nothing on disk read, so it answers for a file or folder that is gone (the
+/// scheme's own open by handle refuses those); a ref this run did not issue and a file in no
+/// matter's folder are refused as `locate_file` refuses them.
+#[test]
+fn file_owner_answers_from_the_records_alone() {
+    let dir = Dir::new("locate_owner", &[]);
+    let host = dir.start(0);
+    let folder = dir.folder("acme", &[("brief.txt", "b")]);
+    let elsewhere = dir.folder("elsewhere", &[("x.docx", "x")]);
+    let matter = host.create_matter("acme", &folder);
+    let brief = papers(&host, matter)[0].file;
+    let owner = |file| {
+        wait(
+            "file_owner",
+            host.handle.file_owner(Principal::LocalDesktop, file),
+        )
+    };
+    let expected = LocatedFile {
+        matter,
+        folder: folder.clone(),
+        path: folder.join("brief.txt"),
+    };
+    assert_eq!(owner(brief).unwrap(), expected);
+    // the whole folder moved away: no probe, the same answer
+    write::rename(&folder, &folder.with_file_name("moved"));
+    assert_eq!(owner(brief).unwrap(), expected);
+    let loose = register(&host, elsewhere.join("x.docx"));
+    assert_eq!(owner(loose).unwrap_err().code(), ErrorCode::CommandInvalid);
+    let unknown = FileRefId::new(foreign_uuid(3)).unwrap();
+    assert_eq!(
+        owner(unknown).unwrap_err().code(),
+        ErrorCode::CommandInvalid
+    );
+    host.shutdown();
+}
+
 #[test]
 fn matter_folder_refuses_an_unknown_matter() {
     let dir = Dir::new("locate_unknown_matter", &[]);
@@ -149,6 +186,8 @@ fn only_the_local_desktop_may_ask() {
     let page: Principal = serde_json::from_str("\"webview\"").unwrap();
     assert!(matches!(page, Principal::Unknown { .. }));
     let error = wait("locate_file", host.handle.locate_file(page.clone(), brief)).unwrap_err();
+    assert_eq!(error.code(), ErrorCode::TransportUnauthorized, "{error}");
+    let error = wait("file_owner", host.handle.file_owner(page.clone(), brief)).unwrap_err();
     assert_eq!(error.code(), ErrorCode::TransportUnauthorized, "{error}");
     let error = wait("matter_folder", host.handle.matter_folder(page, matter)).unwrap_err();
     assert_eq!(error.code(), ErrorCode::TransportUnauthorized, "{error}");

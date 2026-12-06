@@ -311,6 +311,24 @@ impl HostHandle {
         .await
     }
 
+    /// What `file` names, as [`Self::locate_file`] answers it but from the host's records alone,
+    /// nothing on disk read or checked: for a caller that opens and checks the file itself (the
+    /// desktop's paper scheme, by handle below the folder). Refused with `command.invalid` for a
+    /// ref this run did not issue or a file in no matter's folder. Only the local desktop may
+    /// ask.
+    pub async fn file_owner(
+        &self,
+        principal: Principal,
+        file: FileRefId,
+    ) -> Result<LocatedFile, HostError> {
+        self.call(|reply| Request::FileOwner {
+            principal,
+            file,
+            reply,
+        })
+        .await
+    }
+
     /// The folder recorded for `matter`, for the desktop's `reveal` (0026):
     /// `command.unknown_matter` for a matter the host does not know. Only the local desktop may
     /// ask.

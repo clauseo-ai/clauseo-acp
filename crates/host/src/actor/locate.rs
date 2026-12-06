@@ -60,6 +60,20 @@ pub(super) fn locate_file(actor: &mut Actor, file: FileRefId, reply: Reply<Locat
     });
 }
 
+/// The file `file` names, with the matter that owns it and that matter's folder, from what the
+/// host has recorded alone: nothing on disk is read, so a folder on a share that does not answer
+/// holds up nothing here. For a caller that opens the file itself, checked against the folder it
+/// opens (the desktop's paper scheme, which opens it by handle below the folder and reads the
+/// marker there). `command.invalid` for a ref this run did not issue or a file in no matter's
+/// folder.
+pub(super) fn file_owner(actor: &Actor, file: FileRefId) -> Result<LocatedFile, Error> {
+    owner(actor, file).map(|(matter, folder, path)| LocatedFile {
+        matter,
+        folder,
+        path,
+    })
+}
+
 /// The matter that owns the file `file` names, its folder and the file's path.
 fn owner(actor: &Actor, file: FileRefId) -> Result<(MatterId, PathBuf, PathBuf), Error> {
     let path = actor.files.get(&file).ok_or_else(|| {

@@ -9,7 +9,7 @@ use uuid::Uuid;
 use super::read::{Failed, RANGE_MAX};
 use super::reads::{READS_MAX, Reads, WAITING_MAX};
 use super::route::{Asked, Want, route, want};
-use super::{Refused, answer, respond};
+use super::{Refused, answer, answer_by, respond};
 use crate::dialogs::BoxFuture;
 use crate::open::{Locate, LocatedFile, MarkerCheck};
 use crate::test_support::Scratch;
@@ -142,15 +142,30 @@ fn a_range_is_one_range_of_bytes() {
     assert_eq!(from(0, None).resolve(0), None);
 }
 
-/// A host that knows one ref, naming `path` in the matter whose folder is `folder`.
+/// A host that knows one ref, naming `path` in the matter whose folder is `folder`; with
+/// `stalled`, one whose answer never comes. The scheme asks it only for the ref's owner, from
+/// the host's records: its probing `locate_file` is an error, so a test fails if the scheme
+/// probes the folder ahead of its read queue.
 struct OneRef {
     file: FileRefId,
     located: LocatedFile,
     check: MarkerCheck,
+    stalled: bool,
 }
 
 impl Locate for OneRef {
-    fn locate_file(&self, file: FileRefId) -> BoxFuture<'_, Result<LocatedFile, HostError>> {
+    fn locate_file(&self, _file: FileRefId) -> BoxFuture<'_, Result<LocatedFile, HostError>> {
+        Box::pin(async {
+            Err(HostError::new(
+                ErrorCode::Internal,
+                "the scheme asked for a folder probe",
+            ))
+        })
+    }
+    fn file_owner(&self, file: FileRefId) -> BoxFuture<'_, Result<LocatedFile, HostError>> {
+        if self.stalled {
+            return Box::pin(futures::future::pending());
+        }
         let answer = if file == self.file {
             Ok(self.located.clone())
         } else {
@@ -183,6 +198,7 @@ fn host(folder: &Path, path: &Path, matter: MatterId) -> OneRef {
             path: path.to_owned(),
         },
         check,
+        stalled: false,
     }
 }
 
@@ -554,15 +570,55 @@ fn a_stalled_folder_holds_up_only_its_own_matter() {
     assert!(served.is_ok());
 }
 
+/// Through the scheme's own answer: a read that stalls past the bound is answered late, and its
+/// place stays taken until its thread ends, not when its answer stopped being waited for.
 #[test]
 fn a_read_that_timed_out_keeps_its_place_until_its_thread_ends() {
+    let (_root, folder, path, id) = matter("Lease deed.pdf", b"%PDF-1.7 inside");
+    let slow = host(&folder, &path, id);
     let mine = own();
-    let folder = Path::new("/Volumes/Share/Slow");
-    let reading = mine.take(folder).unwrap();
-    // the waiter gave up (its answer was 503), the thread still reads: its place stays taken
-    assert_eq!(mine.taken(folder), 1);
-    drop(reading);
-    assert_eq!(mine.taken(folder), 0);
+    let (free, freed) = std::sync::mpsc::channel::<()>();
+    let stalled = move |_: &LocatedFile, _: &Asked| {
+        // the share answers only when the test says so
+        let _ = freed.recv();
+        Err(Failed::Gone)
+    };
+    let short = Duration::from_millis(50);
+    let late = run(answer_by(
+        &slow,
+        &asked(&slow, None, None),
+        short,
+        mine,
+        stalled,
+    ));
+    assert_eq!(late.unwrap_err(), Failed::Late);
+    // every other place taken: a new request waits on the stalled read's place alone
+    let others: Vec<_> = std::iter::from_fn(|| mine.take(&folder))
+        .take(READS_MAX - 1)
+        .collect();
+    assert_eq!(mine.taken(&folder), READS_MAX);
+    assert!(
+        run(mine.place(&folder, short)).is_err(),
+        "the place was given back early"
+    );
+    free.send(()).unwrap();
+    // the thread ends and gives its place back, to this waiter
+    assert!(run(mine.place(&folder, WAIT)).is_ok());
+    drop(others);
+}
+
+/// The owner comes from the host's records within the request's bound: a host that never
+/// answers makes the request late, and it takes no read place in any folder.
+#[test]
+fn a_host_that_does_not_answer_holds_its_request_to_the_bound_and_takes_no_place() {
+    let (_root, folder, path, id) = matter("Lease deed.pdf", b"%PDF-1.7 inside");
+    let mut stalled = host(&folder, &path, id);
+    stalled.stalled = true;
+    let mine = own();
+    let asked = asked(&stalled, None, None);
+    let late = run(answer(&stalled, &asked, Duration::from_millis(50), mine));
+    assert_eq!(late.unwrap_err(), Failed::Late);
+    assert_eq!(mine.taken(&folder), 0);
 }
 
 #[test]

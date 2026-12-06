@@ -133,6 +133,10 @@ impl Locate for HostHandle {
         Box::pin(HostHandle::locate_file(self, Principal::LocalDesktop, file))
     }
 
+    fn file_owner(&self, file: FileRefId) -> BoxFuture<'_, Result<LocatedFile, HostError>> {
+        Box::pin(HostHandle::file_owner(self, Principal::LocalDesktop, file))
+    }
+
     fn matter_folder(&self, matter: MatterId) -> BoxFuture<'_, Result<PathBuf, HostError>> {
         Box::pin(HostHandle::matter_folder(
             self,

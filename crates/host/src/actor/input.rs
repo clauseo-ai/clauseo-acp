@@ -128,6 +128,11 @@ pub(crate) enum Request {
         file: FileRefId,
         reply: Reply<crate::LocatedFile>,
     },
+    FileOwner {
+        principal: Principal,
+        file: FileRefId,
+        reply: Reply<crate::LocatedFile>,
+    },
     MatterFolder {
         principal: Principal,
         matter: MatterId,

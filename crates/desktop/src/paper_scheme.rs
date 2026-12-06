@@ -53,7 +53,7 @@ use tauri::http::{Response, StatusCode};
 use tauri::{Manager as _, Runtime};
 
 use crate::bridge::Bridge;
-use crate::open::Locate;
+use crate::open::{Locate, LocatedFile};
 
 use read::{Failed, Served};
 pub(crate) use reads::{READS, Reads};
@@ -124,28 +124,45 @@ fn now() -> Instant {
     Instant::now()
 }
 
-/// What `asked` gets: the file located by the host, then read off the async runtime, by at most
-/// [`reads::READS_MAX`] reads at once in its matter's folder; the wait for a place and the read
-/// share one bound, `wait`, from when the file is located.
+/// What `asked` gets: the file's owner from the host's records (nothing on disk is read for it:
+/// the read opens and checks the file by handle), then the file read off the async runtime, by
+/// at most [`reads::READS_MAX`] reads at once in its matter's folder. The owner, the wait for a
+/// place and the read share one bound, `wait`, from when the request came: no request starts a
+/// thread on a folder before it has a place there.
 pub(crate) async fn answer(
     locate: &dyn Locate,
     asked: &Asked,
     wait: Duration,
     reads: &'static Reads,
 ) -> Result<Served, Failed> {
-    let located = locate
-        .locate_file(asked.file)
-        .await
-        .map_err(|_refused| Failed::Gone)?;
+    answer_by(locate, asked, wait, reads, read::read).await
+}
+
+/// [`answer`], with the read the place is held for given (the tests' stalled read).
+pub(crate) async fn answer_by(
+    locate: &dyn Locate,
+    asked: &Asked,
+    wait: Duration,
+    reads: &'static Reads,
+    read: impl FnOnce(&LocatedFile, &Asked) -> Result<Served, Failed> + Send + 'static,
+) -> Result<Served, Failed> {
     let start = now();
-    let place = reads
-        .place(&located.folder, wait)
-        .await
-        .map_err(|refusal| match refusal {
-            reads::Refusal::Busy => Failed::Busy,
-            reads::Refusal::Late => Failed::Late,
-        })?;
-    let left = wait.saturating_sub(now().saturating_duration_since(start));
+    let owner =
+        futures::future::select(locate.file_owner(asked.file), async_io::Timer::after(wait)).await;
+    let located = match owner {
+        futures::future::Either::Left((owner, _)) => owner.map_err(|_refused| Failed::Gone)?,
+        futures::future::Either::Right(_) => return Err(Failed::Late),
+    };
+    let left = |start: Instant| wait.saturating_sub(now().saturating_duration_since(start));
+    let place =
+        reads
+            .place(&located.folder, left(start))
+            .await
+            .map_err(|refusal| match refusal {
+                reads::Refusal::Busy => Failed::Busy,
+                reads::Refusal::Late => Failed::Late,
+            })?;
+    let left = left(start);
     if left.is_zero() {
         return Err(Failed::Late);
     }
@@ -157,7 +174,7 @@ pub(crate) async fn answer(
         move || {
             // held by the read's own thread: a read the waiter gave up on still counts
             let _place = place;
-            Ok(read::read(&located, &owned))
+            Ok(read(&located, &owned))
         },
     )
     .await;
