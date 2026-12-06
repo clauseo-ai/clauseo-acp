@@ -14,9 +14,9 @@
 //   so a page draws the same on every machine and no @font-face rule is written at run time.
 import {
   getDocument,
-  GlobalWorkerOptions,
   PasswordResponses,
   PDFDataRangeTransport,
+  PDFWorker,
   type PDFDocumentProxy,
 } from "pdfjs-dist";
 import { PDF_WORKERS, scriptUrl } from "@clauseo/components/lib/trusted-types.ts";
@@ -69,19 +69,24 @@ class BundledData {
  * new worker, short enough that what it parsed goes back to the system soon after the last PDF tab closes. */
 const PARSER_IDLE_MS = 20_000;
 
-/** The parser's worker, started when a PDF opens and shared by every PDF open at once (lease.ts). */
-const parser = new Lease<Worker>(
+/** The parser: its worker and pdf.js's handle on it. */
+type Parser = { readonly worker: Worker; readonly pdf: PDFWorker };
+
+/** The parser, started when a PDF opens and shared by every PDF open at once (lease.ts). Each document is given the
+ * handle (`worker`), so it is the lease's alone: pdf.js ends a handle it made itself (from `workerPort`) with the
+ * first document closed on it, and until the parser answers that close every other document refuses to open
+ * ("the worker is being destroyed"), so a PDF opened just after another closed would fail. */
+const parser = new Lease<Parser>(
   () => {
     const worker = new Worker(scriptUrl(PDF_WORKERS.parser), {
       type: "module",
       name: "clauseo-pdf",
     });
-    GlobalWorkerOptions.workerPort = worker;
-    return worker;
+    return { worker, pdf: PDFWorker.create({ port: worker }) };
   },
-  (worker) => {
+  ({ worker, pdf }) => {
+    pdf.destroy();
     worker.terminate();
-    if (GlobalWorkerOptions.workerPort === worker) GlobalWorkerOptions.workerPort = null;
   },
   PARSER_IDLE_MS,
 );
@@ -149,7 +154,7 @@ export function openPdf(
   const task = head.then(({ length, tag, bytes }) => {
     // started here, so a window that cannot start it (no workers, a refused policy) gets the view's failure, never a
     // throw from the view's effect
-    parser.hold();
+    const { pdf } = parser.hold();
     held = true;
     const whole = bytes.length >= length;
     const source = whole
@@ -157,6 +162,7 @@ export function openPdf(
       : { range: new PaperRanges(length, bytes, reader, tag, failed) };
     const loading = getDocument({
       ...source,
+      worker: pdf,
       rangeChunkSize: CHUNK_BYTES,
       disableAutoFetch: true,
       disableStream: true,
