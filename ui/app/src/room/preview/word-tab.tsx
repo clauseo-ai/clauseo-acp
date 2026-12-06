@@ -65,7 +65,15 @@ export default function WordTab(props: DocViewProps) {
   // two loads gave different bytes (a file rewritten with its length and time kept) names no bytes: null, and
   // nothing is sent from it
   const [hashes] = useState(() => new Map<string, DocVersion | null>());
-  const { version } = props;
+  // a write refused because the file is not the bytes drawn reads the file again, even where its listed version (its
+  // length and time) did not change: the page then shows the file as it is, as the view's sentence says
+  const [rereads, setRereads] = useState(0);
+  const version = rereads === 0 ? props.version : `${props.version}+${rereads}`;
+  const reread = <T,>(outcome: T): T => {
+    if (outcome === "changed") setRereads((n) => n + 1);
+    return outcome;
+  };
+  const hear = <T,>(sent: Promise<T>): Promise<T> => sent.then(reread);
   const load = useMemo(
     () => async (signal: AbortSignal) => {
       const loading = version;
@@ -117,11 +125,11 @@ export default function WordTab(props: DocViewProps) {
     revisions === null || s === null
       ? null
       : {
-          accept: (ids, from) => revisions.decide(ids, "accept", hashOf(from)),
-          reject: (ids, from) => revisions.decide(ids, "reject", hashOf(from)),
-          acceptAll: (from) => revisions.decideAll("accept", hashOf(from)),
+          accept: (ids, from) => hear(revisions.decide(ids, "accept", hashOf(from))),
+          reject: (ids, from) => hear(revisions.decide(ids, "reject", hashOf(from))),
+          acceptAll: (from) => hear(revisions.decideAll("accept", hashOf(from))),
           // a failure a second try may pass shows in the bar with the host's sentence
-          undo: () => void revisions.undo().catch(() => {}),
+          undo: () => void hear(revisions.undo()).catch(() => {}),
           decided: s.last?.decision ?? null,
           busy: s.sending,
           held: s.locked !== null,
@@ -148,7 +156,7 @@ export default function WordTab(props: DocViewProps) {
       <WordView
         name={props.name}
         load={load}
-        version={props.version}
+        version={version}
         expanded={props.expanded}
         onExpand={props.onExpand}
         onCollapse={props.onCollapse}
@@ -170,15 +178,15 @@ export default function WordTab(props: DocViewProps) {
           writes === null || c === null
             ? null
             : {
-                reply: (id, text, from) => writes.reply(id, text, hashOf(from)),
-                resolve: (id, from) => writes.resolve(id, hashOf(from)),
-                reopen: (id, from) => writes.reopen(id, hashOf(from)),
+                reply: (id, text, from) => hear(writes.reply(id, text, hashOf(from))),
+                resolve: (id, from) => hear(writes.resolve(id, hashOf(from))),
+                reopen: (id, from) => hear(writes.reopen(id, hashOf(from))),
                 // only while the file is still what the write left: the host would refuse it otherwise
                 undoable:
                   last === null || s?.list?.version !== last.left
                     ? null
                     : { id: last.id, act: last.act },
-                undo: () => writes.undo(),
+                undo: () => hear(writes.undo()),
                 busy: c.busy,
                 held: c.held,
               }

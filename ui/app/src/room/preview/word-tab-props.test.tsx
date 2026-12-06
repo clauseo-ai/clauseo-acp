@@ -251,6 +251,8 @@ test("a write refused because the file changed is changed, for the view to say; 
   });
   expect([reply, accept]).toEqual(["changed", "changed"]);
   expect(seen.props!.review!.refused ?? null).toBeNull();
+  // the file is read again, though its listed version did not change: the page shows it as it is
+  expect(seen.props!.version).not.toBe("a");
   // a decision written, then the file changed: its Undo is refused, and the bar says so in the view's words
   stale = false;
   m.relist("after");
