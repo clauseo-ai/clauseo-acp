@@ -202,6 +202,6 @@ pub use types::{
     Card, Checkpoint, CheckpointOutcome, CommitId, CompareSide, DEFAULT_MARKER, FILE_CAP_BYTES,
     IMPORT_WARN_BYTES, ImportWarning, Imported, LARGEST_FILES, LargeFile, Limits, Marker,
     NewMatter, Progress, ReplaceFile, Replaced, Restore, RestoreFiles, RestorePlan, Restored,
-    Retention, ScanReport, Scanned, Settings, TimelineEntry, TurnMeta, UndoRequest, Undone,
-    VersionFile,
+    Retention, ScanReport, Scanned, Settings, TimelineEntry, TurnMeta, Unchanged, UndoRequest,
+    Undone, VersionFile,
 };

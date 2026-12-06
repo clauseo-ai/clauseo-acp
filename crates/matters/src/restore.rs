@@ -38,13 +38,13 @@ use std::path::Path;
 
 use clauseo_protocol::{ChangeKind, CheckpointId, CheckpointKind, Count, FileChange, MatterPath};
 
-use crate::checkpoint::{Core, OnHeld, Spec, VersionEntry};
+use crate::checkpoint::{Core, OnHeld, Spec, VersionEntry, Walked};
 use crate::diff::content_id;
 use crate::history::{HistoryStore, Oid};
 use crate::stat::{CacheEntry, EntryState, find_by_path};
 use crate::types::{
     Checkpoint, CheckpointOutcome, CommitId, Restore, RestoreFiles, RestorePlan, Restored,
-    Settings, TimelineEntry,
+    Settings, TimelineEntry, Unchanged,
 };
 use crate::writeback::{self, Names, Op, writable};
 use crate::{Error, clash, locks, rules};
@@ -433,6 +433,7 @@ fn prepare(
     folder: &Path,
     settings: &Settings,
     request: &Restore<'_>,
+    unchanged: Option<&Unchanged<'_>>,
 ) -> Result<(Plan, Checkpoint), Error> {
     // 1. The request.
     let chosen = chosen(request.files)?;
@@ -453,6 +454,9 @@ fn prepare(
     let walked = core
         .scan(folder, settings, None, &mut |_| {}, OnHeld::Report)?
         .ok_or_else(|| Error::history("walk", "cancelled without a cancel flag"))?;
+    if let Some(unchanged) = unchanged {
+        still(core, &walked, unchanged)?;
+    }
     // 3. The plan and every check before anything is committed.
     let plan = plan(
         core,
@@ -475,14 +479,43 @@ fn prepare(
     Ok((plan, outside))
 }
 
+/// `ChangedSince` unless the walk found `unchanged.path` and read it, not held, as bytes
+/// `unchanged.is` takes: those bytes are read back from the blob the walk stored.
+fn still(core: &Core, walked: &Walked, unchanged: &Unchanged<'_>) -> Result<(), Error> {
+    let changed = || Error::ChangedSince {
+        path: unchanged.path.clone(),
+    };
+    if walked.held().contains(unchanged.path) {
+        return Err(changed());
+    }
+    let blob = walked
+        .entries()
+        .iter()
+        .find(|entry| entry.path == *unchanged.path)
+        .and_then(|entry| match entry.state {
+            EntryState::Read(blob) => Some(blob),
+            EntryState::Unread(_) | EntryState::Skipped => None,
+        })
+        .ok_or_else(changed)?;
+    let mut bytes = Vec::new();
+    core.history
+        .read_blob(blob, unchanged.path.as_str(), &mut bytes)?;
+    if (unchanged.is)(&bytes) {
+        Ok(())
+    } else {
+        Err(changed())
+    }
+}
+
 /// See [`crate::Matter::restore_record`]: steps 1 to 4 alone.
 pub(crate) fn record(
     core: &mut Core,
     folder: &Path,
     settings: &Settings,
     request: &Restore<'_>,
+    unchanged: Option<&Unchanged<'_>>,
 ) -> Result<Checkpoint, Error> {
-    prepare(core, folder, settings, request).map(|(_, outside)| outside)
+    prepare(core, folder, settings, request, unchanged).map(|(_, outside)| outside)
 }
 
 /// See [`crate::Matter::restore`]. The steps are the module's.
@@ -491,8 +524,9 @@ pub(crate) fn restore(
     folder: &Path,
     settings: &Settings,
     request: &Restore<'_>,
+    unchanged: Option<&Unchanged<'_>>,
 ) -> Result<Restored, Error> {
-    let (plan, outside) = prepare(core, folder, settings, request)?;
+    let (plan, outside) = prepare(core, folder, settings, request, unchanged)?;
     let outside_edits = match outside.outcome {
         CheckpointOutcome::Created(_) => Some(outside),
         CheckpointOutcome::Reused(_) => None,

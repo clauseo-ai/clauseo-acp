@@ -391,7 +391,14 @@ fn a_restore_undoing_a_restore_trashes_the_file_it_added() {
         at: at(5),
         undoes: None,
     };
-    crate::restore::restore(&mut setup.core, &setup.folder, &setup.settings, &first).unwrap();
+    crate::restore::restore(
+        &mut setup.core,
+        &setup.folder,
+        &setup.settings,
+        &first,
+        None,
+    )
+    .unwrap();
     assert!(
         setup.file("gone.txt").exists(),
         "the restore brought it back"
@@ -406,7 +413,8 @@ fn a_restore_undoing_a_restore_trashes_the_file_it_added() {
     };
 
     let restored =
-        crate::restore::restore(&mut setup.core, &setup.folder, &setup.settings, &back).unwrap();
+        crate::restore::restore(&mut setup.core, &setup.folder, &setup.settings, &back, None)
+            .unwrap();
 
     assert_eq!(restored.removed, [MatterPath::new("gone.txt").unwrap()]);
     assert!(!setup.file("gone.txt").exists());

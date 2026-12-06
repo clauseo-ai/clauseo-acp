@@ -332,6 +332,17 @@ pub struct Restore<'a> {
     pub undoes: Option<CheckpointId>,
 }
 
+/// A file a restore may go ahead over only while it holds given bytes: checked on the restore's
+/// own walk, the one its plan and its `outside-edits` checkpoint are made from, so a save that
+/// lands between a caller's own check and the restore is never taken as the file to replace.
+/// The restore's later check that no target changed since that checkpoint covers the rest.
+pub struct Unchanged<'a> {
+    /// The file.
+    pub path: &'a MatterPath,
+    /// Whether the bytes the walk found are the ones the restore may replace.
+    pub is: &'a dyn Fn(&[u8]) -> bool,
+}
+
 /// What a restore of a version would do, file by file: what [`Matter::preview_restore`]
 /// returns and [`Matter::restore`] carries out.
 #[derive(Debug, Clone, PartialEq, Eq)]

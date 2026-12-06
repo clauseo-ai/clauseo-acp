@@ -1,8 +1,10 @@
 //! Undoing a restore: a restore that takes back an earlier one removes the files that restore
 //! added, each only while it holds what the restore wrote, and refuses a checkpoint that is not
-//! a restore, or a version with other files than the one just before it.
+//! a restore, or a version with other files than the one just before it. A restore held to a
+//! file's bytes (`Matter::restore_unchanged`, an undo of a Word write) checks them on its own
+//! walk.
 
-use clauseo_matters::{Error, Matter, Restore, RestoreFiles};
+use clauseo_matters::{Error, Matter, Restore, RestoreFiles, Unchanged};
 use clauseo_protocol::MatterPath;
 
 use crate::fixture::{
@@ -109,5 +111,47 @@ fn undoing_a_restore_from_a_version_other_than_the_one_before_it_is_refused() {
     assert_eq!(fx.read("notes.md"), b"notes");
     assert_eq!(fx.read("a.txt"), b"two");
     assert_eq!(matter.timeline().last().map(|entry| entry.id), Some(cid(5)));
+    assert_no_temp_files(&fx.folder);
+}
+
+/// The undo of a Word write checked the file, then a save landed before the restore's walk: the
+/// restore's own walk finds other bytes than the ones the write left, refuses, and writes and
+/// records nothing; with the write's bytes it goes ahead.
+#[test]
+fn a_restore_held_to_a_files_bytes_refuses_other_bytes_found_by_its_own_walk() {
+    let fx = Fixture::new("restore-unchanged");
+    fx.write("a.txt", "one");
+    let mut matter = fx.import();
+    matter.before_turn(&meta(2)).unwrap();
+    fx.write("a.txt", "written");
+    created(matter.after_turn(&meta(3), &tools(&["a.txt"])).unwrap(), 3);
+    let a = path("a.txt");
+    let left = |bytes: &[u8]| bytes == b"written";
+    let held = Unchanged {
+        path: &a,
+        is: &left,
+    };
+    // the save from Word, after the caller's own check
+    fx.write("a.txt", "saved in Word");
+    let timeline = matter.timeline().len();
+    let refused = matter.restore_unchanged(&request(1, None, 4, 5), &held);
+    assert!(
+        matches!(refused, Err(Error::ChangedSince { ref path }) if *path == a),
+        "{refused:?}"
+    );
+    let recorded = matter.restore_record_unchanged(&request(1, None, 4, 5), &held);
+    assert!(
+        matches!(recorded, Err(Error::ChangedSince { .. })),
+        "{recorded:?}"
+    );
+    assert_eq!(fx.read("a.txt"), b"saved in Word");
+    assert_eq!(matter.timeline().len(), timeline);
+    // the bytes the write left: the restore goes ahead
+    fx.write("a.txt", "written");
+    let done = matter
+        .restore_unchanged(&request(1, None, 4, 5), &held)
+        .unwrap();
+    assert_eq!(done.written, [a]);
+    assert_eq!(fx.read("a.txt"), b"one");
     assert_no_temp_files(&fx.folder);
 }

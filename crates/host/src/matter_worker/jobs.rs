@@ -4,7 +4,7 @@
 use std::collections::BTreeSet;
 
 use clauseo_matters::{
-    Card, Checkpoint, CheckpointOutcome, Matter, Restore, Restored, TimelineEntry,
+    Card, Checkpoint, CheckpointOutcome, Matter, Restore, Restored, TimelineEntry, Unchanged,
 };
 use clauseo_protocol::{
     CheckpointId, DocVersion, ErrorCode, FileChange, FileDecision, MatterPath, RestoreRequest,
@@ -71,11 +71,10 @@ fn still(matter: &Matter, unchanged: Option<&(MatterPath, DocVersion)>) -> Resul
     let Some((path, version)) = unchanged else {
         return Ok(());
     };
-    let now = matter
+    if matter
         .read_local(path)
-        .ok()
-        .map(|bytes| DocVersion::from_bytes(Sha256::digest(&bytes).into()));
-    if now.as_ref() == Some(version) {
+        .is_ok_and(|bytes| is_version(&bytes, version))
+    {
         return Ok(());
     }
     Err(Error::refused(
@@ -124,11 +123,27 @@ fn reused(matter: &Matter, outcome: CheckpointOutcome) -> Option<TimelineEntry> 
     }
 }
 
-/// `MatterJob::Restore`: `Matter::restore`.
+/// Whether `bytes` are the version `version` names (their SHA-256).
+fn is_version(bytes: &[u8], version: &DocVersion) -> bool {
+    DocVersion::from_bytes(Sha256::digest(bytes).into()) == *version
+}
+
+/// `MatterJob::Restore`: `Matter::restore`. With `unchanged` (an undo of a Word write), checked
+/// here first and again on the restore's own walk (`Matter::restore_unchanged`): a save that
+/// lands between the two is refused as stale, never replaced.
 pub(super) fn restore(matter: Result<&mut Matter, Error>, job: &RestoreJob) -> MatterReply {
     MatterReply::Restored(matter.and_then(|matter| {
         still(matter, job.unchanged.as_ref())?;
-        let restored = matter.restore(&job.request())?;
+        let restored = match &job.unchanged {
+            None => matter.restore(&job.request())?,
+            Some((path, version)) => matter.restore_unchanged(
+                &job.request(),
+                &Unchanged {
+                    path,
+                    is: &|bytes| is_version(bytes, version),
+                },
+            )?,
+        };
         let reused = reused(matter, restored.checkpoint.outcome);
         Ok(Box::new(RestoreDone { restored, reused }))
     }))
@@ -138,7 +153,16 @@ pub(super) fn restore(matter: Result<&mut Matter, Error>, job: &RestoreJob) -> M
 pub(super) fn record(matter: Result<&mut Matter, Error>, job: &RestoreJob) -> MatterReply {
     MatterReply::RestoreRecorded(matter.and_then(|matter| {
         still(matter, job.unchanged.as_ref())?;
-        let checkpoint = matter.restore_record(&job.request())?;
+        let checkpoint = match &job.unchanged {
+            None => matter.restore_record(&job.request())?,
+            Some((path, version)) => matter.restore_record_unchanged(
+                &job.request(),
+                &Unchanged {
+                    path,
+                    is: &|bytes| is_version(bytes, version),
+                },
+            )?,
+        };
         let reused = reused(matter, checkpoint.outcome);
         Ok(Box::new(RecordDone { checkpoint, reused }))
     }))

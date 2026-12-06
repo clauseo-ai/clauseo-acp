@@ -2,7 +2,7 @@
 //! `matter.rs` to keep that file under the size limit.
 
 use super::{Matter, json};
-use crate::types::{Checkpoint, Restore, Restored};
+use crate::types::{Checkpoint, Restore, Restored, Unchanged};
 use crate::{Error, restore};
 
 #[expect(
@@ -21,7 +21,25 @@ impl Matter {
     /// the ids and retrying, [`RestorePlan`](crate::types::RestorePlan) for what is kept.
     pub fn restore(&mut self, request: &Restore<'_>) -> Result<Restored, Error> {
         json::check(&self.folder, self.id)?;
-        restore::restore(&mut self.core, &self.folder, &self.settings, request)
+        restore::restore(&mut self.core, &self.folder, &self.settings, request, None)
+    }
+
+    /// [`Matter::restore`] that goes ahead only while `unchanged.path` holds bytes
+    /// `unchanged.is` takes, as the restore's own walk finds them: `ChangedSince`, with nothing
+    /// written, when it does not (see [`Unchanged`]).
+    pub fn restore_unchanged(
+        &mut self,
+        request: &Restore<'_>,
+        unchanged: &Unchanged<'_>,
+    ) -> Result<Restored, Error> {
+        json::check(&self.folder, self.id)?;
+        restore::restore(
+            &mut self.core,
+            &self.folder,
+            &self.settings,
+            request,
+            Some(unchanged),
+        )
     }
 
     /// The first steps of [`Matter::restore`] alone: checks the request, plans against the
@@ -33,6 +51,22 @@ impl Matter {
     /// `request.checkpoint` is checked as the restore checks it, and not used.
     pub fn restore_record(&mut self, request: &Restore<'_>) -> Result<Checkpoint, Error> {
         json::check(&self.folder, self.id)?;
-        restore::record(&mut self.core, &self.folder, &self.settings, request)
+        restore::record(&mut self.core, &self.folder, &self.settings, request, None)
+    }
+
+    /// [`Matter::restore_record`] held to `unchanged` as [`Matter::restore_unchanged`] is.
+    pub fn restore_record_unchanged(
+        &mut self,
+        request: &Restore<'_>,
+        unchanged: &Unchanged<'_>,
+    ) -> Result<Checkpoint, Error> {
+        json::check(&self.folder, self.id)?;
+        restore::record(
+            &mut self.core,
+            &self.folder,
+            &self.settings,
+            request,
+            Some(unchanged),
+        )
     }
 }
