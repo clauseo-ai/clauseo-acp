@@ -5,7 +5,7 @@
 // document's preview at those words, as pressing a paper's chip opens its preview; a window with no composer takes no
 // quote.
 import { act } from "react";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { reset, userMessage, uuid } from "../../testing/stream-script.ts";
 import { FakeTransport } from "../../transport/fake-transport.ts";
 import { memoryPaperBytes } from "../../transport/paper-bytes.ts";
@@ -84,10 +84,10 @@ test("in a sent question the quote's chip and a paper's chip each open the docum
   expect(quote?.textContent).toContain("Page 6 · “not less than”");
   await h.click(quote ?? undefined);
   await h.settle();
-  expect(tabOf(DEED)).not.toBeNull();
+  await vi.waitFor(() => expect(tabOf(DEED)).not.toBeNull());
   await h.click(h.host.querySelector<HTMLElement>('[data-testid="asked-paper"]') ?? undefined);
   await h.settle();
-  expect(tabOf(REPLY)).not.toBeNull();
+  await vi.waitFor(() => expect(tabOf(REPLY)).not.toBeNull());
   // a question with a quote and no paper draws its quote's chip too
   h.deliver([reset([userMessage(2, 2, 'From "Reply.docx":\n> two months\n\nWhy?')])]);
   await h.settle();
@@ -142,14 +142,19 @@ test("Ask about this is offered only while a composer can take the words", async
   await act(async () => root.unmount());
 });
 
-test("a quote copied whole and pasted into the composer is its chip again, not editable words", async () => {
+test("text pasted in a quote's form stays the words it is: never a quote's chip, in the composer or once sent", async () => {
   h = await mountRoom({ next: next() });
   h.deliver([reset([])]);
   await h.settle();
+  // an email's words that look like a quote of the lease: only Ask about this makes a quote's chip
   const text = 'From page 6 of "Leases/Lease deed.pdf":\n> not less than';
   const e = new Event("paste", { bubbles: true, cancelable: true });
   Object.defineProperty(e, "clipboardData", { value: { getData: () => text } });
   await act(async () => void field().dispatchEvent(e));
-  expect(document.querySelector('[data-testid="quote-chip"]')).not.toBeNull();
-  expect(field().value).toBe("");
+  expect(document.querySelector('[data-testid="quote-chip"]')).toBeNull();
+  expect(field().value).toBe(`\u2060${text}`);
+  // sent as it was pasted, it shows as words, not as a quote
+  h.deliver([reset([userMessage(1, 1, field().value)])]);
+  await h.settle();
+  expect(h.host.querySelector('[data-testid="asked-quote"]')).toBeNull();
 });

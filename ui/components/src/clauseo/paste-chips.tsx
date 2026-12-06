@@ -1,7 +1,8 @@
 // The long pastes on the composer's well (paste-chips-logic.ts): a chip each, in paste order, beside the papers'
 // pills, saying "Pasted text" and its size in words, with a remove button. A chip can't be edited: the lawyer removes
-// it and pastes again. The composer holds them through usePasteChips (paste-chips-state.ts). A paste that is a quote
-// from a document's preview (quote-text.ts) is drawn as the quote's chip: the document, the page and the words.
+// it and pastes again. The composer holds them through usePasteChips (paste-chips-state.ts). A quote Ask about this
+// put here (quote-text.ts) is drawn as the quote's chip: the document, the page and the words; pasted text in a
+// quote's form never is (composer-paste.ts).
 import { useRef, type KeyboardEvent } from "react";
 import { IconNewMatter } from "../icons/icons.tsx";
 import { count } from "../lib/money.ts";

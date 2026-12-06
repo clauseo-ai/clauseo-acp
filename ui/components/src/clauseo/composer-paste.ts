@@ -1,7 +1,7 @@
 // The composer's long pastes as they meet its field (composer.tsx): a paste of PASTE_CHIP_MIN units or more made a
 // chip, over selected words too; Cmd/Ctrl+Z taking a chip step back; and the chips a Draft sets, keeping those already
 // in their place. The chips' list and steps are usePasteChips's (paste-chips-state.ts).
-import { quoteOf } from "./quote-text.ts";
+import { plain } from "./quote-text.ts";
 import type { ClipboardEvent, KeyboardEvent } from "react";
 import {
   chipOf,
@@ -36,11 +36,24 @@ export function pasteLong(
   chips: Chips,
   changed: () => void,
 ): void {
-  const text = e.clipboardData.getData("text/plain");
-  // a quote copied whole (quote-text.ts) is its chip again, whatever its length
-  if (text.length < PASTE_CHIP_MIN && quoteOf(text) === null) return;
-  e.preventDefault();
+  const pasted = e.clipboardData.getData("text/plain");
+  // pasted words are words: one in a quote's form (an email's, a page's) never becomes a quote's chip, which says its
+  // words came from the file through Ask about this (quote-text.ts plain)
+  const text = plain(pasted);
   const a = e.currentTarget;
+  if (text.length < PASTE_CHIP_MIN) {
+    if (text === pasted) return;
+    e.preventDefault();
+    const doc = a.ownerDocument;
+    if (typeof doc.execCommand !== "function" || !doc.execCommand("insertText", false, text)) {
+      const [from, to] = [a.selectionStart, a.selectionEnd];
+      a.value = a.value.slice(0, from) + text + a.value.slice(to);
+      a.setSelectionRange(from + text.length, from + text.length);
+    }
+    changed();
+    return;
+  }
+  e.preventDefault();
   const was = a.value;
   const [from, to] = [a.selectionStart, a.selectionEnd];
   // the chip first, so the input event of the selection's removal reads it

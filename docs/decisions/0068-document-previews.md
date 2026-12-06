@@ -184,7 +184,10 @@ keystroke path are untouched; it goes after what the field holds, the field take
 nothing is sent. A sent question draws the quotes at its head as the same chip, and a stopped
 question given back to the field brings them back as chips. Pressing a quote's chip in a sent
 question opens the document at its words; pressing a paper's chip opens its preview, as an
-answer's link does. The agent reads only the text.
+answer's link does. The agent reads only the text. A quote's chip says its words came from that
+file through Ask about this, so only Ask about this makes one: text pasted, dropped or typed in a
+quote's form (an email's, a web page's) gets a word joiner (U+2060, which shows nothing) before
+it and stays the plain text it is, in the composer and once sent (`quote-text.ts` `plain`).
 
 ### Word documents (`ui/app/src/room/preview/word-tab.tsx`)
 

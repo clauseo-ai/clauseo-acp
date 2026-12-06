@@ -6,7 +6,7 @@
 // the Draft it was. A sent string coming back from the host (a stopped question, a steer not sent, a lost edit) is
 // looked up whole among the questions this app sent (draftOf); a long one not found is one chip, as it stands.
 import type { MentionItem } from "./composer.tsx";
-import { quoteAt } from "./quote-text.ts";
+import { plain, quoteAt } from "./quote-text.ts";
 
 /** A paste of this many UTF-16 units or more (about eight pages) is a chip. Measured on the probe in headless
  * Chromium: with 20,000 characters in the field no keystroke reached Event Timing's 16 ms floor. */
@@ -73,8 +73,10 @@ export const isBlank = (d: Draft): boolean => d.typed === "" && d.pastes.length 
  * only to send, or to check what was sent. */
 export function sentOf(d: Draft): string {
   const tail = d.pastes.join(CHIP_GAP);
-  if (tail === "") return d.typed;
-  return d.typed === "" ? tail : tail + CHIP_GAP + d.typed;
+  // words typed or dropped in a quote's form go as words, never as a quote's chip (quote-text.ts plain)
+  const typed = plain(d.typed);
+  if (tail === "") return typed;
+  return typed === "" ? tail : tail + CHIP_GAP + typed;
 }
 
 /** `there` with `back` after it: the chips of both, `there`'s first, and the typed words of both, `sep` between. */

@@ -71,5 +71,15 @@ export function headQuotes(text: string): { quotes: QuoteText[]; rest: string } 
   return { quotes, rest: text.slice(from).trim() };
 }
 
+/** What keeps text from reading as a quote: a word joiner (U+2060), which shows nothing, before its first word. */
+const NOT_A_QUOTE = "\u2060";
+
+/** `text` as words, never a quote: text from outside Ask about this (a paste, a drop, words typed) that opens in a
+ * quote's form gets NOT_A_QUOTE first, so it shows and goes as the plain text it is and never comes back as a quote's
+ * chip, which says its words came from that file through Ask about this. */
+export function plain(text: string): string {
+  return quoteAt(text.trimStart()) === null ? text : NOT_A_QUOTE + text;
+}
+
 /** A path's last part: the name a quote's chip shows. */
 export const nameOfPath = (path: string): string => path.slice(path.lastIndexOf("/") + 1);
