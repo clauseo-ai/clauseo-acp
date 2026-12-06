@@ -26,6 +26,7 @@ export function useMarks(o: {
   const found = useRef<Map<number, Range>>(new Map());
   const key = JSON.stringify(o.marks?.map((m) => [m.n, m.words]) ?? []);
   const now = o.now ?? null;
+  const pressable = o.onMark !== undefined;
   const press = useRef(o.onMark);
   press.current = o.onMark;
 
@@ -34,7 +35,8 @@ export function useMarks(o: {
     const s = o.sheet.current;
     const p = o.page.current;
     if (s === null || p === null) return;
-    placePins(p.pins, s, p.zoom, found.current, now, o.label, (n) => press.current?.(n));
+    const take = press.current === undefined ? null : (n: number) => press.current?.(n);
+    placePins(p.pins, s, p.zoom, found.current, now, o.label, take);
   };
 
   useEffect(() => {
@@ -46,8 +48,9 @@ export function useMarks(o: {
     const held = now === null ? undefined : found.current.get(now);
     o.paint.set("wv-quote-now", held === undefined ? [] : [held]);
     place();
+    // a tab that comes to take presses on marks, or stops: the pins become keys, or labels
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [o.view, o.doc, o.arrived, key, now]);
+  }, [o.view, o.doc, o.arrived, key, now, pressable]);
 
   // the mark in hand comes into view when it is taken
   useEffect(() => {

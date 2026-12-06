@@ -793,7 +793,10 @@
     font-style: italic;
     color: #3d3d3d;
   }
-  .wl {
+  /* a link is something to press only where pressing it goes somewhere: in the file always, to the web where the tab
+     opens it */
+  .wl[data-href^="#"],
+  .wv[data-links] .wl {
     cursor: pointer;
   }
   .wnr {
@@ -1506,6 +1509,10 @@
     text-align: center;
     pointer-events: auto;
     cursor: pointer;
+  }
+  /* where the tab takes no press on a mark, its number is a label, not a key */
+  span.wv-pin {
+    cursor: default;
   }
   .wv-pin[data-now] {
     box-shadow:

@@ -75,7 +75,8 @@ export function placePins(
   found: ReadonlyMap<number, Range>,
   now: number | null,
   label: (n: number) => string,
-  press: (n: number) => void,
+  /** Where the tab takes a press on a mark; null: each pin is a label, never a key that does nothing. */
+  press: ((n: number) => void) | null,
 ): void {
   const box = sheet.getBoundingClientRect();
   const pins: HTMLElement[] = [];
@@ -93,8 +94,9 @@ export function placePins(
     const same = taken.filter((t) => Math.abs(t.top - top) < 4).length;
     const left = edge - 14 - same * 20;
     taken.push({ top, left });
-    const pin = document.createElement("button");
-    pin.type = "button";
+    const pin = document.createElement(press === null ? "span" : "button");
+    if (pin instanceof HTMLButtonElement) pin.type = "button";
+    else pin.setAttribute("role", "img");
     pin.className = "wv-pin";
     pin.dataset["n"] = String(n);
     if (n === now) pin.dataset["now"] = "";
@@ -102,7 +104,7 @@ export function placePins(
     pin.append(String(n));
     pin.style.setProperty("left", `${left.toFixed(1)}px`);
     pin.style.setProperty("top", `${top.toFixed(1)}px`);
-    pin.addEventListener("click", () => press(n));
+    if (press !== null) pin.addEventListener("click", () => press(n));
     pins.push(pin);
   }
   layer.replaceChildren(...pins);

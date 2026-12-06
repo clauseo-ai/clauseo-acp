@@ -68,9 +68,11 @@ export type WordViewProps = {
   review?: WordReviewProps | null;
   /** The author Clauseo's own changes carry, so they take the court-yellow bar. */
   clauseoAuthor?: string | null;
-  /** Ask about this, with the selected words as they read in the view in front. */
-  onAsk: (words: string) => void;
-  /** A link to the web pressed in the document; without it such links are drawn but do nothing. `label` is the text
+  /** Ask about this, with the selected words as they read in the view in front; without it (no composer to take a
+   * quote) a selection offers Copy alone. */
+  onAsk?: (words: string) => void;
+  /** A link to the web pressed in the document; without it such links are drawn as plain words, never as something
+   * to press. `label` is the text
    * the lawyer sees on the link (all its words in the view in front, trimmed, never cut: a prefix of a long label can
    * name a place its end contradicts), so the app can ask before opening a link whose words name another place than
    * it goes to; a check that cannot read that many asks. */

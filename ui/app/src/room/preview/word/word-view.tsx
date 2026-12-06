@@ -16,6 +16,7 @@ import type { Env } from "./render/build.ts";
 import { indexOf, Paint, search } from "./render/find.ts";
 import { useFind } from "./use-find.ts";
 import { usePop } from "./use-pop.ts";
+import { WordPop } from "./word-pop.tsx";
 import { INKS, inks } from "./render/inks.ts";
 import type { WordViewProps } from "./word-props.ts";
 import { viewKeys } from "./keys.ts";
@@ -486,19 +487,6 @@ export function WordView(props: WordViewProps) {
     said,
   });
 
-  const ask = () => {
-    if (pop === null) return;
-    props.onAsk(pop.text);
-    document.getSelection()?.removeAllRanges();
-    setPop(null);
-  };
-  const copy = () => {
-    if (pop === null) return;
-    const text = pop.text;
-    void navigator.clipboard?.writeText(text).catch(() => document.execCommand("copy"));
-    setPop(null);
-  };
-
   // ---------- presses on the page: links, notes, comments (use-press.ts) ----------
   const { onPress, onPoint, offPoint } = usePress({
     sheet,
@@ -552,6 +540,7 @@ export function WordView(props: WordViewProps) {
       {...(compact ? { "data-compact": "" } : { "data-expanded": "" })}
       {...(showLane && { "data-lane": "" })}
       {...(folded && { "data-folded": "" })}
+      {...(props.onOpenLink !== undefined && { "data-links": "" })}
       {...(loading && { "aria-busy": true })}
     >
       <WordBar
@@ -679,22 +668,7 @@ export function WordView(props: WordViewProps) {
           }}
         />
       )}
-      {pop !== null && (
-        <div
-          className="wv-pop"
-          role="toolbar"
-          style={{ left: pop.x, top: pop.y }}
-          data-testid="wv-pop"
-        >
-          <button tabIndex={0} type="button" onClick={ask} data-testid="wv-ask">
-            {dw(lang, "Ask about this")}
-          </button>
-          <i aria-hidden="true" />
-          <button tabIndex={0} type="button" onClick={copy} data-testid="wv-copy">
-            {dw(lang, "Copy")}
-          </button>
-        </div>
-      )}
+      {pop !== null && <WordPop pop={pop} onAsk={props.onAsk} onDone={() => setPop(null)} />}
     </div>
   );
 }
