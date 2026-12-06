@@ -17,7 +17,8 @@ import type { PreviewKind } from "./which.ts";
 
 /** Each kind's view, as its lazy chunk. The Word view joins here. */
 const VIEWS: Readonly<Record<PreviewKind, DocView>> = {
-  pdf: lazy(() => import("./pdf/pdf-view.tsx")),
+  // a view whose code cannot load (a webview too old for pdf.js's syntax) says so, with Open, never a blank pane
+  pdf: lazy(() => import("./pdf/pdf-view.tsx").catch(() => import("./pdf/unopened.tsx"))),
   // the view with its sheet loaded, so it never draws unstyled for a frame
   word: lazy(async () => {
     const [view, chunk] = await Promise.all([

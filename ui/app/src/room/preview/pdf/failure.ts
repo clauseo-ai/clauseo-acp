@@ -10,7 +10,9 @@ export type PdfFailure =
   | "late"
   | "too-large"
   | "not-previewed"
-  | "unknown";
+  | "unknown"
+  /** The view itself could not load: a webview too old for pdf.js (decision record 0068). Open, never Try again. */
+  | "unsupported";
 
 /** A failure's kind from what a load threw. */
 export function failureOf(error: unknown): PdfFailure {

@@ -20,7 +20,7 @@ import { FindRow, PdfBar, type BarState } from "./pdf-bar.tsx";
 import { Failed, Slow, PasswordAsk } from "./pdf-said.tsx";
 import { Stage, type Found, type Place } from "./stage.ts";
 import { Thumbs } from "./thumbs.tsx";
-import "pdfjs-dist/web/pdf_viewer.css";
+import "pdfjs-dist/legacy/web/pdf_viewer.css";
 import "./pdf.css";
 
 type Status =

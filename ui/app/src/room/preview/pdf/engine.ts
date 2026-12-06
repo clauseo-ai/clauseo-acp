@@ -18,7 +18,7 @@ import {
   PDFDataRangeTransport,
   PDFWorker,
   type PDFDocumentProxy,
-} from "pdfjs-dist";
+} from "./pdfjs.ts";
 import { PDF_WORKERS, scriptUrl } from "@clauseo/components/lib/trusted-types.ts";
 import openjpegFallback from "/node_modules/pdfjs-dist/wasm/openjpeg_nowasm_fallback.js?url";
 // emitted beside the other (vite.config.ts's assetFileName); pdf.js imports it by name from the same folder
@@ -70,19 +70,45 @@ class BundledData {
 const PARSER_IDLE_MS = 20_000;
 
 /** The parser: its worker and pdf.js's handle on it. */
-type Parser = { readonly worker: Worker; readonly pdf: PDFWorker };
+type Parser = {
+  readonly worker: Worker;
+  readonly pdf: PDFWorker;
+  /** Rejects if the worker fails (a script it cannot load or run, as a webview too old for pdf.js's makes it): every
+   * open on it fails with it, rather than wait for an answer that never comes. */
+  readonly failed: Promise<never>;
+};
 
 /** The parser, started when a PDF opens and shared by every PDF open at once (lease.ts). Each document is given the
  * handle (`worker`), so it is the lease's alone: pdf.js ends a handle it made itself (from `workerPort`) with the
  * first document closed on it, and until the parser answers that close every other document refuses to open
  * ("the worker is being destroyed"), so a PDF opened just after another closed would fail. */
-const parser = new Lease<Parser>(
+const parser: Lease<Parser> = new Lease<Parser>(
   () => {
     const worker = new Worker(scriptUrl(PDF_WORKERS.parser), {
       type: "module",
       name: "clauseo-pdf",
     });
-    return { worker, pdf: PDFWorker.create({ port: worker }) };
+    let pdf: PDFWorker;
+    try {
+      pdf = PDFWorker.create({ port: worker });
+    } catch (error) {
+      worker.terminate();
+      throw error;
+    }
+    const failed = new Promise<never>((_, reject) => {
+      worker.addEventListener(
+        "error",
+        (event) => {
+          reject(new Error(`the PDF parser failed: ${event.message}`));
+          // the next open starts another
+          parser.forget(made);
+        },
+        { once: true },
+      );
+    });
+    failed.catch(() => {});
+    const made: Parser = { worker, pdf, failed };
+    return made;
   },
   ({ worker, pdf }) => {
     pdf.destroy();
@@ -150,12 +176,15 @@ export function openPdf(
   let stop: (() => void) | null = null;
   let stopped = false;
   let held = false;
+  // the parser's failure, once one is held (Parser's `failed`)
+  let broken: Promise<never> = new Promise<never>(() => {});
   const head = withRetries(() => reader.head(HEAD_BYTES));
   const task = head.then(({ length, tag, bytes }) => {
     // started here, so a window that cannot start it (no workers, a refused policy) gets the view's failure, never a
     // throw from the view's effect
-    const { pdf } = parser.hold();
+    const { pdf, failed: parserFailed } = parser.hold();
     held = true;
+    broken = parserFailed;
     const whole = bytes.length >= length;
     const source = whole
       ? { data: bytes }
@@ -195,7 +224,7 @@ export function openPdf(
   // the document's promise carries every failure, the head's included; the task's own is handled there
   task.catch(() => {});
   return {
-    document: task.then((loading) => loading.promise),
+    document: task.then((loading) => Promise.race([loading.promise, broken])),
     destroy: () => {
       if (stopped) return;
       stopped = true;

@@ -16,9 +16,9 @@ import {
   PDFLinkService,
   PDFViewer,
   TextLayerBuilder,
-} from "pdfjs-dist/web/pdf_viewer.mjs";
+} from "./pdfjs-viewer.ts";
 import { looselyHas, nextZoom } from "./match.ts";
-import { PixelsPerInch, type PDFDocumentProxy, type PDFPageProxy } from "pdfjs-dist";
+import { PixelsPerInch, type PDFDocumentProxy, type PDFPageProxy } from "./pdfjs.ts";
 
 /** Empties a page's text layer one node at a time. WebKit keeps the spans, line breaks and words that a
  * replaceChildren (or a textContent = "") takes out, a collection or not, until its low-memory handler runs; taken out
@@ -29,14 +29,32 @@ import { PixelsPerInch, type PDFDocumentProxy, type PDFPageProxy } from "pdfjs-d
 function emptyLayer(layer: Element): void {
   while (layer.lastChild) layer.lastChild.remove();
 }
-// pdf.js makes each page's layer itself, so its own cancel is the one place to empty it first
-const cancelLayer = Reflect.get(TextLayerBuilder.prototype, "cancel") as (
-  this: TextLayerBuilder,
-) => void;
-TextLayerBuilder.prototype.cancel = function (this: TextLayerBuilder) {
-  emptyLayer(this.div);
-  cancelLayer.call(this);
-};
+/** Marks the wrapped cancel, so a second evaluation of this module (a hot reload) never wraps it again. */
+const WRAPPED = Symbol.for("clauseo.pdf.emptiesLayerFirst");
+
+/** Wraps pdf.js's own clearing of a text layer (TextLayerBuilder's cancel) to empty the layer first, once; true when
+ * the wrap stands. pdf.js makes each page's layer itself, so its cancel is the one place to do it. A pdf.js without
+ * that method is left as it is and its PDFs open as before, without the emptying: said once on the console, and
+ * stage.test.ts fails on such a pdf.js. */
+export function wrapLayerCancel(): boolean {
+  const cancel: unknown = Reflect.get(TextLayerBuilder.prototype, "cancel");
+  if (typeof cancel !== "function") {
+    console.warn("pdf.js's text layer has no cancel: its text layers are not emptied first");
+    return false;
+  }
+  if (Reflect.get(cancel, WRAPPED) === true) return true;
+  const wrapped = function (this: TextLayerBuilder) {
+    const layer: unknown = Reflect.get(this, "div");
+    if (layer instanceof Element) emptyLayer(layer);
+    Reflect.apply(cancel, this, []);
+  };
+  Object.defineProperty(wrapped, WRAPPED, { value: true });
+  TextLayerBuilder.prototype.cancel = wrapped;
+  return true;
+}
+
+/** Whether the wrap stands (wrapLayerCancel). */
+export const layersEmptiedFirst = wrapLayerCancel();
 
 /** Where the reader is: the page (1-based), how far down it the top of the box stands (in its heights: 0 its top, 1
  * its foot, a little outside either in the gaps), and the zoom: "fit" (the widest page sized before the first page

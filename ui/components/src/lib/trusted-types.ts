@@ -16,7 +16,7 @@
 // oxlint-disable-next-line import/default
 import highlightWorker from "../markdown/highlight/worker.ts?worker&url";
 // oxlint-disable-next-line import/default
-import pdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?worker&url";
+import pdfWorker from "./pdf-parser-worker.ts?worker&url";
 // The Word preview's reader (docx/worker.ts): the URL alone is here; the worker's code loads only when a .docx opens.
 // oxlint-disable-next-line import/default
 import docxWorker from "../docx/worker.ts?worker&url";

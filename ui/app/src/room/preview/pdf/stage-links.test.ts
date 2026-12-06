@@ -4,16 +4,7 @@
 // it opens, naming the site, whatever words its rectangle lies over. A link inside the file is pdf.js's own.
 import { expect, test, vi } from "vitest";
 
-// pdf.js 6 uses Map's getOrInsertComputed, which WebKit has and this test's Node does not
-const maps = Map.prototype as unknown as {
-  getOrInsertComputed?: (key: unknown, make: (key: unknown) => unknown) => unknown;
-};
-maps.getOrInsertComputed ??= function (this: Map<unknown, unknown>, key, make) {
-  if (!this.has(key)) this.set(key, make(key));
-  return this.get(key);
-};
-// pdf.js's viewer reads the library from the global the library sets, as the app's own chunk loads it first
-await import("pdfjs-dist");
+// stage.ts loads pdf.js and its viewer in the order the viewer needs (pdfjs-viewer.ts)
 const { Stage } = await import("./stage.ts");
 
 function stage() {

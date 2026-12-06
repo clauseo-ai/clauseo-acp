@@ -14,9 +14,9 @@ import type { Stage as StageClass } from "./stage.ts";
 let openPdf: (typeof import("./engine.ts"))["openPdf"];
 let Stage: typeof StageClass;
 // the viewer module reads pdf.js from globalThis, so it is loaded after the engine has loaded pdf.js
-let PDFPageView: (typeof import("pdfjs-dist/web/pdf_viewer.mjs"))["PDFPageView"];
-let PDFViewer: (typeof import("pdfjs-dist/web/pdf_viewer.mjs"))["PDFViewer"];
-let TextLayerBuilder: (typeof import("pdfjs-dist/web/pdf_viewer.mjs"))["TextLayerBuilder"];
+let PDFPageView: (typeof import("./pdfjs-viewer.ts"))["PDFPageView"];
+let PDFViewer: (typeof import("./pdfjs-viewer.ts"))["PDFViewer"];
+let TextLayerBuilder: (typeof import("./pdfjs-viewer.ts"))["TextLayerBuilder"];
 let done = () => {};
 const papers = memoryPaperBytes(new Map([["a", { bytes: samplePdf(), tag: "a1" }]]));
 const quiet = () => {};
@@ -33,7 +33,7 @@ beforeAll(async () => {
   done = await parserInThread();
   ({ openPdf } = await import("./engine.ts"));
   ({ Stage } = await import("./stage.ts"));
-  ({ PDFPageView, PDFViewer, TextLayerBuilder } = await import("pdfjs-dist/web/pdf_viewer.mjs"));
+  ({ PDFPageView, PDFViewer, TextLayerBuilder } = await import("./pdfjs-viewer.ts"));
 });
 
 let opening: Opening | null = null;
@@ -107,6 +107,19 @@ test("closing empties every page's text layer before the box leaves the page", a
   stage.destroy();
   expect(layers.length).toBe(2);
   expect(left).toEqual([0, 0]);
+});
+
+test("pdf.js's text layer still has the cancel the stage wraps, and the wrap took", async () => {
+  const { layersEmptiedFirst } = await import("./stage.ts");
+  expect(typeof Reflect.get(TextLayerBuilder.prototype, "cancel")).toBe("function");
+  expect(layersEmptiedFirst).toBe(true);
+});
+
+test("wrapping again (the module evaluated a second time) leaves the one wrap", async () => {
+  const { wrapLayerCancel } = await import("./stage.ts");
+  const once: unknown = Reflect.get(TextLayerBuilder.prototype, "cancel");
+  expect(wrapLayerCancel()).toBe(true);
+  expect(Reflect.get(TextLayerBuilder.prototype, "cancel")).toBe(once);
 });
 
 test("a text layer pdf.js cancels is emptied node by node before pdf.js clears it in one go", () => {
