@@ -431,3 +431,22 @@ test("typing in Find lays out neither the lane nor the marks again, and reads th
     document.createTreeWalker = walk;
   }
 });
+
+test("a link's label is all of its words as shown, however formatting cuts them into runs: the address, never a fragment", async () => {
+  const T = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+  const bytes = await docx({
+    body: p(
+      r("See ") +
+        `<w:hyperlink r:id="rIdL">${r("main", "<w:b/>")}${r(".sci.gov")}${r(".in", "<w:i/>")}</w:hyperlink>` +
+        r(" for the order."),
+    ),
+    rels: `<Relationship Id="rIdL" Type="${T}/hyperlink" Target="https://main.sci.gov.in/" TargetMode="External"/>`,
+  });
+  const opened: [string, string | undefined][] = [];
+  await show(bytes, { onOpenLink: (url, label) => void opened.push([url, label]) });
+  // (a press on a link while words are selected is a selection, not a press: none is left from a test before)
+  document.getSelection()?.removeAllRanges();
+  const middle = $$(".wl").find((e) => e.textContent === ".sci.gov");
+  await press(middle ?? null);
+  expect(opened).toEqual([["https://main.sci.gov.in/", "main.sci.gov.in"]]);
+});

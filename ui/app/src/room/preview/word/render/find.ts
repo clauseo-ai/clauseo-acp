@@ -3,7 +3,7 @@
 // Highlight API, which paints without touching the page's elements, and the hit in hand marked apart. Where the
 // window lacks the API the hit in hand is selected instead.
 
-const HIDDEN: Readonly<Record<string, string>> = {
+export const HIDDEN: Readonly<Record<string, string>> = {
   // filtered to one person, the others' deletions are gone from Changes as from Final
   changes:
     ".wv-marks, .wv-pins, .wn, sup.wnr, .wobj-kind, .wobj-open, rt, [data-off].r-del, [data-off].r-mf, .wn-tab-off",

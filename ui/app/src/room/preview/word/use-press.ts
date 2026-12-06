@@ -11,8 +11,35 @@ import {
   type SetStateAction,
 } from "react";
 import type { Change, Doc } from "@clauseo/components/docx/model.ts";
+import { HIDDEN } from "./render/find.ts";
 import type { View } from "./render/page.ts";
 import type { Said } from "./word-review.tsx";
+
+/** A link's words as the view shows them: every run of it, however its formatting or a tracked change cut it into
+ * spans, so the address check reads the whole of what the lawyer sees on it, never a fragment. */
+export function labelOf(link: HTMLElement, view: View): string {
+  const scope = link.closest(".wp") ?? link.parentElement ?? link;
+  const hidden = HIDDEN[view] ?? "";
+  const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+  let words = "";
+  let at: string | null = null;
+  let mine = false;
+  for (let n = walker.nextNode(); n !== null; n = walker.nextNode()) {
+    const el = n.parentElement;
+    if (el === null || (hidden !== "" && el.closest(hidden) !== null)) continue;
+    const wl = el.closest<HTMLElement>(".wl");
+    const href = wl?.dataset["href"] ?? null;
+    if (href !== at) {
+      // the link pressed ended: its words are all there
+      if (mine) break;
+      words = "";
+      at = href;
+    }
+    if (href !== null) words += n.textContent ?? "";
+    if (wl === link) mine = true;
+  }
+  return words.trim();
+}
 
 export function usePress(o: {
   sheet: RefObject<HTMLDivElement | null>;
@@ -35,7 +62,7 @@ export function usePress(o: {
       if (href.startsWith("#")) {
         const to = o.sheet.current?.querySelector(`[data-bm="${CSS.escape(href.slice(1))}"]`);
         if (to) o.scrollToRect(to.getBoundingClientRect());
-      } else o.onOpenLink?.(href, (link?.textContent ?? "").trim().slice(0, 200));
+      } else o.onOpenLink?.(href, labelOf(link!, o.view).slice(0, 200));
       return;
     }
     const ref = t.closest<HTMLElement>(".wnr");
