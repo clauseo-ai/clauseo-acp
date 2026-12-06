@@ -55,5 +55,21 @@ export function quoteOf(text: string): QuoteText | null {
   return at !== null && at.length === text.length ? at.quote : null;
 }
 
+/** The quotes `text` opens with (as the composer puts them, with any whitespace between) and the words after them:
+ * what a title or the pinned question says of a question asked about quoted words. */
+export function headQuotes(text: string): { quotes: QuoteText[]; rest: string } {
+  const quotes: QuoteText[] = [];
+  let from = 0;
+  for (;;) {
+    const rest = text.slice(from);
+    const gap = rest.length - rest.trimStart().length;
+    const at = quoteAt(rest.slice(gap));
+    if (at === null) break;
+    quotes.push(at.quote);
+    from += gap + at.length;
+  }
+  return { quotes, rest: text.slice(from).trim() };
+}
+
 /** A path's last part: the name a quote's chip shows. */
 export const nameOfPath = (path: string): string => path.slice(path.lastIndexOf("/") + 1);

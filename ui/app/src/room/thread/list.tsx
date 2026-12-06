@@ -47,6 +47,7 @@ import { WebSources } from "./sources.tsx";
 import { SteerNotesOf } from "./steer-rows.tsx";
 import { LiveAnswerRows } from "./step-groups.tsx";
 import { pickQueued, useTimeOf } from "./time-of.ts";
+import { pinnedOf } from "./asked-papers.ts";
 
 /** The composer's limit warning, carried in this chunk with the stop's note (limits/limit-warning.tsx loads it). */
 export { WarningNote } from "./limit-warning-note.tsx";
@@ -362,7 +363,7 @@ export const ThreadList = memo(function ThreadList({
     askedTurn !== null && isFirstReadTurn(askedTurn)
       ? frd(w.lang, "Clauseo's first read")
       : condenseCommand(words) === null
-        ? words
+        ? pinnedOf(words)
         : "";
   const landed = useStreamPart(store, stream, pickLanded);
   // each code block in an answer offers Copy (D-026)

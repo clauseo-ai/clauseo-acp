@@ -9,7 +9,7 @@
 // refuse (`check_display_title`: too long, nothing that shows, a control, bidi control or line separator) is no
 // title: the room sends no rename and the conversation stays "New conversation".
 
-import { quoteAt } from "@clauseo/components/clauseo/quote-text.ts";
+import { headQuotes } from "@clauseo/components/clauseo/quote-text.ts";
 
 /** A message this long or shorter, in graphemes, is its own title; a longer one's title is this long at most, its
  * "…" counted. */
@@ -144,17 +144,12 @@ function papersNamed(message: string): string {
 /** `message` without the words quoted from documents at its head (quote-text.ts, the chips the composer put there):
  * the question after them, or the first quote's words where nothing follows. */
 function quotesSkipped(message: string): string {
-  let from = 0;
-  let first: string | null = null;
-  for (;;) {
-    const rest = message.slice(from);
-    const at = quoteAt(rest.trimStart());
-    if (at === null) break;
-    first ??= at.quote.words;
-    from += rest.length - rest.trimStart().length + at.length;
-  }
-  const after = message.slice(from);
-  return first !== null && after.trim() === "" ? first : after;
+  const { quotes, rest } = headQuotes(message);
+  return rest === "" && quotes[0] !== undefined
+    ? quotes[0].words
+    : quotes.length > 0
+      ? rest
+      : message;
 }
 
 /** The title a first message gives its conversation, or null when it gives none the host would take. */

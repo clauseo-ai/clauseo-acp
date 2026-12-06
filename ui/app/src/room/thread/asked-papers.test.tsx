@@ -8,7 +8,8 @@ import { act } from "react";
 import { afterEach, expect, test } from "vitest";
 import { header, reset, userMessage } from "../../testing/stream-script.ts";
 import type { ContentBlock, ViewEntry } from "../../transport/protocol.ts";
-import { askedRuns } from "./asked-papers.ts";
+import { quoteText } from "@clauseo/components/clauseo/quote-text.ts";
+import { askedRuns, pinnedOf } from "./asked-papers.ts";
 import { mountRoom, type Harness } from "./harness.ts";
 
 let h: Harness | null = null;
@@ -134,4 +135,13 @@ test("a quote the fold cut short is words, not a chip that would open a cut pass
   expect(askedRuns(quote, [], null, true).runs).toEqual([
     { quote: { path: "Lease deed.pdf", page: 6, words: "not less than two mon" } },
   ]);
+});
+
+test("the pinned question is the question after the quotes, or the first quote's file and words; never their written form", () => {
+  const quote = quoteText({ path: "Deals/Supply Agreement.docx", words: "5. Termination." }) ?? "";
+  expect(pinnedOf(`${quote}\n\nCan either side end it early?`)).toBe(
+    "Can either side end it early?",
+  );
+  expect(pinnedOf(quote)).toBe("Supply Agreement.docx · “5. Termination.”");
+  expect(pinnedOf("No quote here.")).toBe("No quote here.");
 });

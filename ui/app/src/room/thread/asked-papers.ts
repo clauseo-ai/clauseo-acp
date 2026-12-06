@@ -7,7 +7,12 @@
 // line of its own under the question; one the words don't name keeps it. Words quoted from a document's preview stand
 // at the question's head, as the composer put them (quote-text.ts), each its quote's chip. Pure: rows.tsx reads it per
 // question.
-import { quoteAt, type QuoteText } from "@clauseo/components/clauseo/quote-text.ts";
+import {
+  headQuotes as quotesAhead,
+  nameOfPath,
+  quoteAt,
+  type QuoteText,
+} from "@clauseo/components/clauseo/quote-text.ts";
 import { CHIP_GAP } from "@clauseo/components/clauseo/paste-chips-logic.ts";
 import type { ContentBlock } from "../../transport/protocol.ts";
 
@@ -116,4 +121,13 @@ export function askedRuns(
   }
   if (from < text.length) runs.push({ text: text.slice(from) });
   return { runs, drawn };
+}
+
+/** What the pinned question says (list.tsx): a question asked about words quoted from a document is the question after
+ * them, or, with none, the first quote's file and words, as its chip shows them; never the quote's written form. */
+export function pinnedOf(words: string): string {
+  const { quotes, rest } = quotesAhead(words);
+  const first = quotes[0];
+  if (first === undefined) return words;
+  return rest !== "" ? rest : `${nameOfPath(first.path)} · “${first.words}”`;
 }
