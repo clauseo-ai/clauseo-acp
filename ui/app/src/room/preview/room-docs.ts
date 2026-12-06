@@ -61,9 +61,15 @@ export type RoomDocPane = {
     readonly onTab: (tab: PaneTab) => void;
   };
   /** A tab's ask to show its file's tracked changes in the papers' panel (`n` counts the asks, so the same file asked
-   * again shows again), and the way from that list back to the file's tab. */
+   * again shows again), and the way from that list back to the file's tab. An ask belongs to its matter: it reaches the
+   * wall only while that matter is open, and the way back opens nothing in another. */
   readonly review: {
-    readonly asked: { readonly file: string; readonly path: string; readonly n: number } | null;
+    readonly asked: {
+      readonly matter: MatterId;
+      readonly file: string;
+      readonly path: string;
+      readonly n: number;
+    } | null;
     readonly toDocument: (file: string, path: string) => void;
   };
 };
@@ -146,15 +152,20 @@ export function useRoomDocPane(
   const show = docs.show;
   const onReview = useCallback(
     (tab: DocTab) => {
+      if (matter === null) return;
       setExpanded(null);
-      setAsked((before) => ({ file: tab.file, path: tab.path, n: (before?.n ?? 0) + 1 }));
+      setAsked((before) => ({ matter, file: tab.file, path: tab.path, n: (before?.n ?? 0) + 1 }));
       show("papers");
     },
-    [setExpanded, show],
+    [setExpanded, show, matter],
   );
+  // an ask of another matter's file reaches nothing here, and its way back opens nothing
+  const askedHere = asked !== null && asked.matter === matter ? asked : null;
   const toDocument = useCallback(
-    (file: string, path: string) => void preview(file, path),
-    [preview],
+    (file: string, path: string) => {
+      if (askedHere !== null && askedHere.file === file) void preview(file, path);
+    },
+    [preview, askedHere],
   );
   const acts = useMemo<DocTabActs>(
     () => ({
@@ -233,6 +244,6 @@ export function useRoomDocPane(
     docs,
     kind: fileOfTab(docs.tab) === null ? docs.tab : "doc",
     pane: { tab: docs.tab, docs: shown, onCloseDoc: docs.close, onTab: docs.show },
-    review: { asked, toDocument },
+    review: { asked: askedHere, toDocument },
   };
 }

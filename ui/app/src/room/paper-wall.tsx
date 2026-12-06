@@ -92,7 +92,8 @@ export function PaperWall({
   // each ask once, by its count: the effect runs again as the papers' openers change, and asks nothing new then
   const answered = useRef(0);
   useEffect(() => {
-    if (asked === null || asked.n === answered.current) return;
+    // an ask of another matter's file is not this wall's: its path may name another file here
+    if (asked === null || asked.matter !== matter || asked.n === answered.current) return;
     answered.current = asked.n;
     void loadChanges().then(
       (m) => {
@@ -109,7 +110,7 @@ export function PaperWall({
       },
       (error: unknown) => console.warn(`the tracked changes did not load: ${String(error)}`),
     );
-  }, [asked, word]);
+  }, [asked, word, matter]);
   // Back gives the focus to the Tracked changes press it came from, once the tiles are back
   const back = useRef<string | null>(null);
   const saidBy = said && word.wallOpenerFor(said.path);

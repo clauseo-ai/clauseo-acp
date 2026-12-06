@@ -31,6 +31,8 @@ const settle = async (seen: () => boolean = () => false) => {
 };
 
 const A = "A lease.docx";
+/** Another matter, with a file at the same path. */
+const OTHER = uuid(77, 1);
 const B = "B notice.docx";
 const LISTS: Record<string, { version: string; words: string }> = {
   [A]: { version: "a-1", words: "in writing" },
@@ -79,7 +81,7 @@ test("the list opened for a second file is that file's: its rows, and Accept nam
     listed: () => true,
   } as unknown as WordOpen;
   const review = (file: string, path: string, n: number): RoomDocPane["review"] => ({
-    asked: { file, path, n },
+    asked: { matter: MATTER, file, path, n },
     toDocument: () => {},
   });
   host = document.createElement("div");
@@ -102,4 +104,41 @@ test("the list opened for a second file is that file's: its rows, and Accept nam
   expect(transport.only("dispatch").map((c) => c.command.command.decide_revisions)).toEqual([
     { matter: MATTER, path: B, version: "b-1", ids: [7], decision: "accept" },
   ]);
+});
+
+test("a matter's wall takes no review ask of another matter, though its file has the same path there", async () => {
+  const transport = new FakeTransport({
+    query: () => {
+      throw new Error("no list may be read");
+    },
+  });
+  const papers = {
+    papers: [{ file: uuid(9, 8), path: A, size: 10, modified: 1, tracked: true }],
+    skipped: [],
+    unread: [],
+  } as unknown as Papers;
+  const opener = {
+    changes: { label: "Tracked changes", transport, matter: OTHER, review: () => false },
+  };
+  const word = {
+    openerFor: () => opener,
+    wallOpenerFor: () => opener,
+    reveal: null,
+    revealPaper: null,
+    listed: () => true,
+  } as unknown as WordOpen;
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  // matter A's ask for its A lease.docx, met by matter B's wall, which has a file at that path too
+  const asked: RoomDocPane["review"] = {
+    asked: { matter: MATTER, file: uuid(1, 8), path: A, n: 1 },
+    toDocument: () => {},
+  };
+  await act(async () =>
+    root!.render(<PaperWall papers={papers} word={word} matter={OTHER} review={asked} />),
+  );
+  await settle(() => false);
+  expect(transport.only("query")).toEqual([]);
+  expect(host.querySelector("[data-testid=word-changes]")).toBeNull();
 });
