@@ -55,11 +55,18 @@ export class Styles {
   constructor(styles: El | undefined, theme: Theme) {
     this.theme = theme;
     const defaults = child(styles, "w:docDefaults");
-    // with no defaults, Word reads a file as Times New Roman at 10 pt; with no styles part at all, it takes its own
-    // Normal template's: 12 pt, 8 pt after each paragraph, lines 278/240 apart (Word for Mac, 2026)
+    // a run default in the file starts from Times New Roman at 10 pt (its own face and size over them); with none (no
+    // styles part, no docDefaults, or docDefaults with paragraph defaults only) Word takes its own Normal template's
+    // run: the theme's body face (the file's theme, else Word's own Office theme, Calibri) at 12 pt. With no styles
+    // part at all its paragraphs take the template's too: 8 pt after each, lines 278/240 apart. (Measured in Word for
+    // Mac, 2026, on each of those files and on a kit file whose theme's body face is Times New Roman.)
     const none = styles === undefined;
-    const base: RP = { ascii: "Times New Roman", sz: none ? 12 : 10, szCs: none ? 12 : 10 };
-    this.defaultRun = mergeRun(base, child(child(defaults, "w:rPrDefault"), "w:rPr"), theme);
+    const runDefault = child(defaults, "w:rPrDefault");
+    const base: RP =
+      runDefault !== undefined
+        ? { ascii: "Times New Roman", sz: 10, szCs: 10 }
+        : { ascii: theme.minor["latin"] || "Calibri", sz: 12, szCs: 12 };
+    this.defaultRun = mergeRun(base, child(runDefault, "w:rPr"), theme);
     this.defaultPara = mergePara(
       {},
       none ? NORMAL_TEMPLATE : child(child(defaults, "w:pPrDefault"), "w:pPr"),

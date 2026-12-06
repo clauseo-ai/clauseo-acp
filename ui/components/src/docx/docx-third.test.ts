@@ -5,7 +5,7 @@ import type { MathNode } from "./math.ts";
 import type { Block, Inline, Para } from "./model.ts";
 import { formatNumber } from "./numfmt.ts";
 import { docx, para } from "./samples-build.ts";
-import { base, num, r } from "./samples.ts";
+import { base, num, p, r } from "./samples.ts";
 import { effects, equations, links, nested, pageNumbers, tableLooks } from "./samples-third.ts";
 
 const paras = (blocks: readonly Block[]): Para[] =>
@@ -456,6 +456,46 @@ test("a second-level item with no first-level one before it uses the first level
   );
   const labels = doc.body.map((b) => (b.k === "p" ? b.num?.text.f : undefined));
   expect(labels).toEqual(["1.1", "2."]);
+});
+
+test("a file's default face and size are Word's: a run default starts from Times New Roman at 10 pt; with none, Word's template's body face (the file's theme's, else Calibri) at 12 pt", async () => {
+  const words = p(r("Plain words in the default face."));
+  const N = `<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>`;
+  const theme = (face: string) =>
+    `<?xml version="1.0" encoding="UTF-8"?><a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="T"><a:themeElements><a:fontScheme name="T"><a:majorFont><a:latin typeface="${face}"/></a:majorFont><a:minorFont><a:latin typeface="${face}"/></a:minorFont></a:fontScheme></a:themeElements></a:theme>`;
+  const look = async (parts: Parameters<typeof docx>[0]) => {
+    const doc = await parseDocx(await docx(parts));
+    const first = doc.body[0];
+    const f = first?.k === "p" ? first.r[0] : undefined;
+    const fmt = f !== undefined && "f" in f ? doc.fmts[f.f] : undefined;
+    return `${fmt?.ff} ${Math.round(((fmt?.sz ?? 0) * 3) / 4)}`;
+  };
+  // each as Word for Mac draws it (measured)
+  expect(await look({ body: words })).toBe("Calibri 12");
+  expect(await look({ body: words, styles: N })).toBe("Calibri 12");
+  expect(
+    await look({
+      body: words,
+      styles: `<w:docDefaults><w:pPrDefault><w:pPr><w:spacing w:after="160"/></w:pPr></w:pPrDefault></w:docDefaults>${N}`,
+    }),
+  ).toBe("Calibri 12");
+  expect(
+    await look({ body: words, styles: `<w:docDefaults><w:rPrDefault/></w:docDefaults>${N}` }),
+  ).toBe("Times New Roman 10");
+  expect(
+    await look({
+      body: words,
+      styles: `<w:docDefaults><w:rPrDefault><w:rPr><w:sz w:val="22"/></w:rPr></w:rPrDefault></w:docDefaults>${N}`,
+    }),
+  ).toBe("Times New Roman 11");
+  expect(
+    await look({
+      body: words,
+      styles: `<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Georgia" w:hAnsi="Georgia"/></w:rPr></w:rPrDefault></w:docDefaults>${N}`,
+    }),
+  ).toBe("Georgia 10");
+  // no styles part, the file's theme naming Times New Roman as its body face (the kit's Supply Agreement)
+  expect(await look({ body: words, theme: theme("Times New Roman") })).toBe("Times New Roman 12");
 });
 
 test("a section's side margins wider than its page give way, so its words keep room", async () => {
