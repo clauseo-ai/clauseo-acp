@@ -185,8 +185,12 @@ test("a paper found by its file name opens its matter and the paper, by its File
   expect(row?.querySelector(".room-find-hit")?.closest("bdi")?.textContent).toBe("Surety bond.pdf");
   await act(async () => row?.click());
   await h.settle();
+  // the tab's panel is its own lazy chunk: rounds until it is in (a cold run takes longer to load it), or about 5 s
+  const tab = () => h.host.querySelector(`[data-testid="doc-tab"][data-file="${FILE}"]`);
+  for (let i = 0; i < 200 && tab() === null; i++)
+    await act(async () => void (await new Promise((r) => setTimeout(r, 25))));
   expect(h.transport.only("open_file")).toEqual([]);
-  expect(h.host.querySelector(`[data-testid="doc-tab"][data-file="${FILE}"]`)).not.toBeNull();
+  expect(tab()).not.toBeNull();
 });
 
 /** An archived conversation's found entry and its thread's window: its header, a question (order 2), its answer (3). */
