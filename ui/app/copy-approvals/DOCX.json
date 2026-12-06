@@ -708,5 +708,55 @@
     "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)",
     "hi_at": "2026-12-06",
     "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
+  },
+  "DOCX-72": {
+    "en": "Accepted. 1 change left",
+    "hi": "स्वीकार किया गया। 1 बदलाव बाक़ी",
+    "status": "provisional",
+    "hi_status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
+  },
+  "DOCX-73": {
+    "en": "Rejected. 1 change left",
+    "hi": "अस्वीकार किया गया। 1 बदलाव बाक़ी",
+    "status": "provisional",
+    "hi_status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
+  },
+  "DOCX-74": {
+    "en": "Accept the one from {name}",
+    "hi": "{name} का एक बदलाव स्वीकार करें",
+    "status": "provisional",
+    "hi_status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
+  },
+  "DOCX-75": {
+    "en": "Accept the one shown here",
+    "hi": "यहाँ दिखाया गया एक बदलाव स्वीकार करें",
+    "status": "provisional",
+    "hi_status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
+  },
+  "DOCX-76": {
+    "en": "No changes here",
+    "hi": "यहाँ कोई बदलाव नहीं",
+    "status": "provisional",
+    "hi_status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
   }
 }

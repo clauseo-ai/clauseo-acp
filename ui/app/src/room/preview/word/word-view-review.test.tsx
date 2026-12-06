@@ -295,7 +295,7 @@ test("Accept all names the changes on screen and no other: never the file's ever
   const { sent, review } = recording();
   // a body change on screen; one in a header the page doesn't draw, one in a comment's words
   await show(await unshown(), { review });
-  expect($("[data-testid=wv-accept-all]")?.textContent).toBe("Accept all 1 shown here");
+  expect($("[data-testid=wv-accept-all]")?.textContent).toBe("Accept the one shown here");
   await press($("[data-testid=wv-accept-all]"));
   expect(sent.all).toBe(0);
   expect(sent.accept).toEqual([[1]]);
@@ -319,7 +319,7 @@ test("filtered, a host revision mixing the person's change with another's is not
   // Bina's insertion (3) grouped with Asha's (4)
   await show(await twoHands(), { review, revisions: [[3, 4]] });
   await choose(only(), "Bina Shah");
-  expect($("[data-testid=wv-accept-all]")?.textContent).toBe("Accept all 1 from Bina Shah");
+  expect($("[data-testid=wv-accept-all]")?.textContent).toBe("Accept the one from Bina Shah");
   await press($("[data-testid=wv-accept]"));
   expect(sent.accept).toEqual([]);
   await press($("[data-testid=wv-accept-all]"));
@@ -560,4 +560,30 @@ test("a comment write done holds the next until its file is drawn, as a decision
   await show(bytes, { comments, version: "2" });
   await press($$("[data-testid=wv-resolve]")[1] ?? null);
   expect(written).toEqual(["resolve 20", "resolve 21"]);
+});
+
+test("one change left is said as one", async () => {
+  const { review } = recording();
+  // two of Asha's changes: one accepted leaves one
+  const two = await docx({
+    body:
+      p(r("A ") + ins(1, "Asha Rao", r("first"))) + p(r("B ") + ins(2, "Asha Rao", r("second"))),
+  });
+  await show(two, { review });
+  await press($("[data-testid=wv-accept]"));
+  expect(said()).toBe("Accepted. 1 change left");
+});
+
+test("with every change in a part the page doesn't draw, the bar says there are none here, never Change 1 of 0", async () => {
+  const { review } = recording();
+  const comments = `<w:comment w:id="5" w:author="Asha Rao" w:date="2026-12-05T20:39:00Z"><w:p><w:ins w:id="3" w:author="Asha Rao" w:date="2026-12-05T20:39:00Z">${r("final ")}</w:ins>${r("wording.")}</w:p></w:comment>`;
+  const hidden = await docx({
+    body: p(
+      `<w:commentRangeStart w:id="5"/>${r("Plain words.")}<w:commentRangeEnd w:id="5"/><w:r><w:commentReference w:id="5"/></w:r>`,
+    ),
+    comments,
+  });
+  await show(hidden, { review });
+  expect(said()).toBe("No changes here · Changes not shown here: 1");
+  expect($("[data-testid=wv-accept-all]")?.textContent).toBe("Accept all");
 });

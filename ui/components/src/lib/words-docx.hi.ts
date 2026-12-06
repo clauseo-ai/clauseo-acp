@@ -106,4 +106,11 @@ export const HI = {
   "Rejected. No changes left here": "अस्वीकार किया गया। यहाँ कोई बदलाव बाक़ी नहीं",
   // Accept all names the changes on screen, never the file's every change
   "Accept all {n} shown here": "यहाँ दिखाए गए सभी {n} स्वीकार करें",
+  // one left, said as one
+  "Accepted. 1 change left": "स्वीकार किया गया। 1 बदलाव बाक़ी",
+  "Rejected. 1 change left": "अस्वीकार किया गया। 1 बदलाव बाक़ी",
+  "Accept the one from {name}": "{name} का एक बदलाव स्वीकार करें",
+  "Accept the one shown here": "यहाँ दिखाया गया एक बदलाव स्वीकार करें",
+  // nothing to step through: every change in a part the page doesn't draw
+  "No changes here": "यहाँ कोई बदलाव नहीं",
 } satisfies Hindi<string>;

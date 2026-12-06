@@ -103,6 +103,11 @@ const ENTRIES: Entry[] = [
   ["Accepted. No changes left here", { make: unshown, press: "accept" }],
   ["Rejected. No changes left here", { make: unshown, press: "reject" }],
   ["Accept all {n} shown here", { make: unshown }],
+  ["Accepted. 1 change left", { expanded: true, press: "only-accept" }],
+  ["Rejected. 1 change left", { expanded: true, press: "only-reject" }],
+  ["Accept the one from {name}", { expanded: true, press: "only" }],
+  ["Accept the one shown here", { make: unshown }],
+  ["No changes here", { make: unshown }],
 ].map(([key, state], i) => ({
   id: `DOCX-${String(i + 1).padStart(2, "0")}`,
   words: docxWords(key as Parameters<typeof docxWords>[0]),

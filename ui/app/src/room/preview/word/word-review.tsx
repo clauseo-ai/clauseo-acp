@@ -104,18 +104,25 @@ export function WordReview({
       line = accept
         ? dw(lang, "Accepted. No changes left here")
         : dw(lang, "Rejected. No changes left here");
+    // none, one, or more: each its own sentence, never "1 changes"
     else if (accept)
       line =
         spoken.left === 0
           ? dw(lang, "Accepted. No changes left")
-          : dw(lang, "Accepted. {n} changes left", n);
+          : spoken.left === 1
+            ? dw(lang, "Accepted. 1 change left")
+            : dw(lang, "Accepted. {n} changes left", n);
     else
       line =
         spoken.left === 0
           ? dw(lang, "Rejected. No changes left")
-          : dw(lang, "Rejected. {n} changes left", n);
+          : spoken.left === 1
+            ? dw(lang, "Rejected. 1 change left")
+            : dw(lang, "Rejected. {n} changes left", n);
   } else if (by !== null && total === 0 && othersLeft)
     line = dw(lang, "No changes left from {name}. {n} from others.", by);
+  // nothing to step through (every change in a part the page doesn't draw): never "Change 1 of 0"
+  else if (total === 0) line = dw(lang, "No changes here");
   else line = dw(lang, "Change {n} of {total}", { n: Math.max(index, 0) + 1, total });
   const none = total === 0 || index < 0;
   return (
@@ -214,11 +221,15 @@ export function WordReview({
             onClick={onAcceptAll}
             data-testid="wv-accept-all"
           >
-            {from !== null
-              ? dw(lang, "Accept all {n} from {name}", { n: from.n, name: from.name })
-              : shownHere !== null
-                ? dw(lang, "Accept all {n} shown here", { n: shownHere })
-                : rdt(lang, "Accept all")}
+            {from !== null && from.n === 1
+              ? dw(lang, "Accept the one from {name}", { name: from.name })
+              : from !== null && from.n > 1
+                ? dw(lang, "Accept all {n} from {name}", { n: from.n, name: from.name })
+                : shownHere === 1
+                  ? dw(lang, "Accept the one shown here")
+                  : shownHere !== null && shownHere > 1
+                    ? dw(lang, "Accept all {n} shown here", { n: shownHere })
+                    : rdt(lang, "Accept all")}
           </Button>
         </>
       )}
