@@ -51,6 +51,14 @@ its `Origin` is exactly the app's (`browser_scheme::from_app`, the rule `clauseo
   matches, or a read the file changed under, is 412, so a reader never joins bytes of two versions
   of a file. Measured per range on the mini: two fstat 0.9 µs; a SHA-256 of a 4.2 MB PDF, the other
   identity weighed, 1.3 ms.
+  Reading a file leaves its change time alone; an extended attribute written to it moves it
+  (measured on the mini: `xattr -w` moved it, `cat` and `mdls` did not). So the scheme's own reads
+  never retag a file; an attribute LaunchServices writes when Open in Word or `open_file` opens it,
+  or one a sync client writes, changes the tag once, and an open PDF reads the file again once.
+  Not seen on a sync folder (iCloud Drive, OneDrive, Dropbox, Google Drive): none was tried here.
+- A hard link in the matter's folder to a file elsewhere is served: it is a name of that file in
+  the folder, as the papers list and `open_file` take it, and whoever made it could read the file
+  already; the scheme adds no reach. A symbolic link or a junction is refused.
 - The reads run on a thread of their own, never on the async runtime, at most four at once in one
   matter's folder, each counted until its thread ends, so a stalled share holds up only its own
   matter. A request past them waits its turn (pdf.js asks for several ranges together); the wait

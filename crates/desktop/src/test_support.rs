@@ -286,6 +286,17 @@ impl Scratch {
         link
     }
 
+    /// Makes `rel` under the scratch folder a hard link to the file `target`.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "test set-up writes its scratch folder; the desktop crate has no write module"
+    )]
+    pub(crate) fn hard_link(&self, target: &Path, rel: &str) -> PathBuf {
+        let link = self.root.join(rel);
+        std::fs::hard_link(target, &link).unwrap();
+        link
+    }
+
     /// Renames `from` to `to`, both under the scratch folder.
     #[expect(
         clippy::disallowed_methods,

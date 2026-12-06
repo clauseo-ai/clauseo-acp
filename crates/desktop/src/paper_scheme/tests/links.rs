@@ -65,3 +65,14 @@ fn a_folder_swapped_after_it_was_opened_is_never_read_through() {
     file.read_to_end(&mut bytes).unwrap();
     assert_eq!(bytes, b"%PDF-1.7 inside");
 }
+
+/// A hard link in the matter's folder is a name of its file there, as the papers list and
+/// `open_file` take it: served (decision record 0068), unlike a symbolic link or a junction.
+#[test]
+fn a_hard_link_in_the_matter_is_a_name_of_the_file_there_and_is_served() {
+    let (root, folder, _path, id) = matter("Lease deed.pdf", b"%PDF-1.7 inside");
+    let linked = root.hard_link(&root.path().join("outside.pdf"), "Matter/Linked.pdf");
+    let link = host(&folder, &linked, id);
+    let served = run(answer(&link, &asked(&link, None, None), WAIT, own())).unwrap();
+    assert_eq!(served.bytes, b"%PDF-outside");
+}
