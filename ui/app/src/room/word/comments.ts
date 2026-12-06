@@ -31,6 +31,8 @@ export type CommentsView = {
   busy: boolean;
   /** Word holds the file: the lock's dialog is open. */
   held: boolean;
+  /** The lock dialog's Try again is on its way: its answer, not a Cancel, is the write's outcome. */
+  retrying: boolean;
   /** The last write's refusal, by its code, while it stands. */
   refused: string | null;
   /** The latest write, while Undo can take it back. */
@@ -42,6 +44,7 @@ export type CommentsView = {
 const START: CommentsView = {
   busy: false,
   held: false,
+  retrying: false,
   refused: null,
   last: null,
   unversioned: false,
@@ -99,8 +102,10 @@ export class CommentWrites {
     return this.#write(id, "reopen", version);
   }
 
-  /** The lock dialog's Cancel: the write held back comes to nothing. */
+  /** The lock dialog's Cancel: the write held back comes to nothing. Not while its Try again is on its way: that
+   * answer is the write's outcome (the dialog's keys wait for it too). */
   closeLock(): void {
+    if (this.#view.retrying) return;
     const waiting = this.#waiting;
     this.#waiting = null;
     this.#set({ held: false });
@@ -112,6 +117,7 @@ export class CommentWrites {
   async again(): Promise<void> {
     const waiting = this.#waiting;
     if (waiting === null || this.#view.busy) return;
+    this.#set({ retrying: true });
     try {
       const outcome = await this.#send(waiting.id, waiting.act, waiting.version);
       if (outcome === "held") return;
@@ -120,6 +126,8 @@ export class CommentWrites {
     } catch (error) {
       this.#waiting = null;
       waiting.reject(toHostError(error));
+    } finally {
+      this.#set({ retrying: false });
     }
   }
 
@@ -189,9 +197,13 @@ export class CommentWrites {
       if (outcome === null) throw refused;
       return outcome;
     } finally {
-      this.#set({ busy: false });
-      // the file as it is now
-      await this.#revisions.read();
+      // the file as it is now, read before a press may go again: one made while the list is read again would name
+      // the bytes from before this write
+      try {
+        await this.#revisions.read();
+      } finally {
+        this.#set({ busy: false });
+      }
     }
   }
 
@@ -221,8 +233,11 @@ export class CommentWrites {
       if (outcome === null) throw refused;
       return outcome;
     } finally {
-      this.#set({ busy: false });
-      await this.#revisions.read();
+      try {
+        await this.#revisions.read();
+      } finally {
+        this.#set({ busy: false });
+      }
     }
   }
 }

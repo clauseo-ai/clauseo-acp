@@ -281,11 +281,13 @@ export function DraftView({
 }
 
 /** Word holds the file: the same words Versions uses for restoring, with Try again once it's closed. `act` is what
- * waits: accepting or rejecting changes, or writing to a comment from the Word preview. */
+ * waits: accepting or rejecting changes, or writing to a comment from the Word preview. While `busy` (a Try again on
+ * its way), neither key works and the dialog stays: the write's outcome is the host's answer, never a Cancel's. */
 export function WordLockDialog({
   file,
   open,
   act,
+  busy = false,
   onClose,
   onTryAgain,
 }: {
@@ -293,6 +295,8 @@ export function WordLockDialog({
   file: string;
   open: boolean;
   act: "accept" | "reject" | "comment";
+  /** A Try again is on its way: Cancel, Escape and Try again wait for its answer. */
+  busy?: boolean;
   onClose: () => void;
   onTryAgain: () => void;
 }) {
@@ -305,7 +309,7 @@ export function WordLockDialog({
         : w.r("Close '{file}' in Word to write to this comment.", { file });
   const cancel = useRef<HTMLButtonElement>(null);
   return (
-    <Base.Root open={open} onOpenChange={(o) => !o && onClose()}>
+    <Base.Root open={open} onOpenChange={(o) => !o && !busy && onClose()}>
       <Base.Portal>
         <Base.Backdrop className={scrim} />
         <Base.Popup
@@ -324,8 +328,10 @@ export function WordLockDialog({
             <Say>{w.r("Word holds the file while it is open. Nothing has changed yet.")}</Say>
           </Base.Description>
           <div className={dialogActions}>
-            <Base.Close render={<Button kind="quiet" ref={cancel} />}>{w.ui("Cancel")}</Base.Close>
-            <Button kind="tone" className="rd-try" onClick={onTryAgain}>
+            <Base.Close render={<Button kind="quiet" ref={cancel} disabled={busy} />}>
+              {w.ui("Cancel")}
+            </Base.Close>
+            <Button kind="tone" className="rd-try" onClick={onTryAgain} disabled={busy}>
               {w.r("Try again")}
             </Button>
           </div>

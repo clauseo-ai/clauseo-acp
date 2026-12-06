@@ -1,6 +1,6 @@
 // A decision whose edit failed (revisions.ts) waits on the bar's Try again, as one Word held waits on the lock's: the
 // Try again that goes through answers the first press "done", so the view says what was decided; another decision
-// meanwhile lets the first go, cancelled.
+// meanwhile lets the first go, cancelled. Cancel while a Try again is on its way changes nothing: the answer decides.
 import { expect, test } from "vitest";
 import { MATTER } from "../../testing/stream-script.ts";
 import { FakeTransport } from "../../transport/fake-transport.ts";
@@ -55,4 +55,71 @@ test("another decision after a failed edit lets the first press go, cancelled", 
   const next = r.revisions.decide([5], "reject", "drawn-v1");
   expect(await press).toBe("cancelled");
   expect(await next).toBe("done");
+});
+
+/** Word holds the file, then lets go; Try again is sent, and the host's answer is held until the test gives it. */
+function heldThenRetried(retry: () => CommandOutcome) {
+  let calls = 0;
+  let answer = () => {};
+  const transport = new FakeTransport({
+    query: () =>
+      ({
+        revisions: { path: PATH, version: "v1", revisions: [], truncated: false, total: 0 },
+      }) as unknown as { revisions: RevisionList },
+    dispatch: async () => {
+      calls += 1;
+      if (calls === 1) throw { code: "matter.file_locked", message: "held", retryable: false };
+      await new Promise<void>((done) => (answer = done));
+      return retry();
+    },
+  });
+  const revisions = new Revisions(transport, MATTER, PATH);
+  revisions.start();
+  return { revisions, answer: () => answer() };
+}
+
+test("Cancel pressed while a Try again is on its way changes nothing: the host's answer, done, is the press's", async () => {
+  const r = heldThenRetried(() => decided);
+  const press = r.revisions.decide([4], "accept", "drawn-v1");
+  await new Promise((done) => setTimeout(done, 0));
+  expect(r.revisions.view().locked).not.toBeNull();
+  r.revisions.again();
+  r.revisions.closeLock();
+  expect(r.revisions.view().locked).not.toBeNull();
+  r.answer();
+  expect(await press).toBe("done");
+  expect(r.revisions.view().locked).toBeNull();
+});
+
+test("Cancel pressed while a Try again is on its way that is then refused: the press is the refusal, not cancelled", async () => {
+  const r = heldThenRetried(() => {
+    throw { code: "word.revisions_stale", message: "changed", retryable: false };
+  });
+  const press = r.revisions.decide([4], "accept", "drawn-v1");
+  await new Promise((done) => setTimeout(done, 0));
+  r.revisions.again();
+  r.revisions.closeLock();
+  r.answer();
+  expect(await press).toBe("changed");
+});
+
+test("a list that cannot be read again takes Undo away: the file is not known, so Undo could not be shown to hold", async () => {
+  let unreadable = false;
+  const transport = new FakeTransport({
+    query: () => {
+      if (unreadable) throw { code: "matter.folder_missing", message: "gone", retryable: true };
+      return {
+        revisions: { path: PATH, version: "after", revisions: [], truncated: false, total: 0 },
+      } as unknown as { revisions: RevisionList };
+    },
+    dispatch: () => decided,
+  });
+  const revisions = new Revisions(transport, MATTER, PATH);
+  revisions.start();
+  expect(await revisions.decide([4], "accept", "drawn-v1")).toBe("done");
+  expect(revisions.view().last).not.toBeNull();
+  unreadable = true;
+  await revisions.read();
+  expect(revisions.view().last).toBeNull();
+  expect(await revisions.undo()).toBe("not-sent");
 });

@@ -193,3 +193,67 @@ test("Cancel pressed while the list is read again after the lock answers the wai
   release();
   expect(await reply).toBe("cancelled");
 });
+
+test("Cancel pressed while a Try again is on its way changes nothing: written, the reply answers done; refused, that", async () => {
+  for (const [retry, expected] of [
+    [() => written, "done"],
+    [
+      () => {
+        throw { code: "word.revisions_stale", message: "changed", retryable: false };
+      },
+      "changed",
+    ],
+  ] as const) {
+    let calls = 0;
+    let answer = () => {};
+    const r = rig(() => {
+      calls += 1;
+      if (calls === 1) throw { code: "matter.file_locked", message: "held", retryable: false };
+      return retry();
+    });
+    // the retry's dispatch waits for the test's word
+    const dispatch = r.transport.dispatch.bind(r.transport);
+    r.transport.dispatch = async (command) => {
+      if (calls >= 1) await new Promise<void>((done) => (answer = done));
+      return dispatch(command);
+    };
+    const reply = r.comments.reply("7", "Agreed.", "drawn-v1");
+    await new Promise((done) => setTimeout(done, 0));
+    answer();
+    await new Promise((done) => setTimeout(done, 0));
+    expect(r.comments.view().held).toBe(true);
+    const again = r.comments.again();
+    expect(r.comments.view().retrying).toBe(true);
+    r.comments.closeLock();
+    answer();
+    await again;
+    expect(await reply).toBe(expected);
+  }
+});
+
+test("a written reply stays busy until the list is read again: a second press meanwhile is not sent", async () => {
+  let release = () => {};
+  let hold = false;
+  const transport = new FakeTransport({
+    query: async () => {
+      if (hold) await new Promise<void>((done) => (release = done));
+      return {
+        revisions: { path: PATH, version: "list", revisions: [], truncated: false, total: 0 },
+      } as unknown as { revisions: RevisionList };
+    },
+    dispatch: () => written,
+  });
+  const revisions = new Revisions(transport, MATTER, PATH);
+  revisions.start();
+  const comments = new CommentWrites(transport, MATTER, PATH, revisions);
+  await revisions.read();
+  hold = true;
+  const reply = comments.reply("7", "Agreed.", "drawn-v1");
+  await new Promise((done) => setTimeout(done, 0));
+  // written, the list still being read again: the bytes on screen are from before this write
+  expect(comments.view().busy).toBe(true);
+  expect(await comments.resolve("7", "drawn-v1")).toBe("not-sent");
+  release();
+  expect(await reply).toBe("done");
+  expect(comments.view().busy).toBe(false);
+});

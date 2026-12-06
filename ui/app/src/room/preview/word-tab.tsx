@@ -81,7 +81,7 @@ export default function WordTab(props: DocViewProps) {
   // ends the wait, whatever its bytes: the ones the write left, a file saved by someone else meanwhile, or the bytes
   // before come back (the matter's Undo, a file copied over); waiting for the write's own bytes alone would then
   // never end, and Accept and Reject with it. A write done with nothing known of what it left (none kept: no
-  // version after it) leaves it unknown, and the view waits on its own; an Undo forgets it.
+  // version after it) leaves it unknown, and the wait ends at the next load; an Undo done is a write like any other.
   const [left, setLeft] = useState<{
     readonly from: string;
     readonly hash: DocVersion | null;
@@ -161,10 +161,15 @@ export default function WordTab(props: DocViewProps) {
           // file is never decided, so this is never sent
           acceptAll: () => Promise.resolve("not-sent" as const),
           // a failure a second try may pass shows in the bar with the host's sentence
-          undo: () =>
+          // an Undo done writes the file too: presses wait for its redraw as after any write of the tab
+          undo: () => {
+            const from = drawn;
             void hear(revisions.undo())
-              .then(() => setLeft(null))
-              .catch(() => {}),
+              .then((outcome) =>
+                setLeft(outcome === "done" && from !== null ? { from, hash: null } : null),
+              )
+              .catch(() => setLeft(null));
+          },
           decided: s.last?.decision ?? null,
           busy: s.sending,
           held: s.locked !== null,
@@ -204,12 +209,9 @@ export default function WordTab(props: DocViewProps) {
         // the words on the link as the lawyer sees them; none known, the address alone, which always asks
         onOpenLink={(url, label) => onLinkOut(url, label ?? "")}
         onDrawn={setDrawn}
-        // a write of this tab went in and the load it went against is still the one drawn; unknown, the view waits on its own
-        {...(left !== null && left.hash === null
-          ? {}
-          : {
-              redrawing: left !== null && drawn === left.from && drawnHash !== left.hash,
-            })}
+        // a write of this tab went in and the load it went against is still the one drawn (what it left unknown, or an
+        // Undo's: a write leaves other bytes, so the wait ends at the next load)
+        redrawing={left !== null && drawn === left.from && drawnHash !== left.hash}
         marks={marks}
         hand={at?.again === true ? null : (at?.hand ?? null)}
         {...(at?.onMark === undefined ? {} : { onMark: at.onMark })}
@@ -227,7 +229,19 @@ export default function WordTab(props: DocViewProps) {
                   last === null || s?.list?.version !== last.left
                     ? null
                     : { id: last.id, act: last.act },
-                undo: () => hear(writes.undo()).finally(() => setLeft(null)),
+                undo: () => {
+                  const from = drawn;
+                  return hear(writes.undo()).then(
+                    (outcome) => {
+                      setLeft(outcome === "done" && from !== null ? { from, hash: null } : null);
+                      return outcome;
+                    },
+                    (error: unknown) => {
+                      setLeft(null);
+                      throw error;
+                    },
+                  );
+                },
                 busy: c.busy,
                 held: c.held,
               }
@@ -238,6 +252,7 @@ export default function WordTab(props: DocViewProps) {
           file={props.name}
           open={s.locked !== null}
           act={s.lockAct}
+          busy={s.sending}
           onClose={() => revisions.closeLock()}
           onTryAgain={() => revisions.again()}
         />
@@ -247,6 +262,7 @@ export default function WordTab(props: DocViewProps) {
           file={props.name}
           open={c.held}
           act="comment"
+          busy={c.retrying}
           onClose={() => writes.closeLock()}
           onTryAgain={() => void writes.again()}
         />

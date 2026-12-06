@@ -321,3 +321,34 @@ test("any other load drawn after the write ends the wait, whatever its bytes: sa
   expect(seen.props!.redrawing).toBe(false);
   await act(async () => m.root.unmount());
 });
+
+test("an Undo done is waited for as any write is: presses wait until the next load is drawn", async () => {
+  const after = new TextEncoder().encode("PK the reply, accepted");
+  const left = await versionOfBytes(after);
+  const m = mount(
+    (command) =>
+      "undo_word_edit" in command
+        ? ({ version_restored: { checkpoint: "cp3" } } as CommandOutcome)
+        : ({ revisions_decided: { before: "cp1", checkpoint: "cp2", left } } as CommandOutcome),
+    null,
+  );
+  await m.render();
+  await m.draw();
+  m.relist(left);
+  await act(async () => void (await seen.props!.review!.accept([4], "a")));
+  m.rewrite(after);
+  await m.render("b");
+  await m.draw("b");
+  expect(seen.props!.redrawing).toBe(false);
+  await act(async () => {
+    seen.props!.review!.undo();
+    await new Promise((done) => setTimeout(done, 0));
+  });
+  // the Undo wrote the file back; until that load is drawn a press would name the bytes before it
+  expect(seen.props!.redrawing).toBe(true);
+  m.rewrite(BYTES);
+  await m.render("c");
+  await m.draw("c");
+  expect(seen.props!.redrawing).toBe(false);
+  await act(async () => m.root.unmount());
+});

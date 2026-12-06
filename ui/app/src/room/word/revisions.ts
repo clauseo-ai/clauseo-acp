@@ -178,7 +178,8 @@ export class Revisions {
       });
     } catch (error) {
       if (asked !== this.#reads) return;
-      this.#set({ list: null, unread: toHostError(error).code });
+      // the file is not known: an Undo offered now could not be shown to hold, so it goes too
+      this.#set({ list: null, unread: toHostError(error).code, last: null });
     }
   }
 
@@ -204,8 +205,10 @@ export class Revisions {
     if (decision !== null) void this.#send(decision).catch(() => {});
   }
 
-  /** The lock dialog's Cancel: the decision held back comes to nothing. */
+  /** The lock dialog's Cancel: the decision held back comes to nothing. Not while its Try again is on its way: that
+   * answer is the decision's outcome (the dialog's keys wait for it too). */
   closeLock(): void {
+    if (this.#view.sending) return;
     this.#set({ locked: null });
     this.#settle("cancelled");
   }
