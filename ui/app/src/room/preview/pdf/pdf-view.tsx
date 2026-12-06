@@ -52,6 +52,7 @@ export default function PdfView(props: DocViewProps) {
   const { lang } = useDisplay();
   const { reader, version, name, expanded, onCollapse, onKeep, onLinkOut, onAsk } = props;
   const desk = useRef<HTMLDivElement>(null);
+  const view = useRef<HTMLElement>(null);
   const stage = useRef<Stage | null>(null);
   // each stage's opening, destroyed with it: the document and its worker's copy go with the drawing
   const openings = useRef(new Map<Stage, Opening>());
@@ -232,13 +233,24 @@ export default function PdfView(props: DocViewProps) {
     [keep, retire],
   );
 
-  // over the whole window the automatic zoom opens a page at reading size; back in the pane, at its width. The focus
-  // goes into the pages either way: the button pressed to get here is gone, and Escape must reach the view
+  // over the whole window the automatic zoom opens a page at reading size; back in the pane, at its width. The button
+  // pressed to get here is gone once pressed, so the focus goes into the pages over the whole window (Escape reaches
+  // the view from there) and back to Expand in the pane; only focus that is the view's to move: in it, or fallen out
+  // of it to the window's body
   useEffect(() => {
     const changed = expandedNow.current !== expanded;
     expandedNow.current = expanded;
     stage.current?.setReading(expanded);
-    if (changed) stage.current?.box.focus({ preventScroll: true });
+    // `document` here is the PDF's: the page's is the window's
+    const page = globalThis.document;
+    const on = page.activeElement;
+    const mine = on === null || on === page.body || view.current?.contains(on) === true;
+    if (!changed || !mine) return;
+    if (expanded) stage.current?.box.focus({ preventScroll: true });
+    else
+      view.current
+        ?.querySelector<HTMLElement>("[data-testid=preview-expand]")
+        ?.focus({ preventScroll: true });
   }, [expanded]);
 
   // the place a press asked for, once the document stands; each press once
@@ -311,6 +323,7 @@ export default function PdfView(props: DocViewProps) {
     // the keys belong to the view while the focus is in it
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions
     <section
+      ref={view}
       className="pv"
       data-expanded={expanded ? "" : undefined}
       aria-label={name}
