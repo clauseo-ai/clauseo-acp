@@ -14,7 +14,8 @@ export type PdfFailure =
 
 /** A failure's kind from what a load threw. */
 export function failureOf(error: unknown): PdfFailure {
-  if (error instanceof PaperError) return error.failure;
+  // a folder still busy after every try is a folder that did not answer in time, as the view says it
+  if (error instanceof PaperError) return error.failure === "busy" ? "late" : error.failure;
   const name = (error as { name?: unknown } | null)?.name;
   if (name === "InvalidPDFException" || name === "FormatError") return "broken";
   return "unknown";

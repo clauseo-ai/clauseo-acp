@@ -25,6 +25,7 @@ import openjpegFallback from "/node_modules/pdfjs-dist/wasm/openjpeg_nowasm_fall
 import "/node_modules/pdfjs-dist/wasm/jbig2_nowasm_fallback.js?url";
 import type { PaperReader } from "../../../transport/paper-bytes.ts";
 import { Lease } from "./lease.ts";
+import { withRetries } from "../range-retry.ts";
 
 /** The first read: the file's head, its length and its tag. A file this short or shorter is read in one. */
 export const HEAD_BYTES = 256 * 1024;
@@ -107,7 +108,12 @@ class PaperRanges extends PDFDataRangeTransport {
   }
 
   override requestDataRange(begin: number, end: number): void {
-    this.#reader.range(this.#tag, begin, end).then(
+    // a busy or slow folder is tried again before the range fails (range-retry.ts)
+    withRetries(
+      () => this.#reader.range(this.#tag, begin, end),
+      undefined,
+      () => this.#down,
+    ).then(
       (bytes) => {
         if (!this.#down) this.onDataRange(begin, bytes);
       },
@@ -139,7 +145,7 @@ export function openPdf(
   let stop: (() => void) | null = null;
   let stopped = false;
   let held = false;
-  const head = reader.head(HEAD_BYTES);
+  const head = withRetries(() => reader.head(HEAD_BYTES));
   const task = head.then(({ length, tag, bytes }) => {
     // started here, so a window that cannot start it (no workers, a refused policy) gets the view's failure, never a
     // throw from the view's effect

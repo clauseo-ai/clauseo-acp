@@ -506,7 +506,7 @@ fn a_read_past_the_limit_waits_its_turn_and_is_503_only_past_its_bound() {
     let (_root, folder, path, id) = matter("Lease deed.pdf", b"%PDF-1.7");
     let host = host(&folder, &path, id);
     let mine = own();
-    let busy: Vec<_> = std::iter::from_fn(|| mine.take())
+    let busy: Vec<_> = std::iter::from_fn(|| mine.take(&folder))
         .take(READS_MAX + 1)
         .collect();
     assert_eq!(busy.len(), READS_MAX);
@@ -531,44 +531,79 @@ fn a_read_past_the_limit_waits_its_turn_and_is_503_only_past_its_bound() {
     let (served, ()) = run(futures::future::join(waiting, freed));
     assert!(served.is_ok());
     // and every place is free again: four at once
-    let again: Vec<_> = std::iter::from_fn(|| mine.take())
-        .take(READS_MAX + 1)
+    assert_eq!(mine.taken(&folder), 0);
+}
+
+#[test]
+fn a_stalled_folder_holds_up_only_its_own_matter() {
+    let (_root, folder, path, id) = matter("Lease deed.pdf", b"%PDF-1.7 local");
+    let host = host(&folder, &path, id);
+    let mine = own();
+    // a share's four reads hung, and its queue full
+    let share = Path::new("/Volumes/Share/Matter");
+    let _hung: Vec<_> = std::iter::from_fn(|| mine.take(share))
+        .take(READS_MAX)
         .collect();
-    assert_eq!(again.len(), READS_MAX);
+    // the local matter's read is served at once
+    let served = run(answer(
+        &host,
+        &asked(&host, None, None),
+        Duration::from_millis(200),
+        mine,
+    ));
+    assert!(served.is_ok());
+}
+
+#[test]
+fn a_read_that_timed_out_keeps_its_place_until_its_thread_ends() {
+    let mine = own();
+    let folder = Path::new("/Volumes/Share/Slow");
+    let reading = mine.take(folder).unwrap();
+    // the waiter gave up (its answer was 503), the thread still reads: its place stays taken
+    assert_eq!(mine.taken(folder), 1);
+    drop(reading);
+    assert_eq!(mine.taken(folder), 0);
 }
 
 #[test]
 fn a_place_handed_to_a_turn_no_one_waits_on_is_given_back() {
     let mine = own();
-    let busy: Vec<_> = std::iter::from_fn(|| mine.take()).take(READS_MAX).collect();
+    let folder = Path::new("/Volumes/Share/Matter");
+    let busy: Vec<_> = std::iter::from_fn(|| mine.take(folder))
+        .take(READS_MAX)
+        .collect();
     // a turn taken, then dropped as its request goes away, after its place was handed over
-    let mut waiting = Box::pin(mine.place(WAIT));
+    let mut waiting = Box::pin(mine.place(folder, WAIT));
     let woken = futures::task::noop_waker();
     let mut cx = std::task::Context::from_waker(&woken);
     assert!(waiting.as_mut().poll(&mut cx).is_pending());
     drop(busy);
     drop(waiting);
-    let again: Vec<_> = std::iter::from_fn(|| mine.take())
-        .take(READS_MAX + 1)
-        .collect();
-    assert_eq!(again.len(), READS_MAX);
+    assert_eq!(mine.taken(folder), 0);
 }
 
 #[test]
-fn past_the_queue_a_request_is_503_at_once() {
+fn past_the_queue_a_request_is_busy_at_once_and_429() {
     let mine = own();
-    let _busy: Vec<_> = std::iter::from_fn(|| mine.take()).take(READS_MAX).collect();
+    let folder = Path::new("/Volumes/Share/Matter");
+    let _busy: Vec<_> = std::iter::from_fn(|| mine.take(folder))
+        .take(READS_MAX)
+        .collect();
     let woken = futures::task::noop_waker();
     let mut cx = std::task::Context::from_waker(&woken);
     let mut queued: Vec<_> = (0..WAITING_MAX)
-        .map(|_| Box::pin(mine.place(WAIT)))
+        .map(|_| Box::pin(mine.place(folder, WAIT)))
         .collect();
     for turn in &mut queued {
         assert!(turn.as_mut().poll(&mut cx).is_pending());
     }
-    let mut over = Box::pin(mine.place(WAIT));
+    let mut over = Box::pin(mine.place(folder, WAIT));
     assert!(matches!(
         over.as_mut().poll(&mut cx),
-        std::task::Poll::Ready(None)
+        std::task::Poll::Ready(Err(super::reads::Refusal::Busy))
     ));
+    assert_eq!(
+        respond(Err(Failed::Busy), "tauri://localhost").status(),
+        StatusCode::TOO_MANY_REQUESTS
+    );
 }

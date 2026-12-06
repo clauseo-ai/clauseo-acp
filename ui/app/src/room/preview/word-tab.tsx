@@ -19,6 +19,7 @@ import { CommentWrites, type CommentsView } from "../word/comments.ts";
 import { Revisions, STALE, UNVERSIONED, type RevisionsView } from "../word/revisions.ts";
 import { CLAUSEO_AUTHOR } from "./author.ts";
 import { versionOfBytes } from "./doc-version.ts";
+import { withRetries } from "./range-retry.ts";
 import type { DocViewProps } from "./view.ts";
 import { WordView, type WordReviewProps } from "./word/word-chunk.ts";
 
@@ -77,7 +78,8 @@ export default function WordTab(props: DocViewProps) {
   const load = useMemo(
     () => async (signal: AbortSignal) => {
       const loading = version;
-      const { bytes } = await reader.whole();
+      // a busy or slow folder is tried again before the load fails (range-retry.ts)
+      const { bytes } = await withRetries(() => reader.whole());
       signal.throwIfAborted();
       const hash = await versionOfBytes(bytes);
       const had = hashes.get(loading);

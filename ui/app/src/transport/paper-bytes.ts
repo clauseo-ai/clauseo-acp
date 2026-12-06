@@ -8,7 +8,7 @@ import type { Platform } from "@clauseo/components/lib/display.ts";
 /** Why a paper gave no bytes, as the preview says it: gone from the matter's folder (or never a paper Clauseo
  * listed), changed on disk since its head was read, too large to read whole, a type no preview reads, or the folder
  * didn't answer. */
-export type PaperFailure = "gone" | "changed" | "too-large" | "not-previewed" | "late";
+export type PaperFailure = "gone" | "changed" | "too-large" | "not-previewed" | "late" | "busy";
 
 export class PaperError extends Error {
   readonly failure: PaperFailure;
@@ -49,6 +49,8 @@ const FAILURES: Readonly<Record<number, PaperFailure>> = {
   413: "too-large",
   415: "not-previewed",
   503: "late",
+  // the folder's reads all taken and its queue full: the same range may be asked again shortly (range-retry.ts)
+  429: "busy",
 };
 
 /** The failure an answer's status says; a refusal the scheme gives no page (403, 405, 416) or anything else reads as

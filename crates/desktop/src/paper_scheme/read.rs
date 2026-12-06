@@ -51,6 +51,8 @@ pub(crate) enum Failed {
     TooLarge,
     /// 503: the folder did not answer in time.
     Late,
+    /// 429: the folder's reads are all taken and its queue full; the same request may come again.
+    Busy,
 }
 
 /// Reads what `asked` wants of the located file: opened once and checked on the open handle

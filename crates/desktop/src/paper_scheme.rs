@@ -24,9 +24,11 @@
 //!   the whole file read. Every answer carries `ETag`, the open file's identity (`held.rs`), read
 //!   before and after its bytes; a request with `tag` that no longer matches gets 412, and so
 //!   does a read the file changed under, so a view never joins bytes of two versions of a file.
-//! - The reads run on a thread of their own for at most `open::FOLDER_WAIT` (a share that does
-//!   not answer gets 503), never on the async runtime, at most four at once counted until each
-//!   thread ends; a request past them waits its turn within the same bound (`reads.rs`).
+//! - The reads run on a thread of their own, never on the async runtime, at most four at once in
+//!   one matter's folder, each counted until its thread ends (`reads.rs`): a stalled share holds
+//!   up only its own matter. A request past them waits its turn; the wait and the read share one
+//!   bound, `open::FOLDER_WAIT`, past which the answer is 503 (the folder did not answer). More
+//!   than 64 waiting in one folder: 429, try that range again.
 //! - Every answer: `Access-Control-Allow-Origin` with the app's origin, the headers a reader
 //!   needs exposed, `Cache-Control: no-store`, `nosniff`, `no-referrer`. Nothing is logged: not a
 //!   name, a path or a byte.
@@ -39,7 +41,7 @@ mod route;
 mod tests;
 
 use std::borrow::Cow;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use clauseo_protocol::ErrorCode;
 use tauri::http::header::{
@@ -113,9 +115,18 @@ pub(crate) fn register<R: Runtime>(builder: tauri::Builder<R>) -> tauri::Builder
     })
 }
 
-/// What `asked` gets: the file located by the host, then read off the async runtime for at most
-/// `wait`, by at most [`reads::READS_MAX`] reads at once, a place waited for within the same
-/// bound.
+/// The time now: the scheme's one clock read, the start of a request's bound.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a paper read's one clock read: the wait for a place and the read share one bound"
+)]
+fn now() -> Instant {
+    Instant::now()
+}
+
+/// What `asked` gets: the file located by the host, then read off the async runtime, by at most
+/// [`reads::READS_MAX`] reads at once in its matter's folder; the wait for a place and the read
+/// share one bound, `wait`, from when the file is located.
 pub(crate) async fn answer(
     locate: &dyn Locate,
     asked: &Asked,
@@ -126,11 +137,22 @@ pub(crate) async fn answer(
         .locate_file(asked.file)
         .await
         .map_err(|_refused| Failed::Gone)?;
-    let place = reads.place(wait).await.ok_or(Failed::Late)?;
+    let start = now();
+    let place = reads
+        .place(&located.folder, wait)
+        .await
+        .map_err(|refusal| match refusal {
+            reads::Refusal::Busy => Failed::Busy,
+            reads::Refusal::Late => Failed::Late,
+        })?;
+    let left = wait.saturating_sub(now().saturating_duration_since(start));
+    if left.is_zero() {
+        return Err(Failed::Late);
+    }
     let owned = asked.clone();
     let read = crate::open::bounded(
         "paper read",
-        wait,
+        left,
         ErrorCode::MatterFolderMissing,
         move || {
             // held by the read's own thread: a read the waiter gave up on still counts
@@ -160,6 +182,7 @@ pub(crate) fn respond(
                 Failed::BadRange(_) => StatusCode::RANGE_NOT_SATISFIABLE,
                 Failed::TooLarge => StatusCode::PAYLOAD_TOO_LARGE,
                 Failed::Late => StatusCode::SERVICE_UNAVAILABLE,
+                Failed::Busy => StatusCode::TOO_MANY_REQUESTS,
             };
             let mut response = base(status, Cow::Borrowed(&[]), origin);
             if let Failed::BadRange(len) = failed
