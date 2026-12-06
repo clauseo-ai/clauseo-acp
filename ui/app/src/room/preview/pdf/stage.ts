@@ -3,9 +3,12 @@
 // while a changed file is drawn unseen behind it, then swaps them, so a reload never flashes.
 //
 // pdf.js draws each page as it nears the screen, at the screen's density, and keeps the last drawing scaled while a
-// new zoom draws (no blank flash). Every page's box takes its own size as soon as its size is known: the first page's
-// at once, the rest in a pass right after the first drawing, keeping whatever is on the screen in place while boxes
-// above it change (a file of mixed sizes never moves under the reader).
+// new zoom draws (no blank flash). Every page's size is read before the first page shows, so fit width fits the widest
+// page of the file and no page spills sideways, and the zoom never changes after it is first seen. Measured on the
+// mini (press to first page, three opens each): 60 MB 300-page scan 421/418/191 ms with sizes up to the opening page
+// against 437/204/418 ms with every size; the 1,000-page file 91/97/86 against 98/94/96. A file whose sizes take longer
+// than SIZE_WAIT_MS to read (a large file on a slow share) opens at the widest page sized by then; the rest are sized
+// after, never changing the zoom, so a wider page found later scrolls sideways rather than move what the reader sees.
 import {
   EventBus,
   FindState,
@@ -18,11 +21,18 @@ import { looselyHas, nextZoom } from "./match.ts";
 import { PixelsPerInch, type PDFDocumentProxy, type PDFPageProxy } from "pdfjs-dist";
 
 /** Where the reader is: the page (1-based), how far down it the top of the box stands (in its heights: 0 its top, 1
- * its foot, a little outside either in the gaps), and the zoom: "fit"
- * (the widest page fills the box's width, its gutter aside) or a scale as a number. */
+ * its foot, a little outside either in the gaps), and the zoom: "fit" (the widest page sized before the first page
+ * showed fills the box's width, its gutter aside: every page, unless sizing took past SIZE_WAIT_MS) or a scale as a
+ * number. */
 export type Place = { readonly page: number; readonly down: number; readonly zoom: string };
 
 export const FIT_WIDTH = "fit";
+
+/** How many pages' sizes are asked at once: each may read a range of its own, and a folder's queue holds 64. */
+const SIZE_BATCH = 32;
+
+/** The longest the first page waits for every page's size, so fit width fits the widest page of the file. */
+const SIZE_WAIT_MS = 1000;
 
 /** The space either side of the widest page at fit width, in CSS px. */
 const GUTTER = 16;
@@ -76,6 +86,10 @@ export class Stage {
   readonly #viewer: PDFViewer;
   readonly #bus: EventBus;
   readonly #find: PDFFindController;
+  /** The find under way keeps the reader's place: its first hit is marked, not scrolled to. */
+  #stay = false;
+  /** Page sizes read now count for fit width: until the zoom is first set. */
+  #widening = false;
   readonly #off = new AbortController();
   readonly #sized: ResizeObserver;
   #document: PDFDocumentProxy | null = null;
@@ -121,6 +135,16 @@ export class Stage {
     this.#sized.observe(box);
     this.#bus = bus;
     this.#find = find;
+    // a find that keeps the reader where they are (`find`'s `stay`) marks its hits without pdf.js's scroll to the
+    // first; the next find scrolls as ever
+    const scroll = find.scrollMatchIntoView.bind(find);
+    find.scrollMatchIntoView = (match) => {
+      if (this.#stay) {
+        this.#stay = false;
+        return;
+      }
+      scroll(match);
+    };
     bus.on("pagechanging", (e: { pageNumber: number }) =>
       events.page(e.pageNumber, this.#viewer.pagesCount),
     );
@@ -156,9 +180,9 @@ export class Stage {
   }
 
   /** Shows `document`, at `place` when given (else the first page at fit width). Resolves once the zoom is set for
-   * good and the place stands: the pages up to the place sized, the widest of them fitting the box. The box should
-   * stay out of sight until then. The rest of the pages are sized after, never changing the zoom: a wider page found
-   * later scrolls sideways rather than move what the reader sees. Rejects when the first pages can't be read. */
+   * good and the place stands: every page sized (or as many as SIZE_WAIT_MS allowed, the pages up to the place
+   * always), the widest of them fitting the box. The box should stay out of sight until then. Pages not yet sized are
+   * sized after, never changing the zoom. Rejects when the first pages can't be read. */
   async show(document: PDFDocumentProxy, place: Place | null): Promise<void> {
     this.#document = document;
     const viewer = this.#viewer;
@@ -171,12 +195,25 @@ export class Stage {
     const upTo = Math.min(Math.max(1, place?.page ?? 1), document.numPages);
     await this.#sizePages(document, 1, upTo, true);
     if (this.#document !== document) return;
+    // the rest now, each batch counting for fit width until the zoom is set; the first page waits at most so long
+    this.#widening = true;
+    const rest = this.#sizeRest(document, upTo);
+    rest.catch((error: unknown) =>
+      console.warn(`the PDF's page sizes did not read: ${String(error)}`),
+    );
+    let waited = 0;
+    await Promise.race([
+      rest.catch(() => {}),
+      new Promise((done) => {
+        waited = window.setTimeout(done, SIZE_WAIT_MS);
+      }),
+    ]);
+    window.clearTimeout(waited);
+    this.#widening = false;
+    if (this.#document !== document) return;
     this.#setZoom(place?.zoom ?? FIT_WIDTH);
     if (place !== null) this.go(place);
     this.#anchor = null;
-    void this.#sizeRest(document, upTo).catch((error: unknown) =>
-      console.warn(`the PDF's page sizes did not read: ${String(error)}`),
-    );
   }
 
   /** Sets the zoom from a place's: fit width, or a scale. */
@@ -233,12 +270,13 @@ export class Stage {
     if (moved && keep !== null && this.#anchor === null) this.go(keep);
   }
 
-  /** The pages after `upTo`, in batches after the first drawing, so the first page never waits on them. */
+  /** The pages after `upTo`, in batches of `SIZE_BATCH`, each batch read before the next is asked so a slow folder's
+   * queue never fills with them; a batch read before the zoom is set counts for fit width. */
   async #sizeRest(document: PDFDocumentProxy, upTo: number): Promise<void> {
-    await this.#viewer.onePageRendered;
-    for (let from = upTo + 1; from <= document.numPages; from += 100) {
+    for (let from = upTo + 1; from <= document.numPages; from += SIZE_BATCH) {
       if (this.#document !== document) return;
-      await this.#sizePages(document, from, Math.min(from + 99, document.numPages), false);
+      const to = Math.min(from + SIZE_BATCH - 1, document.numPages);
+      await this.#sizePages(document, from, to, this.#widening);
     }
   }
 
@@ -326,7 +364,8 @@ export class Stage {
   }
 
   /** Finds `query` from the page in view: every hit marked, the next (or with `previous`, the one before) in hand. */
-  find(query: string, again: boolean, previous = false): void {
+  find(query: string, again: boolean, previous = false, stay = false): void {
+    this.#stay = stay;
     this.#marking += 1;
     this.#query = query;
     delete this.box.dataset["marking"];

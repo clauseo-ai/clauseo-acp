@@ -102,3 +102,17 @@ export function Failed({
     </div>
   );
 }
+
+/** Over pages kept while the matter's folder did not answer: a quiet line at the foot, with Try again, the pages
+ * still readable above it. */
+export function Slow({ onAgain }: { onAgain: () => void }) {
+  const { lang } = useDisplay();
+  return (
+    <div className="pv-slow" role="status" data-testid="pdf-slow">
+      <span>{pw(lang, LINES.late)}</span>
+      <Button kind="quiet" size="small" onClick={onAgain}>
+        {pw(lang, "Try again")}
+      </Button>
+    </div>
+  );
+}

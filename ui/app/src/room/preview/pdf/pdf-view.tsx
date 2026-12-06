@@ -17,7 +17,7 @@ import { ChosenWords } from "./chosen.tsx";
 import { openPdf, type Opening } from "./engine.ts";
 import { failureOf, type PdfFailure } from "./failure.ts";
 import { FindRow, PdfBar, type BarState } from "./pdf-bar.tsx";
-import { Failed, PasswordAsk } from "./pdf-said.tsx";
+import { Failed, Slow, PasswordAsk } from "./pdf-said.tsx";
 import { Stage, type Found, type Place } from "./stage.ts";
 import { Thumbs } from "./thumbs.tsx";
 import "pdfjs-dist/web/pdf_viewer.css";
@@ -35,6 +35,8 @@ const AGAIN_MS = 400;
 const TRIES = 5;
 /** The longest a changed file's new drawing waits for the page it stands at before it takes the old one's place. */
 const SWAP_MS = 5000;
+/** How many times the swap follows a reader who moved on while the new drawing drew. */
+const SWAP_ROUNDS = 3;
 
 /** A place kept by the tab, when it is one. */
 const placeOf = (kept: unknown): Place | null => {
@@ -70,6 +72,8 @@ export default function PdfView(props: DocViewProps) {
   const [document, setDocument] = useState<PDFDocumentProxy | null>(null);
   const [scroller, setScroller] = useState<HTMLElement | null>(null);
   const [status, setStatus] = useState<Status>({ kind: "opening" });
+  // the pages kept while the folder did not answer the last tries: a quiet line with Try again over them
+  const [slow, setSlow] = useState(false);
   const [bar, setBar] = useState<BarState>({
     page: 1,
     pages: 0,
@@ -125,6 +129,16 @@ export default function PdfView(props: DocViewProps) {
         window.setTimeout(() => live && setAttempt((n) => n + 1), AGAIN_MS);
         return;
       }
+      // a slow folder with pages already drawn: what is drawn stays (a slow folder is no broken file), the file is
+      // read again a little later, and after the last try a quiet line offers Try again over the pages kept
+      if (failure === "late" && stage.current !== null) {
+        if (tries.current < TRIES) {
+          tries.current++;
+          const wait = AGAIN_MS * 2 ** tries.current;
+          window.setTimeout(() => live && setAttempt((n) => n + 1), wait);
+        } else setSlow(true);
+        return;
+      }
       // the file is gone, damaged or unreadable now: the pages of what it was are not left readable as if current
       const old = stage.current;
       if (old !== null) {
@@ -137,12 +151,15 @@ export default function PdfView(props: DocViewProps) {
     };
     const now = openPdf(reader, ask, failed);
     let next: Stage | null = null;
-    // the page the new drawing stands at, drawn: what the swap waits for
-    let want = 0;
-    let drawnOnce = () => {};
-    const drawn = new Promise<void>((resolve) => {
-      drawnOnce = resolve;
-    });
+    // the pages the new drawing has drawn, and the one the swap waits for
+    const drawnPages = new Set<number>();
+    let waiting: { page: number; done: () => void } | null = null;
+    const drawnPage = (page: number) =>
+      drawnPages.has(page)
+        ? Promise.resolve()
+        : new Promise<void>((done) => {
+            waiting = { page, done };
+          });
     const opened = async (doc: PDFDocumentProxy) => {
       if (!live) return;
       // out of sight until its zoom and place stand, so nothing moves after it is first seen
@@ -156,7 +173,8 @@ export default function PdfView(props: DocViewProps) {
         zoom: (percent, fit) => setBar((b) => ({ ...b, percent, fit })),
         found: setFound,
         drawn: (page) => {
-          if (page === want) drawnOnce();
+          drawnPages.add(page);
+          if (waiting?.page === page) waiting.done();
         },
         text: (page, pageBox) => {
           if (next !== null) layers.current.get(next)?.drawn(page, pageBox);
@@ -180,29 +198,37 @@ export default function PdfView(props: DocViewProps) {
       layers.current.set(next, layer);
       next.setReading(expandedNow.current);
       const at = shown?.place() ?? place.current;
-      want = at?.page ?? 1;
       await next.show(doc, at);
       if (!live) return;
       box.style.visibility = "";
       if (shown !== null) {
         // the new drawing stands behind the old until the page it stands at has drawn, then takes its place, at
         // where the reader is by then (scrolled, or a link pressed, while it drew)
-        await Promise.race([new Promise((r) => window.setTimeout(r, SWAP_MS)), drawn]);
-        if (!live) return;
-        const latest = shown.place();
-        if (latest !== null) next.go(latest);
+        let want = at?.page ?? 1;
+        for (let round = 0; round < SWAP_ROUNDS; round++) {
+          await Promise.race([new Promise((r) => window.setTimeout(r, SWAP_MS)), drawnPage(want)]);
+          if (!live) return;
+          // the reader may have moved on while it drew: the new drawing goes there, and waits for that page too
+          const latest = shown.place();
+          if (latest === null) break;
+          next.go(latest);
+          if (latest.page === want || drawnPages.has(latest.page)) break;
+          want = latest.page;
+        }
         delete box.dataset["behind"];
         retire(shown);
         // what Find showed was the old file's: its count goes, its words are found again in this one
         setScan(false);
         setFound(null);
-        const asked = next.query || findWords.current;
-        if (asked.trim() !== "") next.find(asked, false);
+        // with Find open its words are found in the new file, the reader kept at the place just restored; closed,
+        // nothing is marked
+        if (findWords.current.trim() !== "") next.find(findWords.current, false, false, true);
       }
       stage.current = next;
       // the answer's marks, on the file as it is now
       if (marks.current !== null) void layer.set(marks.current.marks, marks.current.hand, false);
       tries.current = 0;
+      setSlow(false);
       setScroller(box);
       setDocument(doc);
       setBar((b) => ({ ...b, ready: true, pages: doc.numPages, page: next?.page ?? 1 }));
@@ -313,6 +339,7 @@ export default function PdfView(props: DocViewProps) {
   };
   const closeFind = () => {
     setFinding(false);
+    findWords.current = "";
     setQuery("");
     setFound(null);
     stage.current?.endFind();
@@ -417,6 +444,15 @@ export default function PdfView(props: DocViewProps) {
             />
           )}
           {status.kind === "open" && <ChosenWords desk={desk} scroller={scroller} onAsk={onAsk} />}
+          {slow && status.kind === "open" && (
+            <Slow
+              onAgain={() => {
+                tries.current = 0;
+                setSlow(false);
+                setAttempt((n) => n + 1);
+              }}
+            />
+          )}
         </div>
       </div>
     </section>

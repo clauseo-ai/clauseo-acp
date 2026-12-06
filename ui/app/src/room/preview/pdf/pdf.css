@@ -186,6 +186,24 @@
     display: flex;
     gap: var(--s2);
   }
+  /* pages kept while the folder did not answer: a quiet line at the foot, over the pages */
+  .pv-slow {
+    position: absolute;
+    z-index: 3;
+    bottom: var(--s3);
+    left: 50%;
+    translate: -50% 0;
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    padding: var(--s1) var(--s1) var(--s1) var(--s3);
+    border-radius: var(--r-control);
+    background: var(--surface);
+    box-shadow:
+      var(--raised),
+      0 0 0 var(--hairline) var(--divide);
+    @apply text-small text-muted;
+  }
 
   /* ---------- words chosen: Ask about this | Copy ---------- */
   .pv-chosen {

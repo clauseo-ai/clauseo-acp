@@ -35,8 +35,10 @@ its `Origin` is exactly the app's (`browser_scheme::from_app`, the rule `clauseo
   host refuses a ref it did not issue (`locate_file`). The folder, its marker and the file are
   opened once and checked on what was opened (`paper_scheme/held.rs`): on Unix the marker and each
   part of the file's path are opened through the folder's handle with `O_NOFOLLOW`, `..` refused,
-  so nothing outside the folder is read whatever is swapped in meanwhile; on Windows the open
-  handle's final path must stand inside the folder's. A marker that cannot be read, or names
+  so nothing outside the folder is read whatever is swapped in meanwhile; on Windows the same by
+  handle: the folder opened with `FILE_FLAG_BACKUP_SEMANTICS`, the marker and each part opened
+  relative to the handle above (`NtCreateFile`), a junction or symbolic link refused, a cloud
+  placeholder (`OneDrive`, `iCloud`) opened through its filter and held to the same file. A marker that cannot be read, or names
   another matter, is a refusal (the opener lets an unreadable one through; this scheme does not).
   The file must be of a type that previews (`PREVIEW_TYPES`: `pdf`, `docx`). Each refusal of that
   kind is the same empty 404.
@@ -49,10 +51,17 @@ its `Origin` is exactly the app's (`browser_scheme::from_app`, the rule `clauseo
   matches, or a read the file changed under, is 412, so a reader never joins bytes of two versions
   of a file. Measured per range on the mini: two fstat 0.9 µs; a SHA-256 of a 4.2 MB PDF, the other
   identity weighed, 1.3 ms.
-- The reads run on a thread of their own for at most `FOLDER_WAIT` (a share that does not answer is
-  503), never on the async runtime, at most four at once, each counted until its thread ends; a
-  request past them waits its turn within the same bound (pdf.js asks for several ranges together),
-  and one past 64 waiting, or still waiting at the bound, is 503. Nothing is logged.
+- The reads run on a thread of their own, never on the async runtime, at most four at once in one
+  matter's folder, each counted until its thread ends, so a stalled share holds up only its own
+  matter. A request past them waits its turn (pdf.js asks for several ranges together); the wait
+  and the read share one bound, `FOLDER_WAIT`, past which the answer is 503 (the folder did not
+  answer). One past 64 waiting in a folder is 429 at once. The window tries a 429 or a 503 again
+  with growing waits before a read fails, and an open PDF whose folder stops answering keeps its
+  drawn pages, reads the file again, and after the last try says so with Try again over them.
+  Nothing is logged.
+- The scheme answers a CORS preflight (`OPTIONS`) from the app's own page with `GET` and `Range`
+  allowed and nothing else; a one-range `Range` is a safe header in the Fetch standard, so no
+  WebView should need one.
 - The CSP names the scheme in `connect-src` only (`clauseo-paper: https://clauseo-paper.localhost`).
 
 The window learns that a file changed from the papers list, which live papers already keeps
@@ -83,11 +92,16 @@ pdf.js's own `PDFViewer` in a scroll box: continuous pages, drawn as they near t
 screen's density, the last drawing kept and scaled while a new zoom draws, text layers for choosing
 and copying words, link layers for links inside the file. On top of it:
 
-- Every page's box takes its own size (mixed sizes, turned pages) in a pass right after the first
-  page draws, the page in view held in place while boxes above it change.
+- Every page's size is read before the first page shows (in batches of 32, so a folder's queue
+  never fills), and every page's box takes its own size (mixed sizes, turned pages). Measured on
+  the mini, press to first page: a 60 MB 300-page scan 421/418/191 ms with sizes up to the opening
+  page against 437/204/418 ms with every size; the 1,000-page file 91/97/86 against 98/94/96. A
+  file whose sizes take more than 1 s to read (a large file on a slow share) shows at the widest
+  page sized by then; the rest are sized after without changing the zoom, so a wider page found
+  later scrolls sideways rather than move what the reader sees.
 - Fit width fits the widest page, with a gutter, and follows the box's width (the pane, Expand, the
-  window, a scroll bar coming); pdf.js's own fits the page in view, so a wider page further on
-  would spill sideways.
+  window, a scroll bar coming); the zoom is set once, before the first page is seen, and nothing
+  moves after. pdf.js's own fits the page in view, so a wider page further on would spill sideways.
 - The place is a page and how far down it, kept by the tab while it is open.
 - A changed file is opened again behind the one shown, at the same place, and takes its place once
   its page has drawn: nothing flashes, nothing moves.
