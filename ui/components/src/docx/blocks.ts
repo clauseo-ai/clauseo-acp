@@ -505,6 +505,7 @@ export function walk(
       switch (c.n) {
         case "w:p": {
           ctx.blocks++;
+          if (ctx.depth === 0) ctx.mathNodes = 0;
           const p = paragraph(c, ctx, layer);
           const style = val(child(c, "w:pPr"), "w:pStyle");
           // contextual spacing (set on the paragraph or its style): between two paragraphs of the same style, the
@@ -542,6 +543,7 @@ export function walk(
           break;
         case "w:tbl":
           ctx.blocks++;
+          if (ctx.depth === 0) ctx.mathNodes = 0;
           prev = undefined;
           if (ctx.depth < MAX_NEST) out.push(table(c, ctx));
           else ctx.degraded.add("tables nested too deep");

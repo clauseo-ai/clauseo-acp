@@ -1,13 +1,14 @@
 // Office Math (OMML, m:oMath) as a MathML tree the page builds element by element: fractions, scripts, radicals, sums
 // and integrals with their limits, delimiters, matrices and equation arrays, accents, bars, functions, limits. A
-// structure this reader doesn't know keeps its words, in order, so an equation never loses what it says. An equation
-// of more than MAX_NODES nodes, counting the ones its letters make, is not drawn as one (its words stand in).
+// structure this reader doesn't know keeps its words, in order, so an equation never loses what it says. A paragraph's
+// equations together have at most MAX_NODES nodes, counting the ones their letters make (the page builds a paragraph
+// at once): one that would pass what is left is not drawn as one (its words stand in).
 import { child, kids, textOf, type El } from "./xml.ts";
 
 /** A MathML element: its name, attributes, and children or text. */
 export type MathNode = { t: string; a?: Record<string, string>; c?: MathNode[]; x?: string };
 
-const MAX_NODES = 20_000;
+export const MAX_NODES = 20_000;
 
 const row = (c: MathNode[]): MathNode => (c.length === 1 ? c[0]! : { t: "mrow", c });
 const op = (x: string, a?: Record<string, string>): MathNode => ({ t: "mo", x, ...(a && { a }) });
@@ -27,6 +28,7 @@ function tokens(text: string, plain: boolean): MathNode[] {
 
 class Convert {
   count = 0;
+  constructor(readonly most: number = MAX_NODES) {}
 
   /** A sequence of OMML elements (an m:e, an m:num, a whole m:oMath) as one row. */
   seq(el: El | undefined): MathNode {
@@ -40,7 +42,7 @@ class Convert {
   }
 
   one(e: El): MathNode[] {
-    if (++this.count > MAX_NODES) return [];
+    if (++this.count > this.most) return [];
     const pr = (name: string) => child(e, name);
     switch (e.n) {
       case "m:r": {
@@ -50,9 +52,9 @@ class Convert {
         // a run's own Word text (w:t) inside math, as some files write it
         const words = text !== "" ? text : kids(e, "w:t").map(textOf).join("");
         // every letter is a node of its own: counted, so one run of many letters can't pass the cap by being one run
-        const out = tokens(words.slice(0, MAX_NODES), plain);
+        const out = tokens(words.slice(0, this.most), plain);
         this.count += out.length;
-        return this.count > MAX_NODES ? [] : out;
+        return this.count > this.most ? [] : out;
       }
       case "m:f": {
         const type = child(pr("m:fPr"), "m:type")?.a["m:val"];
@@ -206,9 +208,13 @@ class Convert {
   }
 }
 
-/** An m:oMath or m:oMathPara as MathML: the tree, and whether it stands as its own line (a display equation). */
-export function mathOf(el: El): { m: MathNode; display: boolean } | null {
-  const conv = new Convert();
+/** An m:oMath or m:oMathPara as MathML: the tree, whether it stands as its own line (a display equation), and how
+ * many nodes it has; null where it would have more than `most` (what its paragraph has left). */
+export function mathOf(
+  el: El,
+  most: number = MAX_NODES,
+): { m: MathNode; display: boolean; nodes: number } | null {
+  const conv = new Convert(most);
   if (el.n === "m:oMathPara") {
     const lines = kids(el, "m:oMath").map((m) => conv.seq(m));
     if (lines.length === 0) return null;
@@ -216,10 +222,10 @@ export function mathOf(el: El): { m: MathNode; display: boolean } | null {
       lines.length === 1
         ? lines[0]!
         : { t: "mtable", c: lines.map((l) => ({ t: "mtr", c: [{ t: "mtd", c: [l] }] })) };
-    return conv.count > MAX_NODES ? null : { m, display: true };
+    return conv.count > most ? null : { m, display: true, nodes: conv.count };
   }
   const m = conv.seq(el);
-  return conv.count > MAX_NODES ? null : { m, display: false };
+  return conv.count > most ? null : { m, display: false, nodes: conv.count };
 }
 
 /** The words of a MathML tree, in reading order, for Find and the text a placeholder keeps. */

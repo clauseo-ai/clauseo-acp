@@ -56,6 +56,8 @@ export type Ctx = {
   degraded: Set<string>;
   blocks: number;
   depth: number;
+  /** The nodes the equations of the top-level block being read have so far (math.ts's MAX_NODES a block). */
+  mathNodes: number;
   fonts: Set<string>;
   fmt: (f: RunFmt) => number;
   pfmt: (f: ParaFmt) => number;

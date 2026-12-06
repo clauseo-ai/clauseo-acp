@@ -413,6 +413,37 @@ test("an equation of many letters is counted by the nodes they make: past the ca
   expect(kinds).not.toContain("math");
 });
 
+test("a block's equations share one cap of nodes: ten valid ones in a paragraph, or in a table, are not all built at once", async () => {
+  // each 3,000 letters: one alone is well under the cap, ten together are half again over it
+  const eq = `<m:oMath><m:r><m:t>${"x".repeat(3_000)}</m:t></m:r></m:oMath>`;
+  const ten = eq.repeat(10);
+  const cell = `<w:tc><w:p>${ten}</w:p></w:tc>`;
+  const doc = await parseDocx(
+    await docx({
+      body:
+        `<w:p>${ten}</w:p>` +
+        `<w:tbl><w:tblGrid><w:gridCol w:w="3000"/></w:tblGrid><w:tr>${cell}</w:tr></w:tbl>` +
+        `<w:p>${eq}</w:p>`,
+    }),
+  );
+  const nodes = (n: MathNode): number => 1 + (n.c ?? []).reduce((s, c) => s + nodes(c), 0);
+  const drawn = (b: Block | undefined): number => {
+    if (b?.k === "p") return b.r.reduce((s, x) => s + (x.k === "math" ? nodes(x.m) : 0), 0);
+    if (b?.k === "tbl")
+      return b.rows.reduce(
+        (s, r) => s + r.cells.reduce((t, c) => t + c.blocks.reduce((u, x) => u + drawn(x), 0), 0),
+        0,
+      );
+    return 0;
+  };
+  for (const b of doc.body.slice(0, 2)) {
+    expect(drawn(b)).toBeGreaterThan(15_000);
+    expect(drawn(b)).toBeLessThanOrEqual(20_000);
+  }
+  // the next block has a cap of its own
+  expect(drawn(doc.body[2])).toBeGreaterThan(3_000);
+});
+
 test("a section's side margins wider than its page give way, so its words keep room", async () => {
   const doc = await parseDocx(
     await docx({

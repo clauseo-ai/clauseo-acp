@@ -289,6 +289,7 @@ async function read(bytes: Uint8Array): Promise<Doc> {
     degraded,
     blocks: 0,
     depth: 0,
+    mathNodes: 0,
     fonts: new Faces(),
     fmt: (() => {
       const add = table(fmts);

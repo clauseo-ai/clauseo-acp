@@ -8,7 +8,7 @@ import { partOf } from "./ctx.ts";
 import { cropOf, floatOf, vmlFloat } from "./anchor.ts";
 import type { Float, Inline, Rev } from "./model.ts";
 import { mergeRun, runFmt, type RP } from "./props.ts";
-import { mathOf } from "./math.ts";
+import { mathOf, MAX_NODES } from "./math.ts";
 import { child, kids, textOf, type El } from "./xml.ts";
 
 export type Frame = { instr: string; result: boolean; link?: string; page?: boolean };
@@ -569,9 +569,16 @@ function withoutControls(s: string): string {
 
 /** An equation as MathML (math.ts); one that can't be read so stays as its words, set apart. */
 function math(p: Para, el: El, ctx: Ctx): void {
-  const drawn = mathOf(el);
+  // the equations of a top-level block (a paragraph, a table, what boxes it holds) share one budget of nodes: the page
+  // builds a block at once
+  const drawn = mathOf(el, MAX_NODES - ctx.mathNodes);
   if (drawn !== null) {
-    push(p, { k: "math", ...drawn, f: ctx.fmt(runFmt(p.rp, ctx.styles.theme)) }, ctx);
+    ctx.mathNodes += drawn.nodes;
+    push(
+      p,
+      { k: "math", m: drawn.m, display: drawn.display, f: ctx.fmt(runFmt(p.rp, ctx.styles.theme)) },
+      ctx,
+    );
     return;
   }
   const parts: string[] = [];
