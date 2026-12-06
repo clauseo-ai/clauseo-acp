@@ -20,7 +20,7 @@ import type { Papers } from "./host-next.ts";
 import { PaperRow, PaperTree } from "./paper-list.tsx";
 import { keepOpenFolders, keptOpenFolders, openOfItself, paperTree } from "./paper-tree.ts";
 import { awayWords, wallItems } from "./wall-away.ts";
-import type { WordOpen, WordOpened } from "./word/open-in-word.ts";
+import type { TrackedChanges, WordOpen, WordOpened } from "./word/open-in-word.ts";
 import type { RoomDocPane } from "./preview/room-docs.ts";
 
 const WallSaid = lazy(() =>
@@ -80,25 +80,40 @@ export function PaperWall({
     path: string;
     file: string;
     Pane: ChangesChunk["ChangesPane"];
+    /** Where the list reads and decides, as the file's line gave it when the list opened: kept while it stands, so a
+     * re-listing of the papers after a decision (the file's line without its changes for a moment, or for good once
+     * the last is decided) never takes the list down and its Undo with it. */
+    at: { transport: TrackedChanges["transport"]; matter: TrackedChanges["matter"] };
     /** Asked from the file's document tab: the list offers the way back to it. */
     fromDocument?: boolean;
   } | null>(null);
   // a document tab asked for its file's tracked changes: they stand in the tiles' place, as the tile's press puts them
   const asked = review?.asked ?? null;
+  // each ask once, by its count: the effect runs again as the papers' openers change, and asks nothing new then
+  const answered = useRef(0);
   useEffect(() => {
-    if (asked === null) return;
+    if (asked === null || asked.n === answered.current) return;
+    answered.current = asked.n;
     void loadChanges().then(
       (m) => {
         setSaid(null);
-        setChanges({ path: asked.path, file: asked.file, Pane: m.ChangesPane, fromDocument: true });
+        const at = word.openerFor(asked.path)?.changes;
+        if (at === undefined) return;
+        setChanges({
+          path: asked.path,
+          file: asked.file,
+          Pane: m.ChangesPane,
+          at: { transport: at.transport, matter: at.matter },
+          fromDocument: true,
+        });
       },
       (error: unknown) => console.warn(`the tracked changes did not load: ${String(error)}`),
     );
-  }, [asked]);
+  }, [asked, word]);
   // Back gives the focus to the Tracked changes press it came from, once the tiles are back
   const back = useRef<string | null>(null);
   const saidBy = said && word.wallOpenerFor(said.path);
-  const open = changes === null ? undefined : word.openerFor(changes.path)?.changes;
+  const open = changes?.at;
   if (changes !== null && open !== undefined) {
     const { Pane } = changes;
     return (
@@ -200,7 +215,12 @@ export function PaperWall({
                           void loadChanges().then(
                             (m) => {
                               setSaid(null);
-                              setChanges({ path, file, Pane: m.ChangesPane });
+                              setChanges({
+                                path,
+                                file,
+                                Pane: m.ChangesPane,
+                                at: { transport: tracked.transport, matter: tracked.matter },
+                              });
                             },
                             (error: unknown) =>
                               console.warn(`the tracked changes did not load: ${String(error)}`),

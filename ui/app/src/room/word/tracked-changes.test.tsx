@@ -98,12 +98,16 @@ type World = {
   restore?: () => void;
 };
 
-async function mount(world: World, script: Script = {}): Promise<Harness> {
+async function mount(
+  world: World,
+  script: Script = {},
+  papers: () => typeof PAPERS = () => PAPERS,
+): Promise<Harness> {
   let lists = 0;
   let decisions = 0;
   const room = await mountRoom({
     ...script,
-    next: fakeNext({ matters: () => [], papers: PAPERS, parts: ["papers"] }),
+    next: fakeNext({ matters: () => [], papers, parts: ["papers"] }),
     query: (query) => {
       if (typeof query === "object" && query.list_revisions !== undefined) {
         lists += 1;
@@ -278,6 +282,27 @@ test("Accept on one change sends its ids with the list's version, reads the list
   );
   const decided = h.one("word-changes-decided");
   expect(decided?.querySelector('[role="status"]')?.textContent).toMatch(/^Accepted \d/);
+  expect(h.one("word-changes-undo")?.textContent).toBe("Undo");
+});
+
+test("the papers listed again after a decision, its file's line without changes, keep the list up with its Undo", async () => {
+  let decided = false;
+  // once decided, the host lists the file with no tracked changes: its line loses Tracked changes
+  const papers = () => (decided ? [paper(1, REPLY), ...PAPERS.slice(1)] : PAPERS);
+  h = await mount(
+    {
+      list: (n) => (n === 1 ? listOf(FIRST.slice(0, 1)) : listOf([], "v2")),
+    },
+    {},
+    papers,
+  );
+  await openChanges();
+  decided = true;
+  await press(acceptOf(0));
+  await act(async () => h!.transport.appEvent({ papers_changed: { matter: MATTER } }));
+  await act(settled);
+  await h.settle();
+  expect(panel()).not.toBeNull();
   expect(h.one("word-changes-undo")?.textContent).toBe("Undo");
 });
 
