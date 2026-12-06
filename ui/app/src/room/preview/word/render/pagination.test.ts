@@ -68,3 +68,34 @@ test("at a natural break a paragraph's space before is not drawn, and the page's
   // after a natural break the next paragraph's 20 px before is dropped: 100 px of words fill the next page exactly
   expect(starts([{ h: 100 }, { h: 120, before: 20, kl: true }, { h: 10 }])).toEqual([100, 220]);
 });
+
+test("a page field takes the page it stands on: the last line of a paragraph, the last row of a table, run on over a page", () => {
+  // 80 px used, then a 5-line paragraph that splits after 2 lines, a field in its last line
+  const panels = panel([{ h: 80 }, { h: 50 }]);
+  const para = panels[0]!.body.children[1] as HTMLElement;
+  const field = document.createElement("span");
+  field.className = "wpg";
+  field.getBoundingClientRect = () => new DOMRect(0, 120, 10, 10);
+  para.append(field);
+  // a table from y = 130, rows of 40 px: the second page holds the paragraph's last 30 px and one row, the third two
+  // rows, the fourth the last; a field in each row
+  const table = document.createElement("table");
+  const rowFields: HTMLElement[] = [];
+  for (const y of [130, 170, 210, 250]) {
+    const tr = table.insertRow();
+    tr.getBoundingClientRect = () => new DOMRect(0, y, 100, 40);
+    const f = document.createElement("span");
+    f.className = "wpg";
+    f.getBoundingClientRect = () => new DOMRect(0, y + 5, 10, 10);
+    tr.insertCell().append(f);
+    rowFields.push(f);
+  }
+  table.getBoundingClientRect = () => new DOMRect(0, 130, 100, 160);
+  table.getClientRects = () => [new DOMRect(0, 130, 100, 160)] as unknown as DOMRectList;
+  panels[0]!.body.append(table);
+  panels[0]!.body.getBoundingClientRect = () => new DOMRect(0, 0, 100, 290);
+  const { at, starts: s } = stackPages(panels, 1, 0);
+  expect(s).toEqual([100, 170, 250]);
+  expect(at.get(field)).toBe(2);
+  expect(rowFields.map((f) => at.get(f))).toEqual([2, 3, 3, 4]);
+});

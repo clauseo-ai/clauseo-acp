@@ -40,9 +40,6 @@ export function stackPages(panels: readonly Panel[], zoom: number, top: number):
     chain = [];
     if (page > 1) starts.push((y - top) / zoom);
   };
-  const fields = (el: HTMLElement, n: number) => {
-    for (const f of el.querySelectorAll<HTMLElement>(".wpg")) at.set(f, n);
-  };
   for (const [i, { body, s }] of panels.entries()) {
     const room = Math.max(s.page.h - s.page.mt - s.page.mb, 100);
     // in a pane narrower than the page the lines are shorter and more of them: heights at the page's own width
@@ -59,7 +56,6 @@ export function stackPages(panels: readonly Panel[], zoom: number, top: number):
       );
       if (breaks.length > 0) {
         // a page break inside the block: the words after it start a page (the mark stands where they begin)
-        const start = page;
         let from = box.top;
         for (const y of breaks) {
           used += ((y - from) / zoom) * k;
@@ -67,10 +63,6 @@ export function stackPages(panels: readonly Panel[], zoom: number, top: number):
           from = y;
         }
         used += ((box.bottom - from) / zoom) * k;
-        for (const f of el.querySelectorAll<HTMLElement>(".wpg")) {
-          const y = f.getBoundingClientRect().top;
-          at.set(f, start + breaks.filter((b) => b <= y).length);
-        }
         continue;
       }
       const table = el.tagName === "TABLE";
@@ -87,13 +79,9 @@ export function stackPages(panels: readonly Panel[], zoom: number, top: number):
         if (chain.length === 0 || kept >= used || kept >= room) return false;
         const moved = chain;
         newPage(moved[0]!.y, true);
-        for (const c of moved) {
-          used += c.h;
-          fields(c.el, page);
-        }
+        for (const c of moved) used += c.h;
         return true;
       };
-      fields(el, page);
       // whole, its space after allowed past the foot of the page, as Word lets it
       if (used + h - lead() - padB <= room) {
         used += h - lead();
@@ -105,7 +93,6 @@ export function stackPages(panels: readonly Panel[], zoom: number, top: number):
           const rh = (r.height / zoom) * k;
           if (used + rh > room && used > 0) {
             if (!(row0 && carryChain())) newPage(r.top, true);
-            if (row0) fields(el, page);
           }
           used += rh;
           row0 = false;
@@ -123,7 +110,6 @@ export function stackPages(panels: readonly Panel[], zoom: number, top: number):
           used = (lines - fit) * line + padB;
         } else {
           if (!carryChain() && used > 0) newPage(box.top, true);
-          fields(el, page);
           used += h - lead();
         }
         // a block taller than a page goes on over as many as it fills
@@ -140,6 +126,20 @@ export function stackPages(panels: readonly Panel[], zoom: number, top: number):
     }
     last.push(page);
   }
+  // a field's page is where it stands against the pages' starts, never its block's first page: a paragraph or table
+  // that runs on over a page has fields on each
+  for (const { body } of panels)
+    for (const f of body.querySelectorAll<HTMLElement>(".wpg")) {
+      const y = (f.getBoundingClientRect().top - top) / zoom;
+      let lo = 0;
+      let hi = starts.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (starts[mid]! <= y) lo = mid + 1;
+        else hi = mid;
+      }
+      at.set(f, lo + 1);
+    }
   return { total: page, first, last, at, starts };
 }
 
