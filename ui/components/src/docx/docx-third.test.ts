@@ -5,7 +5,7 @@ import type { MathNode } from "./math.ts";
 import type { Block, Inline, Para } from "./model.ts";
 import { formatNumber } from "./numfmt.ts";
 import { docx, para } from "./samples-build.ts";
-import { effects, equations, nested, pageNumbers, tableLooks } from "./samples-third.ts";
+import { effects, equations, links, nested, pageNumbers, tableLooks } from "./samples-third.ts";
 
 const paras = (blocks: readonly Block[]): Para[] =>
   blocks.flatMap((b) =>
@@ -421,4 +421,24 @@ test("a section's side margins wider than its page give way, so its words keep r
   );
   const g = doc.sections[0]!.page;
   expect(g.w - g.ml - g.mr).toBeGreaterThanOrEqual(48);
+});
+
+test("a link's Hyperlink style is not drawn in a table of contents or a page reference, as Word draws them", async () => {
+  const doc = await parseDocx(await links());
+  const look = doc.body.map((b) => {
+    const x = b.k === "p" ? b.r.find((i) => i.k === "t") : undefined;
+    const f = x !== undefined && "f" in x ? doc.fmts[x.f] : undefined;
+    return [f?.col ?? "", f?.u ?? "", f?.b === true];
+  });
+  // Word for Mac on this file: A plain, B blue underlined, C Strong, D red not underlined, E F G styled, H plain
+  expect(look).toEqual([
+    ["", "", false],
+    ["#0000ff", "single", false],
+    ["#c00000", "", true],
+    ["#ff0000", "", false],
+    ["#0000ff", "single", false],
+    ["#0000ff", "single", false],
+    ["#0000ff", "single", false],
+    ["", "", false],
+  ]);
 });

@@ -327,6 +327,34 @@ export function unshown(): Promise<Uint8Array> {
   });
 }
 
+/** Links inside and outside fields, as Word draws them (measured): in a table of contents, a link's Hyperlink style is
+ * not drawn (another character style is, and direct formatting); in a page reference it is not drawn either; outside
+ * them, in a cross reference and in a HYPERLINK field it is. */
+export function links(): Promise<Uint8Array> {
+  const styles = `<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>
+<w:style w:type="character" w:styleId="Hyperlink"><w:name w:val="Hyperlink"/><w:rPr><w:color w:val="0000FF"/><w:u w:val="single"/></w:rPr></w:style>
+<w:style w:type="character" w:styleId="Strong"><w:name w:val="Strong"/><w:rPr><w:b/><w:color w:val="C00000"/></w:rPr></w:style>`;
+  const run = (t: string, rPr = "") =>
+    `<w:r>${rPr ? `<w:rPr>${rPr}</w:rPr>` : ""}<w:t xml:space="preserve">${t}</w:t></w:r>`;
+  const link = (inner: string) =>
+    `<w:hyperlink w:anchor="_Toc1" w:history="1">${inner}</w:hyperlink>`;
+  const begin = (instr: string) =>
+    `<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> ${instr} </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r>`;
+  const end = `<w:r><w:fldChar w:fldCharType="end"/></w:r>`;
+  const H = `<w:rStyle w:val="Hyperlink"/>`;
+  const body = [
+    `<w:p>${begin('TOC \\h \\o "1-3"')}${link(run("A contents link", H))}</w:p>`,
+    `<w:p>${run("B contents, no link", H)}</w:p>`,
+    `<w:p>${link(run("C contents link, Strong", `<w:rStyle w:val="Strong"/>`))}</w:p>`,
+    `<w:p>${link(run("D contents link, direct red", `${H}<w:color w:val="FF0000"/>`))}${end}</w:p>`,
+    `<w:p>${link(run("E a link", H))}</w:p>`,
+    `<w:p>${begin("REF _Ref1 \\h")}${link(run("F a cross reference", H))}${end}</w:p>`,
+    `<w:p>${begin('HYPERLINK "https://example.com"')}${run("G a HYPERLINK field", H)}${end}</w:p>`,
+    `<w:p>${begin("PAGEREF _Toc1 \\h")}${run("H a page reference", H)}${end}</w:p>`,
+  ].join("");
+  return docx({ ...base(""), styles, body });
+}
+
 export const THIRD: Readonly<Record<string, () => Promise<Uint8Array>>> = {
   objects,
   smartArt,
@@ -339,4 +367,5 @@ export const THIRD: Readonly<Record<string, () => Promise<Uint8Array>>> = {
   pageNumbers,
   nested,
   unshown,
+  links,
 };

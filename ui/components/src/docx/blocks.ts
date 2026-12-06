@@ -66,7 +66,7 @@ function paragraph(el: El, ctx: Ctx, layer: CellLayer | null): Para {
     out: para.r,
     rev: undefined,
     link: undefined,
-    frames: [],
+    frames: ctx.carry.slice(),
     ids: new Set(),
     insIds: new Set(),
     delIds: new Set(),
@@ -101,6 +101,7 @@ function paragraph(el: El, ctx: Ctx, layer: CellLayer | null): Para {
   }
   if (pp.pageBreakBefore) para.pageBefore = true;
   inline(state, el.c, ctx);
+  ctx.carry = state.frames.filter((f) => f.result && /^\s*TOC\b/i.test(f.instr));
   // a paragraph inserted or deleted whole is one change, its mark's and its runs' ids together, as the host lists it;
   // a mark alone deleted joins the paragraph to the next in Final, a mark alone inserted joins it in Original
   const mark = para.mark;

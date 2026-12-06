@@ -38,6 +38,13 @@ export class Styles {
   readonly theme: Theme;
   readonly #styles = new Map<string, Style>();
   readonly #runCache = new WeakMap<RP, Map<string, RP>>();
+  readonly #links = new Set<string>();
+
+  /** Whether a character style is Word's Hyperlink style: inside a contents field's links and a page reference,
+   * Word draws its words without it (runs.ts). */
+  isLink(id: string | undefined): boolean {
+    return id !== undefined && this.#links.has(id);
+  }
   readonly #paraCache = new Map<string, { pp: PP; rp: RP }>();
   readonly defaultRun: RP;
   readonly defaultPara: PP;
@@ -75,6 +82,9 @@ export class Styles {
         cond.set(t, { ...(pPr && { pPr }), ...(rPr && { rPr }), ...(tcPr && { tcPr }) });
       }
       const style: Style = { type, cond };
+      // Word's own Hyperlink character style, by id or by name
+      const name = val(s, "w:name")?.toLowerCase();
+      if (type === "character" && (id === "Hyperlink" || name === "hyperlink")) this.#links.add(id);
       const basedOn = val(s, "w:basedOn");
       if (basedOn !== undefined && basedOn !== id) style.basedOn = basedOn;
       for (const k of ["pPr", "rPr", "tblPr", "tcPr", "trPr"] as const) {

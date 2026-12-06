@@ -1,5 +1,6 @@
 // What the walk over a part carries: the styles, lists and changes of the whole file, the part's relationships, and
 // the shared tables of looks (each look sent once, by index).
+import type { Frame } from "./runs.ts";
 import type { Changes } from "./changes.ts";
 import type { Inline, Note, Para, ParaFmt, RunFmt } from "./model.ts";
 import type { Numbering } from "./numbering.ts";
@@ -40,6 +41,9 @@ export type Ctx = {
   /** Each numbered paragraph's list level now and before a tracked change to its properties (null: none). */
   /** Paragraphs whose spacing gives way next to one of the same style (w:contextualSpacing, from any level). */
   contextual: WeakSet<Para>;
+  /** A table of contents field still open at the end of the paragraph before: its result goes on into the next
+   * paragraphs (only TOC fields are carried; a page field left open would swallow the words after it). */
+  carry: Frame[];
   numRefs: Map<
     Para,
     {

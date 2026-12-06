@@ -11,7 +11,7 @@ import { mergeRun, runFmt, type RP } from "./props.ts";
 import { mathOf } from "./math.ts";
 import { child, kids, textOf, type El } from "./xml.ts";
 
-type Frame = { instr: string; result: boolean; link?: string; page?: boolean };
+export type Frame = { instr: string; result: boolean; link?: string; page?: boolean };
 
 /** A page-number field's instruction (PAGE, NUMPAGES, SECTIONPAGES) as the page fills it: which number, and the
  * format its \* switch asks for. */
@@ -355,11 +355,22 @@ const romanLower = (n: number): string => {
 };
 
 /** One w:r. */
+/** Whether Word draws a run here without its Hyperlink style: a link inside a table of contents (TOC) field, or
+ * anything inside a page reference (PAGEREF). Measured in Word: other character styles and direct formatting still
+ * apply there, and a cross reference (REF) or a HYPERLINK field keeps the Hyperlink style's look. */
+const plainLink = (p: Para): boolean =>
+  p.frames.some(
+    (f) =>
+      f.result &&
+      (/^\s*PAGEREF\b/i.test(f.instr) || (p.link !== undefined && /^\s*TOC\b/i.test(f.instr))),
+  );
+
 function run(p: Para, r: El, ctx: Ctx): void {
   const rPr = child(r, "w:rPr");
+  const rStyle = rPr === undefined ? undefined : child(rPr, "w:rStyle")?.a["w:val"];
   const styled = ctx.styles.run(
     p.rp,
-    rPr === undefined ? undefined : child(rPr, "w:rStyle")?.a["w:val"],
+    ctx.styles.isLink(rStyle) && plainLink(p) ? undefined : rStyle,
   );
   const rp = mergeRun(styled, rPr, ctx.styles.theme);
   const fmt = runFmt(rp, ctx.styles.theme);
