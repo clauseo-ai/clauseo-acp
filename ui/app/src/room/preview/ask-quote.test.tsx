@@ -63,7 +63,7 @@ test("Ask about this puts the quote's chip in the composer; Enter sends it as pl
   });
   await h.key({ key: "Enter", keyCode: 13 });
   expect(sentText()).toEqual([
-    'From page 6 of "Leases/Lease deed.pdf":\n> not less than\n> two months\n\nIs this enough notice?',
+    '\u2063From page 6 of "Leases/Lease deed.pdf":\n> not less than\n> two months\n\nIs this enough notice?',
   ]);
 });
 
@@ -73,7 +73,8 @@ test("in a sent question the quote's chip and a paper's chip each open the docum
   const link: ContentBlock = {
     resource_link: { uri: "file:///m/Reply.docx", name: "Reply.docx" },
   };
-  const asked = 'From page 6 of "Leases/Lease deed.pdf":\n> not less than\n\nCompare @Reply.docx';
+  const asked =
+    '\u2063From page 6 of "Leases/Lease deed.pdf":\n> not less than\n\nCompare @Reply.docx';
   const q = userMessage(1, 1, asked);
   const entry: ViewEntry = {
     user_message: { ...q.user_message!, content: [...q.user_message!.content, link] },
@@ -89,7 +90,7 @@ test("in a sent question the quote's chip and a paper's chip each open the docum
   await h.settle();
   await vi.waitFor(() => expect(tabOf(REPLY)).not.toBeNull());
   // a question with a quote and no paper draws its quote's chip too
-  h.deliver([reset([userMessage(2, 2, 'From "Reply.docx":\n> two months\n\nWhy?')])]);
+  h.deliver([reset([userMessage(2, 2, '\u2063From "Reply.docx":\n> two months\n\nWhy?')])]);
   await h.settle();
   expect(h.host.querySelector('[data-testid="asked-quote"]')?.textContent).toContain(
     "“two months”",
@@ -146,8 +147,8 @@ test("text pasted in a quote's form stays the words it is: never a quote's chip,
   h = await mountRoom({ next: next() });
   h.deliver([reset([])]);
   await h.settle();
-  // an email's words that look like a quote of the lease: only Ask about this makes a quote's chip
-  const text = 'From page 6 of "Leases/Lease deed.pdf":\n> not less than';
+  // a quote's words copied from a question shown elsewhere, mark and all: only Ask about this makes a quote's chip
+  const text = '\u2063From page 6 of "Leases/Lease deed.pdf":\n> not less than';
   const e = new Event("paste", { bubbles: true, cancelable: true });
   Object.defineProperty(e, "clipboardData", { value: { getData: () => text } });
   await act(async () => void field().dispatchEvent(e));

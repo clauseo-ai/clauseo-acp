@@ -112,8 +112,8 @@ test("while the fold may hide a paper's chip, every paper keeps its Attached lin
 });
 
 test("quotes from a document at the question's head are each its chip; one inside the words stays as written", () => {
-  const quote = 'From page 6 of "Leases/Lease deed.pdf":\n> not less than\n> two months';
-  const word = 'From "Reply.docx":\n> the bank\'s letter';
+  const quote = '\u2063From page 6 of "Leases/Lease deed.pdf":\n> not less than\n> two months';
+  const word = '\u2063From "Reply.docx":\n> the bank\'s letter';
   const text = `${quote}\n\n${word}\n\nIs this @"Lease deed.pdf" right?\n\n${word}`;
   const { runs } = askedRuns(text, [link("Lease deed.pdf")]);
   expect(runs).toEqual([
@@ -126,10 +126,13 @@ test("quotes from a document at the question's head are each its chip; one insid
   // a head not followed by the composer's gap is the lawyer's own words
   expect(askedRuns(`${word}\nand more`, []).runs).toEqual([{ text: `${word}\nand more` }]);
   expect(askedRuns("", []).runs).toEqual([{ text: "" }]);
+  // the same form without the app's mark (typed, or sent before quotes had it) is words
+  const typed = 'From "Reply.docx":\n> the bank\'s letter';
+  expect(askedRuns(`${typed}\n\nWhy?`, []).runs).toEqual([{ text: `${typed}\n\nWhy?` }]);
 });
 
 test("a quote the fold cut short is words, not a chip that would open a cut passage", () => {
-  const quote = 'From page 6 of "Lease deed.pdf":\n> not less than two mon';
+  const quote = '\u2063From page 6 of "Lease deed.pdf":\n> not less than two mon';
   expect(askedRuns(quote, [], null, false).runs).toEqual([{ text: quote }]);
   // shown whole, it is the chip
   expect(askedRuns(quote, [], null, true).runs).toEqual([
