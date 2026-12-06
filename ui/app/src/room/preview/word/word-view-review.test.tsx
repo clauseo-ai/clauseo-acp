@@ -403,3 +403,31 @@ test("Escape keeps an open card whose reply field holds words, wherever in the c
   );
   expect(($("[data-testid=wv-reply-field]") as HTMLInputElement | null)?.value).toBe("Draft reply");
 });
+
+test("typing in Find lays out neither the lane nor the marks again, and reads the page's words once", async () => {
+  await show(await twoHands());
+  const lane = $("[data-testid=wv-lane]")!;
+  let placed = 0;
+  const rect = lane.getBoundingClientRect.bind(lane);
+  lane.getBoundingClientRect = () => {
+    placed++;
+    return rect();
+  };
+  const walk = document.createTreeWalker.bind(document);
+  let walks = 0;
+  document.createTreeWalker = ((...a: Parameters<typeof walk>) => {
+    walks++;
+    return walk(...a);
+  }) as typeof document.createTreeWalker;
+  try {
+    await press($("[data-testid=wv-find]"));
+    const field = $("[data-testid=wv-find-field]") as HTMLInputElement;
+    for (const words of ["d", "du", "due", "due m"]) await type(field, words);
+    expect($("[data-testid=wv-find-count]")?.textContent).toBe("1 of 1");
+    // the page's words indexed once, for the first search; the lane never placed again
+    expect(walks).toBe(1);
+    expect(placed).toBe(0);
+  } finally {
+    document.createTreeWalker = walk;
+  }
+});

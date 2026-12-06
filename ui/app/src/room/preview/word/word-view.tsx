@@ -26,6 +26,7 @@ import { useExpandFocus } from "./use-expand.ts";
 import { usePress } from "./use-press.ts";
 import { useSteps } from "./use-steps.ts";
 import { useKeep } from "./use-keep.ts";
+import { useLane } from "./use-lane.ts";
 import { useMarks } from "./use-marks.ts";
 import {
   canvasMeasure,
@@ -38,7 +39,7 @@ import {
   type Scaler,
 } from "./render/fonts.ts";
 import { fitOf } from "./render/fit.ts";
-import { changeAnchor, commentAnchors, placeCards, placeFlags } from "./render/lane.ts";
+import { changeAnchor } from "./render/lane.ts";
 import { markOnly } from "./render/filter.ts";
 import { Page, type View } from "./render/page.ts";
 import { WordBar } from "./word-bar.tsx";
@@ -424,40 +425,6 @@ export function WordView(props: WordViewProps) {
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [inHand, view, doc, shown, goN]);
 
-  // ---------- the margin lane's places, after every layout ----------
-  const anchorsOf = useRef<{ key: string; all: Map<string, HTMLElement> } | null>(null);
-  const layoutLane = () => {
-    const l = lane.current;
-    const s = sheet.current;
-    if (l === null || s === null || doc === null) return;
-    // every comment's anchor found in one pass, again only when the drawing or the view changes
-    const key = `${arrived}|${view}|${s.childElementCount}`;
-    if (anchorsOf.current?.key !== key) anchorsOf.current = { key, all: commentAnchors(s) };
-    const all = anchorsOf.current.all;
-    const anchors = new Map<string, HTMLElement | null>();
-    for (const i of threads) {
-      const c = doc.comments[i]!;
-      anchors.set(`m${c.id}`, all.get(c.id) ?? null);
-    }
-    if (inHand !== null) anchors.set(`c${inHand.i}`, changeAnchor(s, CSS.escape(inHand.c.key)));
-    const openCard = note === null ? null : `m${doc.comments[note]?.id ?? ""}`;
-    if (folded) placeFlags(l, s, anchors, flag);
-    else placeCards(l, anchors, !compact && inHand !== null ? `c${inHand.i}` : openCard);
-    for (const el of s.querySelectorAll(".wv-cm-on")) el.classList.remove("wv-cm-on");
-    const id = note === null ? undefined : doc.comments[note]?.id;
-    if (id !== undefined)
-      for (const el of s.querySelectorAll(`[data-cm~="${CSS.escape(id)}"]`))
-        el.classList.add("wv-cm-on");
-  };
-  useLayoutEffect(() => {
-    const both = () => {
-      layoutLane();
-      placeMarks();
-    };
-    if (page.current !== null) page.current.onLayout = both;
-    both();
-  });
-
   const {
     find,
     field: findField,
@@ -479,6 +446,29 @@ export function WordView(props: WordViewProps) {
     scrollToRect: (r) => scrollToRect(r),
     label: (n) => dw(lang, "Mark {n}", { n }),
     asked: askN,
+  });
+
+  // ---------- the margin lane's places, and the marks' pins (use-lane.ts) ----------
+  useLane({
+    lane,
+    sheet,
+    page,
+    doc,
+    arrived,
+    view,
+    threads,
+    inHand,
+    note,
+    folded,
+    flag,
+    compact,
+    placeMarks,
+    zoom,
+    showLane,
+    cards: props.comments,
+    marks: props.marks,
+    hand: props.hand,
+    said,
   });
 
   const ask = () => {
