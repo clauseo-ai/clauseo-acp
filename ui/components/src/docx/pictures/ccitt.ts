@@ -55,6 +55,9 @@ class Bits {
   }
 }
 
+/** The most a page of rows may take, packed: 60 million pixels' worth. */
+const MAX_BYTES = 7_500_000;
+
 /** One run's length: makeup codes then a terminating one. */
 function run(bits: Bits, t: Table): number {
   let total = 0;
@@ -104,6 +107,9 @@ export function ccitt(
   tables ??= [table(WHITE_TERM, WHITE_MAKEUP), table(BLACK_TERM, BLACK_MAKEUP)];
   const [white, black] = tables;
   const stride = (w + 7) >> 3;
+  // never more than MAX_BYTES of rows, whatever width and row count the caller was told: a count that lies is not a
+  // reason to allocate
+  if (w <= 0 || h <= 0 || stride * h > MAX_BYTES) return null;
   const out = new Uint8Array(stride * h);
   const bits = new Bits(data, lsbFirst);
   let ref: number[] = [];
