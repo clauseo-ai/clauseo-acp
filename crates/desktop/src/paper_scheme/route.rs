@@ -20,8 +20,9 @@ use crate::MAIN_WINDOW;
 /// The hosts it answers: macOS and Linux, then Windows.
 const HOSTS: [&str; 2] = ["localhost", "clauseo-paper.localhost"];
 
-/// The longest tag a request may carry; the scheme's own are far shorter.
-const TAG_MAX: usize = 64;
+/// The longest tag a request may carry; the scheme's own (`held.rs`) are at most 102 bytes: seven
+/// numbers of at most 16 hex digits and six dashes.
+const TAG_MAX: usize = 128;
 
 /// What a request asks for: a paper by its file ref, all of it or one range, and the tag the
 /// window already holds, if any.

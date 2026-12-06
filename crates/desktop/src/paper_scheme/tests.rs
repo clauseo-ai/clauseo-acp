@@ -184,12 +184,17 @@ fn host(folder: &Path, path: &Path, matter: MatterId) -> OneRef {
     }
 }
 
+/// The request the window would make, routed as the scheme routes it: a tag the scheme gave
+/// must come back through `route`'s check of a tag.
 fn asked(host: &OneRef, want: Option<Want>, tag: Option<&str>) -> Asked {
-    Asked {
-        file: host.file,
-        want,
-        tag: tag.map(str::to_owned),
+    let mut uri = format!("clauseo-paper://localhost/file?ref={}", host.file);
+    if let Some(tag) = tag {
+        uri.push_str("&tag=");
+        uri.push_str(tag);
     }
+    let routed = routed("GET", &uri, MAC, "main", None).unwrap();
+    assert_eq!(routed.tag.as_deref(), tag, "route refused the tag {tag:?}");
+    Asked { want, ..routed }
 }
 
 fn run<T>(future: impl Future<Output = T>) -> T {

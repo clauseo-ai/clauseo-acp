@@ -18,7 +18,7 @@ export class PaperError extends Error {
   }
 }
 
-/** The head of a paper: its length, its tag (its length and modification time, as the desktop reads them) and its
+/** The head of a paper: its length, its tag (the open file's identity as the desktop reads it: dashes and hex digits) and its
  * first bytes. */
 export type PaperHead = {
   readonly length: number;
@@ -55,7 +55,7 @@ const FAILURES: Readonly<Record<number, PaperFailure>> = {
  * gone. */
 const failureOf = (status: number): PaperFailure => FAILURES[status] ?? "gone";
 
-/** `"<hex length>-<hex time>"` from an `ETag` header's quoted value; "" when there is none. */
+/** The tag from an `ETag` header's quoted value; "" when there is none. */
 export const tagOf = (etag: string | null): string => etag?.replaceAll('"', "") ?? "";
 
 /** The total length a `Content-Range: bytes a-b/total` answer names, or null. */

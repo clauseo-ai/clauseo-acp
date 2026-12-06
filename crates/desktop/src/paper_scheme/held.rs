@@ -170,7 +170,7 @@ mod os {
     pub(super) fn identity(file: &File) -> io::Result<String> {
         let m = file.metadata()?;
         Ok(format!(
-            "{:x}-{:x}-{:x}-{:x}.{:x}-{:x}.{:x}",
+            "{:x}-{:x}-{:x}-{:x}-{:x}-{:x}-{:x}",
             m.len(),
             m.dev(),
             m.ino(),
