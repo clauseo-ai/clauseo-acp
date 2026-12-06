@@ -258,6 +258,43 @@ impl Scratch {
         path
     }
 
+    /// Makes `rel` under the scratch folder a link to the folder `target`: a directory junction
+    /// on Windows (`mklink /J`, which needs no privilege), a symbolic link elsewhere.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "test set-up writes its scratch folder; the desktop crate has no write module"
+    )]
+    pub(crate) fn folder_link(&self, target: &Path, rel: &str) -> PathBuf {
+        let link = self.root.join(rel);
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt as _;
+            let native = |path: &Path| path.components().collect::<PathBuf>();
+            let line = format!(
+                "/C mklink /J \"{}\" \"{}\"",
+                native(&link).display(),
+                native(target).display()
+            );
+            let made = std::process::Command::new("cmd")
+                .raw_arg(&line)
+                .status()
+                .unwrap();
+            assert!(made.success(), "cmd {line}");
+        }
+        #[cfg(not(windows))]
+        std::os::unix::fs::symlink(target, &link).unwrap();
+        link
+    }
+
+    /// Renames `from` to `to`, both under the scratch folder.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "test set-up writes its scratch folder; the desktop crate has no write module"
+    )]
+    pub(crate) fn rename(&self, from: &str, to: &str) {
+        std::fs::rename(self.root.join(from), self.root.join(to)).unwrap();
+    }
+
     /// Sets the file `rel`'s modification time, as a sync client that keeps a file's time does.
     #[expect(
         clippy::disallowed_methods,

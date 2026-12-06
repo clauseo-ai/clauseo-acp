@@ -1,0 +1,67 @@
+//! Links and swaps below a matter's folder, on every OS (a directory junction on Windows, a
+//! symbolic link elsewhere), and the race the scheme's one open closes: the folder renamed away
+//! and another put at its path after it was opened.
+
+use std::ffi::OsStr;
+use std::io::Read as _;
+
+use clauseo_protocol::MatterId;
+
+use super::super::held::os;
+use super::super::read::Failed;
+use super::{WAIT, answer, asked, host, matter, own, run};
+
+/// A marker naming `id`, written at `rel`/.clauseo/matter.json.
+fn marker(root: &crate::test_support::Scratch, rel: &str, id: MatterId) {
+    root.dir(&format!("{rel}/.clauseo"));
+    root.file(
+        &format!("{rel}/.clauseo/matter.json"),
+        format!(r#"{{"version":1,"matter_id":"{id}","created_at":1760000000000}}"#).as_bytes(),
+    );
+}
+
+#[test]
+fn a_junction_or_link_to_a_folder_below_the_matter_is_never_entered() {
+    let (root, folder, _path, id) = matter("Lease deed.pdf", b"%PDF-1.7 inside");
+    let outside = root.dir("Elsewhere");
+    root.file("Elsewhere/Notice.pdf", b"%PDF-outside the matter");
+    root.folder_link(&outside, "Matter/Pleadings");
+    let linked = host(&folder, &folder.join("Pleadings").join("Notice.pdf"), id);
+    assert_eq!(
+        run(answer(&linked, &asked(&linked, None, None), WAIT, own())).unwrap_err(),
+        Failed::Gone
+    );
+}
+
+#[test]
+fn a_marker_folder_that_is_a_junction_or_link_is_a_refusal() {
+    let (root, folder, path, id) = matter("Lease deed.pdf", b"%PDF-1.7 inside");
+    // a real marker naming the matter, but reached through a link
+    marker(&root, "Copy", id);
+    root.rename("Matter/.clauseo", "Matter/old-marker");
+    root.folder_link(
+        &root.path().join("Copy").join(".clauseo"),
+        "Matter/.clauseo",
+    );
+    let linked = host(&folder, &path, id);
+    assert_eq!(
+        run(answer(&linked, &asked(&linked, None, None), WAIT, own())).unwrap_err(),
+        Failed::Gone
+    );
+}
+
+#[test]
+fn a_folder_swapped_after_it_was_opened_is_never_read_through() {
+    let (root, folder, _path, id) = matter("Lease deed.pdf", b"%PDF-1.7 inside");
+    // the folder opened, then renamed away and another matter folder put at its path, its
+    // marker naming the same matter and holding other bytes under the same name
+    let opened = os::root(&folder).unwrap();
+    root.rename("Matter", "Moved");
+    marker(&root, "Swapped", id);
+    root.file("Swapped/Lease deed.pdf", b"%PDF-1.7 outside the matter");
+    root.folder_link(&root.path().join("Swapped"), "Matter");
+    let mut file = os::below(opened, &[OsStr::new("Lease deed.pdf")], id).unwrap();
+    let mut bytes = Vec::new();
+    file.read_to_end(&mut bytes).unwrap();
+    assert_eq!(bytes, b"%PDF-1.7 inside");
+}

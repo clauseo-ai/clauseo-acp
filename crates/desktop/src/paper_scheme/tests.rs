@@ -14,6 +14,8 @@ use crate::dialogs::BoxFuture;
 use crate::open::{Locate, LocatedFile, MarkerCheck};
 use crate::test_support::Scratch;
 
+mod links;
+
 const MAC: Option<&str> = Some("tauri://localhost");
 
 fn file_ref() -> FileRefId {
@@ -372,6 +374,30 @@ fn a_refusal_names_no_origin_back() {
         );
         assert!(response.body().is_empty());
     }
+}
+
+#[test]
+fn a_preflight_from_the_app_is_answered_with_get_and_range_only_and_from_elsewhere_refused() {
+    let uri = format!("https://clauseo-paper.localhost/file?ref={}", file_ref());
+    let app = Some("https://tauri.localhost");
+    assert_eq!(
+        routed("OPTIONS", &uri, app, "main", None),
+        Err(Refused::Preflight)
+    );
+    assert_eq!(
+        routed("OPTIONS", &uri, Some("https://example.com"), "main", None),
+        Err(Refused::Forbidden)
+    );
+    let answer = super::refusal(Refused::Preflight, "https://tauri.localhost");
+    let header = |name: &str| answer.headers().get(name).and_then(|v| v.to_str().ok());
+    assert_eq!(answer.status(), StatusCode::NO_CONTENT);
+    assert_eq!(
+        header("access-control-allow-origin"),
+        Some("https://tauri.localhost")
+    );
+    assert_eq!(header("access-control-allow-methods"), Some("GET"));
+    assert_eq!(header("access-control-allow-headers"), Some("range"));
+    assert!(answer.body().is_empty());
 }
 
 #[test]

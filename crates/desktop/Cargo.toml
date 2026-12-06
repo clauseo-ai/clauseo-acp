@@ -139,9 +139,14 @@ rustls = { workspace = true, features = ["ring", "std", "tls12"] }
 # handler, at the version wry locks. The view check's snapshot (src/view_check/snapshot/windows.rs):
 # CapturePreview into a stream on global memory (Com_StructuredStorage's CreateStreamOnHGlobal),
 # read back through IStream (Com).
+# The previews' paper scheme (src/paper_scheme/held/windows.rs): Wdk_Foundation,
+# Wdk_Storage_FileSystem and System_IO for NtCreateFile, each part of a paper's path opened
+# relative to the folder's handle above it.
 [target.'cfg(windows)'.dependencies]
 webview2-com = { workspace = true }
 windows = { workspace = true, features = [
+  "Wdk_Foundation",
+  "Wdk_Storage_FileSystem",
   "Win32_Foundation",
   "Win32_Globalization",
   "Win32_Security",
@@ -151,6 +156,7 @@ windows = { workspace = true, features = [
   "Win32_NetworkManagement_WNet",
   "Win32_System_Com",
   "Win32_System_Com_StructuredStorage",
+  "Win32_System_IO",
   "Win32_System_LibraryLoader",
   "Win32_Storage_FileSystem",
   "Win32_System_Registry",

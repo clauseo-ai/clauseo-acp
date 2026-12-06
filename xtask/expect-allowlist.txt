@@ -72,6 +72,8 @@ crates/desktop/src/test_support.rs Scratch::executable clippy::disallowed_method
 crates/desktop/src/test_support.rs Scratch::dir clippy::disallowed_methods
 crates/desktop/src/test_support.rs Scratch::file clippy::disallowed_methods
 crates/desktop/src/test_support.rs Scratch::link clippy::disallowed_methods
+crates/desktop/src/test_support.rs Scratch::folder_link clippy::disallowed_methods
+crates/desktop/src/test_support.rs Scratch::rename clippy::disallowed_methods
 crates/desktop/src/test_support.rs Scratch::set_modified clippy::disallowed_methods
 crates/desktop/src/lib.rs context clippy::disallowed_methods
 # The updater (R23 PR 5, 0037): its one write, the download saved beside updates/<version>/ and

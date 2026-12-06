@@ -43,9 +43,9 @@ use std::time::Duration;
 
 use clauseo_protocol::ErrorCode;
 use tauri::http::header::{
-    ACCEPT_RANGES, ACCESS_CONTROL_ALLOW_ORIGIN, ACCESS_CONTROL_EXPOSE_HEADERS, CACHE_CONTROL,
-    CONTENT_RANGE, CONTENT_TYPE, ETAG, HeaderValue, ORIGIN, RANGE, REFERRER_POLICY, VARY,
-    X_CONTENT_TYPE_OPTIONS,
+    ACCEPT_RANGES, ACCESS_CONTROL_ALLOW_HEADERS, ACCESS_CONTROL_ALLOW_METHODS,
+    ACCESS_CONTROL_ALLOW_ORIGIN, ACCESS_CONTROL_EXPOSE_HEADERS, CACHE_CONTROL, CONTENT_RANGE,
+    CONTENT_TYPE, ETAG, HeaderValue, ORIGIN, RANGE, REFERRER_POLICY, VARY, X_CONTENT_TYPE_OPTIONS,
 };
 use tauri::http::{Response, StatusCode};
 use tauri::{Manager as _, Runtime};
@@ -71,6 +71,8 @@ pub(crate) enum Refused {
     Method,
     /// 416: a `Range` that is not one range of bytes.
     BadRange,
+    /// 204: the app's page asking first (a CORS preflight): `GET` and `Range` allowed.
+    Preflight,
 }
 
 /// `builder` with the scheme registered.
@@ -202,10 +204,25 @@ fn refusal(refused: Refused, origin: &str) -> Response<Cow<'static, [u8]>> {
         Refused::Forbidden => StatusCode::FORBIDDEN,
         Refused::Method => StatusCode::METHOD_NOT_ALLOWED,
         Refused::BadRange => StatusCode::RANGE_NOT_SATISFIABLE,
+        Refused::Preflight => StatusCode::NO_CONTENT,
     };
     let mut response = base(status, Cow::Borrowed(&[]), origin);
-    if refused != Refused::BadRange {
-        response.headers_mut().remove(ACCESS_CONTROL_ALLOW_ORIGIN);
+    let headers = response.headers_mut();
+    match refused {
+        Refused::Preflight => {
+            headers.insert(
+                ACCESS_CONTROL_ALLOW_METHODS,
+                HeaderValue::from_static("GET"),
+            );
+            headers.insert(
+                ACCESS_CONTROL_ALLOW_HEADERS,
+                HeaderValue::from_static("range"),
+            );
+        }
+        Refused::BadRange => {}
+        Refused::NotFound | Refused::Forbidden | Refused::Method => {
+            headers.remove(ACCESS_CONTROL_ALLOW_ORIGIN);
+        }
     }
     response
 }

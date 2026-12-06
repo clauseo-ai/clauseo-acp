@@ -3,7 +3,8 @@
 //!
 //! - The host is `localhost` (macOS, Linux) or `clauseo-paper.localhost` (Windows); the webview
 //!   is `main`; anything else is 404, as an unknown path is.
-//! - `/file?ref=<file ref>` is the one path; `tag=<tag>` may follow. Another method is 405.
+//! - `/file?ref=<file ref>` is the one path; `tag=<tag>` may follow. `OPTIONS` from the app is a
+//!   CORS preflight, answered 204 with `GET` and `Range` allowed; another method is 405.
 //! - The origin is the app's own (`browser_scheme::from_app`), or 403.
 //! - `Range` is one range of bytes (`bytes=a-b`, `bytes=a-`, `bytes=-n`); several ranges, another
 //!   unit or a malformed one is 416. A range is resolved against the file's length when it is
@@ -101,11 +102,16 @@ pub(crate) fn route(
     if uri.path() != "/file" {
         return Err(Refused::NotFound);
     }
-    if method != "GET" {
+    if method != "GET" && method != "OPTIONS" {
         return Err(Refused::Method);
     }
     if !crate::browser_scheme::from_app(origin, dev) {
         return Err(Refused::Forbidden);
+    }
+    // a CORS preflight from the app's own page (a WebView that does not count a one-range
+    // `Range` as safe asks first): answered with what a read may send, never with bytes
+    if method == "OPTIONS" {
+        return Err(Refused::Preflight);
     }
     let query = |name: &str| {
         uri.query()?

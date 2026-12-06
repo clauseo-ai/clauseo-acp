@@ -9,10 +9,10 @@
 //!   marker that cannot be read, or names another matter, is a refusal: the opener's check
 //!   (`clauseo_host::check_matter_folder`) lets a marker it cannot read through, which is the
 //!   opener's choice and not this scheme's.
-//! - Windows (not run here): the file is opened by its path, and the path Windows resolved for the
-//!   open handle (`GetFinalPathNameByHandleW`) must stand inside the folder's own; the marker is
-//!   read by its path and must name the matter. A folder swapped for another between the marker
-//!   read and the open is not caught there.
+//! - Windows (`held/windows.rs`, run by Windows CI only): the same, by handle: the folder opened
+//!   with `FILE_FLAG_BACKUP_SEMANTICS`, then the marker and each part opened relative to the
+//!   handle above it (`NtCreateFile`), a junction or symbolic link anywhere below refused, a cloud
+//!   placeholder opened through its filter and held to the same file.
 //!
 //! The tag is the open file's identity, read from the open handle before and after the bytes:
 //! on Unix its device, inode, length, and modification and change times in nanoseconds (the
@@ -85,7 +85,7 @@ pub(crate) fn open(folder: &Path, path: &Path, matter: MatterId) -> Result<Held,
     let parts = below(folder, path)?;
     let last = parts.last().copied().ok_or(Failed::Gone)?;
     let media = media_of(Path::new(last))?;
-    let file = os::open(folder, &parts, matter)?;
+    let file = os::below(os::root(folder)?, &parts, matter)?;
     let metadata = file.metadata().map_err(|_refused| Failed::Gone)?;
     if !metadata.is_file() {
         return Err(Failed::Gone);
@@ -117,7 +117,7 @@ pub(crate) fn tag_of(file: &File) -> Result<String, Failed> {
     unsafe_code,
     reason = "openat with O_NOFOLLOW, which std has no way to ask for"
 )]
-mod os {
+pub(crate) mod os {
     use std::ffi::{CString, OsStr};
     use std::fs::File;
     use std::io;
@@ -148,12 +148,22 @@ mod os {
         Ok(unsafe { File::from_raw_fd(fd) })
     }
 
-    pub(super) fn open(folder: &Path, parts: &[&OsStr], matter: MatterId) -> Result<File, Failed> {
-        let gone = |_refused: io::Error| Failed::Gone;
-        let root = File::open(folder).map_err(gone)?;
+    /// The matter's folder, opened once.
+    pub(crate) type Root = File;
+
+    /// The matter's folder by its path, as the host located it: a folder.
+    pub(crate) fn root(folder: &Path) -> Result<Root, Failed> {
+        let root = File::open(folder).map_err(|_refused| Failed::Gone)?;
         if !root.metadata().is_ok_and(|m| m.is_dir()) {
             return Err(Failed::Gone);
         }
+        Ok(root)
+    }
+
+    /// The marker checked and the paper opened below `root`, by name relative to each folder's
+    /// descriptor, never by a path.
+    pub(crate) fn below(root: Root, parts: &[&OsStr], matter: MatterId) -> Result<File, Failed> {
+        let gone = |_refused: io::Error| Failed::Gone;
         let clauseo = at(&root, OsStr::new(".clauseo"), DIRECTORY).map_err(gone)?;
         let marker = at(&clauseo, OsStr::new("matter.json"), PLAIN).map_err(gone)?;
         if !marker.metadata().is_ok_and(|m| m.is_file()) || !super::names(&marker, matter) {
@@ -185,87 +195,8 @@ mod os {
 #[cfg(windows)]
 #[expect(
     unsafe_code,
-    reason = "the open handle's final path and file identity, which std does not give"
+    reason = "NtCreateFile relative to a folder's handle, and the open handle's identity and \
+              reparse tag, which std does not give"
 )]
-mod os {
-    use std::ffi::OsStr;
-    use std::fs::File;
-    use std::io;
-    use std::os::windows::ffi::OsStringExt as _;
-    use std::os::windows::fs::MetadataExt as _;
-    use std::os::windows::io::AsRawHandle as _;
-    use std::path::{Path, PathBuf};
-
-    use clauseo_protocol::MatterId;
-    use windows::Win32::Foundation::HANDLE;
-    use windows::Win32::Storage::FileSystem::{
-        BY_HANDLE_FILE_INFORMATION, FILE_BASIC_INFO, FILE_NAME_NORMALIZED, FileBasicInfo,
-        GetFileInformationByHandle, GetFileInformationByHandleEx, GetFinalPathNameByHandleW,
-    };
-
-    use super::Failed;
-
-    /// The path Windows resolved for an open handle.
-    fn final_path(file: &File) -> io::Result<PathBuf> {
-        let handle = HANDLE(file.as_raw_handle());
-        let mut buffer = vec![0u16; 1024];
-        loop {
-            // SAFETY: `handle` is open for the call's length and `buffer` is a live slice the
-            // call writes at most its length into.
-            let written =
-                unsafe { GetFinalPathNameByHandleW(handle, &mut buffer, FILE_NAME_NORMALIZED) };
-            let written = usize::try_from(written).map_err(io::Error::other)?;
-            if written == 0 {
-                return Err(io::Error::last_os_error());
-            }
-            if written < buffer.len() {
-                buffer.truncate(written);
-                return Ok(PathBuf::from(std::ffi::OsString::from_wide(&buffer)));
-            }
-            buffer.resize(written + 1, 0);
-        }
-    }
-
-    pub(super) fn open(folder: &Path, parts: &[&OsStr], matter: MatterId) -> Result<File, Failed> {
-        let gone = |_refused: io::Error| Failed::Gone;
-        let root = File::open(folder).map_err(gone)?;
-        let root = final_path(&root).map_err(gone)?;
-        let marker = File::open(root.join(".clauseo").join("matter.json")).map_err(gone)?;
-        if !super::names(&marker, matter) {
-            return Err(Failed::Gone);
-        }
-        let path = parts
-            .iter()
-            .fold(root.clone(), |path, part| path.join(part));
-        let file = File::open(&path).map_err(gone)?;
-        let opened = final_path(&file).map_err(gone)?;
-        if !opened.starts_with(&root) || opened == root {
-            return Err(Failed::Gone);
-        }
-        Ok(file)
-    }
-
-    pub(super) fn identity(file: &File) -> io::Result<String> {
-        let handle = HANDLE(file.as_raw_handle());
-        let mut info = BY_HANDLE_FILE_INFORMATION::default();
-        let mut basic = FILE_BASIC_INFO::default();
-        let size =
-            u32::try_from(std::mem::size_of::<FILE_BASIC_INFO>()).map_err(io::Error::other)?;
-        // SAFETY: `handle` is open for the calls' length; each pointer is to a live local of the
-        // type the call writes, and `size` is that type's size.
-        unsafe {
-            GetFileInformationByHandle(handle, &raw mut info)?;
-            GetFileInformationByHandleEx(handle, FileBasicInfo, (&raw mut basic).cast(), size)?;
-        }
-        let m = file.metadata()?;
-        Ok(format!(
-            "{:x}-{:x}-{:x}{:08x}-{:x}-{:x}",
-            m.file_size(),
-            info.dwVolumeSerialNumber,
-            info.nFileIndexHigh,
-            info.nFileIndexLow,
-            basic.LastWriteTime,
-            basic.ChangeTime
-        ))
-    }
-}
+#[path = "held/windows.rs"]
+pub(crate) mod os;
