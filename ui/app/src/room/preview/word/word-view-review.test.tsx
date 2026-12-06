@@ -450,3 +450,29 @@ test("a link's label is all of its words as shown, however formatting cuts them 
   await press(middle ?? null);
   expect(opened).toEqual([["https://main.sci.gov.in/", "main.sci.gov.in"]]);
 });
+
+test("a comment write dispatched while a newer file is on its way is never sent: Enter in the reply field included", async () => {
+  const sent: string[] = [];
+  const comments = {
+    reply: (id: string, text: string, drawn: string) => void sent.push(`${id}:${text}:${drawn}`),
+    resolve: noop,
+    reopen: noop,
+    busy: false,
+    held: false,
+  };
+  const bytes = await twoHands();
+  await show(bytes, { comments });
+  // a newer version is known and its file not drawn yet: its load never ends
+  await act(async () =>
+    root!.render(
+      <WordView {...BASE} version="2" comments={comments} load={() => new Promise(() => {})} />,
+    ),
+  );
+  const field = $$("[data-testid=wv-reply-field]")[0] as HTMLInputElement;
+  await type(field, "Agreed.");
+  await act(async () =>
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })),
+  );
+  expect(sent).toEqual([]);
+  expect(field.value).toBe("Agreed.");
+});
