@@ -81,9 +81,14 @@ export function ChangesPane({
         line={line}
         onBack={onBack}
         // the panel shows the list itself: its ids are the list's, of the list's version
-        onDecide={(ids, decision) => void revisions.decide(ids, decision, s.list?.version ?? null)}
-        onDecideAll={(decision) => void revisions.decideAll(decision, s.list?.version ?? null)}
-        onUndo={() => void revisions.undo()}
+        // a failure a second try may pass is the panel's to say (s.refused, with Try again): nothing more to do here
+        onDecide={(ids, decision) =>
+          void revisions.decide(ids, decision, s.list?.version ?? null).catch(() => {})
+        }
+        onDecideAll={(decision) =>
+          void revisions.decideAll(decision, s.list?.version ?? null).catch(() => {})
+        }
+        onUndo={() => void revisions.undo().catch(() => {})}
         onRetry={() => revisions.again()}
       />
       <WordLockDialog

@@ -104,10 +104,14 @@ test("a .doc tile opens in Word, a .txt tile with the default app, by their file
     await h.settle();
   }
   expect(opened()).toEqual([uuid(2, 8), uuid(4, 8)]);
+  // a tab's panel loads the first time a document opens (room-docs.ts): waited for, as a loaded window would
+  const room = h;
   for (const n of [1, 3])
-    expect(
-      h.host.querySelector(`[data-testid="doc-tab"][data-file="${uuid(n, 8)}"]`),
-    ).not.toBeNull();
+    await vi.waitFor(() =>
+      expect(
+        room.host.querySelector(`[data-testid="doc-tab"][data-file="${uuid(n, 8)}"]`),
+      ).not.toBeNull(),
+    );
 });
 
 test("a paper's context menu offers Show in Finder (the computer's own words), which shows it by its ref, whatever its kind", async () => {
