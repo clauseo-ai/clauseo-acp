@@ -34,12 +34,17 @@ pub(super) fn batch(id: u32, act: &CommentAct) -> String {
 }
 
 /// Whether stetdoc's view of the comment threads (`view --comments --json`) lists comment
-/// `id`: its text holds `{c<id> ` at a comment's head.
+/// `id`: a line of its text opens with `{c<id> `, a comment's head. A comment's own words never
+/// open a line (stetdoc writes them after their head, a `{` in them escaped and a paragraph break
+/// as ` / `), so words that quote `{c12 ` name no comment 12.
 pub(super) fn holds(view: &serde_json::Value, id: u32) -> bool {
     let head = format!("{{{} ", comment_ref(id));
     view.get("text")
         .and_then(serde_json::Value::as_str)
-        .is_some_and(|text| text.contains(&head))
+        .is_some_and(|text| {
+            text.lines()
+                .any(|line| line.trim_start().starts_with(&head))
+        })
 }
 
 /// Writes the comment act of `job` (an [`Act::Comment`]) into the matter's file.

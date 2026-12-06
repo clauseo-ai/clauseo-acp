@@ -2866,7 +2866,7 @@ export type ErrorCode =
 "matter.bring_in_declined" | 
 /** The chats' preview `ImportChats` names is unknown or over 30 minutes old (or Clauseo restarted since); list the chats again. */
 "chats.preview_expired" | 
-/** A decision named a tracked change whose id the Word file also gives to another change (Word numbers each part on its own, so a header's change can share a body change's id); stetdoc decides by id alone and would decide both, so nothing was written. */
+/** A decision named a tracked change whose id the Word file also gives to another change (ids are unique in a file by the standard, but a tool or a hand edit can reuse one, a header's change and a body change's alike); stetdoc decides by id alone and would decide both, so nothing was written. */
 "word.change_id_shared" | 
 /** A code from a newer Clauseo that this version does not know. Never produced here. */
 "unknown";
@@ -9938,7 +9938,10 @@ export type UndoWordEdit = {
 	path: MatterPath,
 	/**  The checkpoint the write answered as `before`. */
 	before: CheckpointId,
-	/**  The version of the file the write left, as `ListRevisions` answered it right after. */
+	/**
+	 *  The version (SHA-256) of the bytes the write left, as the host hashed them before
+	 *  writing: an Undo is refused unless the file is still those bytes.
+	 */
 	left: DocVersion,
 };
 
@@ -10515,8 +10518,8 @@ export type WriteComment = {
 	/**  The Word file, which must end in `.docx` (any case): otherwise `word.not_docx`. */
 	path: MatterPath,
 	/**
-	 *  The version `ListRevisions` answered for the file; a file whose bytes differ now is
-	 *  `word.revisions_stale`, and nothing is written.
+	 *  The SHA-256 of the exact bytes the comment's id was read from (the preview's drawn
+	 *  bytes); a file whose bytes differ now is `word.revisions_stale`, and nothing is written.
 	 */
 	version: DocVersion,
 	/**

@@ -384,3 +384,16 @@ fn stetdoc_gets_system_root_and_a_temp_folder_of_its_own_on_windows() {
         ]
     );
 }
+
+#[test]
+fn a_comment_is_held_by_its_head_line_and_words_that_quote_another_head_name_none() {
+    // stetdoc's view of one comment, c0, whose words quote `{c12 ` (escaped, and across a
+    // paragraph break, as stetdoc 0.9 writes them)
+    let view = json!({"text": concat!(
+        "{threads: 1 thread}\n",
+        "{thread c0 open · on p9 \"order number 8\"}\n",
+        "  {c0 A 2026-12-06} Look at \\{c12 here / \\{c12 Asha\\} second paragraph\n",
+    )});
+    assert!(super::comment::holds(&view, 0));
+    assert!(!super::comment::holds(&view, 12));
+}

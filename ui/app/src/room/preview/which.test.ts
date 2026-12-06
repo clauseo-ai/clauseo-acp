@@ -1,5 +1,4 @@
-// The one switch point (which.ts): a PDF previews, a Word document keeps opening in Word until its view joins, every
-// other type opens as before; and the types a view takes, or the desktop serves for one, are the desktop's list
+// The one switch point (which.ts): a PDF and a Word document (.docx) preview, every other type opens as before; and the types a view takes, or the desktop serves for one, are the desktop's list
 // (crates/desktop/src/paper_scheme/read.rs, PREVIEW_TYPES), which two languages cannot share.
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";

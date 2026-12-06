@@ -79,14 +79,22 @@ export default function WordTab(props: DocViewProps) {
     () => async (signal: AbortSignal) => {
       const loading = version;
       // a busy or slow folder is tried again before the load fails (range-retry.ts)
-      const { bytes } = await withRetries(() => reader.whole());
+      const { bytes: read } = await withRetries(() => reader.whole());
       signal.throwIfAborted();
+      // the same bytes, over an ArrayBuffer (a shared buffer, never given here, would be copied)
+      const bytes =
+        read.buffer instanceof ArrayBuffer
+          ? new Uint8Array(read.buffer, read.byteOffset, read.byteLength)
+          : new Uint8Array(read);
       const hash = await versionOfBytes(bytes);
       const had = hashes.get(loading);
       hashes.set(loading, had === undefined || had === hash ? hash : null);
       signal.throwIfAborted();
-      // a copy of exactly the file's bytes, as the view's reader takes an ArrayBuffer
-      return bytes.slice().buffer;
+      // exactly the file's bytes as the ArrayBuffer the view's reader takes: the answer's own when it is all of it
+      // (always, from the scheme), else a copy of the part
+      return bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength
+        ? bytes.buffer
+        : bytes.slice().buffer;
     },
     [reader, version, hashes],
   );

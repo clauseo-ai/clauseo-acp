@@ -83,8 +83,8 @@ pub struct WriteComment {
     pub matter: MatterId,
     /// The Word file, which must end in `.docx` (any case): otherwise `word.not_docx`.
     pub path: MatterPath,
-    /// The version `ListRevisions` answered for the file; a file whose bytes differ now is
-    /// `word.revisions_stale`, and nothing is written.
+    /// The SHA-256 of the exact bytes the comment's id was read from (the preview's drawn
+    /// bytes); a file whose bytes differ now is `word.revisions_stale`, and nothing is written.
     pub version: DocVersion,
     /// The comment, by Word's id (`w:id`): any comment of the thread. One the file does not
     /// hold at `version` is `command.invalid`.
@@ -140,6 +140,7 @@ pub struct UndoWordEdit {
     pub path: MatterPath,
     /// The checkpoint the write answered as `before`.
     pub before: crate::CheckpointId,
-    /// The version of the file the write left, as `ListRevisions` answered it right after.
+    /// The version (SHA-256) of the bytes the write left, as the host hashed them before
+    /// writing: an Undo is refused unless the file is still those bytes.
     pub left: DocVersion,
 }

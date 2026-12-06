@@ -1,7 +1,7 @@
 // A document's tab panel in the right-hand pane (decision record 0068): the view its type takes (which.ts), loaded as
 // its own chunk on the first open, given the tab's plain props (view.ts). Until the chunk is in, the panel draws a
 // blank page where the first page will stand, so the tab shows its place in the frame it opens in.
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { useDisplay } from "@clauseo/components/lib/display.ts";
 import {
   PaperError,
@@ -86,9 +86,9 @@ export function DocTabPanel({
     [tab.at, given],
   );
   const { went } = acts;
-  useEffect(() => {
-    if (tab.at !== null) went(file, tab.at.n);
-  }, [tab.at, file, went]);
+  // a press counts as gone to once the view has stood somewhere after it (its first kept place): a tab put away
+  // before its chunk loaded or its file opened is given the press again when it comes back
+  const press = tab.at?.n ?? null;
   return (
     <div className="dt" data-testid="doc-tab" data-file={file}>
       <Suspense fallback={<div className="dt-blank" aria-hidden="true" />}>
@@ -103,7 +103,10 @@ export function DocTabPanel({
           onOpenOutside={() => acts.onOpenOutside(tab)}
           at={at}
           kept={acts.kept(file)}
-          onKeep={(place) => acts.keep(file, place)}
+          onKeep={(place) => {
+            acts.keep(file, place);
+            if (press !== null) went(file, press);
+          }}
           onLinkOut={acts.onLinkOut}
           {...(onAsk === undefined ? {} : { onAsk: (quote: Quote) => onAsk(tab, quote) })}
           {...(host === undefined || tab.kind !== "word" ? {} : { host })}

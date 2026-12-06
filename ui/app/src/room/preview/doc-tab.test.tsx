@@ -11,10 +11,10 @@ import type { DocTabActs } from "./doc-tab.tsx";
 import type { DocTab } from "./doc-tabs.ts";
 import type { DocViewProps } from "./view.ts";
 
-const seen: { at: DocViewProps["at"] }[] = [];
+const seen: { at: DocViewProps["at"]; keep: DocViewProps["onKeep"] }[] = [];
 vi.mock("./pdf/pdf-view.tsx", () => ({
   default: (props: DocViewProps) => {
-    seen.push({ at: props.at });
+    seen.push({ at: props.at, keep: props.onKeep });
     return null;
   },
 }));
@@ -55,7 +55,15 @@ test("a view mounted again is given the press it went to as again; a new press g
   );
   expect(seen.at(-1)?.at).toMatchObject({ n: 1 });
   expect(seen.at(-1)?.at?.again).toBeUndefined();
-  // put away, then brought back
+  // put away before the view stood anywhere (its chunk or its file still loading): brought back, it goes there
+  await act(async () => root.unmount());
+  root = createRoot(host);
+  await act(async () =>
+    root.render(<DocTabPanel tab={tab(1)} version="v" expanded={false} acts={acts} />),
+  );
+  expect(seen.at(-1)?.at?.again).toBeUndefined();
+  // it stood at the press's place: put away, then brought back
+  await act(async () => seen.at(-1)?.keep({ page: 6 }));
   await act(async () => root.unmount());
   root = createRoot(host);
   await act(async () =>
