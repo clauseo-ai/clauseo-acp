@@ -360,7 +360,8 @@ export function WordView(props: WordViewProps) {
     arrived,
     onView,
     onZoom,
-    asked: props.openAt != null,
+    // a press: Tracked changes, an answer's words, or one of its numbered marks taken in hand
+    asked: props.openAt != null || props.hand != null,
   });
   // a file with no tracked changes has one way to read: the switch is gone, and the view is Changes, with its comments
   useEffect(() => {

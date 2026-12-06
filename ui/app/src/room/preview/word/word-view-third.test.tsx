@@ -276,6 +276,22 @@ test("kept: a new press wins over the kept place: put away in Final, then Tracke
   }
 });
 
+test("kept: an answer's numbered mark in hand wins over the kept place: the page is not scrolled back to it", async () => {
+  const undo = laidOut(() => true);
+  try {
+    const kept = { v: "changes", z: 1, y: 400 };
+    await mount(await notice(), {
+      kept,
+      marks: [{ n: 1, words: "leave the Premises clean" }],
+      hand: 1,
+    });
+    for (let i = 0; i < 6; i++) await act(async () => new Promise((r) => setTimeout(r, 20)));
+    expect($("[data-testid=wv-desk]")!.scrollTop).not.toBe(400);
+  } finally {
+    undo();
+  }
+});
+
 test("kept: a view put away and hidden never reports itself at the top, before it goes or as it goes", async () => {
   let shown = true;
   const undo = laidOut(() => shown);
