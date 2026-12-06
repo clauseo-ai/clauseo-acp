@@ -93,8 +93,14 @@ export default function WordTab(props: DocViewProps) {
         if (outcome === "done") setLeft({ from, hash: leftOf() ?? null });
         return outcome;
       });
-  const afterDecision = wrote(() => revisions?.view().last?.version);
-  const commented = wrote(() => writes?.view().last?.left);
+  // a press made from a drawing no longer on screen names ids of other bytes: the file changed after it was drawn,
+  // and the page already shows it as it is, so nothing is sent
+  const fresh =
+    (write: ReturnType<typeof wrote>) =>
+    <T,>(from: string, send: () => Promise<T>): Promise<T | "changed"> =>
+      drawn !== null && from !== drawn ? Promise.resolve("changed") : write(from, send());
+  const afterDecision = fresh(wrote(() => revisions?.view().last?.version));
+  const commented = fresh(wrote(() => writes?.view().last?.left));
   const load = useMemo(
     () => async (signal: AbortSignal) => {
       const loading = version;
@@ -155,8 +161,10 @@ export default function WordTab(props: DocViewProps) {
     revisions === null || s === null
       ? null
       : {
-          accept: (ids, from) => afterDecision(from, revisions.decide(ids, "accept", hashOf(from))),
-          reject: (ids, from) => afterDecision(from, revisions.decide(ids, "reject", hashOf(from))),
+          accept: (ids, from) =>
+            afterDecision(from, () => revisions.decide(ids, "accept", hashOf(from))),
+          reject: (ids, from) =>
+            afterDecision(from, () => revisions.decide(ids, "reject", hashOf(from))),
           // the view's Accept all names the changes on screen through `accept` (use-decide.ts); every change of the
           // file is never decided, so this is never sent
           acceptAll: () => Promise.resolve("not-sent" as const),
@@ -221,9 +229,10 @@ export default function WordTab(props: DocViewProps) {
           writes === null || c === null
             ? null
             : {
-                reply: (id, text, from) => commented(from, writes.reply(id, text, hashOf(from))),
-                resolve: (id, from) => commented(from, writes.resolve(id, hashOf(from))),
-                reopen: (id, from) => commented(from, writes.reopen(id, hashOf(from))),
+                reply: (id, text, from) =>
+                  commented(from, () => writes.reply(id, text, hashOf(from))),
+                resolve: (id, from) => commented(from, () => writes.resolve(id, hashOf(from))),
+                reopen: (id, from) => commented(from, () => writes.reopen(id, hashOf(from))),
                 // only while the file is still what the write left: the host would refuse it otherwise
                 undoable:
                   last === null || s?.list?.version !== last.left

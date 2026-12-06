@@ -352,3 +352,23 @@ test("an Undo done is waited for as any write is: presses wait until the next lo
   expect(seen.props!.redrawing).toBe(false);
   await act(async () => m.root.unmount());
 });
+
+test("a press made from a drawing no longer on screen is changed, and nothing is sent", async () => {
+  const m = mount(() => decided, null);
+  await m.render();
+  await m.draw();
+  m.rewrite(new TextEncoder().encode("PK the reply, saved in Word"));
+  await m.render("b");
+  await m.draw("b");
+  let outcomes: unknown[] = [];
+  await act(async () => {
+    outcomes = [
+      await seen.props!.review!.accept([4], "a"),
+      await seen.props!.review!.reject([4], "a"),
+      await seen.props!.comments!.reply("11", "Agreed.", "a"),
+    ];
+  });
+  expect(outcomes).toEqual(["changed", "changed", "changed"]);
+  expect(m.transport.only("dispatch")).toEqual([]);
+  await act(async () => m.root.unmount());
+});
