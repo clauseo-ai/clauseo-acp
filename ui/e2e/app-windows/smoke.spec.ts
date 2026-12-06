@@ -23,11 +23,17 @@ const CONFIGURED_CSP: string = JSON.parse(
 
 /**
  * The colouring worker's path in the app, from the `ui/app/dist` the app embeds: the smoke job
- * builds it just before (`tauri build`), and a local run builds it with the app.
+ * builds it just before (`tauri build`), and a local run builds it with the app. The Word
+ * reader's worker (`ui/components` docx/worker.ts) is built under the same name; the colouring
+ * worker is the one that carries Shiki.
  */
 function workerPath(): string {
   const assets = new URL("../../app/dist/assets/", import.meta.url);
-  const workers = readdirSync(assets).filter((name) => /^worker-[\w-]+\.js$/.test(name));
+  const workers = readdirSync(assets).filter(
+    (name) =>
+      /^worker-[\w-]+\.js$/.test(name) &&
+      readFileSync(new URL(name, assets), "utf8").includes("shiki"),
+  );
   expect(workers, `one colouring worker in ${assets.pathname}`).toHaveLength(1);
   return `/assets/${workers[0]}`;
 }
