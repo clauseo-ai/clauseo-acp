@@ -21,9 +21,22 @@ const TAGS = new Set([
   256, 257, 258, 259, 262, 266, 273, 277, 278, 279, 284, 292, 317, 320, 322, 323, 324, 325,
 ]);
 
-/** The first image's directory: the tags this reader uses, each with as many values as its count says and the file
- * holds (a count past the file's end is not read, and no tag holds more than a million values). */
-function readIfd(b: Uint8Array): { ifd: Ifd; le: boolean } | null {
+/** The strips' or tiles' offsets and byte counts: a list as long as the file says, read only once the image is
+ * known to be within the budget, and then only as far as the image needs. */
+const LISTS = new Set([273, 279, 324, 325]);
+
+/** Where a long list lies in the file, to read later. */
+type Later = { type: number; count: number; where: number };
+
+/** The first image's directory: the tags this reader uses, each the first time the directory names it (a tag named
+ * again is not read at all), with as many values as its count says and the file holds (a count past the file's end
+ * is not read, and no tag holds more than a million values); the strips' lists only noted, not read. */
+function readIfd(b: Uint8Array): {
+  ifd: Ifd;
+  lists: Map<number, Later>;
+  le: boolean;
+  value: (t: number, o: number) => number;
+} | null {
   if (b.length < 8) return null;
   const le = b[0] === 0x49 && b[1] === 0x49;
   if (!le && !(b[0] === 0x4d && b[1] === 0x4d)) return null;
@@ -36,24 +49,43 @@ function readIfd(b: Uint8Array): { ifd: Ifd; le: boolean } | null {
   if (at === 0 || n === 0 || n > 4096) return null;
   const SIZE: Readonly<Record<number, number>> = { 1: 1, 3: 2, 4: 4, 16: 8 };
   const ifd: Ifd = new Map();
+  const lists = new Map<number, Later>();
+  const value = (type: number, o: number) =>
+    type === 1 ? (b[o] ?? 0) : type === 3 ? u16(o) : u32(o);
   for (let i = 0; i < n; i++) {
     const e = at + 2 + i * 12;
     const tag = u16(e);
+    // the first naming of a tag is the one read; another is passed over before anything of it is read
+    if (!TAGS.has(tag) || ifd.has(tag) || lists.has(tag)) continue;
     const type = u16(e + 2);
     const count = Math.min(u32(e + 4), 1 << 20);
     const size = SIZE[type];
-    if (size === undefined || !TAGS.has(tag) || count === 0) continue;
+    if (size === undefined || count === 0) continue;
     const where = size * count <= 4 ? e + 8 : u32(e + 8);
     // values must lie in the file: a count that runs past it is a file that lies
     if (where + size * count > b.length) continue;
-    const vals: number[] = [];
-    for (let k = 0; k < count; k++) {
-      const o = where + k * size;
-      vals.push(type === 1 ? (b[o] ?? 0) : type === 3 ? u16(o) : u32(o));
+    if (LISTS.has(tag)) {
+      lists.set(tag, { type, count, where });
+      continue;
     }
+    const vals: number[] = [];
+    for (let k = 0; k < count; k++) vals.push(value(type, where + k * size));
     ifd.set(tag, vals);
   }
-  return { ifd, le };
+  return { ifd, lists, le, value };
+}
+
+/** Up to `most` values of a noted list. */
+function readList(
+  l: Later | undefined,
+  most: number,
+  value: (t: number, o: number) => number,
+): number[] {
+  if (l === undefined) return [];
+  const size = l.type === 1 ? 1 : l.type === 3 ? 2 : l.type === 16 ? 8 : 4;
+  const out: number[] = [];
+  for (let k = 0; k < Math.min(l.count, most); k++) out.push(value(l.type, l.where + k * size));
+  return out;
 }
 
 function packBits(d: Uint8Array, want: number): Uint8Array {
@@ -183,15 +215,17 @@ export async function decodeTiff(b: Uint8Array, budget = 1 << 30): Promise<Pixel
   const tw = tiled ? one(322, w) : w;
   const th = tiled ? one(323, h) : Math.min(one(278, h), h);
   if (tw <= 0 || th <= 0 || tw > 65_535 || th > 65_535 || tw * th > MAX_PIXELS) return null;
-  const offsets = ifd.get(tiled ? 324 : 273) ?? [];
-  const counts = ifd.get(tiled ? 325 : 279) ?? [];
   const tileRow = Math.ceil((tw * bps * spp) / 8);
   // what decoding holds at once: the image as stored, its pixels out, and one strip or tile
   const grey0 = (photo === 0 || photo === 1) && spp === 1;
   const holds = rowBytes * h + w * h * (bps === 1 && spp === 1 ? 0 : grey0 ? 1 : 3) + tileRow * th;
   if (holds > budget) return null;
-  const image = new Uint8Array(rowBytes * h);
+  // only now, within the budget, the strips' lists: as many as the image has strips or tiles
   const across = tiled ? Math.ceil(w / tw) : 1;
+  const pieces = across * Math.ceil(h / th);
+  const offsets = readList(head.lists.get(tiled ? 324 : 273), pieces, head.value);
+  const counts = readList(head.lists.get(tiled ? 325 : 279), pieces, head.value);
+  const image = new Uint8Array(rowBytes * h);
   for (let i = 0; i < offsets.length; i++) {
     const off = offsets[i]!;
     const len = Math.min(counts[i] ?? b.length - off, b.length - off);

@@ -38,7 +38,7 @@ test("a TIFF directory of thousands of tags no one reads, each claiming a millio
   expect(performance.now() - t0).toBeLessThan(500);
 });
 
-test("a TIFF strip that inflates far past its image is cut at the image, never held whole", async () => {
+test("a TIFF strip that inflates far past its image is inflated only as far as the image: the rest is never read", async () => {
   // 1×1 grey, one Deflate strip that inflates to 64 MiB of zeros
   const zeros = new Uint8Array(64 * 1024 * 1024);
   const packed = new Uint8Array(
@@ -59,9 +59,51 @@ test("a TIFF strip that inflates far past its image is cut at the image, never h
     ],
     packed,
   );
-  const px = await decodeTiff(file);
-  expect(px).toMatchObject({ w: 1, h: 1, depth: 8 });
-  expect(px?.rows.length).toBe(1);
+  // every byte the platform's inflater hands on, counted
+  const Platform = globalThis.DecompressionStream;
+  let inflated = 0;
+  class Counted {
+    readonly writable: WritableStream<BufferSource>;
+    readonly readable: ReadableStream<Uint8Array>;
+    constructor(format: CompressionFormat) {
+      const d = new Platform(format);
+      this.writable = d.writable;
+      this.readable = d.readable.pipeThrough(
+        new TransformStream<Uint8Array, Uint8Array>({
+          transform(chunk, out) {
+            inflated += chunk.length;
+            out.enqueue(chunk);
+          },
+        }),
+      );
+    }
+  }
+  globalThis.DecompressionStream = Counted as unknown as typeof DecompressionStream;
+  try {
+    const px = await decodeTiff(file);
+    expect(px).toMatchObject({ w: 1, h: 1, depth: 8 });
+    // a few of the inflater's chunks at most, never the 64 MiB
+    expect(inflated).toBeLessThan(4 * 1024 * 1024);
+  } finally {
+    globalThis.DecompressionStream = Platform;
+  }
+});
+
+test("a TIFF that names its strips' tags again and again, each a million values long, over its budget, is refused at once: no repeat is read, and no list before the budget", async () => {
+  // a 4 MiB tail the lists point into; 300 namings each of the offsets and the byte counts
+  const tail = new Uint8Array(4 * 1024 * 1024);
+  const head = 10 + 604 * 12 + 4;
+  const lists = Array.from({ length: 300 }, (): [number, number, number, number][] => [
+    [273, 4, 1_000_000, head],
+    [279, 4, 1_000_000, head],
+  ]).flat();
+  const file = tiff(
+    [[256, 4, 1, 6000], [257, 4, 1, 6000], [258, 3, 1, 8], [277, 3, 1, 3], ...lists],
+    tail,
+  );
+  const t0 = performance.now();
+  expect(await decodeTiff(file, 50 * 1024 * 1024)).toBeNull();
+  expect(performance.now() - t0).toBeLessThan(300);
 });
 
 test("a TIFF whose decoding would pass the budget, or with more samples than a picture has, is refused before it is decoded", async () => {
