@@ -31,6 +31,8 @@ export function useCanQuote(transport: HostTransport): boolean {
       return () => set.delete(listener);
     },
     () => (sinks.get(transport)?.size ?? 0) > 0,
+    // drawn on the server (the app's own test renders it so): no composer there
+    () => false,
   );
 }
 
