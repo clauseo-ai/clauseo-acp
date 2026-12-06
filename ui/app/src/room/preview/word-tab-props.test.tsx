@@ -5,7 +5,7 @@
 // it drew (onDrawn), never the list's version, so a list read from a newer file while the old one is on screen cannot
 // lend its version to ids drawn from the old; the host's grouping of ids reaches the view only while it was read from
 // those bytes; a write named from a load the tab never hashed is not sent; after its own write the view waits while
-// the bytes it went against are drawn.
+// the load it went against is the one drawn.
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, test, vi } from "vitest";
@@ -296,7 +296,7 @@ test("after its own write the view is told to wait until the bytes the write lef
   await act(async () => m.root.unmount());
 });
 
-test("a file saved by someone else after the write ends the wait too: the bytes the write went against are gone", async () => {
+test("any other load drawn after the write ends the wait, whatever its bytes: saved by someone else, or the bytes before come back", async () => {
   const left = await versionOfBytes(new TextEncoder().encode("PK the reply, accepted"));
   const m = mount(
     () => ({ revisions_decided: { before: "cp1", checkpoint: "cp2", left } }) as CommandOutcome,
@@ -307,7 +307,14 @@ test("a file saved by someone else after the write ends the wait too: the bytes 
   m.relist(left);
   await act(async () => void (await seen.props!.review!.accept([4], "a")));
   expect(seen.props!.redrawing).toBe(true);
-  // Word saved the file before Clauseo drew what its write left: the write's own bytes never come
+  // the bytes before come back before what the write left was ever drawn (the matter's Undo, a file copied over):
+  // the write's own bytes never come, and the keys are not held for them
+  await m.render("b");
+  await m.draw("b");
+  expect(seen.props!.redrawing).toBe(false);
+  // a second write, then Word saves the file before Clauseo drew what the write left
+  await act(async () => void (await seen.props!.review!.accept([4], "b")));
+  expect(seen.props!.redrawing).toBe(true);
   m.rewrite(new TextEncoder().encode("PK the reply, saved in Word"));
   await m.render("c");
   await m.draw("c");
