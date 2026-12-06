@@ -15,6 +15,7 @@ import { quoteText } from "@clauseo/components/clauseo/quote-text.ts";
 import { Pasted } from "../paste-chip-state.tsx";
 import { RoomClicking } from "../states.tsx";
 import { WordLockDialog } from "@clauseo/components/clauseo/draft-review.tsx";
+import { DocxState } from "../docx-states.tsx";
 import { previewWords, readerWords, threadWords, versionWords } from "../words.ts";
 
 const SCREEN = "room/preview";
@@ -141,6 +142,25 @@ ENTRIES.push({
   screen: SCREEN,
   ...pane,
   render: () => <PdfState marked />,
+});
+// a reply, a resolve or an Undo of one, refused because the Word file changed since it was shown: the bar says so
+ENTRIES.push({
+  id: "PDF-43",
+  words: previewWords(
+    "This file changed after it was shown, so nothing was written. It now shows the file as it is.",
+  ),
+  screen: SCREEN,
+  ...pane,
+  render: () => (
+    <DocxState
+      review={{
+        refused: {
+          sentence:
+            "This file changed after it was shown, so nothing was written. It now shows the file as it is.",
+        },
+      }}
+    />
+  ),
 });
 // Word holding the file while the lawyer writes to a comment from the Word preview: the lock's dialog
 ENTRIES.push({

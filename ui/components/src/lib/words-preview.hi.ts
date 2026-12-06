@@ -42,6 +42,9 @@ export const HI = {
   "The matter's folder didn't answer in time.": "मामले के फ़ोल्डर ने समय पर जवाब नहीं दिया।",
   "Clauseo couldn't show this document.": "Clauseo यह दस्तावेज़ नहीं दिखा सका।",
   "Try again": "फिर से प्रयास करें",
+  // a reply, a resolve or an Undo of one, written to a Word file that changed since it was shown (word-tab.tsx)
+  "This file changed after it was shown, so nothing was written. It now shows the file as it is.":
+    null,
   // words chosen in a document
   "Ask about this": "इसके बारे में पूछें",
   Copy: "कॉपी करें",

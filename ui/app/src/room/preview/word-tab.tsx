@@ -11,6 +11,7 @@
 import { WordLockDialog } from "@clauseo/components/clauseo/draft-review.tsx";
 import { useDisplay } from "@clauseo/components/lib/display.ts";
 import { errorWordsOf } from "@clauseo/components/lib/words-errors.ts";
+import { pw } from "@clauseo/components/lib/words-preview.ts";
 import { rdt } from "@clauseo/components/lib/words-reader.ts";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { DocVersion } from "../../transport/protocol.ts";
@@ -21,6 +22,8 @@ import { versionOfBytes } from "./doc-version.ts";
 import type { DocViewProps } from "./view.ts";
 import { WordView, type WordReviewProps } from "./word/word-chunk.ts";
 
+/** The host's refusal of a write named from bytes the file no longer is. */
+const STALE = "word.revisions_stale";
 const NO_REVISIONS: RevisionsView | null = null;
 const NO_COMMENTS: CommentsView | null = null;
 const noComments = () => NO_COMMENTS;
@@ -93,10 +96,20 @@ export default function WordTab(props: DocViewProps) {
             : null,
     [at],
   );
-  // the host's refusal of the last decision, or what the last comment write came to that the bar should say
-  const refused =
-    s?.refused ??
-    (c?.unversioned === true ? { code: UNVERSIONED } : c?.refused ? { code: c.refused } : null);
+  // the host's refusal of the last decision, or what the last comment write came to that the bar should say: a
+  // comment write refused because the file changed says so in its own words (the decisions' speak of the list)
+  const written = c?.unversioned === true ? UNVERSIONED : (c?.refused ?? null);
+  const sentence =
+    s?.refused != null
+      ? errorWordsOf(lang, s.refused)
+      : written === STALE
+        ? pw(
+            lang,
+            "This file changed after it was shown, so nothing was written. It now shows the file as it is.",
+          )
+        : written !== null
+          ? errorWordsOf(lang, { code: written })
+          : null;
   const again = s?.refused?.again ?? null;
   const review: WordReviewProps | null =
     revisions === null || s === null
@@ -111,10 +124,10 @@ export default function WordTab(props: DocViewProps) {
           held: s.locked !== null,
           // the host's refusal as a sentence, with Try again where the same decision can go again
           refused:
-            refused === null
+            sentence === null
               ? null
               : {
-                  sentence: errorWordsOf(lang, refused),
+                  sentence,
                   ...(again === null
                     ? {}
                     : { way: { label: rdt(lang, "Try again"), onPress: () => revisions.again() } }),
@@ -157,7 +170,11 @@ export default function WordTab(props: DocViewProps) {
                 reply: (id, text, from) => writes.reply(id, text, hashOf(from)),
                 resolve: (id, from) => writes.resolve(id, hashOf(from)),
                 reopen: (id, from) => writes.reopen(id, hashOf(from)),
-                undoable: last === null ? null : { id: last.id, act: last.act },
+                // only while the file is still what the write left: the host would refuse it otherwise
+                undoable:
+                  last === null || s?.list?.version !== last.left
+                    ? null
+                    : { id: last.id, act: last.act },
                 undo: () => writes.undo(),
                 busy: c.busy,
                 held: c.held,

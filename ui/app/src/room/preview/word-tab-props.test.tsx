@@ -210,3 +210,39 @@ test("a comment write names the drawn bytes too; a refused one rejects for the v
   });
   await act(async () => m.root.unmount());
 });
+
+const written = (left: string): CommandOutcome =>
+  ({ comment_written: { before: "cp1", checkpoint: "cp2", left } }) as CommandOutcome;
+
+test("a comment write's Undo is offered only while the file is what the write left", async () => {
+  const m = mount(() => written("after"), null);
+  await m.render();
+  await m.draw();
+  const drawn = await versionOfBytes(BYTES);
+  // the list read after the reply is of the bytes the reply left: Undo is offered
+  m.relist("after");
+  await act(async () => void (await seen.props!.comments!.reply("11", "Agreed.", "a")));
+  expect(seen.props!.comments!.undoable).toEqual({ id: "11", act: "reply" });
+  // the file changed again since (Word saved it): the list reads another version, and Undo goes
+  m.relist(drawn);
+  await act(async () => void (await seen.props!.comments!.resolve("12", "a")));
+  m.relist("someone-else's");
+  await act(async () => void (await seen.props!.comments!.reply("13", "Seen.", "a")));
+  expect(seen.props!.comments!.undoable).toBeNull();
+  await act(async () => m.root.unmount());
+});
+
+test("a comment write refused because the file changed says so in its own words", async () => {
+  const m = mount(() => {
+    throw { code: "word.revisions_stale", message: "changed", retryable: false };
+  }, null);
+  await m.render();
+  await m.draw();
+  await act(async () => {
+    await seen.props!.comments!.reply("11", "Agreed.", "a").catch(() => {});
+  });
+  expect(seen.props!.review!.refused?.sentence).toBe(
+    "This file changed after it was shown, so nothing was written. It now shows the file as it is.",
+  );
+  await act(async () => m.root.unmount());
+});
