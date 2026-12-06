@@ -200,7 +200,8 @@ converted document. From there they can call any IPC command the page can reach.
   stand inside the folder's, and the marker is read by its path, so a folder swapped between the
   two is not caught there. Every refusal of that kind is the same empty 404. The tag is the open
   file's identity (device, inode, length, modification and change times), read before and after
-  the bytes, so two versions of a file never join; at most four reads run at once. The app's CSP
+  the bytes, so two versions of a file never join; at most four reads run at once and at most 64
+  wait, each within the folder bound. The app's CSP
   names the scheme in `connect-src` only. pdf.js parses the file in a module worker of the app's
   origin, started through the Trusted Types policy, with no eval and no WebAssembly, and fetches
   nothing itself; a link in a PDF or a Word file to the web goes through `open_external`'s

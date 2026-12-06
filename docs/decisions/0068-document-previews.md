@@ -50,8 +50,9 @@ its `Origin` is exactly the app's (`browser_scheme::from_app`, the rule `clauseo
   of a file. Measured per range on the mini: two fstat 0.9 µs; a SHA-256 of a 4.2 MB PDF, the other
   identity weighed, 1.3 ms.
 - The reads run on a thread of their own for at most `FOLDER_WAIT` (a share that does not answer is
-  503), never on the async runtime, at most four at once, each counted until its thread ends (past
-  that, 503). Nothing is logged.
+  503), never on the async runtime, at most four at once, each counted until its thread ends; a
+  request past them waits its turn within the same bound (pdf.js asks for several ranges together),
+  and one past 64 waiting, or still waiting at the bound, is 503. Nothing is logged.
 - The CSP names the scheme in `connect-src` only (`clauseo-paper: https://clauseo-paper.localhost`).
 
 The window learns that a file changed from the papers list, which live papers already keeps
