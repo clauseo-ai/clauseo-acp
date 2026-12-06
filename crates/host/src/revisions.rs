@@ -211,9 +211,7 @@ fn decide(matter: &mut Matter, job: &RevisionsJob) -> Result<Decided, Error> {
     let chunks = parse::named_chunks(&check, ids, MAX_REVISIONS)?;
     let out = edit_in_chunks(&run, job, &copy.read, decision, &chunks)?;
     // the bytes about to be written, by their version: what an Undo of this write must still find
-    let left = std::fs::read(&out)
-        .map(|bytes| DocVersion::from_bytes(Sha256::digest(&bytes).into()))
-        .map_err(|err| io_error("read the edited copy", &err))?;
+    let left = left_of(&out, clauseo_matters::FILE_CAP_BYTES)?;
     let request = ReplaceFile {
         path: &job.path,
         expected: &copy.read,
@@ -224,6 +222,7 @@ fn decide(matter: &mut Matter, job: &RevisionsJob) -> Result<Decided, Error> {
         at,
     };
     let replaced = matter.replace_file(&request)?;
+    let left = written_left(left, &out)?;
     let entry = |id: CheckpointId| matter.timeline().iter().rev().find(|e| e.id == id).copied();
     let before = entry(replaced.before);
     let reused = match replaced.checkpoint.as_ref().map(|taken| taken.outcome) {
@@ -332,6 +331,32 @@ impl Copy {
             .map_err(|err| io_error("copy the file", &err))?;
         let version = DocVersion::from_bytes(Sha256::digest(&bytes).into());
         Ok(Self { read, version })
+    }
+}
+
+/// The version of the edited copy at `out`, the bytes a write is about to put in the matter;
+/// `None`, unread, past `cap` bytes: the replacement refuses a copy over the matters' cap, so
+/// one is never read whole into memory only to be refused (512 MB, and on Windows a file that
+/// size is filled and scanned as it is read).
+pub(crate) fn left_of(out: &Path, cap: u64) -> Result<Option<DocVersion>, Error> {
+    let len = std::fs::metadata(out)
+        .map_err(|err| io_error("read the edited copy", &err))?
+        .len();
+    if len > cap {
+        return Ok(None);
+    }
+    std::fs::read(out)
+        .map(|bytes| Some(DocVersion::from_bytes(Sha256::digest(&bytes).into())))
+        .map_err(|err| io_error("read the edited copy", &err))
+}
+
+/// The version of what a replacement that went through wrote: `left`, or, should a copy past
+/// the cap have been taken (a matter whose cap is set higher), the copy read now.
+pub(crate) fn written_left(left: Option<DocVersion>, out: &Path) -> Result<DocVersion, Error> {
+    match left {
+        Some(left) => Ok(left),
+        None => left_of(out, u64::MAX)?
+            .ok_or_else(|| Error::refused(ErrorCode::Internal, "the edited copy was not read")),
     }
 }
 

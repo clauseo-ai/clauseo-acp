@@ -6,8 +6,7 @@
 //! (`matter.file_locked`).
 
 use clauseo_matters::{CheckpointOutcome, Matter, ReplaceFile};
-use clauseo_protocol::{CheckpointKind, CommentAct, DocVersion, ErrorCode};
-use sha2::{Digest as _, Sha256};
+use clauseo_protocol::{CheckpointKind, CommentAct, ErrorCode};
 
 use super::{Act, Copy, Decided, RevisionsJob, io_error, stetdoc};
 use crate::error::Error;
@@ -111,9 +110,7 @@ pub(super) fn write_comment(matter: &mut Matter, job: &RevisionsJob) -> Result<D
         true,
     )?;
     // the bytes about to be written, by their version: what an Undo of this write must still find
-    let left = std::fs::read(&out)
-        .map(|bytes| DocVersion::from_bytes(Sha256::digest(&bytes).into()))
-        .map_err(|err| io_error("read the edited copy", &err))?;
+    let left = super::left_of(&out, clauseo_matters::FILE_CAP_BYTES)?;
     let request = ReplaceFile {
         path: &job.path,
         expected: &copy.read,
@@ -124,6 +121,7 @@ pub(super) fn write_comment(matter: &mut Matter, job: &RevisionsJob) -> Result<D
         at,
     };
     let replaced = matter.replace_file(&request)?;
+    let left = super::written_left(left, &out)?;
     let entry = |id| matter.timeline().iter().rev().find(|e| e.id == id).copied();
     let before = entry(replaced.before);
     let reused = match replaced.checkpoint.as_ref().map(|taken| taken.outcome) {

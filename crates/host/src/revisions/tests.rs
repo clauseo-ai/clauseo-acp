@@ -397,3 +397,19 @@ fn a_comment_is_held_by_its_head_line_and_words_that_quote_another_head_name_non
     assert!(super::comment::holds(&view, 0));
     assert!(!super::comment::holds(&view, 12));
 }
+
+/// The edited copy's version is read only within the cap: past it the copy is left unread (the
+/// replacement refuses it), so 512 MB is never read into memory to be refused.
+#[test]
+fn an_edited_copy_past_the_cap_is_not_read() {
+    let dir = std::env::temp_dir().join(format!("clauseo-left-of-{}", std::process::id()));
+    crate::write::create_dir_all(&dir).unwrap();
+    let out = dir.join("out.docx");
+    crate::write::write_file(&out, b"PK edited").unwrap();
+    assert_eq!(super::left_of(&out, 8).unwrap(), None);
+    let read = super::left_of(&out, 9).unwrap();
+    let hash: [u8; 32] = <sha2::Sha256 as sha2::Digest>::digest(b"PK edited").into();
+    assert_eq!(read, Some(super::DocVersion::from_bytes(hash)));
+    assert_eq!(super::written_left(None, &out).unwrap(), read.unwrap());
+    crate::write::remove_dir_all(&dir).unwrap();
+}
