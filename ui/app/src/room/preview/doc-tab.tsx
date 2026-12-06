@@ -43,6 +43,8 @@ export type DocTabActs = {
   readonly onOpenOutside: (tab: DocTab) => void;
   readonly onLinkOut: (url: string, shown: string) => void;
   readonly onAsk?: (tab: DocTab, quote: Quote) => void;
+  /** Opens the tab's file's tracked changes in the papers' panel (view.ts's onReview). */
+  readonly onReview?: (tab: DocTab) => void;
   /** Where a .docx's tracked changes are read and decided (view.ts's host). */
   readonly host?: { readonly transport: HostTransport; readonly matter: MatterId };
   readonly setExpanded: (file: string | null) => void;
@@ -78,7 +80,7 @@ export function DocTabPanel({
       )(file),
     [bytes, transport, platform, file],
   );
-  const { onAsk, host } = acts;
+  const { onAsk, onReview, host } = acts;
   // a press the view was already given before it was put away and mounted again: its marks, not its going there
   const [given] = useState(() => acts.gone(file));
   const at = useMemo(
@@ -109,6 +111,7 @@ export function DocTabPanel({
           }}
           onLinkOut={acts.onLinkOut}
           {...(onAsk === undefined ? {} : { onAsk: (quote: Quote) => onAsk(tab, quote) })}
+          {...(onReview === undefined ? {} : { onReview: () => onReview(tab) })}
           {...(host === undefined || tab.kind !== "word" ? {} : { host })}
         />
       </Suspense>

@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-// What the Word tab (word-tab.tsx) hands the Word view (word/word-props.ts), the view stood in for: an answer's marks,
+// What the Word tab (word-tab.tsx) hands the Word view (word/word-props.ts), the view stood in for, with the page's
+// writes on (word-writes.ts; off in 0.1.1, where word-tab-read-only.test.tsx holds): an answer's marks,
 // the one in hand and the way back; the kept place; and every write naming the exact bytes on screen. Each load's
 // bytes are hashed as the host hashes a file; a decision or a comment write carries the hash of the load the view says
 // it drew (onDrawn), never the list's version, so a list read from a newer file while the old one is on screen cannot
@@ -24,6 +25,8 @@ vi.mock("./word/word-chunk.ts", () => ({
     return null;
   },
 }));
+// the binder as it stands with the page's writes on, so 0.1.2 turns them on with every test of them still holding
+vi.mock("./word-writes.ts", () => ({ WORD_PAGE_WRITES: true }));
 const { default: WordTab } = await import("./word-tab.tsx");
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

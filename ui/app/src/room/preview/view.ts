@@ -57,6 +57,9 @@ export type DocViewProps = {
   readonly onLinkOut: (url: string, shown: string) => void;
   /** Ask about this, with the words chosen; absent, the view offers Copy alone. */
   readonly onAsk?: (quote: Quote) => void;
+  /** Opens this file's tracked changes in the papers' panel, where they are decided while the Word page reads only
+   * (word-writes.ts); absent where the room has no list to show. */
+  readonly onReview?: () => void;
   /** Where a .docx's tracked changes are read and decided, through the path that exists (word/revisions.ts, which
    * the Word view's chunk loads): the transport and the matter. Absent for a PDF, and where the room has no host. */
   readonly host?: { readonly transport: HostTransport; readonly matter: MatterId };

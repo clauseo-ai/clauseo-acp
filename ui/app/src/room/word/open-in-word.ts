@@ -19,6 +19,7 @@ import type { HostTransport } from "../../transport/host-transport.ts";
 import type { FileRefId, MatterId } from "../../transport/protocol.ts";
 import { mt } from "@clauseo/components/lib/words-matters.ts";
 import { refusalOf, type ListedPapers, type PreviewPress } from "../open.ts";
+import { WORD_PAGE_WRITES } from "../preview/word-writes.ts";
 import { isDocx, isWordFile } from "./lock.ts";
 
 /** How a press went: the refusal's code, or null when it opened, the lawyer declined, or an open of the same file was
@@ -143,7 +144,8 @@ export function useWordOpeners(
           label: rdt(lang, "Tracked changes"),
           transport,
           matter,
-          review: () => preview?.(p.file, p.path, { change: "first" }) === true,
+          // while the Word page reads only (preview/word-writes.ts), the list stands in the tiles' place, as in 0.1.0
+          review: () => WORD_PAGE_WRITES && preview?.(p.file, p.path, { change: "first" }) === true,
         };
         word.set(p.path, {
           label: rdt(lang, "Open in Word"),

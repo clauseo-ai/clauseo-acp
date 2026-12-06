@@ -685,6 +685,7 @@ function RoomFrame({
                         matter={listed.matter}
                         papers={papers}
                         word={word}
+                        review={docPane.review}
                       />
                     )
                   }

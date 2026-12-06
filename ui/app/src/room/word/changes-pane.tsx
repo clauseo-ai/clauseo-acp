@@ -18,6 +18,7 @@ import type { HostTransport } from "../../transport/host-transport.ts";
 import type { MatterId, Revision, Timestamp } from "../../transport/protocol.ts";
 import { clockOf, localZone, stampOf } from "../when.ts";
 import { Revisions } from "./revisions.ts";
+import { BackToDocument } from "../preview/review-way.tsx";
 
 const KINDS: readonly TrackedKind[] = ["insert", "delete", "move", "format"];
 const PLACES: readonly TrackedPlace[] = ["header_footer", "note", "comment"];
@@ -42,17 +43,20 @@ const rowOf = (r: Revision, now: Timestamp, zone: string, lang: Lang): TrackedCh
   text: r.text ?? null,
 });
 
-/** The tracked changes of `path`, a .docx of the matter, with Back to the wall. */
+/** The tracked changes of `path`, a .docx of the matter, with Back to the wall; opened from the file's preview,
+ * with the way back to it too (`onDocument`). */
 export function ChangesPane({
   transport,
   matter,
   path,
   onBack,
+  onDocument,
 }: {
   transport: HostTransport;
   matter: MatterId;
   path: string;
   onBack: () => void;
+  onDocument?: () => void;
 }) {
   const { lang } = useDisplay();
   const [revisions] = useState(() => new Revisions(transport, matter, path));
@@ -68,6 +72,7 @@ export function ChangesPane({
         : null;
   return (
     <>
+      {onDocument !== undefined && <BackToDocument onPress={onDocument} />}
       <WordChanges
         file={file}
         changes={s.list?.revisions.map((r) => rowOf(r, s.readAt, zone, lang)) ?? null}
@@ -102,6 +107,7 @@ export function ChangesPane({
         file={file}
         open={s.locked !== null}
         act={s.lockAct}
+        busy={s.sending}
         onClose={() => revisions.closeLock()}
         onTryAgain={() => revisions.again()}
       />

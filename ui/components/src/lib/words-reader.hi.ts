@@ -116,6 +116,9 @@ export const HI = {
   "Change by {who}, {when}": "{who} का बदलाव, {when}",
   // a Word document's own tracked changes, from its tile on the wall (provisional Hindi)
   "Tracked changes": "ट्रैक किए गए बदलाव",
+  // the Word preview's way to the tracked changes, and back, while the page reads only (provisional Hindi)
+  "Accept or reject changes": "बदलाव स्वीकार या अस्वीकार करें",
+  "Back to the document": "दस्तावेज़ पर वापस जाएँ",
   "No tracked changes in this file.": "इस फ़ाइल में कोई ट्रैक किया गया बदलाव नहीं है।",
   "Formatting changed": "फ़ॉर्मैटिंग बदली गई",
   Moved: "जगह बदली गई",

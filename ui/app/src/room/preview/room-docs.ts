@@ -5,7 +5,16 @@
 // The press is made before the pane's tab state exists, so it is one stable function for the room's life that reaches
 // the tabs once they do (usePreviewPress). Ask about this puts the words chosen in the open conversation's composer as a
 // quote's chip (ask-quote.ts), the reading size giving the conversation back first.
-import { createElement, lazy, Suspense, useCallback, useEffect, useMemo, useRef } from "react";
+import {
+  createElement,
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { MatterId, ThreadId } from "../../transport/protocol.ts";
 import { quietly, type PreviewPress } from "../open.ts";
 import type { RoomHosts } from "../room-hosts.ts";
@@ -50,6 +59,12 @@ export type RoomDocPane = {
     readonly onCloseDoc: (file: string) => void;
     /** The pane's tab pressed: a document's counts as the most recent in front (doc-tabs.ts's show). */
     readonly onTab: (tab: PaneTab) => void;
+  };
+  /** A tab's ask to show its file's tracked changes in the papers' panel (`n` counts the asks, so the same file asked
+   * again shows again), and the way from that list back to the file's tab. */
+  readonly review: {
+    readonly asked: { readonly file: string; readonly path: string; readonly n: number } | null;
+    readonly toDocument: (file: string, path: string) => void;
   };
 };
 
@@ -127,6 +142,20 @@ export function useRoomDocPane(
   );
   const canQuote = useCanQuote(transport);
   const { kept, keep, gone, went } = docs;
+  const [asked, setAsked] = useState<RoomDocPane["review"]["asked"]>(null);
+  const show = docs.show;
+  const onReview = useCallback(
+    (tab: DocTab) => {
+      setExpanded(null);
+      setAsked((before) => ({ file: tab.file, path: tab.path, n: (before?.n ?? 0) + 1 }));
+      show("papers");
+    },
+    [setExpanded, show],
+  );
+  const toDocument = useCallback(
+    (file: string, path: string) => void preview(file, path),
+    [preview],
+  );
   const acts = useMemo<DocTabActs>(
     () => ({
       transport,
@@ -157,6 +186,7 @@ export function useRoomDocPane(
                 }
               : {}),
           }),
+      onReview,
       setExpanded,
       kept,
       keep,
@@ -164,6 +194,7 @@ export function useRoomDocPane(
       went,
     }),
     [
+      onReview,
       transport,
       matter,
       refusals,
@@ -202,5 +233,6 @@ export function useRoomDocPane(
     docs,
     kind: fileOfTab(docs.tab) === null ? docs.tab : "doc",
     pane: { tab: docs.tab, docs: shown, onCloseDoc: docs.close, onTab: docs.show },
+    review: { asked, toDocument },
   };
 }

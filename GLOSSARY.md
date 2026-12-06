@@ -66,7 +66,7 @@ the same thing. Lawyer-facing words are marked (UI).
 | Skill | A packaged instruction set in Agent Skills format (`SKILL.md`). | recipe, macro |
 | Workspace | Only Anthropic's API workspace, as named in limit reasons (`LimitStopReason::WorkspaceCredits`, `WorkspaceSpendCap`); those logged names stay. Never a matter. | |
 | Principal | Who made a call; only `LocalDesktop` today. | user (for this) |
-| Preview (UI) | A paper of the matter shown inside Clauseo as a tab of the documents pane, or over the whole window: a PDF or a Word document (`ui/app/src/room/preview/`, decision record 0068), its bytes read over `clauseo-paper` by its file ref. | viewer, document view |
+| Preview (UI) | A paper of the matter shown inside Clauseo as a tab of the documents pane, or over the whole window: a PDF or a Word document (`ui/app/src/room/preview/`, decision record 0068), its bytes read over `clauseo-paper` by its file ref. A Word preview reads only in 0.1.1 (`word-writes.ts`): its changes are decided in the tracked-changes list. | viewer, document view |
 | Mark (UI) | A passage an answer links in a paper, drawn over its preview in the relied tone and numbered when the answer links two or more; never written into the file (decision record 0068). | annotation |
 | Quote (UI) | Words chosen in a preview and put in the composer by Ask about this: a chip there and in the sent question, plain text to the agent (`quote-text.ts`, decision record 0068). | snippet, clipping |
 | Blank app | The empty Tauri shell, kept as the control for memory and start-up budgets. | hello world |

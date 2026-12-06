@@ -207,6 +207,19 @@ lock's dialog, and Clauseo's own changes named by `CLAUSEO_AUTHOR` (the profile'
 The wall's Tracked changes and the change note open the preview at the first change; a window with
 no way to a paper's bytes opens papers with their programs, as before.
 
+**Off in 0.1.1: the page reads only.** Deciding changes and answering comments from inside the page
+is built and switched off by one constant, `preview/word-writes.ts`'s `WORD_PAGE_WRITES`, because a
+third review of the page's paths from a press to a write still found ways a press could decide or
+answer something other than what was on screen. Off, the tab gives the view no `review`, no
+`comments` and no `redrawing`, so the page draws no review bar keys, change card buttons, Reply,
+Resolve or Reopen, and A and R do nothing; it still draws the three views, every change and comment
+thread, the filter by person, Find, marks, Ask about this, its kept place and reloads in place. A
+lawyer decides in the tracked-changes list of 0.1.0 (`room/word/changes-pane.tsx`), which lists the
+host's changes for the bytes it read and sends those ids with that version: the wall's Tracked changes
+opens it again, and the tab's Accept or reject changes opens it for the tab's file, with Back to the
+document. The host's commands for comments and `UndoWordEdit` stay. Turning the constant on restores
+the binding described here.
+
 The view draws what Word draws as far as a continuous page can: each section's header stands at its
 start and its footer at its end, once, never repeated per page: the preview is one continuous page,
 not a print layout. Calibri and Cambria exist on a Mac only inside Office, so the view carries their

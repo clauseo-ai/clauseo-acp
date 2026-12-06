@@ -15,12 +15,13 @@ import { useRoom } from "@clauseo/components/clauseo/room-scope.ts";
 import { late } from "@clauseo/components/lib/late.ts";
 import { t } from "@clauseo/components/lib/words.ts";
 import { LayerProvider } from "@clauseo/components/ui/layer.tsx";
-import { lazy, Suspense, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import type { Papers } from "./host-next.ts";
 import { PaperRow, PaperTree } from "./paper-list.tsx";
 import { keepOpenFolders, keptOpenFolders, openOfItself, paperTree } from "./paper-tree.ts";
 import { awayWords, wallItems } from "./wall-away.ts";
 import type { WordOpen, WordOpened } from "./word/open-in-word.ts";
+import type { RoomDocPane } from "./preview/room-docs.ts";
 
 const WallSaid = lazy(() =>
   late(import("./thread/list.tsx")).then((m) => ({ default: m.WallSaid })),
@@ -50,10 +51,13 @@ export function PaperWall({
   papers,
   word,
   matter,
+  review,
 }: {
   papers: Papers;
   word: WordOpen;
   matter: string;
+  /** A document tab's ask to show its file's tracked changes here, and the way back to that tab (room-docs.ts). */
+  review?: RoomDocPane["review"];
 }) {
   "use no memo";
   const { id } = useRoom();
@@ -76,7 +80,21 @@ export function PaperWall({
     path: string;
     file: string;
     Pane: ChangesChunk["ChangesPane"];
+    /** Asked from the file's document tab: the list offers the way back to it. */
+    fromDocument?: boolean;
   } | null>(null);
+  // a document tab asked for its file's tracked changes: they stand in the tiles' place, as the tile's press puts them
+  const asked = review?.asked ?? null;
+  useEffect(() => {
+    if (asked === null) return;
+    void loadChanges().then(
+      (m) => {
+        setSaid(null);
+        setChanges({ path: asked.path, file: asked.file, Pane: m.ChangesPane, fromDocument: true });
+      },
+      (error: unknown) => console.warn(`the tracked changes did not load: ${String(error)}`),
+    );
+  }, [asked]);
   // Back gives the focus to the Tracked changes press it came from, once the tiles are back
   const back = useRef<string | null>(null);
   const saidBy = said && word.wallOpenerFor(said.path);
@@ -92,6 +110,9 @@ export function PaperWall({
           back.current = changes.file;
           setChanges(null);
         }}
+        {...(changes.fromDocument === true && review !== undefined
+          ? { onDocument: () => review.toDocument(changes.file, changes.path) }
+          : {})}
       />
     );
   }

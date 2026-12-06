@@ -1,9 +1,11 @@
 // The Word view in a document tab (decision record 0068): the Word preview (word/word-view.tsx) bound to the tab's
-// plain props (view.ts). Its bytes come whole from `clauseo-paper`; its tracked changes are decided, and its comment
-// threads written, through the host (room/word/revisions.ts, comments.ts), with the Word lock's dialog and Undo;
-// Clauseo's own changes carry its author name. Loaded as its own chunk with the view and its sheet (doc-tab.tsx).
+// plain props (view.ts). Its bytes come whole from `clauseo-paper`. With the page's writes on (word-writes.ts; off in
+// 0.1.1, when the page reads only and its "Accept or reject changes" opens the tracked-changes list), its tracked
+// changes are decided, and its comment threads written, through the host (room/word/revisions.ts, comments.ts), with
+// the Word lock's dialog and Undo; Clauseo's own changes carry its author name. Loaded as its own chunk with the view
+// and its sheet (doc-tab.tsx).
 //
-// Every write names the exact bytes its ids were drawn from: each load's bytes are hashed as the host hashes a file
+// Every write (writes on) names the exact bytes its ids were drawn from: each load's bytes are hashed as the host hashes a file
 // (SHA-256, the host's DocVersion), the view says which load is on screen (onDrawn), and a write carries that load's
 // hash. The host refuses (`word.revisions_stale`) a write when the file is not those bytes, so a change or a comment
 // named from the document on screen never lands on a newer file's. The host's grouping of change ids goes to the view
@@ -18,6 +20,8 @@ import type { DocVersion } from "../../transport/protocol.ts";
 import { CommentWrites, type CommentsView } from "../word/comments.ts";
 import { Revisions, STALE, UNVERSIONED, type RevisionsView } from "../word/revisions.ts";
 import { CLAUSEO_AUTHOR } from "./author.ts";
+import { ReviewWay } from "./review-way.tsx";
+import { WORD_PAGE_WRITES } from "./word-writes.ts";
 import { versionOfBytes } from "./doc-version.ts";
 import { withRetries } from "./range-retry.ts";
 import type { DocViewProps } from "./view.ts";
@@ -199,8 +203,15 @@ export default function WordTab(props: DocViewProps) {
       ? s.list.revisions.map((r) => r.ids)
       : null;
   const last = c?.last ?? null;
+  // the page reads only while WORD_PAGE_WRITES is off: no review, no comment writes, nothing to wait for; the file's
+  // changes are decided in the list, which this press opens
+  const pageWrites = WORD_PAGE_WRITES;
+  const onReview = props.onReview;
   return (
     <>
+      {!pageWrites && onReview !== undefined && (s?.list?.total ?? 0) > 0 && (
+        <ReviewWay onPress={onReview} />
+      )}
       <WordView
         name={props.name}
         load={load}
@@ -211,7 +222,7 @@ export default function WordTab(props: DocViewProps) {
         onOpenInWord={props.onOpenOutside}
         openAt={openAt}
         revisions={grouped}
-        review={review}
+        review={pageWrites ? review : null}
         clauseoAuthor={CLAUSEO_AUTHOR}
         onAsk={(words) => onAsk?.({ text: words })}
         // the words on the link as the lawyer sees them; none known, the address alone, which always asks
@@ -219,14 +230,16 @@ export default function WordTab(props: DocViewProps) {
         onDrawn={setDrawn}
         // a write of this tab went in and the load it went against is still the one drawn (what it left unknown, or an
         // Undo's: a write leaves other bytes, so the wait ends at the next load)
-        redrawing={left !== null && drawn === left.from && drawnHash !== left.hash}
+        {...(pageWrites
+          ? { redrawing: left !== null && drawn === left.from && drawnHash !== left.hash }
+          : {})}
         marks={marks}
         hand={at?.again === true ? null : (at?.hand ?? null)}
         {...(at?.onMark === undefined ? {} : { onMark: at.onMark })}
         kept={props.kept}
         onKeep={props.onKeep}
         comments={
-          writes === null || c === null
+          !pageWrites || writes === null || c === null
             ? null
             : {
                 reply: (id, text, from) =>
