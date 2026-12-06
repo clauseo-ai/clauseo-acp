@@ -325,6 +325,8 @@
   .wv[data-expanded] {
     position: fixed;
     inset: 0;
+    /* the insets set its height: the pane's 100% would push its foot past the window by the top's lead */
+    height: auto;
     z-index: 50;
     padding: 0 var(--s6) var(--s4);
     background: var(--ground);
