@@ -239,7 +239,7 @@ test("a comment write refused because the file changed says so in its own words"
   await m.render();
   await m.draw();
   await act(async () => {
-    await seen.props!.comments!.reply("11", "Agreed.", "a").catch(() => {});
+    await Promise.resolve(seen.props!.comments!.reply("11", "Agreed.", "a")).catch(() => {});
   });
   expect(seen.props!.review!.refused?.sentence).toBe(
     "This file changed after it was shown, so nothing was written. It now shows the file as it is.",

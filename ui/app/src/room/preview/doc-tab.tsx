@@ -85,10 +85,23 @@ export function DocTabPanel({
     () => (tab.at !== null && tab.at.n <= given ? { ...tab.at, again: true } : tab.at),
     [tab.at, given],
   );
-  const { went } = acts;
+  const { went, setExpanded } = acts;
   useEffect(() => {
     if (tab.at !== null) went(file, tab.at.n);
   }, [tab.at, file, went]);
+  // over the whole window, Escape on its own goes back even where the focus fell out of the view (the Expand pressed
+  // is gone once pressed): a key the view or a dialog took is theirs, and one typed in a field is the field's
+  useEffect(() => {
+    if (!expanded) return;
+    const back = (e: KeyboardEvent) => {
+      const on = document.activeElement;
+      if (e.key !== "Escape" || e.defaultPrevented || (on !== null && on !== document.body)) return;
+      e.preventDefault();
+      setExpanded(null);
+    };
+    window.addEventListener("keydown", back);
+    return () => window.removeEventListener("keydown", back);
+  }, [expanded, setExpanded]);
   return (
     <div className="dt" data-testid="doc-tab" data-file={file}>
       <Suspense fallback={<div className="dt-blank" aria-hidden="true" />}>
