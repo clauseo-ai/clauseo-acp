@@ -435,10 +435,20 @@ async function read(bytes: Uint8Array): Promise<Doc> {
   // the file by what the file calls it, never by position: a comment by its w:id (two comments whose ids swap leave
   // their positions as they were), a note by its kind, label and words. A block kept across a reload is one whose
   // every such thing is the same (render/page.ts).
-  // the changes as the host groups them first: an element writes its group's first w:id (data-r), so that is the
-  // block's too
+  // the changes as the host groups them first: an element writes its group's key (data-c), first w:id (data-r) and
+  // author's ink (data-a), so every one of them is the block's too (a move named by its other side, whose w:id
+  // changed, is another block)
   const { list, index } = changes.finish();
-  const named = (h: number) => `${changes.keyOf(h)}#${list[index.get(h) ?? -1]?.ids[0] ?? ""}`;
+  const names = new Map<number, string>();
+  const named = (h: number) => {
+    let n = names.get(h);
+    if (n === undefined) {
+      const c = list[index.get(h) ?? -1];
+      n = JSON.stringify([changes.keyOf(h), c?.key, c?.ids, c?.author]);
+      names.set(h, n);
+    }
+    return n;
+  };
   const noteSigs = new Map<number, string>();
   const looks = function (this: unknown, k: string, v: unknown): unknown {
     if (k === "ch" && Array.isArray(v)) return v.map(named);

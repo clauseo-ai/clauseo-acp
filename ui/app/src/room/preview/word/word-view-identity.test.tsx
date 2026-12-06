@@ -177,3 +177,32 @@ test("comments whose ids swap, in the same order and words, are anchored by thei
   await press(card?.querySelector("[data-testid=wv-resolve]") ?? null);
   expect(resolved).toEqual(["2"]);
 });
+
+test("a block kept across a reload names its move by the move as it is now: the other side's w:id changing redraws it", async () => {
+  const at = `w:author="Asha" w:date="2026-12-05T20:39:00Z"`;
+  // the move's two sides, its destination's w:id lower than its source's: the move is named by its source
+  const move = (from: number) =>
+    docx({
+      body:
+        p(
+          r("Old: ") +
+            `<w:moveFromRangeStart w:id="20" w:name="move1" ${at}/><w:moveFrom w:id="${from}" ${at}>${r("Thirty days.")}</w:moveFrom><w:moveFromRangeEnd w:id="20"/>`,
+        ) +
+        p(
+          r("New: ") +
+            `<w:moveToRangeStart w:id="21" w:name="move1" ${at}/><w:moveTo w:id="3" ${at}>${r("Thirty days.")}</w:moveTo><w:moveToRangeEnd w:id="21"/>`,
+        ),
+    });
+  const named = () =>
+    new Set(
+      [...host!.querySelectorAll<HTMLElement>("[data-c]:not(.wn)")].map((e) => e.dataset["c"]),
+    );
+  await show(await move(5));
+  expect(named().size).toBe(1);
+  // Word numbers the source again; the destination's paragraph is the same in every word and w:id
+  await show(await move(7), { version: "2" });
+  // every piece of the move names the move the file now holds: one change, one step, both sides ringed
+  expect(named().size).toBe(1);
+  expect(said()).toBe("Change 1 of 1");
+  expect(ringed().map((e) => e.textContent)).toEqual(["Thirty days.", "Thirty days."]);
+});
