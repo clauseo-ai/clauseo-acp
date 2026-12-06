@@ -98,18 +98,25 @@ pub(crate) fn open(folder: &Path, path: &Path, matter: MatterId) -> Result<Held,
             return Err(Failed::Gone);
         }
     }
-    let tag = tag_of(&file)?;
+    // the length served and the tag's from one look at the handle: a file that grows between two
+    // looks is never served at one length under the other's tag
+    let (len, tag) = look(&file)?;
     Ok(Held {
-        len: metadata.len(),
+        len,
         file,
         media,
         tag,
     })
 }
 
+/// The open file's length and tag, from one look at its handle: see the module.
+pub(crate) fn look(file: &File) -> Result<(u64, String), Failed> {
+    os::identity(file).map_err(|_refused| Failed::Gone)
+}
+
 /// The open file's tag, from its handle: see the module.
 pub(crate) fn tag_of(file: &File) -> Result<String, Failed> {
-    os::identity(file).map_err(|_refused| Failed::Gone)
+    look(file).map(|(_, tag)| tag)
 }
 
 #[cfg(unix)]
@@ -177,9 +184,10 @@ pub(crate) mod os {
         at(&dir, last, PLAIN).map_err(gone)
     }
 
-    pub(super) fn identity(file: &File) -> io::Result<String> {
+    /// The file's length and its tag, from one `fstat`.
+    pub(super) fn identity(file: &File) -> io::Result<(u64, String)> {
         let m = file.metadata()?;
-        Ok(format!(
+        let tag = format!(
             "{:x}-{:x}-{:x}-{:x}-{:x}-{:x}-{:x}",
             m.len(),
             m.dev(),
@@ -188,7 +196,8 @@ pub(crate) mod os {
             m.mtime_nsec(),
             m.ctime(),
             m.ctime_nsec()
-        ))
+        );
+        Ok((m.len(), tag))
     }
 }
 

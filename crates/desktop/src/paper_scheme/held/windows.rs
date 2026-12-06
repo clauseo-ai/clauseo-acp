@@ -12,7 +12,6 @@ use std::ffi::OsStr;
 use std::fs::File;
 use std::io;
 use std::os::windows::ffi::OsStrExt as _;
-use std::os::windows::fs::MetadataExt as _;
 use std::os::windows::io::{AsRawHandle as _, FromRawHandle as _, OwnedHandle};
 use std::path::Path;
 
@@ -225,7 +224,9 @@ pub(crate) fn below(root: Root, parts: &[&OsStr], matter: MatterId) -> Result<Fi
     Ok(File::from(part(&dir, last, Kind::File).map_err(gone)?))
 }
 
-pub(super) fn identity(file: &File) -> io::Result<String> {
+/// The file's length and its tag: the length is the one the tag names, both from one
+/// `GetFileInformationByHandle`.
+pub(super) fn identity(file: &File) -> io::Result<(u64, String)> {
     let handle = HANDLE(file.as_raw_handle());
     let mut info = BY_HANDLE_FILE_INFORMATION::default();
     let mut basic = FILE_BASIC_INFO::default();
@@ -240,14 +241,15 @@ pub(super) fn identity(file: &File) -> io::Result<String> {
             size_u32(size_of::<FILE_BASIC_INFO>()),
         )?;
     }
-    let m = file.metadata()?;
-    Ok(format!(
+    let len = (u64::from(info.nFileSizeHigh) << 32) | u64::from(info.nFileSizeLow);
+    let tag = format!(
         "{:x}-{:x}-{:x}{:08x}-{:x}-{:x}",
-        m.file_size(),
+        len,
         info.dwVolumeSerialNumber,
         info.nFileIndexHigh,
         info.nFileIndexLow,
         basic.LastWriteTime,
         basic.ChangeTime
-    ))
+    );
+    Ok((len, tag))
 }
