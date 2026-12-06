@@ -80,7 +80,7 @@ function mount(
     transport,
     root,
     relist: (to: string) => (list = to),
-    rewrite: (to: Uint8Array) => (bytes = to),
+    rewrite: (to: Uint8Array<ArrayBuffer>) => (bytes = to),
     render: () => act(async () => root.render(<WordTab {...props} />)),
     // the view loads the bytes, then says they are drawn
     draw: async () => {
