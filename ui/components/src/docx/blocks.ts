@@ -452,6 +452,7 @@ function table(el: El, ctx: Ctx): Table {
         };
         const bd = bordersOf(cellEdges, own);
         const cell: Cell = { blocks, cs: span, rs: 1, pad: cpad };
+        if (own.size > 0) cell.own = [...own].sort().join("");
         const w = child(tcPr, "w:tcW");
         if (w !== undefined && (w.a["w:type"] ?? "dxa") === "dxa") {
           const px = tw(w.a["w:w"]);

@@ -451,6 +451,64 @@ export function formatEvery(): Promise<Uint8Array> {
   return docx({ ...base(`${body}${table}${p(r("After the table."))}`) });
 }
 
+/** Where a cell's own borders meet a table's: a red boxed cell in a gridded table, a header row with a heavy bottom
+ * line, a cell with no borders in a gridded table, and merged cells, as Word decides which line is drawn where two
+ * meet (the cell's own over the table's, then the heavier, then the style, then the darker). */
+export function tableEdges(): Promise<Uint8Array> {
+  const grid = `<w:tblBorders>${["top", "left", "bottom", "right", "insideH", "insideV"].map((s) => `<w:${s} w:val="single" w:sz="4" w:color="000000"/>`).join("")}</w:tblBorders>`;
+  const edges = (sides: Record<string, string>) =>
+    `<w:tcBorders>${Object.entries(sides)
+      .map(([s, v]) => `<w:${s} ${v}/>`)
+      .join("")}</w:tcBorders>`;
+  const red = `w:val="single" w:sz="12" w:color="C00000"`;
+  const heavy = `w:val="single" w:sz="18" w:color="000000"`;
+  const cell = (words: string, pr = "") =>
+    `<w:tc><w:tcPr><w:tcW w:w="2000" w:type="dxa"/>${pr}</w:tcPr>${p(r(words))}</w:tc>`;
+  const table = (rows: string[]) =>
+    `<w:tbl><w:tblPr><w:tblW w:w="6000" w:type="dxa"/>${grid}</w:tblPr><w:tblGrid><w:gridCol w:w="2000"/><w:gridCol w:w="2000"/><w:gridCol w:w="2000"/></w:tblGrid>${rows.map((x) => `<w:tr>${x}</w:tr>`).join("")}</w:tbl>`;
+  const plain = (n: string) => cell(`${n}1`) + cell(`${n}2`) + cell(`${n}3`);
+  const boxed = table([
+    plain("a"),
+    cell("b1") +
+      cell("b2 boxed red", edges({ top: red, left: red, bottom: red, right: red })) +
+      cell("b3"),
+    plain("c"),
+  ]);
+  const header = table([
+    ["Item", "Term", "Amount"].map((w) => cell(w, edges({ bottom: heavy }))).join(""),
+    plain("d"),
+    plain("e"),
+  ]);
+  const nil = `w:val="nil"`;
+  const bare = table([
+    plain("f"),
+    cell("g1") +
+      cell("g2 no borders", edges({ top: nil, left: nil, bottom: nil, right: nil })) +
+      cell("g3"),
+    plain("h"),
+  ]);
+  const merged = table([
+    cell("i1 and i2", `<w:gridSpan w:val="2"/>`) + cell("i3 down", `<w:vMerge w:val="restart"/>`),
+    cell("j1") + cell("j2") + cell("", `<w:vMerge/>`),
+    plain("k"),
+  ]);
+  return docx({
+    ...base(
+      [
+        p(r("A red boxed cell in a gridded table:")),
+        boxed,
+        p(r("A header row with a heavy bottom line:")),
+        header,
+        p(r("A cell with no borders in a gridded table:")),
+        bare,
+        p(r("Merged cells:")),
+        merged,
+        p(r("After the tables.")),
+      ].join(""),
+    ),
+  });
+}
+
 export const THIRD: Readonly<Record<string, () => Promise<Uint8Array>>> = {
   objects,
   smartArt,
@@ -467,4 +525,5 @@ export const THIRD: Readonly<Record<string, () => Promise<Uint8Array>>> = {
   twoHands: () => twoHands(),
   formatChanges,
   formatEvery,
+  tableEdges,
 };

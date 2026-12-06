@@ -227,6 +227,9 @@ export type Cell = {
   bd?: Borders;
   va?: "top" | "middle" | "bottom";
   pad?: [number, number, number, number];
+  /** The sides whose border is the cell's own setting (its tcBorders, or its table style's for its place), not the
+   * table's inside lines: where two cells' borders meet, Word draws the cell's own over the table's ("tblr"). */
+  own?: string;
   /** Its look before a tracked change of its formatting (w:tcPrChange), as Original draws it and rejecting leaves
    * it. */
   was?: {
