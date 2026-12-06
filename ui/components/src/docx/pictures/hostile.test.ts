@@ -155,10 +155,15 @@ test("an EMF polygon that claims more points than it holds draws only its own: t
   expect(svg.match(/<path/g)).toHaveLength(51);
 });
 
-test("an EMF's SVG stops growing at its budget, a path being built included", () => {
+test("an EMF's SVG never passes its budget, a path being built included: only the <svg> wrapper is over it", () => {
   const lines = Array.from({ length: 5000 }, (_, i): [number, number[]] => [54, [i, i]]);
   const svg = emfToSvg(emf([[59, []], ...lines, [60, []], [64, []], ...lines]), 4096)!;
-  expect(svg.length).toBeLessThan(4096 * 3);
+  const wrapper = svg.length - (svg.indexOf(">") + 1) - "</svg>".length;
+  expect(wrapper).toBeLessThanOrEqual(4096);
+  // a polygon of 30,000 points over a 4 KB budget is refused before its path is built, never drawn past it
+  const many = Array.from({ length: 30_000 }, (_, i) => i);
+  const one = emfToSvg(emf([[86, [0, 0, 10, 10, 30_000, ...many]]]), 4096)!;
+  expect(one.match(/<path/g)).toBeNull();
 });
 
 test("an EMF whose font record ends early is still a picture or a placeholder: nothing thrown", async () => {
@@ -180,7 +185,8 @@ test("a WMF poly-polygon whose counts claim more than the record holds draws onl
   all.forEach((w, i) => v.setUint16(i * 2, w & 0xffff, true));
   const svg = wmfToSvg(b) ?? "";
   const d = /<path d="([^"]*)"/.exec(svg)?.[1] ?? "";
-  expect((d.match(/[ML]/g) ?? []).length).toBeLessThanOrEqual(4);
+  // the record's four points, drawn: neither more read from past it, nor an empty picture
+  expect(d.match(/[ML]/g)).toHaveLength(4);
 });
 
 /** Bits as bytes, from a string of 0s and 1s, padded with `pad`. */

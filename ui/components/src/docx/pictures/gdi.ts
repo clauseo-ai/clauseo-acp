@@ -75,6 +75,9 @@ const FONT: Font = {
 };
 
 /** The device context and the SVG it draws. */
+/** The most a point takes in a path's d: its letter, two coordinates of up to 14 characters each, a space. */
+const POINT = 32;
+
 export class Gdi {
   readonly objects = new Map<number, Obj>();
   #s: State = {
@@ -116,9 +119,18 @@ export class Gdi {
     return this.#count >= Gdi.MAX || this.#bytes >= this.#budget;
   }
 
-  /** Charges `s` to the picture's bytes: false, and nothing written, once they are spent. */
-  #spend(s: string): boolean {
+  /** Whether `n` more bytes stay within the budget; where they don't, the budget is spent and nothing more is
+   * written, so the picture never passes it. */
+  #fits(n: number): boolean {
     if (this.full) return false;
+    if (this.#bytes + n <= this.#budget) return true;
+    this.#bytes = this.#budget;
+    return false;
+  }
+
+  /** Charges `s` to the picture's bytes: false, and nothing written, where it would pass them. */
+  #spend(s: string): boolean {
+    if (!this.#fits(s.length)) return false;
     this.#bytes += s.length;
     return true;
   }
@@ -255,8 +267,10 @@ export class Gdi {
     const w = r2(Math.max(this.len(s.pen.w), 0.75));
     return ` fill="${f}" fill-rule="${s.fillRule}" stroke="${st}"${st === "none" ? "" : ` stroke-width="${w}"`}`;
   }
-  /** Points as a path's d, from logical points. */
-  #d(points: readonly [number, number][], close: boolean): string {
+  /** Points as a path's d, from logical points; null, and nothing built, where the most it could take would pass the
+   * budget (POINT bytes a point). */
+  #d(points: readonly [number, number][], close: boolean): string | null {
+    if (!this.#fits(points.length * POINT + 1)) return null;
     const d = points
       .map(([x, y], i) => `${i === 0 ? "M" : "L"}${this.pt(x, y).join(" ")}`)
       .join("");
@@ -264,14 +278,15 @@ export class Gdi {
   }
   polygon(points: readonly [number, number][]): void {
     if (points.length < 2) return;
-    if (this.#path !== null) this.#piece(this.#d(points, true));
-    else this.#emit(`<path d="${this.#d(points, true)}"${this.#paint(true, true)}/>`);
+    const d = this.#d(points, true);
+    if (d === null) return;
+    if (this.#path !== null) this.#piece(d);
+    else this.#emit(`<path d="${d}"${this.#paint(true, true)}/>`);
   }
   polyPolygon(polys: readonly (readonly [number, number][])[]): void {
-    const d = polys
-      .filter((p) => p.length > 1)
-      .map((p) => this.#d(p, true))
-      .join("");
+    const kept = polys.filter((p) => p.length > 1);
+    if (!this.#fits(kept.reduce((n, p) => n + p.length * POINT + 1, 0))) return;
+    const d = kept.map((p) => this.#d(p, true) ?? "").join("");
     if (d === "") return;
     if (this.#path !== null) this.#piece(d);
     else this.#emit(`<path d="${d}"${this.#paint(true, true)}/>`);
@@ -279,16 +294,16 @@ export class Gdi {
   polyline(points: readonly [number, number][], from?: [number, number]): void {
     const all = from === undefined ? points : [from, ...points];
     if (all.length < 2) return;
+    const d = this.#d(all, false);
+    if (d === null) return;
     if (this.#path !== null) {
-      this.#piece(
-        from === undefined ? this.#d(all, false) : this.#d(points, false).replace(/^M/, "L"),
-      );
-    } else this.#emit(`<path d="${this.#d(all, false)}"${this.#paint(false, true)}/>`);
+      this.#piece(from === undefined ? d : (this.#d(points, false) ?? "").replace(/^M/, "L"));
+    } else this.#emit(`<path d="${d}"${this.#paint(false, true)}/>`);
     this.#s.at = all[all.length - 1]!;
   }
   bezier(points: readonly [number, number][], from?: [number, number]): void {
     const all = from === undefined ? points : [from, ...points];
-    if (all.length < 4) return;
+    if (all.length < 4 || !this.#fits(all.length * POINT + 1)) return;
     let d = `M${this.pt(...all[0]!).join(" ")}`;
     for (let i = 1; i + 2 < all.length; i += 3)
       d += `C${[all[i]!, all[i + 1]!, all[i + 2]!].map((p) => this.pt(...p).join(" ")).join(" ")}`;
@@ -328,8 +343,10 @@ export class Gdi {
   }
   lineTo(x: number, y: number): void {
     if (this.#path !== null) this.#piece(`L${this.pt(x, y).join(" ")}`);
-    else
-      this.#emit(`<path d="${this.#d([this.#s.at, [x, y]], false)}"${this.#paint(false, true)}/>`);
+    else {
+      const d = this.#d([this.#s.at, [x, y]], false);
+      if (d !== null) this.#emit(`<path d="${d}"${this.#paint(false, true)}/>`);
+    }
     this.#s.at = [x, y];
   }
   closeFigure(): void {
