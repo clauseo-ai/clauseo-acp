@@ -59,6 +59,16 @@ pub(crate) enum Failed {
 /// (`held.rs`), its tag taken from the handle before the bytes and again after them, so a file
 /// changed while it was read is [`Failed::Changed`], never a mix of two versions.
 pub(crate) fn read(located: &LocatedFile, asked: &Asked) -> Result<Served, Failed> {
+    read_with(located, asked, || {})
+}
+
+/// [`read`], with `between` run after the first sample of the tag and before the bytes are read
+/// (the tests' rewrite while a range is read).
+pub(crate) fn read_with(
+    located: &LocatedFile,
+    asked: &Asked,
+    between: impl FnOnce(),
+) -> Result<Served, Failed> {
     let held = held::open(&located.folder, &located.path, located.matter)?;
     let (mut file, len, tag) = (held.file, held.len, held.tag);
     if asked.tag.as_ref().is_some_and(|asked| *asked != tag) {
@@ -75,6 +85,7 @@ pub(crate) fn read(located: &LocatedFile, asked: &Asked) -> Result<Served, Faile
             Some((start, end))
         }
     };
+    between();
     let (start, count) = range.map_or((0, len), |(start, end)| (start, end - start + 1));
     let mut bytes = vec![0; usize::try_from(count).map_err(|_refused| Failed::TooLarge)?];
     file.seek(SeekFrom::Start(start))

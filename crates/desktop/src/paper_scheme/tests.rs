@@ -517,6 +517,26 @@ fn other_bytes_of_the_same_length_and_time_are_another_version() {
     assert_eq!(after.unwrap_err(), Failed::Changed);
 }
 
+/// The tag's second sample, after the bytes: other bytes of the same length written in place
+/// while a range is read, with the old modification time put back, are `Changed`, never served
+/// under the tag the read began with. The request names no tag, so only the second sample can
+/// see it.
+#[test]
+fn a_rewrite_in_place_while_a_range_is_read_is_changed() {
+    let (root, folder, path, id) = matter("Lease deed.pdf", b"%PDF-1.7 first!");
+    let host = host(&folder, &path, id);
+    let modified = std::fs::metadata(&path).unwrap().modified().unwrap();
+    let range = Some(Want::From {
+        start: 9,
+        end: Some(14),
+    });
+    let read = super::read::read_with(&host.located, &asked(&host, range, None), || {
+        root.file("Matter/Lease deed.pdf", b"%PDF-1.7 other!");
+        root.set_modified("Matter/Lease deed.pdf", modified);
+    });
+    assert_eq!(read.unwrap_err(), Failed::Changed);
+}
+
 #[test]
 fn a_read_past_the_limit_waits_its_turn_and_is_503_only_past_its_bound() {
     let (_root, folder, path, id) = matter("Lease deed.pdf", b"%PDF-1.7");
@@ -580,7 +600,7 @@ fn a_read_that_timed_out_keeps_its_place_until_its_thread_ends() {
     let (free, freed) = std::sync::mpsc::channel::<()>();
     let stalled = move |_: &LocatedFile, _: &Asked| {
         // the share answers only when the test says so
-        let _ = freed.recv();
+        freed.recv().unwrap_or(());
         Err(Failed::Gone)
     };
     let short = Duration::from_millis(50);
