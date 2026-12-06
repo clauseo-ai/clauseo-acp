@@ -113,6 +113,15 @@ and copying words, link layers for links inside the file. On top of it:
 - The place is a page and how far down it, kept by the tab while it is open.
 - A changed file is opened again behind the one shown, at the same place, and takes its place once
   its page has drawn: nothing flashes, nothing moves.
+- Text layers are emptied one node at a time (`stage.ts`). WebKit keeps the spans, line breaks and
+  words that a `replaceChildren` (with or without new children) or a `textContent = ""` takes out,
+  through any collection, until its low-memory handler runs; taken out one at a time, or with their
+  parent, they go with the next collection. In a bare WKWebView, 600 layers of 30 lines emptied in
+  one go kept all 18,000 spans (153 MB); emptied one at a time, none (64 MB). pdf.js empties a
+  page's layer in one go when the page scrolls out of the few it keeps drawn and when the file
+  closes: twenty opens of the 1,000-page file read to page 34 kept 22,934 spans in the app before,
+  85 after. A closed file's page views are destroyed once its box is off the page, so their
+  canvases are zeroed then, not at WebKit's next collection.
 - The bar: "Page 6 of 18" with previous and next, the zoom (minus, its percent or Fit width, plus),
   Find, Open (the program, as the line did before), Expand. Over the whole window a page opens at a
   reading size (its widest page 900 CSS px, centred on the desk), not blown up to the window's
@@ -296,6 +305,10 @@ also carries an answer's marks. A view joins with one line in `which.ts` and one
   the landscape page's width at fit width, so the portrait pages stand narrower than they would
   alone. A Word document's headers and footers stand at its sections' starts and ends, not repeated
   on each page.
+- Not yet emptied one node at a time: the Word view's pages on a reload that builds them again,
+  its notes, page marks and comment pins (`word/render/page.ts`, `word/render/marks.ts`), and the
+  composer's token boxes (`components/src/clauseo/composer-tokens.ts`). Each keeps what its
+  `replaceChildren` takes out until WebKit's low-memory handler runs.
 - A later change must keep: papers named by file ref, never a path; the scheme to the main
   window's origin; pdf.js fetching nothing and evaluating nothing; one switch point for which papers
   preview.
