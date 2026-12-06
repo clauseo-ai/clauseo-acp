@@ -1,6 +1,6 @@
 // A face named by its weight is its family at that weight, where only the family is installed.
 import { expect, test } from "vitest";
-import { byWeight, fontMap, scaleOf } from "./fonts.ts";
+import { byWeight, fontMap, scaleOf, withCarried } from "./fonts.ts";
 
 test("Helvetica Light is Helvetica at 300 where only Helvetica is installed; a face that is installed is itself", () => {
   expect(byWeight("Helvetica Light")).toEqual({ family: "Helvetica", weight: 300 });
@@ -40,6 +40,9 @@ test("a missing face takes its measured stand-in, scaled to its width under an a
   ]);
   // Palatino is Book Antiqua's own width: no alias
   expect(map.stack("Book Antiqua", undefined).split(", ")[0]).toBe('"Palatino"');
+  // Cambria in the carried Caladea, its own metrics: no alias, and before Georgia
+  const carried = fontMap(withCarried(mac), () => true);
+  expect(carried.stack("Cambria", undefined).split(", ")[0]).toBe('"Caladea"');
   expect(map.stack("Mangal", undefined).split(", ").slice(0, 2)).toEqual([
     '"wv Mangal"',
     '"Devanagari MT"',
