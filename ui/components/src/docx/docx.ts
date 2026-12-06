@@ -427,25 +427,41 @@ async function read(bytes: Uint8Array): Promise<Doc> {
     if (el !== undefined) wordsOfObject(ask.obj, el);
   }
   // hashes before handles become indexes, with every look by value and every change by its part and w:id, so a
-  // block keeps its hash when a change or a look elsewhere comes or goes
-  const looks = (k: string, v: unknown): unknown =>
-    k === "ch" && Array.isArray(v)
-      ? v.map((h: number) => changes.keyOf(h))
-      : typeof v !== "number"
-        ? v
-        : k === "f" || k === "fw" || k === "mf" || k === "rf"
-          ? fmts[v]
-          : k === "pf" || k === "pfw"
-            ? pfmts[v]
-            : k === "c" || k === "fc" || k === "pc"
-              ? changes.keyOf(v)
-              : v;
+  // block keeps its hash when a change or a look elsewhere comes or goes; and everything else the page carries from
+  // the file by what the file calls it, never by position: a comment by its w:id (two comments whose ids swap leave
+  // their positions as they were), a note by its kind, label and words. A block kept across a reload is one whose
+  // every such thing is the same (render/page.ts).
+  // the changes as the host groups them first: an element writes its group's first w:id (data-r), so that is the
+  // block's too
+  const { list, index } = changes.finish();
+  const named = (h: number) => `${changes.keyOf(h)}#${list[index.get(h) ?? -1]?.ids[0] ?? ""}`;
+  const noteSigs = new Map<number, string>();
+  const looks = function (this: unknown, k: string, v: unknown): unknown {
+    if (k === "ch" && Array.isArray(v)) return v.map(named);
+    if (k === "cm" && Array.isArray(v)) return v.map((i: number) => comments[i]?.id ?? null);
+    if (typeof v !== "number") return v;
+    if (k === "f" || k === "fw" || k === "mf" || k === "rf") return fmts[v];
+    if (k === "pf" || k === "pfw") return pfmts[v];
+    if (k === "c" || k === "fc" || k === "pc") return named(v);
+    if (k === "cm") return comments[v]?.id ?? null;
+    if (k === "n" && (this as { k?: unknown }).k === "note") {
+      let sig = noteSigs.get(v);
+      if (sig === undefined) {
+        const n = notes[v];
+        noteSigs.set(v, "");
+        sig =
+          n === undefined ? "" : `${n.kind}:${n.label}:${hash(JSON.stringify(n.blocks, looks))}`;
+        noteSigs.set(v, sig);
+      }
+      return sig;
+    }
+    return v;
+  };
   const hashes = body.map((b) => hash(JSON.stringify(b, looks)));
   // after the hashes: a paragraph's place in a box is its neighbours' doing
   boxes(body, pfmts);
   for (const blocks of stories.values()) boxes(blocks, pfmts);
   for (const n of notes) boxes(n.blocks, pfmts);
-  const { list, index } = changes.finish();
   const done = new WeakSet<Rev>();
   renumber(body, index, done);
   for (const blocks of stories.values()) renumber(blocks, index, done);

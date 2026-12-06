@@ -143,3 +143,37 @@ test("two header parts that use the same w:id hold two changes; the drawn one is
     "This change is tied to changes not shown here. Open the file in Word to decide it. · Changes not shown here: 1",
   );
 });
+
+test("comments whose ids swap, in the same order and words, are anchored by their new ids after a reload: Resolve beside a clause names that clause's thread", async () => {
+  const covered = (id: string, words: string) =>
+    `<w:commentRangeStart w:id="${id}"/>${r(words)}<w:commentRangeEnd w:id="${id}"/><w:r><w:commentReference w:id="${id}"/></w:r>`;
+  const note = (id: string, words: string) =>
+    `<w:comment w:id="${id}" w:author="Asha Rao" w:date="2026-12-05T20:39:00Z" w:initials="A"><w:p>${r(words)}</w:p></w:comment>`;
+  /** Clause A's comment first in the comments part, then clause B's, under the ids given. */
+  const file = (a: string, b: string) =>
+    docx({
+      body: p(covered(a, "Clause A.")) + p(covered(b, "Clause B.")),
+      comments: note(a, "On A.") + note(b, "On B."),
+    });
+  const resolved: string[] = [];
+  const comments = {
+    reply: noop,
+    resolve: (id: string) => void resolved.push(id),
+    reopen: noop,
+    busy: false,
+    held: false,
+  };
+  await show(await file("1", "2"), { comments });
+  const a = () => host!.querySelector<HTMLElement>(".wv-sbody > .wp:nth-child(1) [data-cm]");
+  expect(a()?.dataset["cm"]).toBe("1");
+  // the same clauses and words, the ids swapped: clause A's comment is now id 2
+  await show(await file("2", "1"), { comments, version: "2" });
+  expect(a()?.dataset["cm"]).toBe("2");
+  // its thread's card, opened from clause A, resolves id 2
+  await press(a());
+  const card = [...host!.querySelectorAll<HTMLElement>("[data-testid=wv-comment]")].find((c) =>
+    c.textContent?.includes("On A."),
+  );
+  await press(card?.querySelector("[data-testid=wv-resolve]") ?? null);
+  expect(resolved).toEqual(["2"]);
+});
