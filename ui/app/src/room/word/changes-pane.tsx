@@ -2,7 +2,7 @@
 // revisions.ts, shown by the parts' WordChanges, with the lock's dialog (draft-review.tsx's WordLockDialog) when Word
 // holds the file. Each change's time reads "Today, 3:42 pm" on the day it was made, else its day before its time, as
 // the rail says a time ("Monday 9:00 am", "18 November 9:00 am"); the latest decision says its own time beside Undo.
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { WordLockDialog } from "@clauseo/components/clauseo/draft-review.tsx";
 import {
   WordChanges,
@@ -34,7 +34,9 @@ function whenOf(at: Timestamp | undefined, now: Timestamp, zone: string, lang: L
 }
 
 const rowOf = (r: Revision, now: Timestamp, zone: string, lang: Lang): TrackedChange => ({
-  key: r.ids.join(","),
+  // a row is the same row only while it is the same change: its ids, author, kind, place and words. A change read
+  // again under a reused id is a new row, so no focus stays on a button that now means another change
+  key: JSON.stringify([r.ids, r.author, r.kind, r.place ?? null, r.text ?? null]),
   ids: r.ids,
   kind: KINDS.includes(r.kind) ? r.kind : "unknown",
   author: r.author,
@@ -62,6 +64,18 @@ export function ChangesPane({
   const [revisions] = useState(() => new Revisions(transport, matter, path));
   useEffect(() => revisions.start(), [revisions]);
   const s = useSyncExternalStore(revisions.subscribe, revisions.view, revisions.view);
+  // one press at a time: a second activation (a held key's repeat, a double click) is ignored until the first has
+  // settled, which is after the list is read again
+  const pending = useRef(false);
+  const once = (run: () => Promise<unknown>) => {
+    if (pending.current) return;
+    pending.current = true;
+    void run()
+      .catch(() => {})
+      .finally(() => {
+        pending.current = false;
+      });
+  };
   const zone = localZone();
   const file = baseName(path);
   const line =
@@ -88,19 +102,19 @@ export function ChangesPane({
         // the panel shows the list itself: its ids are the list's, of the list's version
         // a failure a second try may pass is the panel's to say (s.refused, with Try again): nothing more to do here
         onDecide={(ids, decision) =>
-          void revisions.decide(ids, decision, s.list?.version ?? null).catch(() => {})
+          once(() => revisions.decide(ids, decision, s.list?.version ?? null))
         }
         // Accept all and Reject all name every change the panel lists, never the file's every change
         onDecideAll={(decision) =>
-          void revisions
-            .decide(
+          once(() =>
+            revisions.decide(
               s.list?.revisions.flatMap((r) => r.ids) ?? [],
               decision,
               s.list?.version ?? null,
-            )
-            .catch(() => {})
+            ),
+          )
         }
-        onUndo={() => void revisions.undo().catch(() => {})}
+        onUndo={() => once(() => revisions.undo())}
         onRetry={() => revisions.again()}
       />
       <WordLockDialog

@@ -149,7 +149,15 @@ export function WordChanges({
   const shown = changes?.length ?? 0;
   const n = Math.max(total ?? shown, shown);
   return (
-    <section className="rd-review wc-pane" aria-labelledby={headId} data-testid="word-changes">
+    <section
+      className="rd-review wc-pane"
+      aria-labelledby={headId}
+      data-testid="word-changes"
+      // a held Enter's repeats press nothing: one press, one decision
+      onKeyDown={(e) => {
+        if (e.repeat && (e.key === "Enter" || e.key === " ")) e.preventDefault();
+      }}
+    >
       <div className="wc-bar">
         <Button
           ref={backRef}
