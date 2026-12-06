@@ -57,6 +57,9 @@ function Thumb({
       gone = true;
       unwatch();
       cancel?.();
+      // its bitmap given back now, not when the collector next runs
+      paint.width = 0;
+      paint.height = 0;
     };
   }, [document, n, watch]);
   useEffect(() => {

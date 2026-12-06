@@ -417,6 +417,10 @@ export class Stage {
   destroy(): void {
     this.#off.abort();
     this.#sized.disconnect();
+    // every page's drawing given back now, its canvases zeroed, not whenever the collector next runs: closed PDFs
+    // otherwise held their pages' bitmaps (measured: WebKit's floor climbing about 13 MB an open)
+    const viewer = this.#viewer;
+    for (let i = 0; i < viewer.pagesCount; i++) viewer.getPageView(i)?.destroy();
     this.#document = null;
     this.#viewer.setDocument(null as never);
     this.#find.setDocument(null as never);
