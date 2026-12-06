@@ -117,7 +117,9 @@ export function PaperWall({
   if (changes !== null && open !== undefined) {
     const { Pane } = changes;
     return (
+      // one list per file: another file's list is made anew, with nothing of this one's (its decisions, Undo, lock)
       <Pane
+        key={changes.path}
         transport={open.transport}
         matter={open.matter}
         path={changes.path}
