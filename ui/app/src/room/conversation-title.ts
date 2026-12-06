@@ -1,5 +1,6 @@
 // A new conversation's title, taken from its first message (HANDOFF item 9): its words with the whitespace
-// collapsed, each paper's `@` token as the paper's file name (as its chip showed it), and a leading "Without using web
+// collapsed, words quoted from a document at its head left out (the question after them titles it, or the quote's
+// words where none follows), each paper's `@` token as the paper's file name (as its chip showed it), and a leading "Without using web
 // search," dropped, whole when 48 characters or fewer, else cut short
 // with "…" (D-070): at the end of its first clause or sentence when that comes late enough, else at the last space,
 // never mid-word; only a word longer than the whole title is cut inside it. Characters are graphemes here, so a Hindi
@@ -7,6 +8,8 @@
 // (`MAX_TITLE_CHARS`, crates/protocol/src/title.rs); 48 graphemes are always within its 200. A title the host would
 // refuse (`check_display_title`: too long, nothing that shows, a control, bidi control or line separator) is no
 // title: the room sends no rename and the conversation stays "New conversation".
+
+import { quoteAt } from "@clauseo/components/clauseo/quote-text.ts";
 
 /** A message this long or shorter, in graphemes, is its own title; a longer one's title is this long at most, its
  * "…" counted. */
@@ -138,9 +141,25 @@ function papersNamed(message: string): string {
   });
 }
 
+/** `message` without the words quoted from documents at its head (quote-text.ts, the chips the composer put there):
+ * the question after them, or the first quote's words where nothing follows. */
+function quotesSkipped(message: string): string {
+  let from = 0;
+  let first: string | null = null;
+  for (;;) {
+    const rest = message.slice(from);
+    const at = quoteAt(rest.trimStart());
+    if (at === null) break;
+    first ??= at.quote.words;
+    from += rest.length - rest.trimStart().length + at.length;
+  }
+  const after = message.slice(from);
+  return first !== null && after.trim() === "" ? first : after;
+}
+
 /** The title a first message gives its conversation, or null when it gives none the host would take. */
 export function titleOf(message: string): string | null {
-  const whole = papersNamed(message)
+  const whole = papersNamed(quotesSkipped(message))
     .split(/\s+/u)
     .filter((word) => word !== "")
     .join(" ");

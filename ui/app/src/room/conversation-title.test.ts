@@ -1,5 +1,6 @@
 // conversation-title.ts: a new conversation's title from its first message, the host's rules for a title, and the
 // host's limit on a title's length, read from crates/protocol/src/title.rs.
+import { quoteText } from "@clauseo/components/clauseo/quote-text.ts";
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { isTitle, MAX_TITLE_CHARS, titleOf } from "./conversation-title.ts";
@@ -135,4 +136,12 @@ test("a paper's @ token stands in the title as the paper's file name, as its chi
   );
   // an @ word that names no file stays as written
   expect(titleOf("ask @mehra about it")).toBe("ask @mehra about it");
+});
+
+test("words quoted from a document at the message's head leave the title to the question, or give it where none follows", () => {
+  const quote = (words: string) =>
+    quoteText({ path: "Leases/Thousand pages.pdf", page: 1, words }) ?? "";
+  const asked = `${quote("14.2 Either party may end this Lease")}\n\n${quote("two months' notice")}\n\nIs this notice enough?`;
+  expect(titleOf(asked)).toBe("Is this notice enough?");
+  expect(titleOf(quote("Either party may end this Lease"))).toBe("Either party may end this Lease");
 });
