@@ -113,7 +113,12 @@ and copying words, link layers for links inside the file. On top of it:
   hit, counts them and steps through them; a file whose pages hold no words says it is a scan.
 - A password is asked in the pane, and a wrong one says so. A damaged file, a paper gone from the
   folder or a folder that did not answer is a sentence with a way on.
-- A link in the file to the web or mail goes through `open_external`, as an answer's link does.
+- A link in the file to the web or mail goes through `open_external`, as an answer's link does. A
+  Word link carries the words it shows, which the confirm compares with where it goes. A PDF link
+  always asks, naming the site: what a PDF shows cannot be read from it. A font's ToUnicode map
+  can make "secure-bank.com" on the page read as "secure-bank com" (tried with a crafted file:
+  pdf.js's text layer read exactly that), and words drawn as an image or as paths are not in the
+  text at all, so no words taken from the page can be trusted to name the site the lawyer saw.
 - Colours keep their meanings: yellow is the lawyer's to act on, red and green a change's, and none
   of them marks words here. The words an answer pointed to take the relied tone (the reader's
   `--relied-mark` tint and `--relied` line, the light look's, since paper is white in both looks);

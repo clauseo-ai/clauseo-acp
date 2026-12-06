@@ -206,8 +206,9 @@ converted document. From there they can call any IPC command the page can reach.
   names the scheme in `connect-src` only. pdf.js parses the file in a module worker of the app's
   origin, started through the Trusted Types policy, with no eval and no WebAssembly, and fetches
   nothing itself; a link in a PDF or a Word file to the web goes through `open_external`'s
-  confirm with the words the lawyer sees on it (a PDF's: the page's words under the link), and
-  asks when those cannot be read
+  confirm: a Word link with the words it shows, compared with where it goes; a PDF link always
+  asks, naming the site, since a PDF's text layer need not be what the page shows (a font's
+  ToUnicode map, words drawn as an image or as paths)
 - `built`: Writes to a Word file from its preview (a decision of tracked changes, a comment
   reply, resolve or reopen, an Undo of either) name the SHA-256 of the exact bytes the preview drew
   its ids from; the host refuses (`word.revisions_stale`) when the file is not those bytes, and an

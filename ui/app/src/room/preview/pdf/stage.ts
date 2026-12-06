@@ -16,7 +16,6 @@ import {
   PDFLinkService,
   PDFViewer,
 } from "pdfjs-dist/web/pdf_viewer.mjs";
-import { wordsUnder } from "./link-words.ts";
 import { looselyHas, nextZoom } from "./match.ts";
 import { PixelsPerInch, type PDFDocumentProxy, type PDFPageProxy } from "pdfjs-dist";
 
@@ -173,7 +172,10 @@ export class Stage {
         if (href.startsWith("#") || href === "") return;
         event.preventDefault();
         event.stopPropagation();
-        if (OUTWARD.test(href)) events.linkOut(link.href, wordsUnder(link));
+        // no words go with it: what a PDF shows cannot be read from it (a font's ToUnicode map can make the page's
+        // "bank.example" read as "bank example"; words drawn as an image or as paths are not in its text), so the
+        // link always asks, naming the site (open::ask's needs_confirm: blank words ask)
+        if (OUTWARD.test(href)) events.linkOut(link.href, "");
       },
       { capture: true, signal: this.#off.signal },
     );
