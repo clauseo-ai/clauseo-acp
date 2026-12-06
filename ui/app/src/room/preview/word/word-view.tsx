@@ -30,6 +30,7 @@ import { onPage } from "./keys.ts";
 import { drawnIds } from "./render/drawn.ts";
 import { useDecide } from "./use-decide.ts";
 import { useInHand } from "./use-in-hand.ts";
+import { usePress } from "./use-press.ts";
 import { useKeep } from "./use-keep.ts";
 import { useMarks } from "./use-marks.ts";
 import {
@@ -465,56 +466,22 @@ export function WordView(props: WordViewProps) {
     setPop(null);
   };
 
-  // ---------- presses on the page: links, notes, comments ----------
-  const onPress = (e: React.MouseEvent) => {
-    const t = e.target as HTMLElement;
-    const link = t.closest<HTMLElement>(".wl");
-    const href = link?.dataset["href"];
-    if (href !== undefined && document.getSelection()?.isCollapsed !== false) {
-      if (href.startsWith("#")) {
-        const to = sheet.current?.querySelector(`[data-bm="${CSS.escape(href.slice(1))}"]`);
-        if (to) scrollToRect(to.getBoundingClientRect());
-      } else props.onOpenLink?.(href, (link?.textContent ?? "").trim().slice(0, 200));
-      return;
-    }
-    const ref = t.closest<HTMLElement>(".wnr");
-    if (ref !== null) {
-      const to = sheet.current?.querySelector(`[data-note-at="${ref.dataset["note"] ?? ""}"]`);
-      if (to) scrollToRect(to.getBoundingClientRect());
-      return;
-    }
-    // a press on a change takes it in hand; a selection being made is left alone
-    if (view === "changes" && document.getSelection()?.isCollapsed !== false && take(t)) return;
-    const cm = t.closest<HTMLElement>("[data-cm], [data-cm-at]");
-    const id = cm?.dataset["cm"]?.split(" ")[0] ?? cm?.dataset["cmAt"];
-    if (id !== undefined && doc !== null && view === "changes") {
-      const i = doc.comments.findIndex((c) => c.id === id);
-      setNote(i >= 0 ? (doc.comments[i]!.parent ?? i) : null);
-    }
-  };
-
-  /** Takes in hand the change drawn at `t`, if any: its run, or the paragraph or table it changed. */
-  const take = (t: HTMLElement): boolean => {
-    const el = t.closest<HTMLElement>("[data-c], .wp[data-cs], .wtbl[data-cs]");
-    const k = el?.dataset["c"] ?? el?.dataset["cs"]?.split(" ")[0];
-    if (k === undefined) return false;
-    const at = steps.findIndex((s) => s.c.key === k);
-    if (at < 0 || at === active) return at >= 0;
-    setSaid(null);
-    setActive(at);
-    activeId.current = steps[at]!.c;
-    return true;
-  };
-  // pointing at a change for a moment takes it in hand too; a pointer passing over the text moves nothing
-  const dwell = useRef(0);
-  const onPoint = (e: React.PointerEvent) => {
-    window.clearTimeout(dwell.current);
-    if (view !== "changes" || e.pointerType === "touch") return;
-    const t = e.target as HTMLElement;
-    if (t.closest("[data-c]") === null) return;
-    dwell.current = window.setTimeout(() => take(t), 450);
-  };
-  useEffect(() => () => window.clearTimeout(dwell.current), []);
+  // ---------- presses on the page: links, notes, comments (use-press.ts) ----------
+  const { onPress, onPoint, offPoint } = usePress({
+    sheet,
+    view,
+    doc,
+    steps,
+    active,
+    setActive,
+    setSaid,
+    hold: (c) => {
+      activeId.current = c;
+    },
+    scrollToRect: (r) => scrollToRect(r),
+    onOpenLink: props.onOpenLink,
+    setNote,
+  });
 
   // ---------- keys ----------
   const pressed = useRef<Element | null>(null);
@@ -609,7 +576,7 @@ export function WordView(props: WordViewProps) {
             className="wv-sheet"
             onClick={onPress}
             onPointerOver={onPoint}
-            onPointerLeave={() => window.clearTimeout(dwell.current)}
+            onPointerLeave={offPoint}
             data-testid="wv-sheet"
             {...((doc === null || failed !== null) && { "data-waiting": "" })}
           />
