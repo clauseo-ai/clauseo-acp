@@ -394,6 +394,9 @@ async function read(bytes: Uint8Array): Promise<Doc> {
       // Changes numbers as Final does, but a paragraph going away keeps its number there, struck with it
       text: { c: para.gone === "final" || para.join === "final" ? o : f, f, o },
       rf: ctx.fmt(rf),
+      ...(ref.markBefore !== undefined && {
+        rfo: ctx.fmt(runFmt(mergeRun(ref.markBefore, undefined, theme), theme)),
+      }),
       suff: level.suff,
       ...(level.jc && { jc: level.jc }),
     };

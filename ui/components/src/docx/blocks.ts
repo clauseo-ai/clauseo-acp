@@ -94,10 +94,17 @@ function paragraph(el: El, ctx: Ctx, layer: CellLayer | null): Para {
     para.pc = rev.c;
     state.ids.add(rev.c);
     const old = child(pChange, "w:pPr");
-    const oldBase = ctx.styles.para(val(old, "w:pStyle") ?? pStyle, layer);
+    const oldStyle = val(old, "w:pStyle") ?? (old === undefined ? undefined : null);
+    const oldBase = ctx.styles.para(oldStyle === null ? undefined : (oldStyle ?? pStyle), layer);
     const was = layered(oldBase.pp, old, ctx);
     before = was.list;
-    para.pfw = ctx.pfmt(paraFmt(was.pp, rf, ctx.autoSpacing));
+    // another style before: its runs' look, and the paragraph's, as it made them
+    const oldRf = ctx.fmt(runFmt(oldBase.rp, theme));
+    if (oldRf !== rf) {
+      state.wasRp = oldBase.rp;
+      state.wasRf = oldRf;
+    }
+    para.pfw = ctx.pfmt(paraFmt(was.pp, oldRf, ctx.autoSpacing));
   }
   if (pp.pageBreakBefore) para.pageBefore = true;
   inline(state, el.c, ctx);
@@ -135,6 +142,10 @@ function paragraph(el: El, ctx: Ctx, layer: CellLayer | null): Para {
       now: list,
       before,
       mark: level.rPr === undefined ? markRp : mergeRun(markRp, level.rPr, theme),
+      ...(before !== null &&
+        before !== list && {
+          markBefore: mergeRun(markRp, ctx.numbering.level(before.numId, before.ilvl)?.rPr, theme),
+        }),
     });
   return para;
 }

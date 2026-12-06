@@ -1,7 +1,7 @@
 // The third round's samples, for the gallery, the tests and comparing with Word: what Word draws itself (a chart, a
 // SmartArt diagram), a picture with no name, a table style with every condition. Never imported by shipped code.
 import { CHART } from "./samples-pictures.ts";
-import { base, del, ins, p, r, STYLES } from "./samples.ts";
+import { base, del, ins, num, p, r, STYLES } from "./samples.ts";
 import {
   anchoredDrawing,
   docx,
@@ -404,6 +404,53 @@ export function formatChanges(): Promise<Uint8Array> {
   return docx({ ...base(`<w:p>${red}</w:p>${centred}${table}${p(r("After the table."))}`) });
 }
 
+/** Every kind of tracked formatting change, each on its own line that says what it was and is: a run's colour, weight,
+ * highlight and italic; a paragraph's alignment, indent, spacing, border, style, list level, and numbering added and
+ * taken away; a table's indent, a row's height, a cell's shading, borders and vertical alignment. For holding Final
+ * and Original to Word's No Markup and Original. */
+export function formatEvery(): Promise<Uint8Array> {
+  let id = 0;
+  const at = () => `w:id="${++id}" w:author="Asha Rao" w:date="2026-12-05T20:39:00Z"`;
+  const run = (now: string, was: string, words: string) =>
+    `<w:r><w:rPr>${now}<w:rPrChange ${at()}><w:rPr>${was}</w:rPr></w:rPrChange></w:rPr><w:t xml:space="preserve">${words}</w:t></w:r>`;
+  const line = (words: string, now: string, was: string) =>
+    `<w:p><w:pPr>${now}<w:pPrChange ${at()}><w:pPr>${was}</w:pPr></w:pPrChange></w:pPr>${r(words)}</w:p>`;
+  const box = `<w:pBdr><w:top w:val="single" w:sz="8" w:space="1" w:color="000000"/><w:left w:val="single" w:sz="8" w:space="4" w:color="000000"/><w:bottom w:val="single" w:sz="8" w:space="1" w:color="000000"/><w:right w:val="single" w:sz="8" w:space="4" w:color="000000"/></w:pBdr>`;
+  const body = [
+    `<w:p>${run(`<w:color w:val="C00000"/>`, "", "Colour: red now, black before.")}</w:p>`,
+    `<w:p>${run("<w:b/>", "", "Weight: bold now, plain before.")}</w:p>`,
+    `<w:p>${run(`<w:highlight w:val="yellow"/>`, "", "Highlight: yellow now, none before.")}</w:p>`,
+    `<w:p>${run("", "<w:i/>", "Italic: plain now, italic before.")}</w:p>`,
+    line("Alignment: centred now, left before.", `<w:jc w:val="center"/>`, ""),
+    line("Indent: one inch now, none before.", `<w:ind w:left="1440"/>`, ""),
+    line("Spacing: 24 pt before now, none before.", `<w:spacing w:before="480"/>`, ""),
+    line("Border: a box now, none before.", box, ""),
+    line("Style: Heading 1 now, Normal before.", `<w:pStyle w:val="Heading1"/>`, ""),
+    line("List level: 1.1 now, 2. before.", num(1, 1), num(1, 0)),
+    line("Numbering added: numbered now, plain before.", num(1, 0), ""),
+    line("Numbering taken away: plain now, numbered before.", "", num(1, 0)),
+    p(r("After the lists.")),
+  ].join("");
+  const cell = (pr: string, words: string) =>
+    `<w:tc><w:tcPr><w:tcW w:w="3000" w:type="dxa"/>${pr}</w:tcPr>${p(r(words))}</w:tc>`;
+  const edges = `<w:tcBorders><w:top w:val="single" w:sz="12" w:color="C00000"/><w:bottom w:val="single" w:sz="12" w:color="C00000"/></w:tcBorders>`;
+  const table =
+    `<w:tbl><w:tblPr><w:tblW w:w="6000" w:type="dxa"/><w:tblInd w:w="720" w:type="dxa"/><w:tblBorders><w:top w:val="single" w:sz="4" w:color="000000"/><w:bottom w:val="single" w:sz="4" w:color="000000"/><w:insideH w:val="single" w:sz="4" w:color="000000"/></w:tblBorders>` +
+    `<w:tblPrChange ${at()}><w:tblPr><w:tblW w:w="6000" w:type="dxa"/><w:tblBorders><w:top w:val="single" w:sz="4" w:color="000000"/><w:bottom w:val="single" w:sz="4" w:color="000000"/><w:insideH w:val="single" w:sz="4" w:color="000000"/></w:tblBorders></w:tblPr></w:tblPrChange></w:tblPr>` +
+    `<w:tblGrid><w:gridCol w:w="3000"/><w:gridCol w:w="3000"/></w:tblGrid>` +
+    `<w:tr><w:trPr><w:trHeight w:val="1080"/><w:trPrChange ${at()}><w:trPr/></w:trPrChange></w:trPr>` +
+    cell(
+      `<w:shd w:val="clear" w:color="auto" w:fill="FFF2CC"/><w:vAlign w:val="center"/><w:tcPrChange ${at()}><w:tcPr><w:tcW w:w="3000" w:type="dxa"/></w:tcPr></w:tcPrChange>`,
+      "Shaded and centred now",
+    ) +
+    cell(
+      `${edges}<w:tcPrChange ${at()}><w:tcPr><w:tcW w:w="3000" w:type="dxa"/></w:tcPr></w:tcPrChange>`,
+      "Red edges now",
+    ) +
+    `</w:tr><w:tr>${cell("", "A row as it was")}${cell("", "unchanged")}</w:tr></w:tbl>`;
+  return docx({ ...base(`${body}${table}${p(r("After the table."))}`) });
+}
+
 export const THIRD: Readonly<Record<string, () => Promise<Uint8Array>>> = {
   objects,
   smartArt,
@@ -419,4 +466,5 @@ export const THIRD: Readonly<Record<string, () => Promise<Uint8Array>>> = {
   links,
   twoHands: () => twoHands(),
   formatChanges,
+  formatEvery,
 };

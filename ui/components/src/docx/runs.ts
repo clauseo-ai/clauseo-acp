@@ -41,6 +41,10 @@ export type Para = {
   rev: Rev | undefined;
   link: string | undefined;
   frames: Frame[];
+  /** Where a tracked change gave the paragraph another style: its runs' base look before it, and that look's format,
+   * so Original draws each run as the old style made it. */
+  wasRp?: RP;
+  wasRf?: number;
   /** Every change id met in the paragraph, and the ids of inserted and deleted content. */
   ids: Set<number>;
   insIds: Set<number>;
@@ -120,6 +124,7 @@ function push(p: Para, x: Inline, ctx: Ctx): void {
     last.link === x.link &&
     last.fc === x.fc &&
     last.fw === x.fw &&
+    last.fb === x.fb &&
     String(last.cm) === String(x.cm)
   ) {
     last.x += x.x;
@@ -380,20 +385,30 @@ function run(p: Para, r: El, ctx: Ctx): void {
   if (fmt.ff !== undefined) ctx.fonts.add(fmt.ff);
   if (fmt.ffcs !== undefined) ctx.fonts.add(fmt.ffcs);
   const f = ctx.fmt(fmt);
-  let extra: { fc?: number; fw?: number } | undefined;
+  let extra: { fc?: number; fw?: number; fb?: number } | undefined;
   const change = child(rPr, "w:rPrChange");
+  // the paragraph's base before a change of its style, where there was one
+  const before = { ...(p.wasRf !== undefined && { fb: p.wasRf }) };
   if (change !== undefined) {
     const rev = ctx.changes.rev("ins", change.a, "format");
     const old = child(change, "w:rPr");
     const oldStyled = ctx.styles.run(
-      p.rp,
+      p.wasRp ?? p.rp,
       old === undefined ? undefined : child(old, "w:rStyle")?.a["w:val"],
     );
     extra = {
       fc: rev.c,
       fw: ctx.fmt(runFmt(mergeRun(oldStyled, old, ctx.styles.theme), ctx.styles.theme)),
+      ...before,
     };
     p.ids.add(rev.c);
+  } else if (p.wasRp !== undefined) {
+    // its own formatting as it is, over the old style's: the look the paragraph's change of style takes back
+    const oldStyled = ctx.styles.run(p.wasRp, rStyle);
+    extra = {
+      fw: ctx.fmt(runFmt(mergeRun(oldStyled, rPr, ctx.styles.theme), ctx.styles.theme)),
+      ...before,
+    };
   }
   for (const c of r.c) {
     if (typeof c === "string") continue;

@@ -72,6 +72,7 @@ const CASES: [string, () => Promise<Uint8Array>][] = [
   ["unshown", THIRD["unshown"]!],
   ["twoHands", THIRD["twoHands"]!],
   ["formatChanges", THIRD["formatChanges"]!],
+  ["formatEvery", THIRD["formatEvery"]!],
   ["host-props", () => Promise.resolve(file(`${HOST}blackline/partial/props.docx`))],
   ["host-format", () => Promise.resolve(file(`${HOST}revisions/tracked-nonbody-and-format.docx`))],
 ];

@@ -116,6 +116,8 @@ export type Num = {
   text: NumText;
   /** The number's own look (the level's run properties). */
   rf: number;
+  /** Its look in Original, where a tracked change moved it from another list level. */
+  rfo?: number;
   /** What follows the number. */
   suff: "tab" | "space" | "nothing";
   /** The label's alignment within its hanging indent. */
@@ -132,6 +134,8 @@ export type Inline =
       link?: string;
       fc?: number;
       fw?: number;
+      /** The paragraph's base look before a tracked change of its style, which `fw` is drawn against. */
+      fb?: number;
     }
   | { k: "tab"; f: number; rev?: Rev; cm?: number[] }
   | { k: "br"; type: "line" | "page" | "column"; rev?: Rev }

@@ -133,7 +133,8 @@ export function readPage(sheet: HTMLElement, view: View): string[] {
     const tbl = para.closest("table");
     out.push(
       [
-        num?.dataset[label] ?? "",
+        // the number, and its look as the label draws it
+        num?.dataset[label] === undefined ? "" : `${num.dataset[label]}{${own(num, RUN)}}`,
         own(para, PARA),
         td === null
           ? ""

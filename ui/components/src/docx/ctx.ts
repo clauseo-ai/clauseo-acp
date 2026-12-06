@@ -50,6 +50,8 @@ export type Ctx = {
       now: { numId: string; ilvl: number } | null;
       before: { numId: string; ilvl: number } | null;
       mark: RP;
+      /** The number's look at its list level before a tracked change of it, where it had another. */
+      markBefore?: RP;
     }
   >;
   autoSpacing: boolean;

@@ -204,6 +204,16 @@ function paraCss(el: HTMLElement, pf: ParaFmt, env: Env, box: Box, single?: numb
     // the border's distance from the words, inside the box (added to any spacing that is inside it too)
     if (top?.p) s.setProperty("padding-top", `${top.p + (opens ? 0 : (pf.mt ?? 0))}px`);
     if (bottom?.p) s.setProperty("padding-bottom", `${bottom.p}px`);
+    // the side borders stand outside the words, by their distance and width, as Word sets them: the words keep the
+    // paragraph's indents, in line with the paragraphs around the box (measured against Word's drawing)
+    if (bd.l !== undefined) {
+      s.setProperty("margin-left", `${(pf.ml ?? 0) - (bd.l.p ?? 0) - bd.l.w}px`);
+      if (bd.l.p) s.setProperty("padding-left", `${bd.l.p}px`);
+    }
+    if (bd.r !== undefined) {
+      s.setProperty("margin-right", `${(pf.mr ?? 0) - (bd.r.p ?? 0) - bd.r.w}px`);
+      if (bd.r.p) s.setProperty("padding-right", `${bd.r.p}px`);
+    }
   }
   s.setProperty("line-height", lineHeight(pf, env, single));
   for (const [k, v] of runCss(env.doc.fmts[pf.rf] ?? {}, env))
@@ -283,7 +293,8 @@ function textEl(
     x.k === "t" &&
     x.cm === undefined &&
     x.link === undefined &&
-    x.fc === undefined;
+    x.fc === undefined &&
+    x.fw === undefined;
   if (plain) return document.createTextNode(words);
   const span = document.createElement("span");
   apply(span, css);
@@ -303,9 +314,13 @@ function textEl(
       span.dataset["c"] = env.key(x.fc);
       span.dataset["r"] = String(env.wid(x.fc));
       span.dataset["a"] = String(env.ink(x.fc));
-      if (x.fw !== undefined) span.dataset["fw"] = String(x.fw);
+    }
+    // a look of its own before a change (its own, or its paragraph's style's): each view draws its own
+    if (x.fw !== undefined) {
+      span.dataset["fw"] = String(x.fw);
       span.dataset["fn"] = String(x.f);
       span.dataset["base"] = String(base);
+      if (x.fb !== undefined) span.dataset["baseWas"] = String(x.fb);
     }
   }
   return span;
@@ -555,6 +570,12 @@ function paragraph(p: Para, env: Env): HTMLElement {
     if (f !== null) n.dataset["f"] = said(f);
     if (o !== null) n.dataset["o"] = said(o);
     apply(n, diff(env, pf.rf, p.num.rf));
+    // its look before a change of its list level: Original draws that one (restyle)
+    if (p.num.rfo !== undefined && p.num.rfo !== p.num.rf) {
+      n.dataset["fw"] = String(p.num.rfo);
+      n.dataset["fn"] = String(p.num.rf);
+      n.dataset["base"] = String(pf.rf);
+    }
     el.append(n);
     // in a hanging indent the number fills the hang and the words start at the indent, as Word's tab there sets them:
     // a width CSS can give without measuring
@@ -626,12 +647,15 @@ export function buildBlock(b: Block, env: Env): HTMLElement {
 /** The look a run with a formatting change has in a view: its look now, or (Original) the look before the change. */
 export function restyle(el: HTMLElement, env: Env, original: boolean): void {
   const base = Number(el.dataset["base"]);
+  // in Original, against the paragraph's look before a change of its style, where there was one
+  const baseWas = Number(el.dataset["baseWas"] ?? el.dataset["base"]);
   const was = Number(el.dataset["fw"]);
   const now = Number(el.dataset["fn"]);
-  if (!Number.isFinite(base) || !Number.isFinite(was) || !Number.isFinite(now)) return;
+  if (![base, baseWas, was, now].every(Number.isFinite)) return;
   // what either look sets goes first: a look equal to the paragraph's sets nothing, and must not leave the other's
-  for (const [k] of [...diff(env, base, was), ...diff(env, base, now)]) el.style.removeProperty(k);
-  apply(el, diff(env, base, original ? was : now));
+  for (const [k] of [...diff(env, baseWas, was), ...diff(env, base, now)])
+    el.style.removeProperty(k);
+  apply(el, original ? diff(env, baseWas, was) : diff(env, base, now));
 }
 
 /** A number in a hanging indent: it fills the hang, as Word's tab there sets it. */
