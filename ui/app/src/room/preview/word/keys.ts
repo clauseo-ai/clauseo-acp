@@ -45,7 +45,7 @@ export function onPage(e: KeyboardEvent<HTMLElement>, pressed: Element | null = 
 export function viewKeys(o: {
   pressed: RefObject<Element | null>;
   openFind: () => void;
-  escape: () => boolean;
+  escape: (draft: boolean) => boolean;
   /** The review keys may act: the Changes view, with changes to step through and a way to decide them. */
   review: boolean;
   step: (by: 1 | -1) => void;
@@ -58,12 +58,13 @@ export function viewKeys(o: {
       return;
     }
     if (e.key === "Escape") {
-      // a card whose field holds words stays, wherever in it the focus is: Escape never throws away a reply being
-      // written
-      const card = e.target instanceof Element ? e.target.closest(".wv-card") : null;
-      const field = card?.querySelector<HTMLInputElement>("input, textarea") ?? null;
-      if (field !== null && field.value.trim() !== "") return;
-      if (o.escape()) e.preventDefault();
+      // a reply being written anywhere in the view, wherever the focus is (in its card, on another of its controls,
+      // or out of it): Escape still closes a pop-up or Find, but never the card or the expanded view, which would
+      // throw the words away
+      const draft = [
+        ...e.currentTarget.querySelectorAll<HTMLInputElement>(".wv-card input, .wv-card textarea"),
+      ].some((f) => f.value.trim() !== "");
+      if (o.escape(draft)) e.preventDefault();
       return;
     }
     if (!o.review || !onPage(e, o.pressed.current)) return;

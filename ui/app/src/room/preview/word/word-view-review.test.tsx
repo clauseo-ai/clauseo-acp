@@ -402,6 +402,13 @@ test("Escape keeps an open card whose reply field holds words, wherever in the c
     other.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })),
   );
   expect(($("[data-testid=wv-reply-field]") as HTMLInputElement | null)?.value).toBe("Draft reply");
+  // the focus out of the card, on the bar's Next (where Tab from the field goes in WebKit): the card stays too
+  const next = $("[data-testid=wv-next]")!;
+  next.focus();
+  await act(async () =>
+    next.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })),
+  );
+  expect(($("[data-testid=wv-reply-field]") as HTMLInputElement | null)?.value).toBe("Draft reply");
 });
 
 test("typing in Find lays out neither the lane nor the marks again, and reads the page's words once", async () => {

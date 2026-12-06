@@ -512,9 +512,10 @@ export function WordView(props: WordViewProps) {
   const onKey = viewKeys({
     pressed,
     openFind,
-    escape: () => {
+    escape: (draft) => {
       if (pop !== null) setPop(null);
       else if (find.open) closeFind();
+      else if (draft) return false;
       else if (note !== null) setNote(null);
       else if (expanded) props.onCollapse();
       else return false;
