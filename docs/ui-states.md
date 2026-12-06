@@ -422,6 +422,7 @@ retried as they are; the others need the lawyer or a fix first. Meanings are in 
 | Word blackline failed (the compare or its view) | `ErrorCode::BlacklineFailed` | yes |
 | Word blackline refused by stetdoc: a table inside a table, a compare it refused, a version it can't read, one too large, or a view in a format Clauseo doesn't know | `ErrorCode::BlacklineNestedTable`, `ErrorCode::BlacklineCannotCompare`, `ErrorCode::BlacklineNotReadable`, `ErrorCode::BlacklineTooLarge`, `ErrorCode::BlacklineFormatUnknown` | no |
 | Tracked changes: no stetdoc, a file that is not a Word document, or a list that went stale | `ErrorCode::WordStetdocMissing`, `ErrorCode::WordNotDocx`, `ErrorCode::WordRevisionsStale` | no |
+| Tracked changes: a decision naming a change whose id another change in the file shares (Word numbers each part on its own); the bar says to decide it in Word and nothing is written | `ErrorCode::WordChangeIdShared` | no |
 | Tracked changes: a file over Clauseo's 512,000,000-byte cap or one of stetdoc's limits (size, entries, compression ratio, XML size or depth); the pane says the file is too large in place of the list | `ErrorCode::WordTooLarge` | no |
 | Settings › Skills, Add a skill: the folder picked holds no `SKILL.md`; the pane says so and adds nothing | `ErrorCode::SkillNoSkillMd` | no |
 | Settings › Skills, Add a skill: the skill could not be read, is too large or breaks a pack rule; the pane says it can't be added and adds nothing | `ErrorCode::SkillInvalid` | no |

@@ -2872,6 +2872,8 @@ export type ErrorCode =
 "matter.bring_in_declined" | 
 /** The chats' preview `ImportChats` names is unknown or over 30 minutes old (or Clauseo restarted since); list the chats again. */
 "chats.preview_expired" | 
+/** A decision named a tracked change whose id the Word file also gives to another change (Word numbers each part on its own, so a header's change can share a body change's id); stetdoc decides by id alone and would decide both, so nothing was written. */
+"word.change_id_shared" | 
 /** A code from a newer Clauseo that this version does not know. Never produced here. */
 "unknown";
 

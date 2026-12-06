@@ -218,7 +218,7 @@ fn decide(matter: &mut Matter, job: &RevisionsJob) -> Result<Decided, Error> {
             let shared = parse::shared_ids(&check)?;
             if let Some(id) = ids.iter().find(|id| shared.contains(id)) {
                 return Err(Error::refused(
-                    ErrorCode::CommandInvalid,
+                    ErrorCode::WordChangeIdShared,
                     format!("two changes in the file share the id {id}; decide them in Word"),
                 ));
             }

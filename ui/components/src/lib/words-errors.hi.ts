@@ -414,6 +414,9 @@ export const HI = {
   "Nothing was brought in.": "कुछ भी नहीं लाया गया।",
   // chats.preview_expired: hi: later
   "This list of chats is out of date. Look again to see what the file holds now.": null,
+  // word.change_id_shared: hi: later
+  "Word gave this change the same number as another change in the file, so Clauseo can't accept or reject it on its own. Open the file in Word to decide it.":
+    null,
 } as const;
 
 /** The sentences' Hindi, for the copy review to tell hi: later from Hindi. */

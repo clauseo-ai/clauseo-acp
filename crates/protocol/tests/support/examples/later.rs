@@ -694,5 +694,10 @@ pub(super) fn bring_in() -> Vec<DomainEvent> {
             ErrorCode::ChatsPreviewExpired,
             "the chats' preview is over 30 minutes old",
         ),
+        // A tracked change whose id another change in the file shares, the same way.
+        failed(
+            ErrorCode::WordChangeIdShared,
+            "two changes in the file share the id 3",
+        ),
     ]
 }

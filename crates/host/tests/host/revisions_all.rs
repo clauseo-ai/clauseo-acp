@@ -217,7 +217,7 @@ fn an_id_two_changes_share_is_refused_before_the_edit() {
     write::write(&rig.bin.join("check.json"), check.to_string().as_bytes());
     rig.host.refused(
         rig.decide(version_of(ORIGINAL), vec![1]),
-        ErrorCode::CommandInvalid,
+        ErrorCode::WordChangeIdShared,
     );
     assert!(
         !rig.calls().iter().any(|c| c == "edit"),

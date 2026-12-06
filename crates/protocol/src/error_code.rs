@@ -493,6 +493,10 @@ error_codes! {
     ChatsPreviewExpired = "chats.preview_expired", retryable: false, meaning: "The chats' \
         preview `ImportChats` names is unknown or over 30 minutes old (or Clauseo restarted \
         since); list the chats again.";
+    WordChangeIdShared = "word.change_id_shared", retryable: false, meaning: "A decision named \
+        a tracked change whose id the Word file also gives to another change (Word numbers each \
+        part on its own, so a header's change can share a body change's id); stetdoc decides by \
+        id alone and would decide both, so nothing was written.";
     Unknown = "unknown", retryable: false, meaning: "A code from a newer Clauseo that this \
         version does not know. Never produced here.";
 }
