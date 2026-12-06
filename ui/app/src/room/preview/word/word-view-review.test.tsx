@@ -5,9 +5,9 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { twoHands } from "@clauseo/components/docx/samples-third.ts";
+import { twoHands, unshown } from "@clauseo/components/docx/samples-third.ts";
 import { docx } from "@clauseo/components/docx/samples-build.ts";
-import { p, r } from "@clauseo/components/docx/samples.ts";
+import { everyChange, p, r } from "@clauseo/components/docx/samples.ts";
 import type { WordOutcome } from "./word-props.ts";
 import { WordView, type WordViewProps } from "./word-view.tsx";
 
@@ -273,4 +273,91 @@ test("filtered to one person, nothing of anyone else's is marked: no bar beside 
   await choose(only(), "");
   expect(paras().map((e) => e.dataset["ch"])).toEqual([asha, bina, asha]);
   expect($$("[data-bar-off], [data-cm-off], [data-off]")).toEqual([]);
+});
+
+/** A review path that records what each write names. */
+function recording() {
+  const sent: { accept: number[][]; reject: number[][]; all: number } = {
+    accept: [],
+    reject: [],
+    all: 0,
+  };
+  const review: NonNullable<WordViewProps["review"]> = {
+    ...REVIEW,
+    accept: (ids) => (sent.accept.push([...ids]), Promise.resolve("done")),
+    reject: (ids) => (sent.reject.push([...ids]), Promise.resolve("done")),
+    acceptAll: () => (sent.all++, Promise.resolve("done")),
+  };
+  return { sent, review };
+}
+
+test("Accept all names the changes on screen and no other: never the file's every change, never one the page doesn't draw", async () => {
+  const { sent, review } = recording();
+  // a body change on screen; one in a header the page doesn't draw, one in a comment's words
+  await show(await unshown(), { review });
+  expect($("[data-testid=wv-accept-all]")?.textContent).toBe("Accept all 1 shown here");
+  await press($("[data-testid=wv-accept-all]"));
+  expect(sent.all).toBe(0);
+  expect(sent.accept).toEqual([[1]]);
+  // what is left is counted and named, never "No changes left"
+  expect(said()).toBe("Accepted. No changes left here · Changes not shown here: 2");
+});
+
+test("a change whose host revision reaches one the page doesn't draw is not decided here, alone or in Accept all", async () => {
+  const { sent, review } = recording();
+  await show(await unshown(), { review, revisions: [[1, 2], [3]] });
+  await press($("[data-testid=wv-accept]"));
+  await press($("[data-testid=wv-accept-all]"));
+  expect(sent).toEqual({ accept: [], reject: [], all: 0 });
+  expect(said()).toBe(
+    "This change is tied to changes not shown here. Open the file in Word to decide it. · Changes not shown here: 2",
+  );
+});
+
+test("filtered, a host revision mixing the person's change with another's is not decided; Accept all sends the person's others and counts what it left", async () => {
+  const { sent, review } = recording();
+  // Bina's insertion (3) grouped with Asha's (4)
+  await show(await twoHands(), { review, revisions: [[3, 4]] });
+  await choose(only(), "Bina Shah");
+  expect($("[data-testid=wv-accept-all]")?.textContent).toBe("Accept all 1 from Bina Shah");
+  await press($("[data-testid=wv-accept]"));
+  expect(sent.accept).toEqual([]);
+  await press($("[data-testid=wv-accept-all]"));
+  expect(sent.accept).toEqual([[5]]);
+  expect(said()).toBe("Accepted. 1 left from Bina Shah");
+});
+
+test("with every change in parts the page doesn't draw, the bar still stands and names them", async () => {
+  const comments = `<w:comment w:id="5" w:author="Asha Rao" w:date="2026-12-05T20:39:00Z"><w:p><w:ins w:id="3" w:author="Asha Rao" w:date="2026-12-05T20:39:00Z">${r("final ")}</w:ins>${r("wording.")}</w:p></w:comment>`;
+  const bytes = await docx({
+    body: p(
+      `<w:commentRangeStart w:id="5"/>${r("Plain words.")}<w:commentRangeEnd w:id="5"/><w:r><w:commentReference w:id="5"/></w:r>`,
+    ),
+    comments,
+  });
+  await show(bytes);
+  expect(said()).toContain("Changes not shown here: 1");
+  expect($("[data-testid=wv-unshown]")?.textContent).toBe("Changes not shown here: 1");
+  expect($("[data-testid=wv-accept-all]")?.hasAttribute("disabled")).toBe(true);
+});
+
+test("a press for the first change starts from the changes on screen, and the change in hand stays one of them across a reload", async () => {
+  await show(await unshown(), { openAt: { change: "first" } });
+  expect($$(".wv-ring").map((e) => e.textContent)).toEqual(["for signature "]);
+  await show(await unshown(), { version: "2", openAt: { change: "first" } });
+  expect(said()).toBe("Change 1 of 1 · Changes not shown here: 2");
+  expect($$(".wv-ring").map((e) => e.textContent)).toEqual(["for signature "]);
+});
+
+test("filtered, the others' deleted table row and the paragraph they deleted whole are gone from Changes, as in Final", async () => {
+  await show(await everyChange());
+  const row = () => $$("tr.r-row-del")[0];
+  const whole = () =>
+    $$(".wp[data-gone~='final']").find((e) => e.textContent?.includes("deleted whole"));
+  expect(row()?.dataset["off"]).toBeUndefined();
+  await choose(only(), "Ben Okafor");
+  expect(row()?.dataset["off"]).toBe("");
+  expect(whole()?.dataset["goneOff"]).toBe("");
+  // list numbers are never marked as someone's change
+  expect($$(".wn[data-off]")).toEqual([]);
 });

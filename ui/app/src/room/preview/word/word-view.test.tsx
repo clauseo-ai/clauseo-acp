@@ -185,18 +185,22 @@ test("Accept and Reject name the change in hand's ids; the keys step, accept and
   await key("ArrowUp");
   await key("a");
   expect(calls.accept).toEqual([[1], [1]]);
+  // Accept all: the ids of every change on screen, through Accept; the host's every-change path never called
   await press($("[data-testid=wv-accept-all]"));
-  expect(calls.all).toBe(1);
+  expect(calls.all).toBe(0);
+  expect(calls.accept).toHaveLength(3);
+  // the notice's changes are ids 1 to 9, every one drawn (8 and 9 the paragraph deleted whole)
+  expect(calls.accept[2]).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
   // a key with Command held never decides
   await key("a", { metaKey: true });
-  expect(calls.accept).toHaveLength(2);
+  expect(calls.accept).toHaveLength(3);
   // nor one typed into Find's field
   await key("f", { metaKey: true });
   const field = host!.querySelector("[data-testid=wv-find-field]")!;
   await act(async () =>
     field.dispatchEvent(new KeyboardEvent("keydown", { key: "a", bubbles: true })),
   );
-  expect(calls.accept).toHaveLength(2);
+  expect(calls.accept).toHaveLength(3);
 });
 
 test("the paragraph deleted whole is one change with both its ids; the host's grouping, when given, is followed", async () => {

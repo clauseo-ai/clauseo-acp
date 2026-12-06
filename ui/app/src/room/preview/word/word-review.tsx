@@ -8,10 +8,14 @@ import { Button } from "@clauseo/components/ui/button.tsx";
 
 /** What the bar says after a decision: what it did and how many are left (under a filter, the person's); `kept` once
  * the file it changed has come back, so the next change on disk (someone else's) drops it. `changed`: the write was
- * refused because the file changed after it was drawn, and the page now shows it as it is. */
+ * refused because the file changed after it was drawn, and the page now shows it as it is. `tied`: nothing was sent,
+ * as the change is tied to one the view doesn't show. `lost`: a reload left the change in hand matching no change, or
+ * more than one, so nothing is in hand. */
 export type Said =
   | { decision: "accept" | "reject"; left: number; kept?: boolean }
   | { changed: true; kept?: boolean }
+  | { tied: true; kept?: boolean }
+  | { lost: true; kept?: boolean }
   | null;
 
 export function WordReview({
@@ -30,6 +34,7 @@ export function WordReview({
   from = null,
   filter = null,
   onEveryone,
+  shownHere = null,
   unshown = 0,
   onOpenInWord,
   onUndo,
@@ -54,6 +59,8 @@ export function WordReview({
    * file has none while others' remain; with none of theirs left, `onEveryone` shows everyone's again. */
   filter?: { name: string; others: number } | null;
   onEveryone?: () => void;
+  /** Accept all decides only the changes shown here, fewer than the file holds: how many. */
+  shownHere?: number | null;
   /** How many changes are in parts the view doesn't draw (never steps here), and the way to see them. */
   unshown?: number;
   onOpenInWord?: () => void;
@@ -74,6 +81,13 @@ export function WordReview({
       lang,
       "This file changed after it was shown, so nothing was written. The page now shows it as it is.",
     );
+  else if (spoken !== null && "tied" in spoken)
+    line = dw(
+      lang,
+      "This change is tied to changes not shown here. Open the file in Word to decide it.",
+    );
+  else if (spoken !== null && "lost" in spoken)
+    line = dw(lang, "This file changed, so no change is in hand.");
   else if (spoken !== null) {
     const n = { n: spoken.left };
     const accept = spoken.decision === "accept";
@@ -85,6 +99,11 @@ export function WordReview({
       line = accept
         ? dw(lang, "Accepted. No changes left from {name}. {n} from others.", by)
         : dw(lang, "Rejected. No changes left from {name}. {n} from others.", by);
+    // none left here while the file holds changes this view doesn't show: never "No changes left"
+    else if (spoken.left === 0 && unshown > 0)
+      line = accept
+        ? dw(lang, "Accepted. No changes left here")
+        : dw(lang, "Rejected. No changes left here");
     else if (accept)
       line =
         spoken.left === 0
@@ -195,9 +214,11 @@ export function WordReview({
             onClick={onAcceptAll}
             data-testid="wv-accept-all"
           >
-            {from === null
-              ? rdt(lang, "Accept all")
-              : dw(lang, "Accept all {n} from {name}", { n: from.n, name: from.name })}
+            {from !== null
+              ? dw(lang, "Accept all {n} from {name}", { n: from.n, name: from.name })
+              : shownHere !== null
+                ? dw(lang, "Accept all {n} shown here", { n: shownHere })
+                : rdt(lang, "Accept all")}
           </Button>
         </>
       )}

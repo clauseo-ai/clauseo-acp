@@ -69,9 +69,9 @@ export function WordView(props: WordViewProps) {
   const [attempt, setAttempt] = useState(0);
   const [view, setViewState] = useState<View>("changes");
   const [only, setOnly] = useState<string | null>(null);
-  const onlyNow = useRef(only);
-  onlyNow.current = only;
-  // a press asked for the first change: the ring's effect scrolls to it once
+  // a press asked for the first change: taken from the steps of this file's drawing, and the ring's effect scrolls to
+  // it once
+  const firstWanted = useRef(false);
   const scrollHand = useRef(false);
   const [goN, setGoN] = useState(0);
   const [zoom, setZoom] = useState({ now: 1, fit: true });
@@ -125,16 +125,20 @@ export function WordView(props: WordViewProps) {
     [doc, only],
   );
   const inHand = active >= 0 ? (steps[active] ?? null) : null;
-  const { drawn, setDrawn, stale, decide, acceptAll, from } = useDecide({
+  const { drawn, setDrawn, stale, decide, acceptAll, from, count } = useDecide({
     review,
     revisions,
     steps,
     inHand,
     only,
-    total: doc?.changes.length ?? 0,
     version: props.version,
     setSaid,
   });
+  /** The changes the page doesn't draw (the filter's person's, under a filter): counted and named, never decided. */
+  const unshown =
+    doc === null
+      ? 0
+      : doc.changes.filter((c, i) => (only === null || c.author === only) && !drawnHere(i)).length;
   // a pane narrower than FOLD_UNDER folds the lane away: its notes become flags in the page's margin, each opening as
   // a card over the page, and the page takes the pane's width
   const [narrow, setNarrow] = useState(false);
@@ -154,7 +158,8 @@ export function WordView(props: WordViewProps) {
       review.decided !== null ||
       said !== null ||
       review.refused != null ||
-      others > 0);
+      others > 0 ||
+      unshown > 0);
 
   // ---------- reading the file, and again whenever it changes on disk ----------
   useEffect(() => {
@@ -253,16 +258,11 @@ export function WordView(props: WordViewProps) {
     // a new press: the words an earlier one marked are marked no longer
     painter.set("wv-open", []);
     if ("change" in at) {
-      // the first change the filter shows (read as it is now: a reload calls this from the render that read the
-      // file), rung and scrolled to by the ring's own effect, so the ring, the card and the count name one change
-      const who = onlyNow.current;
-      const first = d.changes.find((c) => who === null || c.author === who);
-      if (first !== undefined) {
-        activeId.current = first;
-        setActive(0);
+      // the first of the steps (drawn, under the filter), once this file's drawing is known: taken below
+      if (d.changes.length > 0) {
+        firstWanted.current = true;
         page.current?.setView("changes");
         setViewState("changes");
-        scrollHand.current = true;
         setGoN((n) => n + 1);
       }
       return;
@@ -302,6 +302,18 @@ export function WordView(props: WordViewProps) {
   }, [props.openAt]);
 
   useInHand({ doc, steps, inHand, was: activeId, said, setActive, setSaid });
+  useEffect(() => {
+    if (!firstWanted.current || doc === null || shown?.doc !== doc) return;
+    firstWanted.current = false;
+    const first = steps[0];
+    if (first === undefined) return;
+    activeId.current = first.c;
+    setSaid(null);
+    setActive(0);
+    scrollHand.current = true;
+    setGoN((n) => n + 1);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [steps, goN]);
 
   // ---------- the page's width: fit by default, the lawyer's zoom when expanded ----------
   useLayoutEffect(() => {
@@ -643,7 +655,8 @@ export function WordView(props: WordViewProps) {
         <WordReview
           index={active}
           total={steps.length}
-          unshown={doc === null ? 0 : doc.changes.filter((_, i) => !drawnHere(i)).length}
+          unshown={unshown}
+          shownHere={only === null && (unshown > 0 || count < steps.length) ? count : null}
           onOpenInWord={props.onOpenInWord}
           said={said}
           busy={review.busy || stale}

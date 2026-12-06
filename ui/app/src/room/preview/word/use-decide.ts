@@ -1,8 +1,11 @@
 // Deciding changes from the view: which ids a decision names, which document it was decided on, and what the bar says
-// after. A decision carries `drawn`, the version string the document on screen was loaded with; from the moment a
-// newer version is known until its document is drawn, nothing is sent. The bar speaks only from the outcome the tab
-// reports ("done"), never from the press itself. Under a filter to one person, Accept all names that person's
-// changes only. Not a component: word-view.tsx uses it.
+// after. One source of truth: the steps, the changes on screen now, in this view, under the filter. Every decision,
+// Accept all included, names ids from them and nothing else: Accept all never means "every change in the file", and
+// a change whose host revision reaches one the view doesn't show (in a part it doesn't draw, or someone else's under
+// the filter) is not decided here, for that would decide what the lawyer can't see. A decision carries `drawn`, the
+// version string the document on screen was loaded with; from the moment a newer version is known until its document
+// is drawn, nothing is sent. The bar speaks only from the outcome the tab reports, never from the press itself. Not a
+// component: word-view.tsx uses it.
 import { useState, type Dispatch, type SetStateAction } from "react";
 import type { Change } from "@clauseo/components/docx/model.ts";
 import type { WordOutcome, WordReviewProps } from "./word-props.ts";
@@ -14,12 +17,10 @@ export function useDecide(o: {
   review: WordReviewProps | null | undefined;
   /** The host's list of changes as each Revision's ids, when it has been read. */
   revisions: readonly (readonly number[])[] | null | undefined;
-  /** The changes the bar steps through (filtered to `only`, where set), and the one in hand. */
+  /** The changes the bar steps through: drawn, and the filter's (where set); and the one in hand. */
   steps: readonly Step[];
   inHand: Step | null;
   only: string | null;
-  /** How many changes the file has, every author's. */
-  total: number;
   version: string;
   setSaid: Dispatch<SetStateAction<Said>>;
 }) {
@@ -27,15 +28,25 @@ export function useDecide(o: {
   const [drawn, setDrawn] = useState<string | null>(null);
   const stale = drawn === null || drawn !== o.version;
   const { review } = o;
+  const shown = new Set(o.steps.flatMap((s) => s.c.ids));
 
-  /** The ids a decision names: the change's own, and every id of each host revision it touches. */
-  const idsOf = (c: Change): number[] => {
+  /** The ids deciding `c` writes: its own and every id of each host revision it touches; null where one of them is
+   * not a change on screen, or where it has none. */
+  const idsOf = (c: Change): number[] | null => {
     const out = new Set(c.ids);
     if (o.revisions != null)
       for (const g of o.revisions) if (g.some((id) => out.has(id))) for (const id of g) out.add(id);
+    if (out.size === 0 || [...out].some((id) => !shown.has(id))) return null;
     return [...out].sort((a, b) => a - b);
   };
-  /** What the bar says, once the tab says the write was done. */
+  /** What Accept all decides: every step it can, and how many it leaves. */
+  const all = () => {
+    const ids = new Set<number>();
+    for (const s of o.steps) for (const id of idsOf(s.c) ?? []) ids.add(id);
+    const left = o.steps.filter((s) => !s.c.ids.some((id) => ids.has(id))).length;
+    return { ids: [...ids].sort((a, b) => a - b), left, n: o.steps.length - left };
+  };
+  /** What the bar says, once the tab says the write was done; or that the file changed meanwhile. */
   const tell = (r: void | Promise<WordOutcome>, said: Said) => {
     void Promise.resolve(r).then(
       (outcome) => {
@@ -51,8 +62,11 @@ export function useDecide(o: {
   const decide = (d: "accept" | "reject") => {
     if (!ready || review == null || o.inHand === null || drawn === null) return;
     const ids = idsOf(o.inHand.c);
-    // a change the file gave no usable id can't be named to the host: nothing is sent
-    if (ids.length === 0) return;
+    // tied to a change the view doesn't show, or with no id to name: nothing is sent, and the bar says why
+    if (ids === null) {
+      if (o.inHand.c.ids.length > 0) o.setSaid({ tied: true });
+      return;
+    }
     // every step the host's revisions cover goes with it
     const covered = o.steps.filter((s) => s.c.ids.some((id) => ids.includes(id))).length;
     const left = o.steps.length - Math.max(covered, 1);
@@ -63,23 +77,24 @@ export function useDecide(o: {
   };
   const acceptAll = () => {
     if (!ready || review == null || drawn === null) return;
-    if (o.only === null) {
-      tell(review.acceptAll(drawn), { decision: "accept", left: 0 });
+    // the ids of the changes on screen, through Accept: never the host's every change in the file
+    const { ids, left } = all();
+    if (ids.length === 0) {
+      if (o.steps.length > 0) o.setSaid({ tied: true });
       return;
     }
-    // filtered to one person: that person's changes, and no one else's
-    const ids = [...new Set(o.steps.flatMap((s) => idsOf(s.c)))].sort((a, b) => a - b);
-    if (ids.length === 0) return;
-    // none of the person's left; how many of everyone else's are, the bar counts as it says it
-    tell(review.accept(ids, drawn), { decision: "accept", left: 0 });
+    tell(review.accept(ids, drawn), { decision: "accept", left });
   };
+  const { n } = all();
   return {
     drawn,
     setDrawn,
     stale,
     decide,
     acceptAll,
-    /** Accept all's own words under a filter: how many, and whose. */
-    from: o.only === null ? null : { n: o.steps.length, name: o.only },
+    /** How many Accept all decides, and whose under a filter. */
+    from: o.only === null ? null : { n, name: o.only },
+    /** How many changes Accept all decides. */
+    count: n,
   };
 }

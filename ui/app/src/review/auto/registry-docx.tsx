@@ -95,6 +95,14 @@ const ENTRIES: Entry[] = [
   ["Clauseo couldn't reopen this comment.", { comments: "refused", press: "reopen" }],
   ["Clauseo couldn't undo that.", { comments: "refused", press: "undo" }],
   ["{file}, expanded", { expanded: true }],
+  [
+    "This change is tied to changes not shown here. Open the file in Word to decide it.",
+    { make: unshown, revisions: "tied", press: "accept" },
+  ],
+  ["This file changed, so no change is in hand.", { make: unshown }],
+  ["Accepted. No changes left here", { make: unshown, press: "accept" }],
+  ["Rejected. No changes left here", { make: unshown, press: "reject" }],
+  ["Accept all {n} shown here", { make: unshown }],
 ].map(([key, state], i) => ({
   id: `DOCX-${String(i + 1).padStart(2, "0")}`,
   words: docxWords(key as Parameters<typeof docxWords>[0]),

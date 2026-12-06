@@ -658,5 +658,55 @@
     "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)",
     "hi_at": "2026-12-06",
     "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
+  },
+  "DOCX-67": {
+    "en": "This change is tied to changes not shown here. Open the file in Word to decide it.",
+    "hi": "यह बदलाव उन बदलावों से जुड़ा है जो यहाँ नहीं दिखते। इसे तय करने के लिए फ़ाइल Word में खोलें।",
+    "status": "provisional",
+    "hi_status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
+  },
+  "DOCX-68": {
+    "en": "This file changed, so no change is in hand.",
+    "hi": "यह फ़ाइल बदल गई, इसलिए कोई बदलाव चुना हुआ नहीं है।",
+    "status": "provisional",
+    "hi_status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
+  },
+  "DOCX-69": {
+    "en": "Accepted. No changes left here",
+    "hi": "स्वीकार किया गया। यहाँ कोई बदलाव बाक़ी नहीं",
+    "status": "provisional",
+    "hi_status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
+  },
+  "DOCX-70": {
+    "en": "Rejected. No changes left here",
+    "hi": "अस्वीकार किया गया। यहाँ कोई बदलाव बाक़ी नहीं",
+    "status": "provisional",
+    "hi_status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
+  },
+  "DOCX-71": {
+    "en": "Accept all {n} shown here",
+    "hi": "यहाँ दिखाए गए सभी {n} स्वीकार करें",
+    "status": "provisional",
+    "hi_status": "provisional",
+    "at": "2026-12-06",
+    "by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
   }
 }

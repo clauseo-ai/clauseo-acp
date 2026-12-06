@@ -96,4 +96,14 @@ export const HI = {
   "Clauseo couldn't undo that.": "Clauseo इसे पूर्ववत नहीं कर सका।",
   // the expanded view's name, heard as the focus moves into it
   "{file}, expanded": "{file}, बड़ा किया गया",
+  // a change whose host revision reaches one the view doesn't show: never decided here
+  "This change is tied to changes not shown here. Open the file in Word to decide it.":
+    "यह बदलाव उन बदलावों से जुड़ा है जो यहाँ नहीं दिखते। इसे तय करने के लिए फ़ाइल Word में खोलें।",
+  // a reload that leaves the change in hand matching no change, or several
+  "This file changed, so no change is in hand.": "यह फ़ाइल बदल गई, इसलिए कोई बदलाव चुना हुआ नहीं है।",
+  // none left on screen while the file holds changes the view doesn't show
+  "Accepted. No changes left here": "स्वीकार किया गया। यहाँ कोई बदलाव बाक़ी नहीं",
+  "Rejected. No changes left here": "अस्वीकार किया गया। यहाँ कोई बदलाव बाक़ी नहीं",
+  // Accept all names the changes on screen, never the file's every change
+  "Accept all {n} shown here": "यहाँ दिखाए गए सभी {n} स्वीकार करें",
 } satisfies Hindi<string>;

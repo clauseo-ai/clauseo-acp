@@ -46,6 +46,7 @@ export function DocxState({
   failLoad = false,
   marks,
   comments,
+  revisions,
 }: {
   expanded?: boolean;
   press?: DocxPress;
@@ -56,6 +57,8 @@ export function DocxState({
   marks?: readonly { n: number; words: string }[];
   /** The threads' controls: working, each call failing, refused, or refused because the file changed. */
   comments?: "ok" | "fail" | "refused" | "changed";
+  /** The host's grouping of the unshown sample's ids: "tied" groups the body's change with the header's. */
+  revisions?: "tied";
 }) {
   const box = useRef<HTMLDivElement>(null);
   const hands = press === "only-accept" || press === "only-reject" || press === "only-none";
@@ -156,6 +159,7 @@ export function DocxState({
         onCollapse={noop}
         onOpenInWord={noop}
         openAt={{ change: "first" }}
+        {...(revisions === "tied" && { revisions: [[1, 2], [3]] })}
         review={{
           accept: done,
           reject: done,

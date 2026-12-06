@@ -934,9 +934,14 @@
   .wv[data-view="changes"] [data-off].r-mf {
     display: none;
   }
+  .wv[data-view="changes"] .wv-sheet tr.r-row-del[data-off],
+  .wv[data-view="changes"] .wv-sheet .wp[data-gone-off],
   .wv[data-view="changes"] .wv-sheet [data-ch][data-bar-off]::before,
   .wv[data-view="changes"] .wv-sheet .wcr[data-cm-off] {
     display: none;
+  }
+  .wv[data-view="changes"] .wv-sheet tr.r-row-ins[data-off] td {
+    box-shadow: none;
   }
   .wv[data-view="changes"] .wv-sheet [data-cm][data-cm-off] {
     background-color: transparent;
