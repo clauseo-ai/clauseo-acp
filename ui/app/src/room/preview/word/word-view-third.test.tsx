@@ -228,6 +228,19 @@ test("openAt: the words a press names are marked in the relied tone, and a secon
   expect(words(reg, "wv-open")).toEqual([]);
 });
 
+test("openAt: the words a press marked go with their paragraph when a reload takes it away, the paragraph after kept", async () => {
+  const reg = highlights();
+  const both = await docx({
+    body: para("Clause one: leave the Premises clean.") + para("Clause two stays."),
+  });
+  await mount(both, { openAt: { words: "leave the Premises clean" } });
+  expect(words(reg, "wv-open")).toEqual(["leave the Premises clean"]);
+  // the agent takes the clause out: the paragraph after it is kept, so a range moved to the page stays connected
+  const one = await docx({ body: para("Clause two stays.") });
+  await rerender(one, { version: "2", openAt: { words: "leave the Premises clean" } });
+  expect([...(reg.get("wv-open") ?? [])]).toEqual([]);
+});
+
 /** The desk laid out (happy-dom lays nothing out): `shown` false stands for a tab put away, display none. */
 function laidOut(shown: () => boolean) {
   const proto = HTMLElement.prototype;

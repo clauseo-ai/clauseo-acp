@@ -233,6 +233,7 @@ export function WordView(props: WordViewProps) {
   );
 
   /** Goes where a press asked: the first change in hand, or the words an answer named, painted in the relied tone. */
+  const openOn = useRef<Node[]>([]);
   const go = (d: Doc, at: NonNullable<WordViewProps["openAt"]>) => {
     // a new press: the words an earlier one marked are marked no longer
     painter.set("wv-open", []);
@@ -249,6 +250,8 @@ export function WordView(props: WordViewProps) {
     if (sheet.current === null) return;
     const found = search(indexOf(sheet.current, view), at.words, 50);
     painter.set("wv-open", found.slice(0, 1));
+    // the nodes it was made on: a range whose node is removed moves to a parent still on the page
+    openOn.current = found[0] === undefined ? [] : [found[0].startContainer, found[0].endContainer];
     if (found.length > 0) scrollToRect(found[0]!.getBoundingClientRect());
   };
   /** Once the page is all there: go where asked, if a press is waiting. */
@@ -260,8 +263,10 @@ export function WordView(props: WordViewProps) {
     setShown(sheet.current === null ? null : { doc: d, keys: drawnIds(sheet.current) });
     props.onDrawn?.(v);
     // the words a press marked stay marked across a reload only while they still stand on the page
-    if (painter.get("wv-open").some((r) => !r.startContainer.isConnected))
+    if (openOn.current.some((n) => !n.isConnected)) {
       painter.set("wv-open", []);
+      openOn.current = [];
+    }
     const at = openAt.current;
     openAt.current = null;
     if (at !== null) go(d, at);
