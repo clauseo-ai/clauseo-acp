@@ -1241,6 +1241,32 @@
     color: var(--muted);
     font-size: 11px;
   }
+  /* replies kept after their thread changed in the file: over the page's top corner, never sent */
+  .wv-loose {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 4;
+    display: grid;
+    gap: 8px;
+    width: min(300px, calc(100% - 24px));
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--tile);
+    color: var(--primary);
+    box-shadow:
+      0 10px 28px rgba(0, 0, 0, 0.4),
+      var(--e1);
+    font-size: 12px;
+  }
+  .wv-loose .wv-well-note {
+    margin-top: 0;
+  }
+  .wv-loose-words {
+    margin: 4px 0 6px;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
 
   /* ---------- the review bar, at the foot of the page ---------- */
   /* the review bar: a raised pill floating over the page's foot. Its keys (Undo's place, previous, next, Reject,

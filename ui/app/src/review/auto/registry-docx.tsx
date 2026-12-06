@@ -5,7 +5,13 @@
 import type { Entry } from "../entry.ts";
 import { DocxState } from "../docx-states.tsx";
 import { docxWords } from "../words.ts";
-import { objects, repairing, smartArt, unshown } from "@clauseo/components/docx/samples-third.ts";
+import {
+  elsewhere,
+  objects,
+  repairing,
+  smartArt,
+  unshown,
+} from "@clauseo/components/docx/samples-third.ts";
 
 const OLE = new Uint8Array(1024);
 OLE.set([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
@@ -76,7 +82,7 @@ const ENTRIES: Entry[] = [
   ["Changes and comments by", { expanded: true }],
   [
     "This file changed after it was shown, so nothing was written. The page now shows it as it is.",
-    { comments: "changed", press: "resolve" },
+    { comments: "changed", press: "resolve", redraw: true },
   ],
   ["Accepted. {n} left from {name}", { expanded: true, press: "only-accept" }],
   ["Rejected. {n} left from {name}", { expanded: true, press: "only-reject" }],
@@ -108,6 +114,27 @@ const ENTRIES: Entry[] = [
   ["Accept the one from {name}", { expanded: true, press: "only" }],
   ["Accept the one shown here", { make: unshown }],
   ["No changes here", { make: unshown }],
+  [
+    "This file changed after it was shown, so nothing was written.",
+    { comments: "changed", press: "resolve" },
+  ],
+  [
+    "Accepted. No changes left from {name}",
+    { expanded: true, make: elsewhere, person: "Asha Rao", press: "only-accept" },
+  ],
+  [
+    "Rejected. No changes left from {name}",
+    { expanded: true, make: elsewhere, person: "Asha Rao", press: "only-reject" },
+  ],
+  [
+    "No changes left from {name}",
+    { expanded: true, make: elsewhere, person: "Asha Rao", press: "only-none" },
+  ],
+  [
+    "Not sent. The comment this reply was for changed in the file.",
+    { expanded: true, comments: "ok", press: "loose" },
+  ],
+  ["Discard", { expanded: true, comments: "ok", press: "loose" }],
 ].map(([key, state], i) => ({
   id: `DOCX-${String(i + 1).padStart(2, "0")}`,
   words: docxWords(key as Parameters<typeof docxWords>[0]),

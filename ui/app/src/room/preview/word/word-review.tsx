@@ -5,6 +5,7 @@ import { useDisplay } from "@clauseo/components/lib/display.ts";
 import { dw } from "@clauseo/components/lib/words-docx.ts";
 import { rdt } from "@clauseo/components/lib/words-reader.ts";
 import { Button } from "@clauseo/components/ui/button.tsx";
+import { useState } from "react";
 import { single } from "./keys.ts";
 
 /** What the bar says after a decision: what it did and how many are left (under a filter, the person's); `kept` once
@@ -14,7 +15,7 @@ import { single } from "./keys.ts";
  * more than one, so nothing is in hand. */
 export type Said =
   | { decision: "accept" | "reject"; left: number; kept?: boolean }
-  | { changed: true; kept?: boolean }
+  | { changed: true; kept?: boolean; on?: string | null }
   | { tied: true; kept?: boolean }
   | { lost: true; kept?: boolean }
   | null;
@@ -36,6 +37,10 @@ export function WordReview({
   filter = null,
   onEveryone,
   shownHere = null,
+  canDecide = true,
+  tied = false,
+  reading = false,
+  drawn = null,
   unshown = 0,
   onOpenInWord,
   onUndo,
@@ -62,6 +67,16 @@ export function WordReview({
   onEveryone?: () => void;
   /** Accept all decides only the changes shown here, fewer than the file holds: how many. */
   shownHere?: number | null;
+  /** The change in hand may be decided now (use-decide.ts's idsToSend): Accept and Reject are off where not. */
+  canDecide?: boolean;
+  /** The change in hand may never be decided here (an id it would send is a change not seen here): the bar says why,
+   * with the way to Word. */
+  tied?: boolean;
+  /** A newer version is known and its page is not whole: no change is in hand, every key is off, and the words stay
+   * as they were, so nothing moves. */
+  reading?: boolean;
+  /** The version whose page is whole: the bar says the page shows the file as it is only once a newer one is. */
+  drawn?: string | null;
   /** How many changes are in parts the view doesn't draw (never steps here), and the way to see them. */
   unshown?: number;
   onOpenInWord?: () => void;
@@ -77,12 +92,19 @@ export function WordReview({
   if (refused != null) line = refused.sentence;
   // refused because the file changed: nothing was written, and the page now shows the file as it is; never "Try
   // again", which would be refused the same way
+  // the page shows the file as it is only once the file read after the refusal is drawn
   else if (spoken !== null && "changed" in spoken)
-    line = dw(
-      lang,
-      "This file changed after it was shown, so nothing was written. The page now shows it as it is.",
-    );
-  else if (spoken !== null && "tied" in spoken)
+    line =
+      spoken.on !== undefined && spoken.on === drawn
+        ? dw(lang, "This file changed after it was shown, so nothing was written.")
+        : dw(
+            lang,
+            "This file changed after it was shown, so nothing was written. The page now shows it as it is.",
+          );
+  else if (
+    (spoken !== null && "tied" in spoken) ||
+    (tied && (spoken === null || "decision" in spoken))
+  )
     line = dw(
       lang,
       "This change is tied to changes not shown here. Open the file in Word to decide it.",
@@ -100,6 +122,11 @@ export function WordReview({
       line = accept
         ? dw(lang, "Accepted. No changes left from {name}. {n} from others.", by)
         : dw(lang, "Rejected. No changes left from {name}. {n} from others.", by);
+    // filtered, none of theirs left and no one else's on the page: theirs only, never "No changes left"
+    else if (by !== null)
+      line = accept
+        ? dw(lang, "Accepted. No changes left from {name}", by)
+        : dw(lang, "Rejected. No changes left from {name}", by);
     // none left here while the file holds changes this view doesn't show: never "No changes left"
     else if (spoken.left === 0 && unshown > 0)
       line = accept
@@ -122,10 +149,16 @@ export function WordReview({
             : dw(lang, "Rejected. {n} changes left", n);
   } else if (by !== null && total === 0 && othersLeft)
     line = dw(lang, "No changes left from {name}. {n} from others.", by);
+  else if (by !== null && total === 0) line = dw(lang, "No changes left from {name}", by);
   // nothing to step through (every change in a part the page doesn't draw): never "Change 1 of 0"
   else if (total === 0) line = dw(lang, "No changes here");
   else line = dw(lang, "Change {n} of {total}", { n: Math.max(index, 0) + 1, total });
-  const none = total === 0 || index < 0;
+  // while a newer version is drawn, the words it said before stay: nothing moves, and nothing can be pressed
+  const [before, setBefore] = useState({ line, unshown });
+  if (!reading && (before.line !== line || before.unshown !== unshown))
+    setBefore({ line, unshown });
+  if (reading) ({ line, unshown } = before);
+  const none = reading || total === 0 || index < 0;
   // filtered, with none of the person's left: nothing to step through or decide, only the way back
   const idle = othersLeft && total === 0;
   /** A key with nothing to do here: kept in its place, unseen and out of reach, so the keys never move. */
@@ -167,6 +200,11 @@ export function WordReview({
             </>
           )}
         </span>
+        {tied && !reading && refused == null && onOpenInWord !== undefined && (
+          <Button kind="tone" size="small" onClick={onOpenInWord} data-testid="wv-tied-word">
+            {rdt(lang, "Open in Word")}
+          </Button>
+        )}
         {othersLeft && total === 0 && onEveryone !== undefined && (
           <Button kind="tone" size="small" onClick={onEveryone} data-testid="wv-everyone">
             {dw(lang, "Show everyone's changes")}
@@ -220,7 +258,7 @@ export function WordReview({
         <Button
           kind="tone"
           size="small"
-          disabled={none || busy}
+          disabled={none || busy || !canDecide}
           onClick={single(onReject)}
           {...away(idle, "wv-reject")}
         >
@@ -229,7 +267,7 @@ export function WordReview({
         <Button
           kind="primary"
           size="small"
-          disabled={none || busy}
+          disabled={none || busy || !canDecide}
           onClick={single(onAccept)}
           {...away(idle, "wv-accept")}
         >
@@ -241,7 +279,7 @@ export function WordReview({
         <Button
           kind="quiet"
           size="small"
-          disabled={total === 0 || busy}
+          disabled={reading || total === 0 || busy}
           onClick={single(onAcceptAll)}
           {...away(idle, "wv-accept-all")}
         >

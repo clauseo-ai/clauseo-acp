@@ -280,6 +280,9 @@ export type Change = {
   ids: number[];
   kind: "insert" | "delete" | "move" | "format";
   author: string;
+  /** Every author whose revision it holds (a change joined from several, as the host groups them): the first is
+   * `author`. A filter by person passes it only where all are that person. */
+  authors?: string[];
   /** w:date as written, or null. */
   at: string | null;
   place: "header_footer" | "note" | "comment" | null;

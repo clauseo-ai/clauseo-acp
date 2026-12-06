@@ -75,6 +75,13 @@ const press = async (el: Element | null) => {
   if (el === null) throw new Error("nothing to press");
   await act(async () => (el as HTMLElement).click());
 };
+/** The pointer moves, as a hand does before it aims: the hold after a reload put a change in hand ends. */
+const moved = async () => {
+  await act(async () => {
+    window.dispatchEvent(new MouseEvent("mousemove", { clientX: 1, clientY: 1 }));
+    window.dispatchEvent(new MouseEvent("mousemove", { clientX: 40, clientY: 40 }));
+  });
+};
 const choose = async (el: HTMLSelectElement, value: string) => {
   await act(async () => {
     Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(el, value);
@@ -152,9 +159,8 @@ test("each outcome of a comment write gets its own sentence: Try again only wher
     await press($("[data-testid=wv-resolve]"));
     return $("[data-testid=wv-thread-failed]")?.textContent ?? null;
   };
-  expect(await sentence()).toBe(
-    "This file changed after it was shown, so nothing was written. The page now shows it as it is.",
-  );
+  // the page still shows the file the write was refused on: never that it shows the file as it is
+  expect(await sentence()).toBe("This file changed after it was shown, so nothing was written.");
   outcome.next = "refused";
   expect(await sentence()).toBe("Clauseo couldn't resolve this comment.");
   outcome.next = "throw";
@@ -173,12 +179,16 @@ test("each outcome of a comment write gets its own sentence: Try again only wher
 });
 
 test("a decision refused because the file changed: the bar says so, never Try again", async () => {
-  await show(await twoHands(), { review: { ...REVIEW, accept: () => Promise.resolve("changed") } });
+  const review = { ...REVIEW, accept: () => Promise.resolve("changed" as const) };
+  await show(await twoHands(), { review });
   await press($("[data-testid=wv-accept]"));
+  // until the file read after the refusal is drawn, the page is the one refused: it is never said to be the file
+  expect(said()).toBe("This file changed after it was shown, so nothing was written.");
+  expect($("[data-testid=wv-refused-way]")).toBeNull();
+  await show(await twoHands(), { review, version: "2" });
   expect(said()).toBe(
     "This file changed after it was shown, so nothing was written. The page now shows it as it is.",
   );
-  expect($("[data-testid=wv-refused-way]")).toBeNull();
 });
 
 test("a file with no tracked changes: no views to switch, no review bar, its comments still there", async () => {
@@ -324,7 +334,11 @@ test("filtered, a host revision mixing the person's change with another's is not
   expect(sent.accept).toEqual([]);
   await press($("[data-testid=wv-accept-all]"));
   expect(sent.accept).toEqual([[5]]);
-  expect(said()).toBe("Accepted. 1 left from Bina Shah");
+  // what is in hand still can't be decided here: the bar says why, and the way to Word
+  expect(said()).toBe(
+    "This change is tied to changes not shown here. Open the file in Word to decide it.",
+  );
+  expect($("[data-testid=wv-tied-word]")).not.toBeNull();
 });
 
 test("with every change in parts the page doesn't draw, the bar still stands and names them", async () => {
@@ -538,6 +552,7 @@ test("after a write of its own, a second press waits for the file that write lef
     reject: (ids, drawn) => (seen.push(`${ids.join(",")} on ${drawn}`), Promise.resolve("done")),
   };
   await show(bytes, { review: counting, version: "2" });
+  await moved();
   await press($("[data-testid=wv-reject]"));
   expect(seen).toEqual(["1 on 2"]);
 });
@@ -551,6 +566,7 @@ test("the tab's word that its write is not drawn yet holds every press, a new dr
   await press($("[data-testid=wv-accept]"));
   expect(sent.accept).toEqual([]);
   await show(bytes, { review, redrawing: false, version: "2" });
+  await moved();
   await press($("[data-testid=wv-accept]"));
   expect(sent.accept).toEqual([[1]]);
 });

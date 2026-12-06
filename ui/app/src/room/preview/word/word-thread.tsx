@@ -50,7 +50,9 @@ const REFUSED = {
   undo: "Clauseo couldn't undo that.",
 } as const;
 
-type Why = { act: Act; why: "failed" | "refused" | "changed" };
+/** Why a call wrote nothing, and the drawing it was refused on (a refusal because the file changed says the page
+ * shows the file as it is only once a newer drawing is up). */
+type Why = { act: Act; why: "failed" | "refused" | "changed"; on?: string | undefined };
 
 export function ThreadActs({
   id,
@@ -58,6 +60,8 @@ export function ThreadActs({
   done,
   acts,
   drawn,
+  text: held,
+  onText,
 }: {
   id: string;
   author: string;
@@ -65,9 +69,15 @@ export function ThreadActs({
   acts: WordCommentProps;
   /** The identity of the document on screen, sent with every write. */
   drawn?: string;
+  /** The reply being typed, where the view holds it (use-drafts.ts), so it stays with its thread, not with this card;
+   * without them the card holds its own. */
+  text?: string;
+  onText?: (t: string | ((was: string) => string)) => void;
 }) {
   const { lang } = useDisplay();
-  const [text, setText] = useState("");
+  const [own, setOwn] = useState("");
+  const text = held ?? own;
+  const setText = onText ?? setOwn;
   const [failed, setFailed] = useState<Why | null>(null);
   const [going, setGoing] = useState(false);
   const waiting = acts.busy || acts.held || going;
@@ -86,7 +96,8 @@ export function ThreadActs({
         (outcome) => {
           // words typed while it was on its way are new words, not the reply: they stay
           if (act === "reply" && outcome === "done") setText((t) => (t.trim() === sent ? "" : t));
-          if (outcome === "refused" || outcome === "changed") setFailed({ act, why: outcome });
+          if (outcome === "refused" || outcome === "changed")
+            setFailed({ act, why: outcome, on: drawn });
         },
         () => setFailed({ act, why: "failed" }),
       )
@@ -175,14 +186,66 @@ export function ThreadActs({
       {acts.held && <p className="wv-well-note">{dw(lang, "Word has this file open")}</p>}
       {failed !== null && acts.told !== true && (
         <p className="wv-well-note" role="alert" data-testid="wv-thread-failed">
-          {failed.why === "changed"
-            ? dw(
-                lang,
-                "This file changed after it was shown, so nothing was written. The page now shows it as it is.",
-              )
-            : dw(lang, (failed.why === "failed" ? FAILED : REFUSED)[failed.act])}
+          {failed.why === "changed" && failed.on === drawn
+            ? dw(lang, "This file changed after it was shown, so nothing was written.")
+            : failed.why === "changed"
+              ? dw(
+                  lang,
+                  "This file changed after it was shown, so nothing was written. The page now shows it as it is.",
+                )
+              : dw(lang, (failed.why === "failed" ? FAILED : REFUSED)[failed.act])}
         </p>
       )}
+    </div>
+  );
+}
+
+/** Replies typed on a thread that, after the file changed, is no longer here as it was (gone, changed, resolved, or
+ * alike to another): kept, never sent, each with its words to copy or to let go. */
+export function LooseDrafts({
+  drafts,
+  onDrop,
+}: {
+  drafts: readonly { k: string; text: string }[];
+  onDrop: (k: string) => void;
+}) {
+  const { lang } = useDisplay();
+  if (drafts.length === 0) return null;
+  return (
+    <div className="wv-loose" role="status" data-testid="wv-loose">
+      {drafts.map((d) => (
+        <div key={d.k} className="wv-loose-one" data-testid="wv-loose-draft">
+          <p className="wv-well-note">
+            {dw(lang, "Not sent. The comment this reply was for changed in the file.")}
+          </p>
+          <p className="wv-loose-words">{d.text}</p>
+          <div className="wv-well">
+            <span className="wv-well-gap" />
+            <button
+              tabIndex={0}
+              type="button"
+              className="wv-well-act"
+              onClick={() =>
+                void navigator.clipboard
+                  ?.writeText(d.text)
+                  .catch(() => document.execCommand("copy"))
+              }
+              data-testid="wv-loose-copy"
+            >
+              {dw(lang, "Copy")}
+            </button>
+            <button
+              tabIndex={0}
+              type="button"
+              className="wv-well-act"
+              onClick={() => onDrop(d.k)}
+              data-testid="wv-loose-drop"
+            >
+              {dw(lang, "Discard")}
+            </button>
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

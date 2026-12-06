@@ -327,6 +327,24 @@ export function unshown(): Promise<Uint8Array> {
   });
 }
 
+/** Asha Rao's change in the body and Ben Cole's in the later pages' header, which the view doesn't draw; without
+ * Asha's when `asha` is false, as the file reads once hers is decided: filtered to Asha, the bar never says the file
+ * has no changes left while Ben's is there. */
+export function elsewhere(asha = true): Promise<Uint8Array> {
+  const add = (id: number, who: string, words: string) =>
+    `<w:ins w:id="${id}" w:author="${who}" w:date="2026-12-05T20:39:00Z">${r(words)}</w:ins>`;
+  const head2 = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ${NAMESPACES}>${p(r("Northgate Estates LLP ") + add(2, "Ben Cole", "Private"))}</w:hdr>`;
+  return docx({
+    ...base(""),
+    body:
+      p(r("The deposit is ") + (asha ? add(1, "Asha Rao", "refundable ") : "") + r("on exit.")) +
+      `<w:sectPr><w:headerReference w:type="first" r:id="rIdH"/><w:headerReference w:type="default" r:id="rIdH2"/><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708"/><w:titlePg/></w:sectPr>`,
+    header: p(r("Northgate Estates LLP")),
+    rels: `<Relationship Id="rIdH" Type="${T}/header" Target="header1.xml"/><Relationship Id="rIdH2" Type="${T}/header" Target="header2.xml"/>`,
+    extra: [{ name: "word/header2.xml", data: head2 }],
+  });
+}
+
 /** Links inside and outside fields, as Word draws them (measured): in a table of contents, a link's Hyperlink style is
  * not drawn (another character style is, and direct formatting); in a page reference it is not drawn either; outside
  * them, in a cross reference and in a HYPERLINK field it is. */
@@ -356,8 +374,9 @@ export function links(): Promise<Uint8Array> {
 }
 
 /** Two people's changes, Asha Rao's three before Bina Shah's two, and a comment from each; without Bina's changes
- * when `bina` is false, as the file reads once hers are decided: the review under a filter by person. */
-export function twoHands(bina = true): Promise<Uint8Array> {
+ * when `bina` is false, as the file reads once hers are decided: the review under a filter by person. `asha`: the
+ * words of Asha's comment, as someone may change them while a reply to it is being typed. */
+export function twoHands(bina = true, asha = "Check the date."): Promise<Uint8Array> {
   const cm = (id: number, author: string, text: string) =>
     `<w:comment w:id="${id}" w:author="${author}" w:date="2026-12-05T20:39:00Z" w:initials="${author[0]}"><w:p><w:r><w:annotationRef/></w:r>${r(text)}</w:p></w:comment>`;
   const around = (id: number, runs: string) =>
@@ -377,7 +396,7 @@ export function twoHands(bina = true): Promise<Uint8Array> {
             around(21, r(" to the landlord")),
         ),
     ),
-    comments: cm(20, "Asha Rao", "Check the date.") + cm(21, "Bina Shah", "Agreed."),
+    comments: cm(20, "Asha Rao", asha) + cm(21, "Bina Shah", "Agreed."),
   });
 }
 
@@ -523,6 +542,7 @@ export const THIRD: Readonly<Record<string, () => Promise<Uint8Array>>> = {
   unshown,
   links,
   twoHands: () => twoHands(),
+  elsewhere: () => elsewhere(),
   formatChanges,
   formatEvery,
   tableEdges,

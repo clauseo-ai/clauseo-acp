@@ -127,6 +127,13 @@ const press = async (el: Element | null) => {
   if (el === null) throw new Error("nothing to press");
   await act(async () => (el as HTMLElement).click());
 };
+/** The pointer moves, as a hand does before it aims: the hold after a reload put a change in hand ends. */
+const moved = async () => {
+  await act(async () => {
+    window.dispatchEvent(new MouseEvent("mousemove", { clientX: 1, clientY: 1 }));
+    window.dispatchEvent(new MouseEvent("mousemove", { clientX: 40, clientY: 40 }));
+  });
+};
 const key = async (k: string, init: KeyboardEventInit = {}) => {
   await act(async () =>
     $(".wv")!.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, ...init })),
@@ -205,14 +212,17 @@ test("Accept and Reject name the change in hand's ids; the keys step, accept and
   expect(calls.accept).toHaveLength(3);
 });
 
-test("the paragraph deleted whole is one change with both its ids; the host's grouping, when given, is followed", async () => {
+test("the paragraph deleted whole is one change with both its ids; what the host's grouping decides together is one step, ringed whole", async () => {
   const { calls } = await mount(await notice(), {
     revisions: [[1, 2], [3], [4], [5], [6], [7], [8, 9]],
   });
+  // 1 and 2, a deletion and an insertion the host decides as one: one step, both ringed, so the ring shows all a
+  // press decides
+  expect(new Set($$(".wv-ring").map((e) => e.dataset["c"]))).toEqual(new Set(["body:1", "body:2"]));
   await press($("[data-testid=wv-accept]"));
   expect(calls.accept).toEqual([[1, 2]]);
-  for (let i = 0; i < 7; i++) await key("ArrowDown");
-  expect($("[data-testid=wv-review-said]")?.textContent).toBe("Change 8 of 8");
+  for (let i = 0; i < 6; i++) await key("ArrowDown");
+  expect($("[data-testid=wv-review-said]")?.textContent).toBe("Change 7 of 7");
   await press($("[data-testid=wv-reject]"));
   expect(calls.reject).toEqual([[8, 9]]);
 });
@@ -497,9 +507,12 @@ test("from the moment a newer file is known until it is drawn, nothing is writte
   expect(seen.all).toBe(0);
   expect(($("[data-testid=wv-accept]") as HTMLButtonElement).disabled).toBe(true);
   expect(($("[data-testid=wv-resolve]") as HTMLButtonElement).disabled).toBe(true);
-  // the new document drawn: writes again, naming it
+  // the new document drawn: a press aimed before it is held until the pointer moves; then writes again, naming it
   await act(async () => release(first.slice().buffer));
   await settle();
+  await press($("[data-testid=wv-accept]"));
+  expect(seen.accept).toEqual([]);
+  await moved();
   await press($("[data-testid=wv-accept]"));
   expect(seen.accept).toHaveLength(1);
   expect(seen.drawn).toEqual(["v2"]);
@@ -573,23 +586,30 @@ test("after a reload the change in hand is the same change, even renumbered; nev
   expect($(".wv-ring")).toBeNull();
 });
 
-test("an id used again in another part is another change: drawn, inked, filtered and ringed as its own", async () => {
+test("an id used again in another part is another change: drawn, inked and filtered as its own, and decided with the other, as the host decides an id wherever it is", async () => {
   const sect = `<w:sectPr><w:headerReference w:type="default" r:id="rIdH"/><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708"/></w:sectPr>`;
   const bytes = await docx({
     body: p(r("Body ") + ins(3, "Asha Rao", r("body words"))) + sect,
     header: p(r("Head ") + ins(3, "Ben Cole", r("header words"))),
     rels: `<Relationship Id="rIdH" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>`,
   });
-  await mount(bytes, { expanded: true });
-  expect($("[data-testid=wv-review-said]")?.textContent).toBe("Change 1 of 2");
+  const { calls } = await mount(bytes, { expanded: true });
+  // one step: a press sends id 3, which decides both, so both are ringed
+  expect($("[data-testid=wv-review-said]")?.textContent).toBe("Change 1 of 1");
+  expect($$(".wv-ring").map((e) => e.textContent)).toEqual(["header words", "body words"]);
   // two inks: Ben's header words are not drawn in Asha's
   const [head, body] = $$("ins.r-ins");
   expect(new Set([head?.dataset["a"], body?.dataset["a"]]).size).toBe(2);
-  // filtered to Ben: one step, his header words ringed, Asha's body words not
+  // filtered to Ben: his header words in hand, and never decided here, as id 3 would decide Asha's too
   await setValue($<HTMLSelectElement>("[data-testid=wv-only]")!, "Ben Cole");
   await key("ArrowDown");
-  expect($("[data-testid=wv-review-said]")?.textContent).toBe("Change 1 of 1");
   expect($$(".wv-ring").map((e) => e.textContent)).toEqual(["header words"]);
+  expect($("[data-testid=wv-review-said]")?.textContent).toBe(
+    "This change is tied to changes not shown here. Open the file in Word to decide it.",
+  );
+  expect(($("[data-testid=wv-accept]") as HTMLButtonElement).disabled).toBe(true);
+  await key("a");
+  expect(calls.accept).toEqual([]);
 });
 
 test("a block kept across a reload still names its change rightly when a change is added before it", async () => {

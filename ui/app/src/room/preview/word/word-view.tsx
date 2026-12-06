@@ -19,12 +19,16 @@ import { usePop } from "./use-pop.ts";
 import { INKS, inks } from "./render/inks.ts";
 import type { WordViewProps } from "./word-props.ts";
 import { viewKeys } from "./keys.ts";
-import { drawnIds } from "./render/drawn.ts";
+import { drawnIds, visibleKeys } from "./render/drawn.ts";
+import { ring } from "./render/ring.ts";
 import { doneWrites, useDecide } from "./use-decide.ts";
 import { useInHand } from "./use-in-hand.ts";
 import { useExpandFocus } from "./use-expand.ts";
 import { usePress } from "./use-press.ts";
-import { useSteps } from "./use-steps.ts";
+import { useSteps, type Step } from "./use-steps.ts";
+import { useCalm } from "./use-calm.ts";
+import { useDrafts } from "./use-drafts.ts";
+import { LooseDrafts } from "./word-thread.tsx";
 import { useKeep } from "./use-keep.ts";
 import { useLane } from "./use-lane.ts";
 import { useMarks } from "./use-marks.ts";
@@ -39,13 +43,13 @@ import {
   type Scaler,
 } from "./render/fonts.ts";
 import { fitOf } from "./render/fit.ts";
-import { changeAnchor } from "./render/lane.ts";
 import { markOnly } from "./render/filter.ts";
 import { Page, type View } from "./render/page.ts";
 import { WordBar } from "./word-bar.tsx";
 import { WordLane } from "./word-lane.tsx";
 import { WordFailed, WordRepair, type Failure } from "./word-notice.tsx";
-import { WordReview, type Said } from "./word-review.tsx";
+import { WordReview } from "./word-review.tsx";
+import { useHeld, useSaid } from "./use-said.ts";
 
 export type { WordReviewProps, WordViewProps } from "./word-props.ts";
 
@@ -78,9 +82,14 @@ export function WordView(props: WordViewProps) {
   const [goN, setGoN] = useState(0);
   const [zoom, setZoom] = useState({ now: 1, fit: true });
   const [active, setActive] = useState(-1);
-  // the change in hand, as it was when taken: found again after a reload by its ids, author, kind and words
+  // the change in hand, as it was when taken, and the step next to it when the lawyer decided it: found again after a
+  // reload by an exact match (use-in-hand.ts)
   const activeId = useRef<Change | null>(null);
-  const [said, setSaid] = useState<Said>(null);
+  const after = useRef<Change | null>(null);
+  // the version whose page is whole (the identity every write carries), and how many drawings have been whole
+  const [drawn, setDrawn] = useState<string | null>(null);
+  const [arrived, setArrived] = useState(0);
+  const [said, setSaid] = useSaid(props.version, review?.refused ?? null);
   const [note, setNote] = useState<number | null>(null);
   const [pop, setPop] = usePop(root, sheet);
   const [now, setNow] = useState(0);
@@ -95,8 +104,16 @@ export function WordView(props: WordViewProps) {
     (author: string) => clauseoAuthor != null && clauseoAuthor !== "" && author === clauseoAuthor,
     [clauseoAuthor],
   );
-  // the changes on screen: the steps, and what is counted beside them (use-steps.ts)
-  const { shown, setShown, steps, others, unshown } = useSteps(doc, only);
+  // the changes the lawyer can decide now: the steps, and what is counted beside them (use-steps.ts); none at all
+  // until the page of the version the tab names is whole
+  const { shown, setShown, ready, steps, others, unshown } = useSteps({
+    doc,
+    only,
+    revisions,
+    version: props.version,
+    drawn,
+    arrived,
+  });
   const threads = useMemo(
     () =>
       doc === null
@@ -107,17 +124,38 @@ export function WordView(props: WordViewProps) {
             .map((x) => x.i),
     [doc, only],
   );
-  const inHand = active >= 0 ? (steps[active] ?? null) : null;
-  const { drawn, setDrawn, stale, written, decide, acceptAll, from, count } = useDecide({
+  // nothing is in hand until the search for it has run on this drawing's steps (use-in-hand.ts)
+  const { inHand } = useInHand({
+    steps,
+    ready,
+    active,
+    was: activeId,
+    after,
+    said,
+    setActive,
+    setSaid,
+  });
+  // a press aimed before a reload never lands after it: once a reload puts a change in hand, the keys take no press
+  // until the pointer moves or a moment passes
+  const calm = useCalm(root, inHand, ready, doc);
+  // the replies being typed, each its thread's by the thread's own content (use-drafts.ts)
+  const drafts = useDrafts({ doc, ready, sheet, arrived });
+  const { stale, written, decide, acceptAll, canDecide, tied, from, count } = useDecide({
     review,
     revisions,
     steps,
+    ready,
     inHand,
     all: doc?.changes ?? [],
     only,
     version: props.version,
+    drawn,
     setSaid,
     redrawing: props.redrawing,
+    armed: calm,
+    remember: (c) => {
+      after.current = c;
+    },
   });
   // a pane narrower than FOLD_UNDER folds the lane away: its notes become flags in the page's margin, each opening as
   // a card over the page, and the page takes the pane's width
@@ -129,17 +167,20 @@ export function WordView(props: WordViewProps) {
     view === "changes" &&
     (threads.length > 0 || ((!compact || folded) && inHand !== null));
   const showLane = laneWanted && !folded;
-  // the bar stays while a decision can be undone or a refusal is to be read, even when no change is left
-  const showReview =
+  // the bar stays while a decision can be undone or a refusal is to be read, even when no change is left, and stays
+  // as it was while a newer version is drawn
+  const showReview = useHeld(
+    ready,
     doc !== null &&
-    view === "changes" &&
-    review != null &&
-    (steps.length > 0 ||
-      review.decided !== null ||
-      said !== null ||
-      review.refused != null ||
-      others > 0 ||
-      unshown > 0);
+      view === "changes" &&
+      review != null &&
+      (steps.length > 0 ||
+        review.decided !== null ||
+        said !== null ||
+        review.refused != null ||
+        others > 0 ||
+        unshown > 0),
+  );
 
   // ---------- reading the file, and again whenever it changes on disk ----------
   useEffect(() => {
@@ -208,19 +249,6 @@ export function WordView(props: WordViewProps) {
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [props.version, attempt]);
 
-  // what the bar said goes stale when the file changes on disk: the decision's own write comes back and keeps it, the
-  // next change (someone else's, or Word's) drops it; a refusal drops it at once
-  const seenVersion = useRef(props.version);
-  useEffect(() => {
-    if (seenVersion.current === props.version) return;
-    seenVersion.current = props.version;
-    setSaid((s) => (s === null || s.kept === true ? null : { ...s, kept: true }));
-  }, [props.version]);
-  const refused = review?.refused ?? null;
-  useEffect(() => {
-    if (refused !== null) setSaid(null);
-  }, [refused]);
-
   // closed: the page, its model and its painted ranges go, so nothing holds the file once the view is gone
   const [painter] = useState(() => new Paint());
   useEffect(
@@ -256,12 +284,10 @@ export function WordView(props: WordViewProps) {
     if (found.length > 0) scrollToRect(found[0]!.getBoundingClientRect());
   };
   /** Once the page is all there: go where asked, if a press is waiting. */
-  const [arrived, setArrived] = useState(0);
   const arrive = (d: Doc, v: string) => {
     setArrived((a) => a + 1);
     // the document now on screen, and the identity every write carries
     setDrawn(v);
-    setShown(sheet.current === null ? null : { doc: d, keys: drawnIds(sheet.current) });
     props.onDrawn?.(v);
     // the words a press marked stay marked across a reload only while they still stand on the page
     if (openOn.current.some((n) => !n.isConnected)) {
@@ -286,18 +312,8 @@ export function WordView(props: WordViewProps) {
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [props.openAt]);
 
-  useInHand({
-    doc,
-    steps,
-    inHand,
-    was: activeId,
-    said,
-    setActive,
-    setSaid,
-    ready: shown === null || shown.doc === doc,
-  });
   useEffect(() => {
-    if (!firstWanted.current || doc === null || shown?.doc !== doc) return;
+    if (!firstWanted.current || !ready) return;
     firstWanted.current = false;
     const first = steps[0];
     if (first === undefined) return;
@@ -381,24 +397,19 @@ export function WordView(props: WordViewProps) {
     if (s === null || doc === null) return;
     markOnly(s, doc, only, inkOf, own);
     page.current?.relayout();
+    // what the lawyer can see now, read once the page is whole and marked for this filter: the steps' one source
+    if (drawn === props.version)
+      setShown({ doc, only, n: arrived, keys: visibleKeys(s), marks: drawnIds(s) });
     // after every drawing too: blocks built after the file came in are marked as well
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [only, doc, arrived]);
+  }, [only, doc, arrived, drawn]);
 
   // ---------- the change in hand: ringed in the text, its card outlined in the lane ----------
-  /** Rings change `i` (its index in Doc.changes) wherever it is drawn. */
-  const reveal = (i: number, scroll: boolean) => {
+  /** Rings a step: every change one decision on it decides (render/ring.ts). */
+  const reveal = (st: Step, scroll: boolean) => {
     const s = sheet.current;
-    const k = CSS.escape(doc?.changes[i]?.key ?? "");
-    if (s === null || k === "") return;
-    for (const el of s.querySelectorAll(".wv-ring")) el.classList.remove("wv-ring");
-    let any = false;
-    for (const el of s.querySelectorAll<HTMLElement>(`[data-c="${k}"]`)) {
-      el.classList.add("wv-ring");
-      any = true;
-    }
-    if (!any) s.querySelector(`[data-cs~="${k}"], [data-ck~="${k}"]`)?.classList.add("wv-ring");
-    const at = changeAnchor(s, k);
+    if (s === null) return;
+    const at = ring(s, st);
     if (scroll && at !== null) scrollToRect(at.getBoundingClientRect());
   };
   const scrollToRect = (r: DOMRect) => {
@@ -415,7 +426,7 @@ export function WordView(props: WordViewProps) {
     setSaid(null);
     setActive(next);
     activeId.current = s.c;
-    reveal(s.i, true);
+    reveal(s, true);
   };
   useEffect(() => {
     // nothing in hand, or another view: no ring anywhere, a kept element's included
@@ -424,9 +435,7 @@ export function WordView(props: WordViewProps) {
         el.classList.remove("wv-ring");
       return;
     }
-    // and only on the page drawn from this file: a key read against the drawing before names another change
-    if (shown !== null && shown.doc !== doc) return;
-    reveal(inHand.i, scrollHand.current);
+    reveal(inHand, scrollHand.current);
     scrollHand.current = false;
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [inHand, view, doc, shown, goN]);
@@ -612,7 +621,7 @@ export function WordView(props: WordViewProps) {
               change={inHand}
               ink={inkOf}
               own={own}
-              busy={(review?.busy ?? false) || stale}
+              busy={(review?.busy ?? false) || stale || !canDecide}
               onAccept={review == null ? null : () => decide("accept")}
               onReject={review == null ? null : () => decide("reject")}
               now={now}
@@ -627,6 +636,7 @@ export function WordView(props: WordViewProps) {
                     }
               }
               drawn={drawn ?? undefined}
+              drafts={drafts}
             />
           )}
           {failed !== null && (
@@ -638,6 +648,7 @@ export function WordView(props: WordViewProps) {
           )}
         </div>
       </div>
+      <LooseDrafts drafts={drafts.loose} onDrop={drafts.drop} />
       {showReview && review != null && (
         <WordReview
           index={active}
@@ -651,6 +662,10 @@ export function WordView(props: WordViewProps) {
           canUndo={review.decided !== null}
           decided={review.decided}
           refused={review.refused ?? null}
+          canDecide={canDecide}
+          tied={tied}
+          reading={!ready}
+          drawn={drawn}
           onStep={step}
           onAccept={() => decide("accept")}
           onReject={() => decide("reject")}

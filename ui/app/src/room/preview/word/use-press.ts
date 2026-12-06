@@ -45,7 +45,7 @@ export function usePress(o: {
   sheet: RefObject<HTMLDivElement | null>;
   view: View;
   doc: Doc | null;
-  steps: readonly { c: Change; i: number }[];
+  steps: readonly { c: Change; i: number; members: readonly { c: Change }[] }[];
   active: number;
   setActive: Dispatch<SetStateAction<number>>;
   setSaid: Dispatch<SetStateAction<Said>>;
@@ -96,7 +96,8 @@ export function usePress(o: {
     const el = t.closest<HTMLElement>("[data-c], .wp[data-cs], .wtbl[data-cs]");
     const k = el?.dataset["c"] ?? el?.dataset["cs"]?.split(" ")[0];
     if (k === undefined) return false;
-    const at = o.steps.findIndex((s) => s.c.key === k);
+    // the step this change is one of: a press on any change a decision decides takes that decision in hand
+    const at = o.steps.findIndex((s) => s.members.some((m) => m.c.key === k));
     if (at < 0 || at === o.active) return at >= 0;
     o.setSaid(null);
     o.setActive(at);

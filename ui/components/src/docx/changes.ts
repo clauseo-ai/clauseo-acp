@@ -14,6 +14,8 @@ type Proto = {
   handles: Set<number>;
   kind: Change["kind"];
   author: string;
+  /** Every author whose revision is in it: a paragraph inserted whole by one person may hold runs another inserted. */
+  authors: Set<string>;
   at: string | null;
   place: Place;
   text: string;
@@ -76,6 +78,7 @@ export class Changes {
         handles: new Set([h]),
         kind: kind ?? (t === "ins" ? "insert" : t === "del" ? "delete" : "move"),
         author: (a["w:author"] ?? "").slice(0, 200),
+        authors: new Set([(a["w:author"] ?? "").slice(0, 200)]),
         at: a["w:date"] ?? null,
         place: this.place,
         text: "",
@@ -113,6 +116,7 @@ export class Changes {
     if (first === undefined) return;
     for (const p of rest) {
       for (const id of p.ids) first.ids.add(id);
+      for (const a of p.authors) first.authors.add(a);
       for (const h of p.handles) {
         first.handles.add(h);
         this.#byHandle.set(h, first);
@@ -151,6 +155,7 @@ export class Changes {
         ids,
         kind: p.kind,
         author: p.author,
+        authors: [...p.authors],
         at: p.at,
         place: p.place,
         text: p.text,

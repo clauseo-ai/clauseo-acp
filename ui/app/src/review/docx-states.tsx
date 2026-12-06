@@ -21,11 +21,13 @@ export type DocxPress =
   | "reopen"
   | "only"
   | "undo"
-  // filtered to Bina Shah over two people's changes: one of hers accepted or rejected; or the file coming back
-  // without hers, the others' left
+  // filtered to Bina Shah over two people's changes (or to `person` over `make`'s): one of hers accepted or
+  // rejected; or the file coming back without hers, the others' left
   | "only-accept"
   | "only-reject"
-  | "only-none";
+  | "only-none"
+  // a reply typed on Asha's thread, and the file coming back with her comment's words changed: the reply kept apart
+  | "loose";
 
 const noop = () => {};
 /** A write the tab reports as written. */
@@ -36,7 +38,7 @@ const refused = () => Promise.resolve("refused" as const);
 const changed = () => Promise.resolve("changed" as const);
 
 /** The notice in the preview, `press` done once it is drawn; `bytes` stands in for the file where it can't be drawn,
- * and `make` for another sample. */
+ * and `make` for another sample (with `false`, as it reads once the filtered person's changes are decided). */
 export function DocxState({
   expanded = false,
   press,
@@ -47,11 +49,13 @@ export function DocxState({
   marks,
   comments,
   revisions,
+  person = "Bina Shah",
+  redraw = false,
 }: {
   expanded?: boolean;
   press?: DocxPress;
   bytes?: Uint8Array;
-  make?: () => Promise<Uint8Array>;
+  make?: (first?: boolean) => Promise<Uint8Array>;
   review?: Partial<WordReviewProps>;
   failLoad?: boolean;
   marks?: readonly { n: number; words: string }[];
@@ -59,6 +63,10 @@ export function DocxState({
   comments?: "ok" | "fail" | "refused" | "changed";
   /** The host's grouping of the unshown sample's ids: "tied" groups the body's change with the header's. */
   revisions?: "tied";
+  /** Whose changes the filter shows, for the only- presses. */
+  person?: string;
+  /** After the press, the file read again (the same bytes, a newer version) and drawn. */
+  redraw?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const hands = press === "only-accept" || press === "only-reject" || press === "only-none";
@@ -106,13 +114,16 @@ export function DocxState({
         if (only === null) return;
         Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")?.set?.call(
           only,
-          "Bina Shah",
+          person,
         );
         only.dispatchEvent(new Event("change", { bubbles: true }));
         window.setTimeout(() => {
           if (press === "only-none") setAfter(true);
           else at(`[data-testid=wv-${press === "only-accept" ? "accept" : "reject"}]`)?.click();
         }, 50);
+      } else if (press === "loose") {
+        typeIn("[data-testid=wv-reply-field]", "Checked: the receipts match.");
+        window.setTimeout(() => setAfter(true), 100);
       } else if (press === "undo") at("[data-testid=wv-thread-undo]")?.click();
       else if (press === "resolve") at("[data-testid=wv-resolve]")?.click();
       else if (press === "reopen") {
@@ -127,6 +138,7 @@ export function DocxState({
         document.getSelection()?.addRange(range);
         at("[data-testid=wv-sheet]")?.dispatchEvent(new Event("pointerup", { bubbles: true }));
       }
+      if (redraw) window.setTimeout(() => setAfter(true), 300);
     }, 50);
     return () => window.clearInterval(timer);
     // oxlint-disable-next-line react-hooks/exhaustive-deps
@@ -148,9 +160,11 @@ export function DocxState({
           failLoad
             ? Promise.reject(new Error("gone"))
             : (bytes === undefined
-                ? hands
-                  ? twoHands(!after)
-                  : (make ?? notice)()
+                ? press === "loose"
+                  ? twoHands(true, after ? "Check the date again." : undefined)
+                  : hands
+                    ? (make ?? twoHands)(!after)
+                    : (make ?? notice)()
                 : Promise.resolve(bytes)
               ).then((b) => b.slice().buffer)
         }

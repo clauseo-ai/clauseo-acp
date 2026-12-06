@@ -90,6 +90,7 @@ export function WordLane({
   now,
   acts = null,
   drawn,
+  drafts,
 }: {
   doc: Doc;
   compact: boolean;
@@ -116,6 +117,11 @@ export function WordLane({
   acts?: WordCommentProps | null;
   /** The identity of the document on screen, sent with every write. */
   drawn?: string | undefined;
+  /** The replies being typed, held by the view by each thread's own content (use-drafts.ts). */
+  drafts?: {
+    textOf: (id: string) => string;
+    setText: (id: string, t: string | ((was: string) => string)) => void;
+  };
 }) {
   const { lang } = useDisplay();
   // the resolved threads unfolded by a press
@@ -221,7 +227,9 @@ export function WordLane({
         const quiet = c.done && !unfolded.has(c.id) && !isOpen;
         return (
           <div
-            key={c.id}
+            // a thread is its content: a reload giving its w:id to another thread brings a new card, nothing of
+            // this one's carried over
+            key={`${c.id} ${c.author} ${c.at} ${wordsOf(c.blocks)}`}
             className="wv-card"
             data-anchor={`m${c.id}`}
             data-testid="wv-comment"
@@ -262,6 +270,10 @@ export function WordLane({
                 done={c.done}
                 acts={acts}
                 {...(drawn !== undefined && { drawn })}
+                {...(drafts !== undefined && {
+                  text: drafts.textOf(c.id),
+                  onText: (t: string | ((was: string) => string)) => drafts.setText(c.id, t),
+                })}
               />
             )}
             {c.done && !compact && (

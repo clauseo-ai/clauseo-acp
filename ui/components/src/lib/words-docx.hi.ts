@@ -113,4 +113,15 @@ export const HI = {
   "Accept the one shown here": "यहाँ दिखाया गया एक बदलाव स्वीकार करें",
   // nothing to step through: every change in a part the page doesn't draw
   "No changes here": "यहाँ कोई बदलाव नहीं",
+  // refused because the file changed, while the page still shows the file it was refused on
+  "This file changed after it was shown, so nothing was written.":
+    "यह फ़ाइल दिखाए जाने के बाद बदल गई, इसलिए कुछ नहीं लिखा गया।",
+  // filtered, none of the person's left and no one else's on the page
+  "Accepted. No changes left from {name}": "स्वीकार किया गया। {name} का कोई बदलाव बाक़ी नहीं",
+  "Rejected. No changes left from {name}": "अस्वीकार किया गया। {name} का कोई बदलाव बाक़ी नहीं",
+  "No changes left from {name}": "{name} का कोई बदलाव बाक़ी नहीं",
+  // a reply kept after its thread changed in the file: never sent, its words to copy or let go
+  "Not sent. The comment this reply was for changed in the file.":
+    "भेजा नहीं गया। जिस टिप्पणी के लिए यह जवाब था, वह फ़ाइल में बदल गई।",
+  Discard: "हटाएँ",
 } satisfies Hindi<string>;
