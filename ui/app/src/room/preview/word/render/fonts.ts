@@ -27,6 +27,7 @@ const FACES: Readonly<Record<string, Face>> = {
   tinos: { kind: "serif", width: 34.484, line: 1.15 },
   "liberation serif": { kind: "serif", width: 34.484, line: 1.15 },
   cambria: { kind: "serif", width: 36.132, line: 1.1724 },
+  caladea: { kind: "serif", width: 36.132, line: 1.1724 },
   georgia: { kind: "serif", width: 37.384, line: 1.1362 },
   garamond: { kind: "serif", width: 32.807, line: 1.125 },
   "book antiqua": { kind: "serif", width: 37.159, line: 1.2427 },
@@ -272,11 +273,12 @@ export function canvasSame(): (font: string, a: string, b: string) => boolean {
 const TEXT = `${SAMPLE} ॐ क्ष`;
 const PUA = "\uF0B7\uF0FC\uF06C\uF0A7\uF0D8\uF061";
 
-/** Open faces the app carries (word-view.css declares them, from public/fonts): Carlito, drawn to Calibri's numbers,
- * which a Mac has only inside Office; PT Sans, the nearest to Aptos (PREFER), which a Mac has and Windows hasn't. They
- * count as installed. (Caladea, carried a round for Cambria, measured 6% narrower than it, and kept a third of its line
- * breaks even scaled: Georgia, scaled, keeps 85%.) */
-export const CARRIED: readonly string[] = ["Carlito", "PT Sans"];
+/** Open faces the app carries (word-view.css declares them, from public/fonts): Carlito and Caladea, drawn to Calibri's
+ * and Cambria's numbers, which a Mac has only inside Office; PT Sans, the nearest to Aptos (PREFER), which a Mac has and
+ * Windows hasn't. They count as installed. Caladea is the Chrome OS release (1.002): every advance Cambria's, so every
+ * line break; Google Fonts' later Caladea (1.001 by its name table) is 4.5% narrower, which is the one measured short
+ * before. */
+export const CARRIED: readonly string[] = ["Carlito", "Caladea", "PT Sans"];
 
 /** `installed`, with the carried faces counted in. */
 export function withCarried(installed: (family: string) => boolean): (family: string) => boolean {
@@ -305,14 +307,16 @@ export async function loadCarried(stacks: readonly string[]): Promise<void> {
 
 /** The stand-ins that, scaled to the original's width, put most line breaks where Word puts them, measured on long
  * paragraphs from the kit by breaking them as Word does (first fit, 11 pt over 6.5 in) in the original and in each
- * candidate (6 December 2026). Share of the original's line starts kept: Cambria by Georgia 85%, Aptos by PT Sans
+ * candidate (6 December 2026). Share of the original's line starts kept: Cambria by Caladea all of them (by Georgia
+ * 85%; swept over three sizes and twelve measures, 98%), Aptos by PT Sans
  * 73% (the next, Avenir,
- * 66%; Helvetica 49%), Garamond by Baskerville 77%, Book Antiqua by Palatino 92%, Century Schoolbook by PT Serif 75%,
+ * 66%; Helvetica 49%), Garamond by Baskerville 77% (over the sweep 94%, where EB Garamond kept 92% and Cormorant
+ * Garamond 89%, so neither is carried), Book Antiqua by Palatino 92%, Century Schoolbook by PT Serif 75%,
  * Mangal's Devanagari by Devanagari MT 92% (Anek Devanagari, which the app carries, 77%). Calibri has a clone of its
  * own (CARRIED). A face named here that is missing too falls to the width rule. */
 const PREFER: Readonly<Record<string, readonly string[]>> = {
   aptos: ["PT Sans", "Avenir", "Seravek"],
-  cambria: ["Georgia", "Charter"],
+  cambria: ["Caladea", "Georgia", "Charter"],
   "aptos display": ["PT Sans", "Avenir"],
   garamond: ["Baskerville", "Times New Roman"],
   "book antiqua": ["Palatino", "Palatino Linotype"],

@@ -14,7 +14,7 @@ struct Item {
     note: &'static str,
 }
 
-const ITEMS: [Item; 8] = [
+const ITEMS: [Item; 9] = [
     Item {
         name: "Clauseo",
         licence: "GPL-3.0-or-later",
@@ -32,6 +32,12 @@ const ITEMS: [Item; 8] = [
         licence: "OFL-1.1",
         texts: &["LICENSES/OFL-1.1-carlito.txt"],
         note: "Word files' Calibri on a Mac, from https://github.com/googlefonts/carlito.",
+    },
+    Item {
+        name: "Caladea font",
+        licence: "Apache-2.0",
+        texts: &["LICENSES/Apache-2.0-caladea.txt"],
+        note: "Word files' Cambria, from the Chrome OS core fonts (crosextrafonts-20130214).",
     },
     Item {
         name: "PT Sans font",

@@ -5,8 +5,23 @@ import { expect, test } from "vitest";
 // The faces, by the sha256 of each file in public/fonts. A changed or added font file fails here until its hash is
 // recorded on purpose. The Anek files came from the Anek release the design was approved on, with the Devanagari
 // face's metric fixes. Carlito and PT Sans (the Word preview's stand-ins for Calibri and Aptos, declared in
-// room/preview/word/word-view.css) are Google Fonts' latin and latin-ext files of each family's four styles.
+// room/preview/word/word-view.css) are Google Fonts' latin and latin-ext files of each family's four styles; Caladea
+// (for Cambria) is the Chrome OS core fonts' release, cut to the same two ranges, since Google Fonts' later Caladea
+// is narrower than Cambria.
 const FACES: Record<string, string> = {
+  "Caladea-Bold-latin-ext.woff2":
+    "eb8390af6f9198b3283dddf018b38226aeb4d501f5eeec942036bad1148e2a41",
+  "Caladea-Bold-latin.woff2": "9b1850adbb4e1458f5269a5a4031e882b777a1e76149e437abc7160dd17db30c",
+  "Caladea-BoldItalic-latin-ext.woff2":
+    "b66eaa7f6f9abbafd2492fcc845af0256da46fe4780def6abf8fbcc79c93c18e",
+  "Caladea-BoldItalic-latin.woff2":
+    "28270afe972b0a3801195aa988d8e41d4b1d2bdf78bde6c937f9fc35f430544e",
+  "Caladea-Italic-latin-ext.woff2":
+    "2d0c6f1b60fcaa8d77ee01b75698fa802c90888885e0ba6ab97e9ca1ecae9328",
+  "Caladea-Italic-latin.woff2": "cdaf5e2715ced81cc6eb81215ad752af6af0591e19640d082d0a9a8472b25281",
+  "Caladea-Regular-latin-ext.woff2":
+    "8ad7466b845c5d210332f078f711439a164b43067cb06393b962e2b4fa82e39e",
+  "Caladea-Regular-latin.woff2": "ef621e2520e41b71a9406524bda3d8a3e59611183f6ca781fdc6578e8154f4e0",
   "AnekLatin-var-latin.woff2": "99c0f2f774792af80ebde21c1b83743f3a32761474eac25c261eea90e1b581f2",
   "AnekLatin-var-latin-ext.woff2":
     "8fa33be6be56691748703c3198cf09d1373c54d34f21b4980164049666ed9ef3",
@@ -44,6 +59,7 @@ const APP_FACES = Object.keys(FACES).filter((f) => f.startsWith("Anek"));
 const DOC_LICENCES: Record<string, string> = {
   "OFL-carlito.txt": "OFL-1.1-carlito.txt",
   "OFL-ptsans.txt": "OFL-1.1-ptsans.txt",
+  "LICENSE-caladea.txt": "Apache-2.0-caladea.txt",
 };
 /** The Anek licence, shipped with the faces so the built app carries it; LICENSES/ is its home. */
 const NOTICE = "OFL.txt";
@@ -68,7 +84,7 @@ test("fonts.css loads only the recorded faces, as files from the app's own origi
   for (const u of urls) expect(APP_FACES.map((f) => `/fonts/${f}`)).toContain(u);
 });
 
-test("the Word preview's sheet loads every Carlito and PT Sans file, and only those", () => {
+test("the Word preview's sheet loads every Carlito, PT Sans and Caladea file, and only those", () => {
   const css = readFileSync(new URL("../room/preview/word/word-view.css", import.meta.url), "utf8");
   const urls = [...css.matchAll(/url\(["']?([^"')]*)["']?\)/g)]
     .map((m) => m[1] ?? "")
@@ -78,10 +94,14 @@ test("the Word preview's sheet loads every Carlito and PT Sans file, and only th
 });
 
 test.each(Object.entries(DOC_LICENCES))(
-  "%s is LICENSES/%s, byte for byte, and the OFL",
+  "%s is LICENSES/%s, byte for byte, and an open licence",
   (shipped, kept) => {
     const home = new URL(`../../../../LICENSES/${kept}`, import.meta.url);
-    expect(readFileSync(home, "utf8")).toContain("SIL OPEN FONT LICENSE Version 1.1");
+    expect(readFileSync(home, "utf8")).toMatch(
+      kept.startsWith("OFL")
+        ? /SIL OPEN FONT LICENSE Version 1\.1/
+        : /Apache License\s+Version 2\.0/,
+    );
     expect(sha(new URL(shipped, FONTS))).toBe(sha(home));
   },
 );
