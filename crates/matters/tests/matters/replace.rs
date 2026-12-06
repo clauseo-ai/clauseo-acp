@@ -95,6 +95,32 @@ fn a_failure_after_the_rename_still_answers_written_with_its_before() {
     assert_eq!(fx.read("Lease.docx"), b"old");
 }
 
+/// A replacement that changed the folder but left the file without the new bytes (Windows:
+/// `ReplaceFileW` moved the old file away and neither could be put at its name) is a failed
+/// write that may have damaged the file, never a written one; `before` holds the old bytes.
+#[test]
+fn a_replacement_that_left_the_file_without_its_new_bytes_is_never_written() {
+    let (fx, mut matter, expected, new) = replacing("replace-gone", b"old");
+    let file = path("Lease.docx");
+    clauseo_matters::test_support::gone_at_replace_write(fx.file("Lease.docx"));
+    let failed = matter
+        .replace_file(&request(&file, &expected, &new))
+        .unwrap_err();
+    assert!(
+        matches!(
+            failed,
+            Error::PartlyWritten {
+                ref path,
+                put_back: false,
+                of: 1,
+                ..
+            } if *path == file
+        ),
+        "{failed:?}"
+    );
+    assert_eq!(fx.read("Lease.docx"), b"old");
+}
+
 #[test]
 fn an_edit_outside_clauseo_is_checkpointed_first_and_is_the_before() {
     let (fx, mut matter, expected, new) = replacing("replace-outside", b"edited");

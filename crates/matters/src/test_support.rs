@@ -91,6 +91,34 @@ pub(crate) fn after_replace_write(path: &std::path::Path) -> Result<(), crate::E
     ))
 }
 
+/// The files [`gone_at_replace_write`] armed, by absolute path.
+static GONE_AT_WRITE: std::sync::Mutex<Vec<std::path::PathBuf>> = std::sync::Mutex::new(Vec::new());
+
+/// From now on, for the whole process, the next write of `Matter::replace_file` to the file
+/// `path` (absolute) fails as a Windows replacement fails when `ReplaceFileW` moved the old file
+/// away and neither file could be put at its name: a failure that changed the folder. Nothing is
+/// written, so the file does not hold the new bytes. Once per call; process-wide, as
+/// [`fail_after_replace_write`].
+pub fn gone_at_replace_write(path: impl Into<std::path::PathBuf>) {
+    let mut armed = GONE_AT_WRITE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    armed.push(path.into());
+}
+
+/// Before a replace's write to `path`: whether [`gone_at_replace_write`] armed it (and disarms
+/// it).
+pub(crate) fn gone_at_replace_write_now(path: &std::path::Path) -> bool {
+    let mut armed = GONE_AT_WRITE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let Some(at) = armed.iter().position(|one| one == path) else {
+        return false;
+    };
+    armed.remove(at);
+    true
+}
+
 /// The holds [`hold_at_replace_write`] armed: the file's absolute path, and the bytes written
 /// to it while held, if any.
 type Hold = (std::path::PathBuf, Option<Vec<u8>>);

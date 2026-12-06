@@ -119,12 +119,26 @@ pub(crate) fn replace(
                 error: error @ Error::PartlyWritten { .. },
                 ..
             }) => return Err(error),
-            // Written, then a sync failed: no checkpoint over a rename that may not last.
+            // Written, then a sync failed: no checkpoint over a rename that may not last. Only
+            // while the file holds the new bytes: a replacement that left it missing or other
+            // (Windows: `ReplaceFileW` moved the old file away and neither could be put at its
+            // name) is a failed write, never a written one; `before` holds the file.
             Err(Failed {
                 error,
                 changed: true,
                 ..
-            }) => break after_write(Err(error)),
+            }) => {
+                let now = hash_of(core, settings, &folder.join(path.as_str()));
+                if now.is_ok_and(|now| now == blob) {
+                    break after_write(Err(error));
+                }
+                return Err(Error::PartlyWritten {
+                    path: path.clone(),
+                    put_back: false,
+                    of: 1,
+                    source: std::io::Error::other(error.to_string()),
+                });
+            }
             // The stat moved since the walk, or a program held the file at the rename.
             Err(Failed {
                 error: Error::FileLocked { .. },
@@ -172,7 +186,8 @@ fn held_again(core: &Core, folder: &Path, op: &Op) -> Result<Again, Error> {
 }
 
 /// One try of step 5's write. With the `test-support` feature, first the hold
-/// `test_support::hold_at_replace_write` armed for the file.
+/// `test_support::hold_at_replace_write` or the failure `test_support::gone_at_replace_write`
+/// armed for the file.
 fn write_once(
     core: &Core,
     folder: &Path,
@@ -184,6 +199,18 @@ fn write_once(
         return Err(Failed {
             error: locked(op.path()),
             changed: false,
+            unfinished: Box::default(),
+        });
+    }
+    #[cfg(feature = "test-support")]
+    if crate::test_support::gone_at_replace_write_now(&folder.join(op.path().as_str())) {
+        return Err(Failed {
+            error: Error::io(
+                "replace; the folder changed",
+                &folder.join(op.path().as_str()),
+                std::io::ErrorKind::NotFound.into(),
+            ),
+            changed: true,
             unfinished: Box::default(),
         });
     }
