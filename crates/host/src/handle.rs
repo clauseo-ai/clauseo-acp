@@ -306,6 +306,7 @@ impl HostHandle {
         self.call(|reply| Request::LocateFile {
             principal,
             file,
+            probe: true,
             reply,
         })
         .await
@@ -321,9 +322,10 @@ impl HostHandle {
         principal: Principal,
         file: FileRefId,
     ) -> Result<LocatedFile, HostError> {
-        self.call(|reply| Request::FileOwner {
+        self.call(|reply| Request::LocateFile {
             principal,
             file,
+            probe: false,
             reply,
         })
         .await

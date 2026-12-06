@@ -89,22 +89,12 @@ pub(super) fn on_request(actor: &mut Actor, request: Request) {
         Request::LocateFile {
             principal,
             file,
+            probe,
             reply,
         } => match authorize(&principal, Access::LocateFile) {
-            Ok(()) => locate::locate_file(actor, file, reply),
-            Err(error) => {
-                let _gone = reply.send(Err(error));
-            }
+            Ok(()) if probe => locate::locate_file(actor, file, reply),
+            owner => drop(reply.send(owner.and_then(|()| locate::file_owner(actor, file)))),
         },
-        Request::FileOwner {
-            principal,
-            file,
-            reply,
-        } => {
-            let owner = authorize(&principal, Access::LocateFile)
-                .and_then(|()| locate::file_owner(actor, file));
-            let _gone = reply.send(owner);
-        }
         Request::MatterFolder {
             principal,
             matter,

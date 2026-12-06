@@ -102,10 +102,10 @@ pub(crate) fn open(folder: &Path, path: &Path, matter: MatterId) -> Result<Held,
     // looks is never served at one length under the other's tag
     let (len, tag) = look(&file)?;
     Ok(Held {
-        len,
         file,
         media,
         tag,
+        len,
     })
 }
 

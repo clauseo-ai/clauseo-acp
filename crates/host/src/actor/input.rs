@@ -123,14 +123,12 @@ pub(crate) enum Request {
         path: PathBuf,
         reply: Reply<FileRefId>,
     },
+    /// With `probe`, the folder and the file checked on disk (`open_file`); without, the owner
+    /// from the host's records alone (the paper scheme).
     LocateFile {
         principal: Principal,
         file: FileRefId,
-        reply: Reply<crate::LocatedFile>,
-    },
-    FileOwner {
-        principal: Principal,
-        file: FileRefId,
+        probe: bool,
         reply: Reply<crate::LocatedFile>,
     },
     MatterFolder {

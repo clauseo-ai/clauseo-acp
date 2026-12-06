@@ -207,7 +207,7 @@ fn write_once(
         return Err(Failed {
             error: Error::io(
                 "replace; the folder changed",
-                &folder.join(op.path().as_str()),
+                folder.join(op.path().as_str()),
                 std::io::ErrorKind::NotFound.into(),
             ),
             changed: true,
