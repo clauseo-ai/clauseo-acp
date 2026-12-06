@@ -58,9 +58,11 @@ export function viewKeys(o: {
       return;
     }
     if (e.key === "Escape") {
-      // a card whose field holds words stays: Escape never throws away a reply being written
-      const t = e.target;
-      if (t instanceof HTMLInputElement && t.value.trim() !== "" && t.closest(".wv-card")) return;
+      // a card whose field holds words stays, wherever in it the focus is: Escape never throws away a reply being
+      // written
+      const card = e.target instanceof Element ? e.target.closest(".wv-card") : null;
+      const field = card?.querySelector<HTMLInputElement>("input, textarea") ?? null;
+      if (field !== null && field.value.trim() !== "") return;
       if (o.escape()) e.preventDefault();
       return;
     }

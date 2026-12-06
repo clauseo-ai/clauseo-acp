@@ -67,7 +67,12 @@ export function ThreadActs({
   const [failed, setFailed] = useState<Why | null>(null);
   const [going, setGoing] = useState(false);
   const waiting = acts.busy || acts.held || going;
-  const run = (act: Act, call: () => Promise<void | WordOutcome> | void) => {
+  const run = (
+    act: Act,
+    call: () => Promise<void | WordOutcome> | void,
+    /** A reply's words as sent: once written they leave the field, but only if the field still holds them. */
+    sent?: string,
+  ) => {
     setFailed(null);
     setGoing(true);
     void Promise.resolve()
@@ -75,7 +80,8 @@ export function ThreadActs({
       .then(
         // the words go only once the reply is written: refused, cancelled or never sent, they stay to send again
         (outcome) => {
-          if (act === "reply" && outcome === "done") setText("");
+          // words typed while it was on its way are new words, not the reply: they stay
+          if (act === "reply" && outcome === "done") setText((t) => (t.trim() === sent ? "" : t));
           if (outcome === "refused" || outcome === "changed") setFailed({ act, why: outcome });
         },
         () => setFailed({ act, why: "failed" }),
@@ -84,7 +90,7 @@ export function ThreadActs({
   };
   const send = () => {
     const words = text.trim();
-    if (words !== "" && !waiting) run("reply", () => acts.reply(id, words, drawn ?? ""));
+    if (words !== "" && !waiting) run("reply", () => acts.reply(id, words, drawn ?? ""), words);
   };
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
     // Enter sends, but never one that ends an input method's word, and never a held one

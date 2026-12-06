@@ -361,3 +361,45 @@ test("filtered, the others' deleted table row and the paragraph they deleted who
   // list numbers are never marked as someone's change
   expect($$(".wn[data-off]")).toEqual([]);
 });
+
+const type = async (el: HTMLInputElement, value: string) => {
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(el, value);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+};
+
+test("words typed while a reply is on its way stay in the field once the reply is written", async () => {
+  let written: (o: "done") => void = () => {};
+  const comments = {
+    reply: () => new Promise<"done">((res) => (written = res)),
+    resolve: noop,
+    reopen: noop,
+    busy: false,
+    held: false,
+  };
+  await show(await twoHands(), { comments });
+  const field = () => $$("[data-testid=wv-reply-field]")[0] as HTMLInputElement;
+  await type(field(), "Agreed, subject to the date.");
+  await press($$("[data-testid=wv-reply-send]")[0] ?? null);
+  // the lawyer goes on typing the next reply before the first is written
+  await type(field(), "And the deposit too.");
+  await act(async () => written("done"));
+  expect(field().value).toBe("And the deposit too.");
+});
+
+test("Escape keeps an open card whose reply field holds words, wherever in the card the focus is", async () => {
+  const comments = { reply: noop, resolve: noop, reopen: noop, busy: false, held: false };
+  // in the pane a thread's controls show only while its card is open
+  await show(await twoHands(), { comments, expanded: false });
+  await press($$("[data-cm]").find((e) => e.textContent === " to the landlord") ?? null);
+  const field = $("[data-testid=wv-reply-field]") as HTMLInputElement;
+  await type(field, "Draft reply");
+  // the focus on the card's other control, its Reply button
+  const other = $("[data-testid=wv-reply-send]")!;
+  other.focus();
+  await act(async () =>
+    other.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })),
+  );
+  expect(($("[data-testid=wv-reply-field]") as HTMLInputElement | null)?.value).toBe("Draft reply");
+});

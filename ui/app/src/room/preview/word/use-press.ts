@@ -44,14 +44,18 @@ export function usePress(o: {
       if (to) o.scrollToRect(to.getBoundingClientRect());
       return;
     }
-    // a press on a change takes it in hand; a selection being made is left alone
-    if (o.view === "changes" && document.getSelection()?.isCollapsed !== false && take(t)) return;
+    // a press on a change's own words takes it in hand, then one on a comment's words opens its thread, then one
+    // elsewhere in a changed paragraph or table takes its change; a selection being made is left alone
+    const pressing = o.view === "changes" && document.getSelection()?.isCollapsed !== false;
+    if (pressing && t.closest("[data-c]") !== null && take(t)) return;
     const cm = t.closest<HTMLElement>("[data-cm], [data-cm-at]");
     const id = cm?.dataset["cm"]?.split(" ")[0] ?? cm?.dataset["cmAt"];
     if (id !== undefined && o.doc !== null && o.view === "changes") {
       const i = o.doc.comments.findIndex((c) => c.id === id);
       o.setNote(i >= 0 ? (o.doc.comments[i]!.parent ?? i) : null);
+      return;
     }
+    if (pressing) take(t);
   };
 
   /** Takes in hand the change drawn at `t`, if any: its run, or the paragraph or table it changed. */
