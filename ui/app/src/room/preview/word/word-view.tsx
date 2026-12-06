@@ -20,7 +20,7 @@ import { INKS, inks } from "./render/inks.ts";
 import type { WordViewProps } from "./word-props.ts";
 import { viewKeys } from "./keys.ts";
 import { drawnIds } from "./render/drawn.ts";
-import { useDecide } from "./use-decide.ts";
+import { doneWrites, useDecide } from "./use-decide.ts";
 import { useInHand } from "./use-in-hand.ts";
 import { useExpandFocus } from "./use-expand.ts";
 import { usePress } from "./use-press.ts";
@@ -108,7 +108,7 @@ export function WordView(props: WordViewProps) {
     [doc, only],
   );
   const inHand = active >= 0 ? (steps[active] ?? null) : null;
-  const { drawn, setDrawn, stale, decide, acceptAll, from, count } = useDecide({
+  const { drawn, setDrawn, stale, written, decide, acceptAll, from, count } = useDecide({
     review,
     revisions,
     steps,
@@ -117,6 +117,7 @@ export function WordView(props: WordViewProps) {
     only,
     version: props.version,
     setSaid,
+    redrawing: props.redrawing,
   });
   // a pane narrower than FOLD_UNDER folds the lane away: its notes become flags in the page's margin, each opening as
   // a card over the page, and the page takes the pane's width
@@ -620,6 +621,7 @@ export function WordView(props: WordViewProps) {
                   ? null
                   : {
                       ...props.comments,
+                      ...doneWrites(props.comments, () => written(drawn)),
                       busy: props.comments.busy || stale,
                       told: review?.refused != null,
                     }

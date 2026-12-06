@@ -505,3 +505,59 @@ test("a change whose paragraph a comment covers whole is in reach: a press opens
   await press(words());
   expect(said()).toBe("Change 2 of 2");
 });
+
+test("after a write of its own, a second press waits for the file that write left: never sent against the bytes before it", async () => {
+  const { sent, review } = recording();
+  const bytes = await twoHands();
+  await show(bytes, { review });
+  await press($("[data-testid=wv-accept]"));
+  expect(sent.accept).toEqual([[1]]);
+  // the write is done; the file it left has not come in: the next press sends nothing
+  await press($("[data-testid=wv-reject]"));
+  await press($("[data-testid=wv-accept-all]"));
+  expect(sent).toEqual({ accept: [[1]], reject: [], all: 0 });
+  // the file the write left, drawn: the next press goes out, on it
+  const seen: string[] = [];
+  const counting: NonNullable<WordViewProps["review"]> = {
+    ...review,
+    reject: (ids, drawn) => (seen.push(`${ids.join(",")} on ${drawn}`), Promise.resolve("done")),
+  };
+  await show(bytes, { review: counting, version: "2" });
+  await press($("[data-testid=wv-reject]"));
+  expect(seen).toEqual(["1 on 2"]);
+});
+
+test("the tab's word that its write is not drawn yet holds every press, a new drawing or not, until it says it is", async () => {
+  const { sent, review } = recording();
+  const bytes = await twoHands();
+  await show(bytes, { review, redrawing: true });
+  await press($("[data-testid=wv-accept]"));
+  await show(bytes, { review, redrawing: true, version: "2" });
+  await press($("[data-testid=wv-accept]"));
+  expect(sent.accept).toEqual([]);
+  await show(bytes, { review, redrawing: false, version: "2" });
+  await press($("[data-testid=wv-accept]"));
+  expect(sent.accept).toEqual([[1]]);
+});
+
+test("a comment write done holds the next until its file is drawn, as a decision does", async () => {
+  const written: string[] = [];
+  const comments = {
+    reply: (id: string, text: string) => (
+      written.push(`reply ${id} ${text}`),
+      Promise.resolve("done" as const)
+    ),
+    resolve: (id: string) => (written.push(`resolve ${id}`), Promise.resolve("done" as const)),
+    reopen: noop,
+    busy: false,
+    held: false,
+  };
+  const bytes = await twoHands();
+  await show(bytes, { comments });
+  await press($$("[data-testid=wv-resolve]")[0] ?? null);
+  await press($$("[data-testid=wv-resolve]")[1] ?? null);
+  expect(written).toEqual(["resolve 20"]);
+  await show(bytes, { comments, version: "2" });
+  await press($$("[data-testid=wv-resolve]")[1] ?? null);
+  expect(written).toEqual(["resolve 20", "resolve 21"]);
+});

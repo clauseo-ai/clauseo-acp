@@ -49,6 +49,8 @@ const BASE: Omit<WordViewProps, "load"> = {
     held: false,
   },
   onAsk: noop,
+  // a host that writes nothing to disk: it says no write of its own waits to be drawn
+  redrawing: false,
 };
 
 async function mount(bytes: Uint8Array, more: Partial<WordViewProps> = {}) {

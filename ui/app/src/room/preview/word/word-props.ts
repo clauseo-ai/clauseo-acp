@@ -77,6 +77,11 @@ export type WordViewProps = {
   /** The `version` the document now on screen was loaded with, told once it is drawn (not when its bytes come in):
    * the identity every write carries as `drawn`. */
   onDrawn?: (version: string) => void;
+  /** A write of this tab's went in and the file it left is not the one drawn yet (what it left is not the drawn
+   * bytes' hash): nothing is sent until it is, so a second press waits for the redraw instead of going out against
+   * the bytes before the write and being refused. Left out, the view waits on its own after any write it saw done,
+   * until the next file is drawn. */
+  redrawing?: boolean;
   /** Where the host can write comment threads (word-thread.tsx); without it the threads are read only. Each call names
    * the thread by its first comment's w:id in word/comments.xml, as the file writes it ("0", "11"): a reply answers
    * that comment, Resolve and Reopen set that thread's done flag (commentsExtended's w15:done on its paragraph). A

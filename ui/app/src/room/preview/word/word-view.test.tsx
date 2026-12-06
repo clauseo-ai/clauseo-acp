@@ -105,6 +105,8 @@ async function mount(
       held: false,
     },
     clauseoAuthor: "Clauseo",
+    // a host that writes nothing to disk: it says no write of its own waits to be drawn
+    redrawing: false,
     onAsk: (w) => void calls.asked.push(w),
     onOpenLink: (url, label) => void calls.links.push([url, label]),
     ...over,

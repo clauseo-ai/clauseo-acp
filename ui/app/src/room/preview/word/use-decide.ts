@@ -8,7 +8,7 @@
 // component: word-view.tsx uses it.
 import { useState, type Dispatch, type SetStateAction } from "react";
 import type { Change } from "@clauseo/components/docx/model.ts";
-import type { WordOutcome, WordReviewProps } from "./word-props.ts";
+import type { WordCommentProps, WordOutcome, WordReviewProps } from "./word-props.ts";
 import type { Said } from "./word-review.tsx";
 
 type Step = { c: Change; i: number };
@@ -25,10 +25,17 @@ export function useDecide(o: {
   only: string | null;
   version: string;
   setSaid: Dispatch<SetStateAction<Said>>;
+  /** The tab's word that a write of its own is not drawn yet (word-props.ts). */
+  redrawing?: boolean | undefined;
 }) {
   // the version of the document on screen: set once its document is drawn
   const [drawn, setDrawn] = useState<string | null>(null);
-  const stale = drawn === null || drawn !== o.version;
+  // the drawing a write of ours was done on: until another is drawn, the file it left is still to come
+  const [wrote, setWrote] = useState<string | null>(null);
+  const waiting = o.redrawing ?? (wrote !== null && wrote === drawn);
+  const stale = drawn === null || drawn !== o.version || waiting;
+  /** A write of ours came back done, decided on `on`: the view waits for the file it left. */
+  const written = (on: string | null) => setWrote(on);
   const { review } = o;
   const shown = new Set(o.steps.flatMap((s) => s.c.ids));
   // ids a change not on screen also carries (a header part the page doesn't draw that uses the same w:id)
@@ -53,9 +60,13 @@ export function useDecide(o: {
   };
   /** What the bar says, once the tab says the write was done; or that the file changed meanwhile. */
   const tell = (r: void | Promise<WordOutcome>, said: Said) => {
+    const on = drawn;
     void Promise.resolve(r).then(
       (outcome) => {
-        if (outcome === "done") o.setSaid(said);
+        if (outcome === "done") {
+          written(on);
+          o.setSaid(said);
+        }
         // refused because the file changed: the bar says so, and that the page now shows it as it is
         else if (outcome === "changed") o.setSaid({ changed: true });
       },
@@ -95,11 +106,35 @@ export function useDecide(o: {
     drawn,
     setDrawn,
     stale,
+    written,
     decide,
     acceptAll,
     /** How many Accept all decides, and whose under a filter. */
     from: o.only === null ? null : { n, name: o.only },
     /** How many changes Accept all decides. */
     count: n,
+  };
+}
+
+/** The comment writes, each telling `done` once the tab says it was written, so the view waits for the file it
+ * left as it does after a decision. */
+export function doneWrites(
+  acts: WordCommentProps,
+  done: () => void,
+): Pick<WordCommentProps, "reply" | "resolve" | "reopen" | "undo"> {
+  const watch = (r: Promise<void | WordOutcome> | void) => {
+    void Promise.resolve(r).then(
+      (outcome) => {
+        if (outcome === "done") done();
+      },
+      () => {},
+    );
+    return r;
+  };
+  return {
+    reply: (id, text, drawn) => watch(acts.reply(id, text, drawn)),
+    resolve: (id, drawn) => watch(acts.resolve(id, drawn)),
+    reopen: (id, drawn) => watch(acts.reopen(id, drawn)),
+    ...(acts.undo !== undefined && { undo: () => watch(acts.undo?.()) }),
   };
 }
