@@ -230,3 +230,47 @@ test("a press for the first change, filtered to one person: the first of theirs 
   expect($$(".wv-ring").map((e) => e.textContent)).toEqual(["due monthly"]);
   expect($("[data-testid=wv-change-card]")?.textContent).toContain("due monthly");
 });
+
+test("filtered to one person, nothing of anyone else's is marked: no bar beside their paragraphs, a shared bar in the person's ink, no tint on words only their comments cover; Find reads the page as it shows", async () => {
+  await show(await twoHands());
+  const paras = () => $$(".wv-sbody > .wp");
+  const inkOf = (words: string) =>
+    $$("[data-c]").find((e) => e.textContent === words)?.dataset["a"];
+  const asha = inkOf("shall");
+  const bina = inkOf("due monthly");
+  expect(asha).not.toBe(bina);
+  // everyone: each paragraph's bar in the ink of its first change
+  expect(paras().map((e) => e.dataset["ch"])).toEqual([asha, bina, asha]);
+  await choose(only(), "Bina Shah");
+  // Asha's paragraph: no bar; Bina's: hers; the shared one: hers
+  expect(paras().map((e) => e.dataset["barOff"] !== undefined)).toEqual([true, false, false]);
+  expect(
+    paras()
+      .map((e) => e.dataset["ch"])
+      .slice(1),
+  ).toEqual([bina, bina]);
+  // Asha's comment covers " in advance": no tint; Bina's keeps hers
+  const tint = (words: string) => $$("[data-cm]").find((e) => e.textContent === words);
+  expect(tint(" in advance")?.dataset["cmOff"]).toBe("");
+  expect(tint(" to the landlord")?.dataset["cmOff"]).toBeUndefined();
+  // Asha's deleted " may" is gone from Changes under the filter, and found in Original, which the filter leaves whole
+  const find = async (words: string) => {
+    await press($("[data-testid=wv-find]"));
+    const field = $("[data-testid=wv-find-field]") as HTMLInputElement;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, words);
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    const said = $("[data-testid=wv-find-count]")?.textContent ?? null;
+    await press($("[aria-label='Close Find']"));
+    return said;
+  };
+  expect(await find("may")).toBe("Not found");
+  await press($("[data-testid=wv-view-original]"));
+  expect(await find("may")).toBe("1 of 1");
+  // everyone again: every bar back in its first change's ink, every tint back
+  await press($("[data-testid=wv-view-changes]"));
+  await choose(only(), "");
+  expect(paras().map((e) => e.dataset["ch"])).toEqual([asha, bina, asha]);
+  expect($$("[data-bar-off], [data-cm-off], [data-off]")).toEqual([]);
+});

@@ -4,9 +4,11 @@
 // window lacks the API the hit in hand is selected instead.
 
 const HIDDEN: Readonly<Record<string, string>> = {
-  changes: ".wv-marks, .wv-pins, .wn, sup.wnr, .wobj-kind, .wobj-open, rt",
+  // filtered to one person, the others' deletions are gone from Changes as from Final
+  changes:
+    ".wv-marks, .wv-pins, .wn, sup.wnr, .wobj-kind, .wobj-open, rt, [data-off].r-del, [data-off].r-mf",
   final:
-    ".wv-marks, .wv-pins, .wobj-kind, .wobj-open, rt, .r-del, .r-mf, .wp[data-gone~='final'], tr.r-row-del, [data-off].r-del, [data-off].r-mf",
+    ".wv-marks, .wv-pins, .wobj-kind, .wobj-open, rt, .r-del, .r-mf, .wp[data-gone~='final'], tr.r-row-del",
   original:
     ".wv-marks, .wv-pins, .wobj-kind, .wobj-open, .r-ins, .r-mt, .wp[data-gone~='original'], tr.r-row-ins",
 };

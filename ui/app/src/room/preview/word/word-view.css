@@ -923,14 +923,23 @@
   .wv[data-view="original"] :is(.r-ins, .r-mt, .wp[data-gone~="original"], tr.r-row-ins) {
     display: none;
   }
+  /* filtered to one person (render/filter.ts), in Changes only: the others' words plain, their deletions gone, no
+     bar, tint or mark of theirs; Final and Original read the file whole */
   .wv:not([data-view="changes"]) :is(.r-ins, .r-mt, .r-del, .r-mf),
-  .wv [data-off] {
+  .wv[data-view="changes"] [data-off] {
     color: inherit;
     text-decoration: none;
   }
-  .wv [data-off].r-del,
-  .wv [data-off].r-mf {
+  .wv[data-view="changes"] [data-off].r-del,
+  .wv[data-view="changes"] [data-off].r-mf {
     display: none;
+  }
+  .wv[data-view="changes"] .wv-sheet [data-ch][data-bar-off]::before,
+  .wv[data-view="changes"] .wv-sheet .wcr[data-cm-off] {
+    display: none;
+  }
+  .wv[data-view="changes"] .wv-sheet [data-cm][data-cm-off] {
+    background-color: transparent;
   }
   .wv[data-view="changes"] [data-cm] {
     background-color: var(--wv-comment);

@@ -13,14 +13,20 @@ export function useFind(
   doc: Doc | null,
   scrollToRect: (r: DOMRect) => void,
   paint: Paint,
-  /** Changes each time the page is all there (word-view.tsx's arrived): what was indexed before may be half of it. */
-  drawn: number,
+  /** Changes each time the page is all there (word-view.tsx's arrived), or reads other words (a filter by person):
+   * what was indexed before may be half of it. */
+  drawn: number | string,
 ) {
   const field = useRef<HTMLInputElement>(null);
   const [find, setFind] = useState<FindState>({ open: false, query: "", hits: 0, now: 0 });
   const hits = useRef<Range[]>([]);
   // the page's words, indexed once for a view of a drawing, not again for every key typed or every Next
-  const index = useRef<{ view: View; doc: Doc | null; drawn: number; words: Index } | null>(null);
+  const index = useRef<{
+    view: View;
+    doc: Doc | null;
+    drawn: number | string;
+    words: Index;
+  } | null>(null);
   const words = (s: HTMLElement): Index => {
     const i = index.current;
     if (i !== null && i.view === view && i.doc === doc && i.drawn === drawn) return i.words;

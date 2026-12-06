@@ -38,6 +38,7 @@ import {
 } from "./render/fonts.ts";
 import { fitOf } from "./render/fit.ts";
 import { changeAnchor, commentAnchors, placeCards, placeFlags } from "./render/lane.ts";
+import { markOnly } from "./render/filter.ts";
 import { Page, type View } from "./render/page.ts";
 import { WordBar } from "./word-bar.tsx";
 import { WordLane } from "./word-lane.tsx";
@@ -371,14 +372,10 @@ export function WordView(props: WordViewProps) {
   useEffect(() => {
     const s = sheet.current;
     if (s === null || doc === null) return;
-    const author = new Map(doc.changes.map((c) => [c.key, c.author]));
-    for (const el of s.querySelectorAll<HTMLElement>("[data-c]")) {
-      const off = only !== null && author.get(el.dataset["c"] ?? "") !== only;
-      if (off) el.dataset["off"] = "";
-      else delete el.dataset["off"];
-    }
+    markOnly(s, doc, only, inkOf, own);
     page.current?.relayout();
     // after every drawing too: blocks built after the file came in are marked as well
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [only, doc, arrived]);
 
   // ---------- the change in hand: ringed in the text, its card outlined in the lane ----------
@@ -468,7 +465,7 @@ export function WordView(props: WordViewProps) {
     onOpen: openFind,
     onStep: onFindStep,
     onClose: closeFind,
-  } = useFind(sheet, root, view, doc, (r) => scrollToRect(r), painter, arrived);
+  } = useFind(sheet, root, view, doc, (r) => scrollToRect(r), painter, `${arrived}|${only}`);
   const { placePins: placeMarks } = useMarks({
     sheet,
     page,
