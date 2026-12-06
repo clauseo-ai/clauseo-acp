@@ -50,7 +50,7 @@ export function WordRepair({ onOpenInWord }: { onOpenInWord: () => void }) {
   return (
     <div className="wv-repair" role="note" data-testid="wv-repair">
       <span>{dw(lang, "Word will offer to repair this file when it opens it.")}</span>
-      <button type="button" className="wv-repair-open" onClick={onOpenInWord}>
+      <button tabIndex={0} type="button" className="wv-repair-open" onClick={onOpenInWord}>
         {rdt(lang, "Open in Word")}
       </button>
     </div>

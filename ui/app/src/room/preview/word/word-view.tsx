@@ -671,11 +671,11 @@ export function WordView(props: WordViewProps) {
           style={{ left: pop.x, top: pop.y }}
           data-testid="wv-pop"
         >
-          <button type="button" onClick={ask} data-testid="wv-ask">
+          <button tabIndex={0} type="button" onClick={ask} data-testid="wv-ask">
             {dw(lang, "Ask about this")}
           </button>
           <i aria-hidden="true" />
-          <button type="button" onClick={copy} data-testid="wv-copy">
+          <button tabIndex={0} type="button" onClick={copy} data-testid="wv-copy">
             {dw(lang, "Copy")}
           </button>
         </div>

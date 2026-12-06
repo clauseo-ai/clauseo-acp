@@ -145,6 +145,7 @@ export function WordReview({
           <>
             {" · "}
             <button
+              tabIndex={0}
               type="button"
               className="wv-unshown"
               title={rdt(lang, "Open in Word")}

@@ -164,6 +164,7 @@ export function WordBar({
         <div className="wv-seg" role="group" aria-label={dw(lang, "How the document reads")}>
           {views.map(([v, said]) => (
             <button
+              tabIndex={0}
               key={v}
               type="button"
               aria-pressed={view === v}
@@ -207,6 +208,7 @@ export function WordBar({
             <span aria-hidden="true">−</span>
           </Button>
           <button
+            tabIndex={0}
             type="button"
             className="wv-zoom"
             aria-label={dw(lang, "Fit the width")}

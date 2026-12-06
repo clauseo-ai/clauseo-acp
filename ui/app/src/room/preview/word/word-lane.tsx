@@ -143,6 +143,7 @@ export function WordLane({
     >
       {folded && change !== null && (
         <button
+          tabIndex={0}
           type="button"
           className="wv-flag"
           data-anchor={`c${change.i}`}
@@ -165,6 +166,7 @@ export function WordLane({
           const count = 1 + (replies.get(i)?.length ?? 0);
           return (
             <button
+              tabIndex={0}
               key={key}
               type="button"
               className="wv-flag"
@@ -263,6 +265,7 @@ export function WordLane({
             )}
             {c.done && !compact && (
               <button
+                tabIndex={0}
                 type="button"
                 className="wv-cardpress wv-fold"
                 aria-expanded={!quiet}
@@ -274,6 +277,7 @@ export function WordLane({
             {/* the whole card opens it; open, a press inside (its field, its buttons, its words) never closes it */}
             {compact && !isOpen && (
               <button
+                tabIndex={0}
                 type="button"
                 className="wv-cardpress"
                 aria-expanded={false}

@@ -587,3 +587,21 @@ test("with every change in a part the page doesn't draw, the bar says there are 
   expect(said()).toBe("No changes here · Changes not shown here: 1");
   expect($("[data-testid=wv-accept-all]")?.textContent).toBe("Accept all");
 });
+
+test("every button the view draws names its tab index, so Tab goes the same way in WebKit as in Chromium: the reply field, the card's buttons, then out", async () => {
+  const comments = { reply: noop, resolve: noop, reopen: noop, busy: false, held: false };
+  await show(await twoHands(), { comments });
+  const field = $$("[data-testid=wv-reply-field]")[0] as HTMLInputElement;
+  await type(field, "Draft");
+  const buttons = $$("button");
+  expect(buttons.length).toBeGreaterThan(10);
+  expect(
+    buttons.filter((b) => b.getAttribute("tabindex") !== "0").map((b) => b.outerHTML.slice(0, 80)),
+  ).toEqual([]);
+  // the card's own button comes right after its field in the order Tab takes
+  const order = $$("input, button").filter(
+    (e) => e.getAttribute("tabindex") === "0" || e.tagName === "INPUT",
+  );
+  const at = order.indexOf(field);
+  expect(order[at + 1]?.dataset["testid"]).toBe("wv-reply-send");
+});

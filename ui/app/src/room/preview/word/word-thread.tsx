@@ -1,7 +1,10 @@
 // A comment thread's controls in the margin lane, drawn only where the host can write them (word-view.tsx's
 // `comments` prop): under an open thread a reply field with Resolve beside it (Reply once there are words to send, as
 // the approved design has it), under a resolved one Reopen. Each call names the thread by its first comment's w:id.
-// While one is on its way, or while Word holds the file, the controls wait; a call that doesn't write says why in the
+// Every button here, as everywhere in the view, says tabIndex 0: WebKit on the Mac tabs only to fields and to
+// elements that name a tab index unless Full Keyboard Access is on, so without it Tab from a reply skipped the card's
+// buttons and went on to the bar's (Base UI's name one); with it the order is the same in every engine: the field,
+// the card's buttons, then out. While one is on its way, or while Word holds the file, the controls wait; a call that doesn't write says why in the
 // sentence true for its outcome: Try again only where a second try may pass.
 import { useState, type KeyboardEvent } from "react";
 import { useDisplay } from "@clauseo/components/lib/display.ts";
@@ -106,6 +109,7 @@ export function ThreadActs({
         <div className="wv-well">
           <span className="wv-well-gap" />
           <button
+            tabIndex={0}
             type="button"
             className="wv-well-act"
             disabled={waiting}
@@ -129,6 +133,7 @@ export function ThreadActs({
           />
           {text.trim() === "" ? (
             <button
+              tabIndex={0}
               type="button"
               className="wv-well-act"
               disabled={waiting}
@@ -139,6 +144,7 @@ export function ThreadActs({
             </button>
           ) : (
             <button
+              tabIndex={0}
               type="button"
               className="wv-well-act"
               data-send=""
@@ -154,6 +160,7 @@ export function ThreadActs({
       {acts.undoable?.id === id && acts.undo !== undefined && (
         <div className="wv-well-undo">
           <button
+            tabIndex={0}
             type="button"
             className="wv-well-act"
             disabled={waiting}
