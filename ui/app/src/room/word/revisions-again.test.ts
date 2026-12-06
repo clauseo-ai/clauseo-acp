@@ -123,3 +123,50 @@ test("a list that cannot be read again takes Undo away: the file is not known, s
   expect(revisions.view().last).toBeNull();
   expect(await revisions.undo()).toBe("not-sent");
 });
+
+test("the lock's first send holds the keys through its reread, so no Try again starts under it; the retry then owns them", async () => {
+  let release = () => {};
+  let holdReads = false;
+  let calls = 0;
+  let answer = () => {};
+  const transport = new FakeTransport({
+    query: async () => {
+      if (holdReads) await new Promise<void>((done) => (release = done));
+      return {
+        revisions: { path: PATH, version: "v1", revisions: [], truncated: false, total: 0 },
+      } as unknown as { revisions: RevisionList };
+    },
+    dispatch: async () => {
+      calls += 1;
+      if (calls === 1) throw { code: "matter.file_locked", message: "held", retryable: false };
+      await new Promise<void>((done) => (answer = done));
+      return decided;
+    },
+  });
+  const revisions = new Revisions(transport, MATTER, PATH);
+  revisions.start();
+  await revisions.read();
+  holdReads = true;
+  const press = revisions.decide([4], "accept", "drawn-v1");
+  await new Promise((done) => setTimeout(done, 0));
+  // the lock's dialog is open and the first send's reread still runs: Try again sends nothing yet
+  expect(revisions.view().locked).not.toBeNull();
+  expect(revisions.view().sending).toBe(true);
+  revisions.again();
+  await new Promise((done) => setTimeout(done, 0));
+  expect(calls).toBe(1);
+  holdReads = false;
+  release();
+  await new Promise((done) => setTimeout(done, 0));
+  expect(revisions.view().sending).toBe(false);
+  // now Try again goes, and owns the keys until the host answers: Cancel does nothing meanwhile
+  revisions.again();
+  await new Promise((done) => setTimeout(done, 0));
+  expect(calls).toBe(2);
+  expect(revisions.view().sending).toBe(true);
+  revisions.closeLock();
+  expect(revisions.view().locked).not.toBeNull();
+  answer();
+  expect(await press).toBe("done");
+  expect(revisions.view().sending).toBe(false);
+});

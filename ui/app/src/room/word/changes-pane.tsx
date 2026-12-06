@@ -2,7 +2,7 @@
 // revisions.ts, shown by the parts' WordChanges, with the lock's dialog (draft-review.tsx's WordLockDialog) when Word
 // holds the file. Each change's time reads "Today, 3:42 pm" on the day it was made, else its day before its time, as
 // the rail says a time ("Monday 9:00 am", "18 November 9:00 am"); the latest decision says its own time beside Undo.
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { WordLockDialog } from "@clauseo/components/clauseo/draft-review.tsx";
 import {
   WordChanges,
@@ -64,18 +64,9 @@ export function ChangesPane({
   const [revisions] = useState(() => new Revisions(transport, matter, path));
   useEffect(() => revisions.start(), [revisions]);
   const s = useSyncExternalStore(revisions.subscribe, revisions.view, revisions.view);
-  // one press at a time: a second activation (a held key's repeat, a double click) is ignored until the first has
-  // settled, which is after the list is read again
-  const pending = useRef(false);
-  const once = (run: () => Promise<unknown>) => {
-    if (pending.current) return;
-    pending.current = true;
-    void run()
-      .catch(() => {})
-      .finally(() => {
-        pending.current = false;
-      });
-  };
+  // one press at a time: the model sends nothing while a send of its own, and the list's read after it, run (`sending`,
+  // set and checked at the press, before anything renders), so a double click's second press is not sent
+  const once = (run: () => Promise<unknown>) => void run().catch(() => {});
   const zone = localZone();
   const file = baseName(path);
   const line =

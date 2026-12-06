@@ -221,8 +221,18 @@ export class Revisions {
     else waiting?.reject(outcome.failed);
   }
 
+  /** The latest send: only it clears `sending`, so an earlier send's late reread never re-enables the lock dialog's
+   * keys while a Try again sent since is on its way. */
+  #sends = 0;
+
+  /** `sending` off, if `mine` is still the latest send. */
+  #done(mine: number): void {
+    if (mine === this.#sends) this.#set({ sending: false });
+  }
+
   async #send(d: Decision): Promise<Outcome> {
     if (this.#view.sending) return "not-sent";
+    const mine = ++this.#sends;
     this.#set({ sending: true, refused: null });
     let outcome: Outcome | { failed: HostError } = "refused";
     try {
@@ -266,8 +276,9 @@ export class Revisions {
                 this.#waiting = { resolve, reject };
               })
             : Promise.resolve<Outcome>("not-sent");
-        this.#set({ sending: false });
+        // the list read again before a press may go again: one made meanwhile would name the bytes listed before
         await this.read();
+        this.#done(mine);
         return held;
       }
       this.#set({ locked: null, refused: { ...refused, again: null } });
@@ -275,7 +286,7 @@ export class Revisions {
       // whatever refused it, the panel shows the list as the file is now
       await this.read();
     } finally {
-      this.#set({ sending: false });
+      this.#done(mine);
     }
     this.#settle(outcome);
     if (typeof outcome !== "string") throw outcome.failed;
@@ -290,6 +301,7 @@ export class Revisions {
     // what the decision left, as the host answered it: an Undo of a file changed since is refused there
     const left = last.version;
     if (left === null) return "not-sent";
+    const mine = ++this.#sends;
     this.#set({ sending: true, refused: null });
     try {
       await this.transport.dispatch({
@@ -309,7 +321,7 @@ export class Revisions {
       if (outcome === null) throw refused;
       return outcome;
     } finally {
-      this.#set({ sending: false });
+      this.#done(mine);
     }
   }
 }
