@@ -24,6 +24,7 @@ import { useDecide } from "./use-decide.ts";
 import { useInHand } from "./use-in-hand.ts";
 import { useExpandFocus } from "./use-expand.ts";
 import { usePress } from "./use-press.ts";
+import { useSteps } from "./use-steps.ts";
 import { useKeep } from "./use-keep.ts";
 import { useMarks } from "./use-marks.ts";
 import {
@@ -93,27 +94,8 @@ export function WordView(props: WordViewProps) {
     (author: string) => clauseoAuthor != null && clauseoAuthor !== "" && author === clauseoAuthor,
     [clauseoAuthor],
   );
-  // the ids the page draws, once it is all there: a change it doesn't draw is never a step (render/drawn.ts)
-  // (a set read from another drawing says nothing of this one: its keys may be other changes')
-  const [shown, setShown] = useState<{ doc: Doc; keys: ReadonlySet<string> } | null>(null);
-  const drawnHere = (i: number) =>
-    shown === null || shown.doc !== doc || shown.keys.has(doc?.changes[i]?.key ?? "");
-  /** The changes the review bar steps through: every one drawn, or one person's. */
-  const steps = useMemo(
-    () =>
-      doc === null
-        ? []
-        : doc.changes
-            .map((c, i) => ({ c, i }))
-            .filter((x) => (only === null || x.c.author === only) && drawnHere(x.i)),
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-    [doc, only, shown],
-  );
-  /** Filtered to one person: how many changes drawn are everyone else's. */
-  const others =
-    doc === null || only === null
-      ? 0
-      : doc.changes.filter((c, i) => c.author !== only && drawnHere(i)).length;
+  // the changes on screen: the steps, and what is counted beside them (use-steps.ts)
+  const { shown, setShown, steps, others, unshown } = useSteps(doc, only);
   const threads = useMemo(
     () =>
       doc === null
@@ -134,11 +116,6 @@ export function WordView(props: WordViewProps) {
     version: props.version,
     setSaid,
   });
-  /** The changes the page doesn't draw (the filter's person's, under a filter): counted and named, never decided. */
-  const unshown =
-    doc === null
-      ? 0
-      : doc.changes.filter((c, i) => (only === null || c.author === only) && !drawnHere(i)).length;
   // a pane narrower than FOLD_UNDER folds the lane away: its notes become flags in the page's margin, each opening as
   // a card over the page, and the page takes the pane's width
   const [narrow, setNarrow] = useState(false);
