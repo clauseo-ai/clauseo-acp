@@ -15,9 +15,28 @@ import {
   PDFFindController,
   PDFLinkService,
   PDFViewer,
+  TextLayerBuilder,
 } from "pdfjs-dist/web/pdf_viewer.mjs";
 import { looselyHas, nextZoom } from "./match.ts";
 import { PixelsPerInch, type PDFDocumentProxy, type PDFPageProxy } from "pdfjs-dist";
+
+/** Empties a page's text layer one node at a time. WebKit keeps the spans, line breaks and words that a
+ * replaceChildren (or a textContent = "") takes out, a collection or not, until its low-memory handler runs; taken out
+ * one at a time, or with their layer, they go with the next collection. In a bare WKWebView 600 layers of 30 lines
+ * emptied in one go kept all 18,000 spans (153 MB), one at a time none (64 MB). pdf.js empties a page's text layer in
+ * one go when the page scrolls out of the few it keeps drawn and when the file closes: twenty opens of a 1,000-page
+ * PDF read to page 34 kept 22,934 spans in the app's webview, 85 with each layer emptied here first. */
+function emptyLayer(layer: Element): void {
+  while (layer.lastChild) layer.lastChild.remove();
+}
+// pdf.js makes each page's layer itself, so its own cancel is the one place to empty it first
+const cancelLayer = Reflect.get(TextLayerBuilder.prototype, "cancel") as (
+  this: TextLayerBuilder,
+) => void;
+TextLayerBuilder.prototype.cancel = function (this: TextLayerBuilder) {
+  emptyLayer(this.div);
+  cancelLayer.call(this);
+};
 
 /** Where the reader is: the page (1-based), how far down it the top of the box stands (in its heights: 0 its top, 1
  * its foot, a little outside either in the gaps), and the zoom: "fit" (the widest page sized before the first page
@@ -458,9 +477,22 @@ export class Stage {
   destroy(): void {
     this.#off.abort();
     this.#sized.disconnect();
-    this.#document = null;
-    this.#viewer.setDocument(null as never);
-    this.#find.setDocument(null as never);
+    const viewer = this.#viewer;
+    const views = Array.from({ length: viewer.pagesCount }, (_, i) => viewer.getPageView(i));
+    // every text layer emptied before the viewer drops its pages, which it does in one go (above)
+    for (const view of views) {
+      const layer = (view as { textLayer?: { div: HTMLElement } | null } | undefined)?.textLayer
+        ?.div;
+      if (layer) emptyLayer(layer);
+    }
     this.box.remove();
+    this.#document = null;
+    viewer.setDocument(null as never);
+    this.#find.setDocument(null as never);
+    // then each page view, off the page and with no document: its canvas zeroed now, not when WebKit's collector
+    // next runs (a closed PDF held its last ten drawn pages, about 13 MB each at the pane's width). Destroyed while
+    // the box was still on the page, the views left a bare WKWebView holding every closed viewer's page boxes
+    // (10,120 after ten opens, against 122)
+    for (const view of views) view?.destroy();
   }
 }
