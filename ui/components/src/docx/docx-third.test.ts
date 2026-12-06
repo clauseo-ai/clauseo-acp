@@ -5,6 +5,7 @@ import type { MathNode } from "./math.ts";
 import type { Block, Inline, Para } from "./model.ts";
 import { formatNumber } from "./numfmt.ts";
 import { docx, para } from "./samples-build.ts";
+import { base, num, r } from "./samples.ts";
 import { effects, equations, links, nested, pageNumbers, tableLooks } from "./samples-third.ts";
 
 const paras = (blocks: readonly Block[]): Para[] =>
@@ -442,6 +443,19 @@ test("a block's equations share one cap of nodes: ten valid ones in a paragraph,
   }
   // the next block has a cap of its own
   expect(drawn(doc.body[2])).toBeGreaterThan(3_000);
+});
+
+test("a second-level item with no first-level one before it uses the first level's number: the next first-level item is 2., as Word numbers it", async () => {
+  const doc = await parseDocx(
+    await docx({
+      ...base(
+        `<w:p><w:pPr>${num(1, 1)}</w:pPr>${r("Deeper first.")}</w:p>` +
+          `<w:p><w:pPr>${num(1, 0)}</w:pPr>${r("Then the first level.")}</w:p>`,
+      ),
+    }),
+  );
+  const labels = doc.body.map((b) => (b.k === "p" ? b.num?.text.f : undefined));
+  expect(labels).toEqual(["1.1", "2."]);
 });
 
 test("a section's side margins wider than its page give way, so its words keep room", async () => {

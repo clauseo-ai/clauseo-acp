@@ -150,6 +150,10 @@ export class Counter {
       counts.set(ilvl, over - 1);
     }
     counts.set(ilvl, (counts.get(ilvl) ?? level.start - 1) + 1);
+    // a level above that has had no paragraph yet stands at its start here, and counts as used: Word numbers a 1.1
+    // with no 1. before it, and the next first-level paragraph 2. (measured)
+    for (let up = 0; up < ilvl; up++)
+      if (!counts.has(up)) counts.set(up, this.#n.level(numId, up)?.start ?? 1);
     // every deeper level starts again, unless its lvlRestart names a level above this one
     for (let d = ilvl + 1; d < 9; d++) {
       const deeper = this.#n.level(numId, d);
