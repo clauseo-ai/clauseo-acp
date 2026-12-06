@@ -186,7 +186,7 @@ test("a paper found by its file name opens its matter and the paper, by its File
   await act(async () => row?.click());
   await h.settle();
   // the tab's panel is its own lazy chunk: rounds until it is in (a cold run takes longer to load it), or about 5 s
-  const tab = () => h.host.querySelector(`[data-testid="doc-tab"][data-file="${FILE}"]`);
+  const tab = () => h!.host.querySelector(`[data-testid="doc-tab"][data-file="${FILE}"]`);
   for (let i = 0; i < 200 && tab() === null; i++)
     await act(async () => void (await new Promise((r) => setTimeout(r, 25))));
   expect(h.transport.only("open_file")).toEqual([]);
