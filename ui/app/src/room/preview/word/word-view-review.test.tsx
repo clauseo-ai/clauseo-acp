@@ -91,9 +91,11 @@ test("filtered to a person with no change left: the bar says so, counts the othe
   expect(said()).toBe("Accepted. No changes left from Bina Shah. 3 from others.");
   await show(await twoHands(false), { version: "2", review: { ...REVIEW, decided: "accept" } });
   expect(said()).toBe("Accepted. No changes left from Bina Shah. 3 from others.");
-  // the filter still names her, and Undo stays beside the words
+  // the filter still names her, and Undo stays beside the words; nothing of hers to step through or decide
   expect(only().value).toBe("Bina Shah");
   expect($("[data-testid=wv-undo]")).not.toBeNull();
+  expect($("[data-testid=wv-accept-all]")).toBeNull();
+  expect($("[data-testid=wv-next]")).toBeNull();
   await press($("[data-testid=wv-everyone]"));
   expect(only().value).toBe("");
   expect(said()).toBe("Change 1 of 3");
@@ -215,4 +217,16 @@ test("Expand puts the focus in the expanded view, which says what it is; back in
   await show(await twoHands(), { expanded: true });
   expect(document.activeElement).toBe(elsewhere);
   elsewhere.remove();
+});
+
+test("a press for the first change, filtered to one person: the first of theirs is in hand, rung where the bar counts", async () => {
+  await show(await twoHands());
+  await choose(only(), "Bina Shah");
+  await press($("[data-testid=wv-next]"));
+  expect($$(".wv-ring").map((e) => e.textContent)).toEqual([" by phone"]);
+  // Tracked changes pressed again from elsewhere, after a reload
+  await show(await twoHands(), { version: "2", openAt: { change: "first" } });
+  expect(said()).toBe("Change 1 of 2");
+  expect($$(".wv-ring").map((e) => e.textContent)).toEqual(["due monthly"]);
+  expect($("[data-testid=wv-change-card]")?.textContent).toContain("due monthly");
 });

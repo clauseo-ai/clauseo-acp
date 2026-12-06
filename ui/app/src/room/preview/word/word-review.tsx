@@ -145,57 +145,62 @@ export function WordReview({
           {dw(lang, "Undo")}
         </Button>
       ) : null}
-      <Button
-        kind="quiet"
-        size="small"
-        shape="icon"
-        aria-label={dw(lang, "Previous change")}
-        disabled={none || index === 0}
-        onClick={() => onStep(-1)}
-        data-testid="wv-prev"
-      >
-        <span aria-hidden="true">‹</span>
-      </Button>
-      <Button
-        kind="quiet"
-        size="small"
-        shape="icon"
-        aria-label={dw(lang, "Next change")}
-        disabled={none || index >= total - 1}
-        onClick={() => onStep(1)}
-        data-testid="wv-next"
-      >
-        <span aria-hidden="true">›</span>
-      </Button>
-      <Button
-        kind="tone"
-        size="small"
-        disabled={none || busy}
-        onClick={onReject}
-        data-testid="wv-reject"
-      >
-        {rdt(lang, "Reject")}
-      </Button>
-      <Button
-        kind="primary"
-        size="small"
-        disabled={none || busy}
-        onClick={onAccept}
-        data-testid="wv-accept"
-      >
-        {rdt(lang, "Accept")}
-      </Button>
-      <Button
-        kind="quiet"
-        size="small"
-        disabled={total === 0 || busy}
-        onClick={onAcceptAll}
-        data-testid="wv-accept-all"
-      >
-        {from === null
-          ? rdt(lang, "Accept all")
-          : dw(lang, "Accept all {n} from {name}", { n: from.n, name: from.name })}
-      </Button>
+      {/* filtered, with none of the person's left: nothing to step through or decide, only the way back */}
+      {!(othersLeft && total === 0) && (
+        <>
+          <Button
+            kind="quiet"
+            size="small"
+            shape="icon"
+            aria-label={dw(lang, "Previous change")}
+            disabled={none || index === 0}
+            onClick={() => onStep(-1)}
+            data-testid="wv-prev"
+          >
+            <span aria-hidden="true">‹</span>
+          </Button>
+          <Button
+            kind="quiet"
+            size="small"
+            shape="icon"
+            aria-label={dw(lang, "Next change")}
+            disabled={none || index >= total - 1}
+            onClick={() => onStep(1)}
+            data-testid="wv-next"
+          >
+            <span aria-hidden="true">›</span>
+          </Button>
+          <Button
+            kind="tone"
+            size="small"
+            disabled={none || busy}
+            onClick={onReject}
+            data-testid="wv-reject"
+          >
+            {rdt(lang, "Reject")}
+          </Button>
+          <Button
+            kind="primary"
+            size="small"
+            disabled={none || busy}
+            onClick={onAccept}
+            data-testid="wv-accept"
+          >
+            {rdt(lang, "Accept")}
+          </Button>
+          <Button
+            kind="quiet"
+            size="small"
+            disabled={total === 0 || busy}
+            onClick={onAcceptAll}
+            data-testid="wv-accept-all"
+          >
+            {from === null
+              ? rdt(lang, "Accept all")
+              : dw(lang, "Accept all {n} from {name}", { n: from.n, name: from.name })}
+          </Button>
+        </>
+      )}
     </div>
   );
 }

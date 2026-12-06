@@ -54,6 +54,16 @@ export function useFind(
     }
     run(query, 0);
   };
+  /** Find's key and button: opens Find, or, open already, takes the focus to its field with its words selected, so
+   * the key pressed again never throws away what was typed. */
+  const onOpen = () => {
+    if (!find.open) {
+      onFind("");
+      return;
+    }
+    field.current?.focus();
+    field.current?.select();
+  };
   // the next hit of those found: nothing is searched again
   const onStep = (by: 1 | -1) => {
     const n = hits.current.length;
@@ -71,5 +81,5 @@ export function useFind(
     if (find.open && find.query !== "") run(find.query, find.now);
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [view, doc, drawn]);
-  return { find, field, onFind, onStep, onClose };
+  return { find, field, onFind, onOpen, onStep, onClose };
 }

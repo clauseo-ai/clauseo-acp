@@ -1,8 +1,9 @@
 // When a key may act on the file: the review keys (A, R, the arrows) accept and reject changes, so they act only on a
 // press made on the page itself. Never while the focus is in a field, a button, a link, a menu, a dialog, a card or
 // the comment lane, never with a modifier held, never while an input method is composing, and never for a key that
-// started outside the view (React passes a portal's keys up to it). word-view.tsx asks before any of them acts.
-import type { KeyboardEvent } from "react";
+// started outside the view (React passes a portal's keys up to it). viewKeys is the view's key handler, asking
+// before any of them acts.
+import type { KeyboardEvent, RefObject } from "react";
 
 /** Where the focus takes keys for itself: what is typed or pressed there is never a review key. */
 const TAKES_KEYS = [
@@ -36,4 +37,45 @@ export function onPage(e: KeyboardEvent<HTMLElement>, pressed: Element | null = 
   const from =
     t === e.currentTarget && pressed !== null && e.currentTarget.contains(pressed) ? pressed : t;
   return from.closest(TAKES_KEYS) === null;
+}
+
+/** The view's keys: Command or Control F opens Find (or goes to its field); Escape closes what is open, the innermost
+ * first (`escape` says whether it closed anything), but never a card whose field holds words; on the page, the arrows
+ * step through the changes and A and R accept and reject the one in hand, once per press. */
+export function viewKeys(o: {
+  pressed: RefObject<Element | null>;
+  openFind: () => void;
+  escape: () => boolean;
+  /** The review keys may act: the Changes view, with changes to step through and a way to decide them. */
+  review: boolean;
+  step: (by: 1 | -1) => void;
+  decide: (d: "accept" | "reject") => void;
+}) {
+  return (e: KeyboardEvent<HTMLDivElement>) => {
+    if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "f") {
+      e.preventDefault();
+      o.openFind();
+      return;
+    }
+    if (e.key === "Escape") {
+      // a card whose field holds words stays: Escape never throws away a reply being written
+      const t = e.target;
+      if (t instanceof HTMLInputElement && t.value.trim() !== "" && t.closest(".wv-card")) return;
+      if (o.escape()) e.preventDefault();
+      return;
+    }
+    if (!o.review || !onPage(e, o.pressed.current)) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      o.step(e.key === "ArrowDown" ? 1 : -1);
+    } else if (e.repeat) {
+      // a held key decides nothing: one press, one change
+    } else if (e.key === "a" || e.key === "A") {
+      e.preventDefault();
+      o.decide("accept");
+    } else if (e.key === "r" || e.key === "R") {
+      e.preventDefault();
+      o.decide("reject");
+    }
+  };
 }

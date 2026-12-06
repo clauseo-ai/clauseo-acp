@@ -5,15 +5,7 @@
 // or the host: everything comes in as props and goes out as callbacks.
 //
 // Its props, and what to bind them to, are in word-props.ts.
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-} from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { readDocx } from "@clauseo/components/docx/client.ts";
 import { DocxError } from "@clauseo/components/docx/docx.ts";
 import type { Change, Doc } from "@clauseo/components/docx/model.ts";
@@ -26,7 +18,7 @@ import { useFind } from "./use-find.ts";
 import { usePop } from "./use-pop.ts";
 import { INKS, inks } from "./render/inks.ts";
 import type { WordViewProps } from "./word-props.ts";
-import { onPage } from "./keys.ts";
+import { viewKeys } from "./keys.ts";
 import { drawnIds } from "./render/drawn.ts";
 import { useDecide } from "./use-decide.ts";
 import { useInHand } from "./use-in-hand.ts";
@@ -76,6 +68,11 @@ export function WordView(props: WordViewProps) {
   const [attempt, setAttempt] = useState(0);
   const [view, setViewState] = useState<View>("changes");
   const [only, setOnly] = useState<string | null>(null);
+  const onlyNow = useRef(only);
+  onlyNow.current = only;
+  // a press asked for the first change: the ring's effect scrolls to it once
+  const scrollHand = useRef(false);
+  const [goN, setGoN] = useState(0);
   const [zoom, setZoom] = useState({ now: 1, fit: true });
   const [active, setActive] = useState(-1);
   // the change in hand, as it was when taken: found again after a reload by its ids, author, kind and words
@@ -255,12 +252,17 @@ export function WordView(props: WordViewProps) {
     // a new press: the words an earlier one marked are marked no longer
     painter.set("wv-open", []);
     if ("change" in at) {
-      if (d.changes.length > 0) {
-        activeId.current = d.changes[0] ?? null;
+      // the first change the filter shows (read as it is now: a reload calls this from the render that read the
+      // file), rung and scrolled to by the ring's own effect, so the ring, the card and the count name one change
+      const who = onlyNow.current;
+      const first = d.changes.find((c) => who === null || c.author === who);
+      if (first !== undefined) {
+        activeId.current = first;
         setActive(0);
         page.current?.setView("changes");
         setViewState("changes");
-        requestAnimationFrame(() => reveal(0, true));
+        scrollHand.current = true;
+        setGoN((n) => n + 1);
       }
       return;
     }
@@ -420,9 +422,10 @@ export function WordView(props: WordViewProps) {
     }
     // and only on the page drawn from this file: a key read against the drawing before names another change
     if (shown !== null && shown.doc !== doc) return;
-    reveal(inHand.i, false);
+    reveal(inHand.i, scrollHand.current);
+    scrollHand.current = false;
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [inHand, view, doc, shown]);
+  }, [inHand, view, doc, shown, goN]);
 
   // ---------- the margin lane's places, after every layout ----------
   const anchorsOf = useRef<{ key: string; all: Map<string, HTMLElement> } | null>(null);
@@ -462,6 +465,7 @@ export function WordView(props: WordViewProps) {
     find,
     field: findField,
     onFind,
+    onOpen: openFind,
     onStep: onFindStep,
     onClose: closeFind,
   } = useFind(sheet, root, view, doc, (r) => scrollToRect(r), painter, arrived);
@@ -512,38 +516,21 @@ export function WordView(props: WordViewProps) {
 
   // ---------- keys ----------
   const pressed = useRef<Element | null>(null);
-  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "f") {
-      e.preventDefault();
-      onFind("");
-      return;
-    }
-    if (e.key === "Escape") {
-      // a card whose field holds words stays: Escape never throws away a reply being written
-      const t = e.target;
-      if (t instanceof HTMLInputElement && t.value.trim() !== "" && t.closest(".wv-card")) return;
+  const onKey = viewKeys({
+    pressed,
+    openFind,
+    escape: () => {
       if (pop !== null) setPop(null);
       else if (find.open) closeFind();
       else if (note !== null) setNote(null);
       else if (expanded) props.onCollapse();
-      else return;
-      e.preventDefault();
-      return;
-    }
-    if (!onPage(e, pressed.current) || view !== "changes" || steps.length === 0) return;
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault();
-      step(e.key === "ArrowDown" ? 1 : -1);
-    } else if (e.repeat) {
-      // a held key decides nothing: one press, one change
-    } else if ((e.key === "a" || e.key === "A") && review != null) {
-      e.preventDefault();
-      decide("accept");
-    } else if ((e.key === "r" || e.key === "R") && review != null) {
-      e.preventDefault();
-      decide("reject");
-    }
-  };
+      else return false;
+      return true;
+    },
+    review: view === "changes" && steps.length > 0 && review != null,
+    step,
+    decide,
+  });
 
   const loading = doc === null && failed === null;
   return (
