@@ -12,7 +12,7 @@ use clauseo_protocol::{
 };
 use serde_json::json;
 
-use super::parse::{all_chunks, batch, is_docx, kind, ledger, revisions, timestamp};
+use super::parse::{batch, is_docx, kind, ledger, named_chunks, revisions, timestamp};
 use super::stetdoc::{answer, env};
 
 fn code(result: Result<serde_json::Value, crate::error::Error>) -> ErrorCode {
@@ -127,9 +127,9 @@ fn changes_outside_the_main_text_and_formatting_are_listed_with_their_place() {
             (vec![14], RevisionKind::Insert, note, Some("added")),
         ]
     );
-    // Accept all names every one of them, by Word's ids.
+    // Accept all names every one of them, by Word's ids, in one edit.
     assert_eq!(
-        all_chunks(&check, MAX_REVISIONS).unwrap(),
+        named_chunks(&check, &[14, 2, 3, 11, 12, 13], MAX_REVISIONS).unwrap(),
         [vec![2, 3, 11, 12, 13, 14]]
     );
 }
@@ -192,7 +192,8 @@ fn a_long_list_is_cut_and_long_text_is_cut() {
     assert!(truncated);
     assert_eq!(usize::try_from(total).unwrap(), MAX_REVISIONS + 1);
     // Accept all names every one, past the cut, in chunks of at most the cut.
-    let chunks = all_chunks(&check, MAX_REVISIONS).unwrap();
+    let every: Vec<u32> = (0..=u32::try_from(MAX_REVISIONS).unwrap()).collect();
+    let chunks = named_chunks(&check, &every, MAX_REVISIONS).unwrap();
     let lens: Vec<usize> = chunks.iter().map(Vec::len).collect();
     assert_eq!(lens, [MAX_REVISIONS, 1]);
     assert_eq!(chunks[0].first(), Some(&0));
@@ -220,13 +221,27 @@ fn a_change_s_ids_stay_in_one_chunk_and_an_id_is_named_once() {
             {"block": "p4", "ids": [5, 4], "kind": "deletion"},
         ]},
     ]});
+    let every = [1, 2, 3, 4, 5];
     assert_eq!(
-        all_chunks(&check, 2).unwrap(),
+        named_chunks(&check, &every, 2).unwrap(),
         [vec![1], vec![2, 3], vec![4, 5]]
     );
-    assert_eq!(all_chunks(&check, 5).unwrap(), [vec![1, 2, 3, 4, 5]]);
     assert_eq!(
-        all_chunks(&json!({"existing": []}), 5).unwrap(),
+        named_chunks(&check, &every, 5).unwrap(),
+        [vec![1, 2, 3, 4, 5]]
+    );
+    // only the ids named, a change's named ids together; an id the file does not list alone,
+    // at the end
+    assert_eq!(
+        named_chunks(&check, &[3, 2, 5, 9], 5).unwrap(),
+        [vec![2, 3, 5, 9]]
+    );
+    assert_eq!(
+        named_chunks(&check, &[3, 2, 5, 9], 2).unwrap(),
+        [vec![2, 3], vec![5, 9]]
+    );
+    assert_eq!(
+        named_chunks(&json!({"existing": []}), &[], 5).unwrap(),
         Vec::<Vec<u32>>::new()
     );
 }

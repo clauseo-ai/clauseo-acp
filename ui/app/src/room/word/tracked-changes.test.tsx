@@ -363,18 +363,19 @@ test("Undo goes once a read finds the file changed after the decision; a read of
   expect(h.one("word-changes-decided")).toBeNull();
 });
 
-test("Accept all and Reject all send all of the version in view, not the listed ids", async () => {
+test("Accept all and Reject all name every change listed, never every change in the file", async () => {
   h = await mount({ list: () => listOf(FIRST) });
   await openChanges();
   await press(panel()?.querySelector(".rd-accept-all"));
   await press(panel()?.querySelector(".rd-reject-all"));
+  const listed = FIRST.flatMap((r) => r.ids);
   expect(decisionsSent().map((c) => c.command.command.decide_revisions)).toEqual([
-    { matter: MATTER, path: REPLY, version: "v1", ids: [], decision: "accept", all: true },
-    { matter: MATTER, path: REPLY, version: "v1", ids: [], decision: "reject", all: true },
+    { matter: MATTER, path: REPLY, version: "v1", ids: listed, decision: "accept" },
+    { matter: MATTER, path: REPLY, version: "v1", ids: listed, decision: "reject" },
   ]);
 });
 
-test("600 changes: the panel counts 600 and lists 500; one Accept all decides them all and none are left", async () => {
+test("600 changes: the panel counts 600 and lists 500; one Accept all decides the 500 listed and says the rest are Word's", async () => {
   const shown = Array.from({ length: 500 }, (_, i) => rev([i + 1], "insert", "A. Mehta", "x"));
   h = await mount({
     list: (n) => (n === 1 ? { ...listOf(shown), truncated: true, total: 600 } : listOf([], "v2")),
@@ -385,16 +386,22 @@ test("600 changes: the panel counts 600 and lists 500; one Accept all decides th
     "600 changes, each with its author and time, as Word shows them.",
   );
   expect(h.one("word-changes-more")?.textContent).toBe(
-    "The first 500 are listed here. Accept all and Reject all decide all 600.",
+    "The first 500 are listed here. Accept all and Reject all decide these 500; open the file in Word for the rest.",
   );
   await press(panel()?.querySelector(".rd-accept-all"));
   expect(decisionsSent().map((c) => c.command.command.decide_revisions)).toEqual([
-    { matter: MATTER, path: REPLY, version: "v1", ids: [], decision: "accept", all: true },
+    {
+      matter: MATTER,
+      path: REPLY,
+      version: "v1",
+      ids: Array.from({ length: 500 }, (_, i) => i + 1),
+      decision: "accept",
+    },
   ]);
   expect(rows()).toHaveLength(0);
   expect(h.one("word-changes-empty")).not.toBeNull();
   expect(h.one("word-changes-more")).toBeNull();
-  // one decision, one checkpoint before it: one Undo takes back all 600
+  // one decision, one checkpoint before it: one Undo takes back all 500
   expect(h.one("word-changes-undo")).not.toBeNull();
 });
 

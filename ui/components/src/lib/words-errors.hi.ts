@@ -415,8 +415,8 @@ export const HI = {
   // chats.preview_expired: hi: later
   "This list of chats is out of date. Look again to see what the file holds now.": null,
   // word.change_id_shared (provisional Hindi)
-  "Word gave this change the same number as another change in the file, so Clauseo can't accept or reject it on its own. Open the file in Word to decide it.":
-    "Word ने इस बदलाव को फ़ाइल के एक दूसरे बदलाव जैसा ही नंबर दिया है, इसलिए Clauseo इसे अकेले स्वीकार या अस्वीकार नहीं कर सकता। इस पर निर्णय के लिए फ़ाइल को Word में खोलें।",
+  "This change has the same number as another change in the file, so Clauseo can't accept or reject it on its own. Open the file in Word to decide it.":
+    "इस बदलाव का नंबर फ़ाइल के एक दूसरे बदलाव जैसा ही है, इसलिए Clauseo इसे अकेले स्वीकार या अस्वीकार नहीं कर सकता। इस पर निर्णय के लिए फ़ाइल Word में खोलें।",
 } as const;
 
 /** The sentences' Hindi, for the copy review to tell hi: later from Hindi. */

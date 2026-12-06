@@ -17,11 +17,10 @@ import type {
   RevisionList,
 } from "../../transport/protocol.ts";
 
-/** A decision as sent: the change ids, or all of them (Accept all, Reject all: every change in the file, past the
- * list's cut too), accept or reject, and the version of the list they were named from. */
+/** A decision as sent: the change ids (the ones shown: Accept all and Reject all name each change listed, never "every
+ * change in the file"), accept or reject, and the version of the bytes they were named from. */
 export type Decision = {
   ids: readonly number[];
-  all: boolean;
   decision: RevisionDecision;
   version: DocVersion;
 };
@@ -193,14 +192,7 @@ export class Revisions {
   ): Promise<Outcome> {
     if (version === null || ids.length === 0 || this.#view.sending)
       return Promise.resolve("not-sent");
-    return this.#send({ ids, all: false, decision, version });
-  }
-
-  /** Accept all or Reject all: every change of the file at `version`, in one decision, so one Undo takes it back; the
-   * host reads them from those bytes, the ones past the list's cut too. */
-  decideAll(decision: RevisionDecision, version: DocVersion | null): Promise<Outcome> {
-    if (version === null || this.#view.sending) return Promise.resolve("not-sent");
-    return this.#send({ ids: [], all: true, decision, version });
+    return this.#send({ ids, decision, version });
   }
 
   /** The failed edit's Try again, or the lock dialog's: the same decision, with the same version, as a new command. */
@@ -238,7 +230,6 @@ export class Revisions {
             version: d.version,
             ids: [...d.ids],
             decision: d.decision,
-            ...(d.all ? { all: true } : {}),
           },
         },
       });

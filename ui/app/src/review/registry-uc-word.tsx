@@ -194,7 +194,9 @@ export const UC_WORD: Entry[] = [
   // a list that stops short: Accept all and Reject all decide every change, the listed ones and the rest
   panel(
     "UC-260",
-    readerWords("The first {shown} are listed here. Accept all and Reject all decide all {n}."),
+    readerWords(
+      "The first {shown} are listed here. Accept all and Reject all decide these {shown}; open the file in Word for the rest.",
+    ),
     wordHost({ ...LIST, truncated: true, total: 600 }),
   ),
   // a file over a size limit (word.too_large): in place of the list, and after a decision the host refused for it

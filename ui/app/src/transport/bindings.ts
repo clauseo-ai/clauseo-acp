@@ -2132,10 +2132,10 @@ export type DaySpendView = {
 };
 
 /**
- *  `HostCommand::DecideRevisions`: accept or reject tracked changes of one Word file. JSON:
- *  `{"decide_revisions": {"matter": "…", "path": "a.docx", "version": "…", "ids": [1, 2],
- *  "decision": "accept"}}`, or with `"ids": [], "all": true` for every change of that version
- *  (Accept all, Reject all); unknown fields are refused.
+ *  `HostCommand::DecideRevisions`: accept or reject tracked changes of one Word file, each named
+ *  by its id: the changes the lawyer was shown, never "every change in the file" (Accept all
+ *  names the ones on screen). JSON: `{"decide_revisions": {"matter": "…", "path": "a.docx",
+ *  "version": "…", "ids": [1, 2], "decision": "accept"}}`; unknown fields are refused.
  */
 export type DecideRevisions = {
 	/**  The matter. */
@@ -2143,20 +2143,14 @@ export type DecideRevisions = {
 	/**  The Word file, which must end in `.docx` (any case): otherwise `word.not_docx`. */
 	path: MatterPath,
 	/**
-	 *  The version `ListRevisions` answered; a file whose bytes differ now is
-	 *  `word.revisions_stale`, and nothing is written.
+	 *  The SHA-256 of the exact bytes the ids were read from (the preview's drawn bytes, or the
+	 *  list's); a file whose bytes differ now is `word.revisions_stale`, and nothing is written.
 	 */
 	version: DocVersion,
-	/**  The change ids to decide: 1 to [`MAX_DECIDE_IDS`], none twice; none when `all`. */
+	/**  The change ids to decide: 1 to [`MAX_DECIDE_IDS`], none twice. */
 	ids: number[],
 	/**  Accept or reject them all. */
 	decision: RevisionDecision,
-	/**
-	 *  Every change the file holds at `version`, past [`MAX_REVISIONS`] too: the host reads
-	 *  them from the same bytes it checked `version` against, so they are the changes that
-	 *  list was read from. `ids` is then empty. Left out when false.
-	 */
-	all?: boolean,
 };
 
 /**  Where new matters go, for `GetDefaultLocation`. */

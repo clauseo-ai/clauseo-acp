@@ -228,7 +228,7 @@ export function WordChanges({
               <p className="rd-review-sub" data-testid="word-changes-more">
                 <Say>
                   {w.r(
-                    "The first {shown} are listed here. Accept all and Reject all decide all {n}.",
+                    "The first {shown} are listed here. Accept all and Reject all decide these {shown}; open the file in Word for the rest.",
                     {
                       shown,
                       n,

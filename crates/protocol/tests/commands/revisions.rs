@@ -19,15 +19,7 @@ fn decide(ids: Vec<u32>) -> HostCommand {
         version: VERSION.parse().unwrap(),
         ids,
         decision: RevisionDecision::Accept,
-        all: false,
     })
-}
-
-fn decide_all(ids: Vec<u32>) -> HostCommand {
-    let HostCommand::DecideRevisions(one) = decide(ids) else {
-        unreachable!("decide makes a DecideRevisions");
-    };
-    HostCommand::DecideRevisions(DecideRevisions { all: true, ..one })
 }
 
 #[test]
@@ -189,22 +181,14 @@ fn decide_revisions_names_one_to_the_most_ids_none_twice() {
 }
 
 #[test]
-fn decide_revisions_all_names_no_ids() {
-    let all = decide_all(Vec::new());
-    round_trips(&all);
-    assert!(all.validate().is_ok());
-    assert_eq!(
-        serde_json::to_string(&all).unwrap(),
-        concat!(
-            r#"{"decide_revisions":{"matter":"01900000-0000-7000-8000-000000000001","#,
-            r#""path":"Lease.docx","version":""#,
-            "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
-            r#"","ids":[],"decision":"accept","all":true}}"#
-        )
+fn a_decision_names_its_changes_and_every_change_in_the_file_is_no_decision() {
+    // the changes shown, by id; "every change in the file" (an old window's `all`) is refused
+    let old = concat!(
+        r#"{"decide_revisions":{"matter":"01900000-0000-7000-8000-000000000001","#,
+        r#""path":"Lease.docx","version":""#,
+        "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
+        r#"","ids":[],"decision":"accept","all":true}}"#
     );
-    // All with ids named is refused: the host would not know which the lawyer meant.
-    assert!(invalid(&decide_all(vec![1]).validate()));
-    // Without "all", the field is left out and read back as false.
-    let some = serde_json::to_string(&decide(vec![1])).unwrap();
-    assert!(!some.contains("\"all\""));
+    assert!(serde_json::from_str::<HostCommand>(old).is_err());
+    assert!(invalid(&decide(Vec::new()).validate()));
 }

@@ -96,16 +96,7 @@ impl Rig {
             version,
             ids,
             decision: RevisionDecision::Accept,
-            all: false,
         })
-    }
-
-    /// Accept all of `version`, with `ids` (which should be none).
-    fn decide_all(&self, version: DocVersion, ids: Vec<u32>) -> HostCommand {
-        let HostCommand::DecideRevisions(one) = self.decide(version, ids) else {
-            unreachable!("decide makes a DecideRevisions");
-        };
-        HostCommand::DecideRevisions(DecideRevisions { all: true, ..one })
     }
 
     /// The fake's calls, by their first argument.

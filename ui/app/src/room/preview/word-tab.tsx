@@ -129,7 +129,9 @@ export default function WordTab(props: DocViewProps) {
       : {
           accept: (ids, from) => hear(revisions.decide(ids, "accept", hashOf(from))),
           reject: (ids, from) => hear(revisions.decide(ids, "reject", hashOf(from))),
-          acceptAll: (from) => hear(revisions.decideAll("accept", hashOf(from))),
+          // the view's Accept all names the changes on screen through `accept` (use-decide.ts); every change of the
+          // file is never decided, so this is never sent
+          acceptAll: () => Promise.resolve("not-sent" as const),
           // a failure a second try may pass shows in the bar with the host's sentence
           undo: () => void hear(revisions.undo()).catch(() => {}),
           decided: s.last?.decision ?? null,

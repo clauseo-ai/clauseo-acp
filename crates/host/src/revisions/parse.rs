@@ -70,12 +70,17 @@ fn unreadable(err: &serde_json::Error) -> Error {
     Error::refused(ErrorCode::WordEditFailed, "stetdoc's answer did not read")
 }
 
-/// Every change id `check` names, however many, in chunks of at most `max` ids for one edit
-/// each: what Accept all and Reject all decide. A change's ids stay in one chunk (a replacement
-/// is a deletion and an insertion); changes go by their first id, ascending. Empty when the file
-/// has none.
-pub(super) fn all_chunks(check: &serde_json::Value, max: usize) -> Result<Vec<Vec<u32>>, Error> {
+/// The ids `named`, in chunks of at most `max` ids for one edit each, a change's named ids kept
+/// in one chunk (a replacement is a deletion and an insertion, a move its two halves), the
+/// changes by their first id, ascending, as `check` lists them; a named id `check` does not list
+/// goes on its own at the end (stetdoc then refuses it, and nothing is written).
+pub(super) fn named_chunks(
+    check: &serde_json::Value,
+    named: &[u32],
+    max: usize,
+) -> Result<Vec<Vec<u32>>, Error> {
     let check = Check::deserialize(check).map_err(|err| unreadable(&err))?;
+    let mut left: std::collections::BTreeSet<u32> = named.iter().copied().collect();
     let mut changes: Vec<Vec<u32>> = check
         .existing
         .into_iter()
@@ -85,17 +90,19 @@ pub(super) fn all_chunks(check: &serde_json::Value, max: usize) -> Result<Vec<Ve
             ids.dedup();
             ids
         })
-        .filter(|ids| !ids.is_empty())
         .collect();
     changes.sort_unstable();
-    let mut seen = std::collections::HashSet::new();
-    let mut chunks: Vec<Vec<u32>> = Vec::new();
-    for mut ids in changes {
-        // An id two changes name is decided once.
-        ids.retain(|id| seen.insert(*id));
-        if ids.is_empty() {
-            continue;
+    let mut groups: Vec<Vec<u32>> = Vec::new();
+    for ids in changes {
+        // an id two changes name goes once, with the first
+        let ids: Vec<u32> = ids.into_iter().filter(|id| left.remove(id)).collect();
+        if !ids.is_empty() {
+            groups.push(ids);
         }
+    }
+    groups.extend(left.into_iter().map(|id| vec![id]));
+    let mut chunks: Vec<Vec<u32>> = Vec::new();
+    for ids in groups {
         match chunks.last_mut() {
             Some(chunk) if chunk.len() + ids.len() <= max => chunk.extend(ids),
             _ => chunks.push(ids),
@@ -104,9 +111,10 @@ pub(super) fn all_chunks(check: &serde_json::Value, max: usize) -> Result<Vec<Ve
     Ok(chunks)
 }
 
-/// The ids `check` gives to more than one change: Word's ids are meant to be unique in a file,
-/// but a file whose body and a header (or a note) reuse one has two changes stetdoc decides
-/// together by that id, which it cannot confine to one part.
+/// The ids `check` gives to more than one change: a change's id is unique in a file by the
+/// standard (ECMA-376), but a file whose body and a header (or a note) reuse one, as a tool or a
+/// hand edit can leave it, has two changes stetdoc decides together by that id, which it cannot
+/// confine to one part.
 pub(super) fn shared_ids(
     check: &serde_json::Value,
 ) -> Result<std::collections::BTreeSet<u32>, Error> {

@@ -127,7 +127,6 @@ fn the_real_stetdoc_lists_and_accepts_a_tracked_change() {
         version: before.version,
         ids: insertion,
         decision: RevisionDecision::Accept,
-        all: false,
     }));
     assert!(
         matches!(outcome, CommandOutcome::RevisionsDecided { .. }),
@@ -172,14 +171,13 @@ fn the_real_stetdoc_decides_changes_outside_the_body_and_formatting() {
     });
     let matter = host.create_matter("notice", &folder);
     let path = MatterPath::new("Notice.docx").unwrap();
-    let decide = |version, ids: Vec<u32>, decision, all| {
+    let decide = |version, ids: Vec<u32>, decision| {
         let outcome = host.ok(HostCommand::DecideRevisions(DecideRevisions {
             matter,
             path: path.clone(),
             version,
             ids,
             decision,
-            all,
         }));
         assert!(
             matches!(outcome, CommandOutcome::RevisionsDecided { .. }),
@@ -210,19 +208,20 @@ fn the_real_stetdoc_decides_changes_outside_the_body_and_formatting() {
     assert!(before.revisions.iter().all(|r| r.author == "Reviewer"));
 
     // The header's insertion accepted: the other five are left, by the same ids.
-    decide(before.version, vec![11], RevisionDecision::Accept, false);
+    decide(before.version, vec![11], RevisionDecision::Accept);
     let after = list(&host, matter, &path);
     let ids: Vec<_> = after.revisions.iter().map(|r| r.ids.clone()).collect();
     assert_eq!(ids, [vec![2], vec![3], vec![12], vec![13], vec![14]]);
 
     // The run's formatting rejected.
-    decide(after.version, vec![2], RevisionDecision::Reject, false);
+    decide(after.version, vec![2], RevisionDecision::Reject);
     let after = list(&host, matter, &path);
     let ids: Vec<_> = after.revisions.iter().map(|r| r.ids.clone()).collect();
     assert_eq!(ids, [vec![3], vec![12], vec![13], vec![14]]);
 
-    // Accept all: the paragraph's formatting, the footer's deletion and both notes' insertions.
-    decide(after.version, Vec::new(), RevisionDecision::Accept, true);
+    // Accept all, every change listed named: the paragraph's formatting, the footer's deletion
+    // and both notes' insertions.
+    decide(after.version, ids.concat(), RevisionDecision::Accept);
     let after = list(&host, matter, &path);
     assert_eq!((after.revisions.len(), after.total), (0, 0), "{after:?}");
     let file = folder.join("Notice.docx");

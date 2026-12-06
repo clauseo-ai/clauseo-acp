@@ -15,6 +15,7 @@
 //! `SystemRoot`, and `TEMP` and `TMP` pointing into the job's folder), not the agents'
 //! launcher: that one may be the sandbox's, which would keep stetdoc from the data folder.
 
+mod checks;
 mod comment;
 mod marks;
 mod parse;
@@ -73,8 +74,8 @@ pub(crate) enum Act {
     /// Accept or reject `ids` in the file whose bytes are `version`, and write it.
     Decide {
         version: DocVersion,
-        /// The ids, or [`Ids::All`].
-        ids: Ids,
+        /// The changes, by their ids.
+        ids: Vec<u32>,
         decision: RevisionDecision,
         /// The `outside-edits` checkpoint's id, used if the folder changed.
         outside_edits: CheckpointId,
@@ -93,15 +94,6 @@ pub(crate) enum Act {
         checkpoint: CheckpointId,
         at: Timestamp,
     },
-}
-
-/// Which changes a decision names.
-#[derive(Debug, Clone)]
-pub(crate) enum Ids {
-    /// These ids.
-    These(Vec<u32>),
-    /// Every change in the file, read from the copy once its version is checked.
-    All,
 }
 
 /// A [`RevisionsJob`]'s answer.
@@ -156,10 +148,7 @@ pub(crate) fn run(matter: Result<&mut Matter, Error>, job: &RevisionsJob) -> Rev
 fn list(matter: &Matter, job: &RevisionsJob) -> Result<RevisionList, Error> {
     let copy = Copy::take(matter, job, ErrorCode::CommandInvalid)?;
     let run = stetdoc::Runner::new(&job.stetdoc, &job.clock, &job.work);
-    let check = run.json(
-        &["check".into(), "--json".into(), copy.read.clone().into()],
-        false,
-    )?;
+    let check = checks::check(&run, &job.stetdoc, &copy.read, &copy.version)?;
     let view = run.json(
         &[
             "view".into(),
@@ -207,40 +196,19 @@ fn decide(matter: &mut Matter, job: &RevisionsJob) -> Result<Decided, Error> {
         }));
     }
     let run = stetdoc::Runner::new(&job.stetdoc, &job.clock, &job.work);
-    let chunks = match ids {
-        // as many as one person's changes, given to stetdoc at most MAX_REVISIONS an edit; an id
-        // the file gives to two changes (in two parts) would decide both, so it is refused
-        Ids::These(ids) => {
-            let check = run.json(
-                &["check".into(), "--json".into(), copy.read.clone().into()],
-                false,
-            )?;
-            let shared = parse::shared_ids(&check)?;
-            if let Some(id) = ids.iter().find(|id| shared.contains(id)) {
-                return Err(Error::refused(
-                    ErrorCode::WordChangeIdShared,
-                    format!("two changes in the file share the id {id}; decide them in Word"),
-                ));
-            }
-            ids.chunks(MAX_REVISIONS).map(<[u32]>::to_vec).collect()
-        }
-        Ids::All => {
-            // The copy's bytes are `version`'s, so these are the changes that list was read from,
-            // past its cut too; stetdoc is still given each id, never its own `all`.
-            let check = run.json(
-                &["check".into(), "--json".into(), copy.read.clone().into()],
-                false,
-            )?;
-            let chunks = parse::all_chunks(&check, MAX_REVISIONS)?;
-            if chunks.is_empty() {
-                return Err(Error::refused(
-                    ErrorCode::CommandInvalid,
-                    "the file has no tracked changes",
-                ));
-            }
-            chunks
-        }
-    };
+    // the changes named, as many as one person's, given to stetdoc at most MAX_REVISIONS an
+    // edit, each change's ids in one; an id the file gives to two changes (in two parts) would
+    // decide both, so it is refused. The check is the list read's, kept by the bytes' version
+    // (`checks.rs`), so a decision runs stetdoc's check again only when the list did not.
+    let check = checks::check(&run, &job.stetdoc, &copy.read, &copy.version)?;
+    let shared = parse::shared_ids(&check)?;
+    if let Some(id) = ids.iter().find(|id| shared.contains(id)) {
+        return Err(Error::refused(
+            ErrorCode::WordChangeIdShared,
+            format!("two changes in the file share the id {id}; decide them in Word"),
+        ));
+    }
+    let chunks = parse::named_chunks(&check, ids, MAX_REVISIONS)?;
     let out = edit_in_chunks(&run, job, &copy.read, decision, &chunks)?;
     // the bytes about to be written, by their version: what an Undo of this write must still find
     let left = std::fs::read(&out)

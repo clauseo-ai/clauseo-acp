@@ -191,7 +191,6 @@ golden! { HostCommand::name_of {
             .unwrap(),
         ids: vec![2, 3],
         decision: RevisionDecision::Reject,
-        all: false,
     });
     WriteComment => write_comment: HostCommand::WriteComment(clauseo_protocol::WriteComment {
         matter: matter_id(1),

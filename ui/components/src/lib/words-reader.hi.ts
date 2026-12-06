@@ -122,8 +122,8 @@ export const HI = {
   "In a header or footer": "हेडर या फ़ुटर में",
   "In a footnote or endnote": "फ़ुटनोट या एंडनोट में",
   "In a comment": "टिप्पणी में",
-  "The first {shown} are listed here. Accept all and Reject all decide all {n}.":
-    "यहाँ पहले {shown} दिखाए गए हैं। सभी स्वीकार करें और सभी अस्वीकार करें सभी {n} बदलावों पर लागू होते हैं।",
+  "The first {shown} are listed here. Accept all and Reject all decide these {shown}; open the file in Word for the rest.":
+    "यहाँ पहले {shown} दिखाए गए हैं। सभी स्वीकार करें और सभी अस्वीकार करें इन्हीं {shown} पर लागू होते हैं; बाकी के लिए फ़ाइल Word में खोलें।",
 
   // the citations checked
   "Checked {n} citations at {time}.": "{time} बजे {n} उद्धरण जाँचे गए।",

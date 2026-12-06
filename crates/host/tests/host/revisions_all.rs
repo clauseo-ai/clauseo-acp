@@ -1,6 +1,6 @@
-//! Accept all and Reject all (`DecideRevisions` with `all`), with the fake stetdoc: every change
-//! of the version the list was read from, past the list's 500, decided in one write with one
-//! `revisions` checkpoint, in chunks of edits when there are more than one edit takes.
+//! Accept all and Reject all, with the fake stetdoc: every change named (the changes on screen),
+//! past the list's 500, decided in one write with one `revisions` checkpoint, in chunks of edits
+//! when there are more than one edit takes, a change's ids in one.
 
 use clauseo_protocol::{
     CheckpointKind, CommandOutcome, DomainEvent, ErrorCode, HostCommand, MAX_REVISIONS,
@@ -29,7 +29,7 @@ fn accept_all_decides_all_600_changes_and_one_undo_takes_them_back() {
     assert_eq!(list.revisions.len(), MAX_REVISIONS);
     assert_eq!(list.total, count);
 
-    let outcome = rig.host.ok(rig.decide_all(list.version, Vec::new()));
+    let outcome = rig.host.ok(rig.decide(list.version, (1..=count).collect()));
     let CommandOutcome::RevisionsDecided {
         before, checkpoint, ..
     } = outcome
@@ -96,7 +96,7 @@ fn accept_all_of_1200_edits_in_chunks_and_writes_once() {
         .checkpoint(CheckpointKind::Import)
         .unwrap();
 
-    let outcome = rig.host.ok(rig.decide_all(list.version, Vec::new()));
+    let outcome = rig.host.ok(rig.decide(list.version, (1..=1_200).collect()));
     let CommandOutcome::RevisionsDecided {
         before, checkpoint, ..
     } = outcome
@@ -160,20 +160,16 @@ fn accept_all_of_1200_edits_in_chunks_and_writes_once() {
     rig.host.shutdown();
 }
 
-/// Accept all from a list of bytes the file no longer holds is stale, checked before stetdoc
-/// reads anything: nothing is written and no checkpoint taken. All with ids named is refused.
+/// Accept all named from bytes the file no longer holds is stale, checked before stetdoc reads
+/// anything: nothing is written and no checkpoint taken.
 #[test]
 fn accept_all_of_a_changed_file_is_stale_and_writes_nothing() {
     let rig = Rig::new("revisions-accept-all-stale", true);
     rig.host.refused(
-        rig.decide_all(version_of(b"what the list read"), Vec::new()),
+        rig.decide(version_of(b"what the list read"), vec![1, 2]),
         ErrorCode::WordRevisionsStale,
     );
     assert!(rig.calls().is_empty(), "stetdoc ran: {:?}", rig.calls());
-    rig.host.refused(
-        rig.decide_all(version_of(ORIGINAL), vec![1]),
-        ErrorCode::CommandInvalid,
-    );
     assert!(!rig.edited());
     rig.assert_untouched();
     rig.host.settle();
@@ -203,7 +199,7 @@ fn six_hundred_named_ids_are_decided_in_two_edits_and_one_write() {
     rig.host.shutdown();
 }
 
-/// An id the file gives to two changes (Word reused it in the body and a header): stetdoc would
+/// An id the file gives to two changes (reused in the body and a header): stetdoc would
 /// decide both by it, so a decision naming it is refused with nothing written; an id of one
 /// change still goes.
 #[test]
@@ -228,5 +224,26 @@ fn an_id_two_changes_share_is_refused_before_the_edit() {
         rig.host.ok(rig.decide(version_of(ORIGINAL), vec![2])),
         CommandOutcome::RevisionsDecided { .. }
     ));
+    rig.host.shutdown();
+}
+
+/// A decision on the bytes its list read runs stetdoc's check once, the list's: the shared-id
+/// test and the edit's chunks read the check kept by those bytes' version.
+#[test]
+fn a_decision_after_its_list_reuses_the_lists_check() {
+    let rig = Rig::new("revisions-check-kept", true);
+    let list = rig.list("Lease.docx").unwrap();
+    let checks = || rig.calls().iter().filter(|c| *c == "check").count();
+    assert_eq!(checks(), 1);
+    assert!(matches!(
+        rig.host.ok(rig.decide(list.version, vec![1])),
+        CommandOutcome::RevisionsDecided { .. }
+    ));
+    assert_eq!(
+        checks(),
+        1,
+        "the decision ran check again: {:?}",
+        rig.calls()
+    );
     rig.host.shutdown();
 }

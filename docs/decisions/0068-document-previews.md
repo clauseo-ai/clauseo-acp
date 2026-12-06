@@ -229,11 +229,19 @@ for another reason closes the dialog and is said. A decision's or a comment writ
 the version of the bytes it wrote (`left`); Undo sends `UndoWordEdit`, which restores the file from
 the write's `before` only while the file is still those bytes, checked on the matter's thread
 before anything is recorded or written (the wall's tracked-changes list, which restored by
-`RestoreVersion` alone, had the same hole and now sends the same). A decision may name up to 10,000
-ids (one person's changes), given to stetdoc 500 an edit in one write. Word's ids are meant to be
-unique in a file; a file that reuses one in two parts (the body and a header) has two changes that
-stetdoc decides together by that id, and it cannot confine an edit to one part, so a decision
-naming such an id is refused before the edit. The `revisions` and `comments` checkpoints name the Word file and
+`RestoreVersion` alone, had the same hole and now sends the same). A decision names its changes by
+id, always: the ones on screen (Accept all names the changes the view shows, under a filter that
+person's; the wall's list names the changes it lists). `DecideRevisions` has no "every change in
+the file" any more, so nothing can decide a change the lawyer was not shown. A decision may name up
+to 10,000 ids, given to stetdoc 500 an edit (a change's ids in one) in one write. The ids of the
+changes are read with stetdoc's `check`, which the list read runs; a decision on the same bytes
+reuses it, kept by their version (`revisions/checks.rs`), instead of running it again (20 to 50 ms
+each on the kit's 143-change Credit Agreement). A change's id is unique in a file by the standard
+(ECMA-376); a file that reuses one in two parts (the body and a header), as a tool or a hand edit
+can leave it, has two changes that stetdoc decides together by that id, and it cannot confine an
+edit to one part, so a decision naming such an id is refused before the edit
+(`word.change_id_shared`). What Word itself writes was not seen: no file at hand has changes in two
+parts, and Word here cannot save. The `revisions` and `comments` checkpoints name the Word file and
 what was done (`CheckpointRecorded`'s optional `word`: accepted, rejected, replied, resolved,
 reopened), so the Versions list says "You replied to a comment in Reply to the bank.docx"; one an
 older Clauseo recorded names nothing and shows its time alone.

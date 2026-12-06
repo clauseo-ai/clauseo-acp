@@ -85,8 +85,15 @@ export function ChangesPane({
         onDecide={(ids, decision) =>
           void revisions.decide(ids, decision, s.list?.version ?? null).catch(() => {})
         }
+        // Accept all and Reject all name every change the panel lists, never the file's every change
         onDecideAll={(decision) =>
-          void revisions.decideAll(decision, s.list?.version ?? null).catch(() => {})
+          void revisions
+            .decide(
+              s.list?.revisions.flatMap((r) => r.ids) ?? [],
+              decision,
+              s.list?.version ?? null,
+            )
+            .catch(() => {})
         }
         onUndo={() => void revisions.undo().catch(() => {})}
         onRetry={() => revisions.again()}

@@ -217,13 +217,13 @@ test("while a decision is on its way every press is held", async () => {
   expect(on.onUndo).not.toHaveBeenCalled();
 });
 
-test("a list that stops short counts every change and says Accept all and Reject all decide them all", async () => {
+test("a list that stops short counts every change and says Accept all and Reject all decide the ones listed", async () => {
   await mount(panel({ total: 600 }));
   expect(one(".rd-review-head .rd-review-sub")?.textContent).toBe(
     "600 changes, each with its author and time, as Word shows them.",
   );
   expect(one('[data-testid="word-changes-more"]')?.textContent).toBe(
-    "The first 5 are listed here. Accept all and Reject all decide all 600.",
+    "The first 5 are listed here. Accept all and Reject all decide these 5; open the file in Word for the rest.",
   );
 });
 
