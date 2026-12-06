@@ -75,6 +75,20 @@ export default function WordTab(props: DocViewProps) {
     return outcome;
   };
   const hear = <T,>(sent: Promise<T>): Promise<T> => sent.then(reread);
+  // what the last write of this tab left (the bytes' hash the host answered), until the view draws it: a second
+  // press waits for the redraw (the view's `redrawing`) instead of going against the bytes before the write. A write
+  // done with nothing known of what it left (none kept: no version after it) leaves it unknown, and the view waits
+  // on its own; an Undo forgets it.
+  const [left, setLeft] = useState<{ readonly hash: DocVersion | null } | null>(null);
+  const wrote =
+    (leftOf: () => DocVersion | null | undefined) =>
+    <T,>(sent: Promise<T>): Promise<T> =>
+      hear(sent).then((outcome) => {
+        if (outcome === "done") setLeft({ hash: leftOf() ?? null });
+        return outcome;
+      });
+  const afterDecision = wrote(() => revisions?.view().last?.version);
+  const commented = wrote(() => writes?.view().last?.left);
   const load = useMemo(
     () => async (signal: AbortSignal) => {
       const loading = version;
@@ -135,13 +149,16 @@ export default function WordTab(props: DocViewProps) {
     revisions === null || s === null
       ? null
       : {
-          accept: (ids, from) => hear(revisions.decide(ids, "accept", hashOf(from))),
-          reject: (ids, from) => hear(revisions.decide(ids, "reject", hashOf(from))),
+          accept: (ids, from) => afterDecision(revisions.decide(ids, "accept", hashOf(from))),
+          reject: (ids, from) => afterDecision(revisions.decide(ids, "reject", hashOf(from))),
           // the view's Accept all names the changes on screen through `accept` (use-decide.ts); every change of the
           // file is never decided, so this is never sent
           acceptAll: () => Promise.resolve("not-sent" as const),
           // a failure a second try may pass shows in the bar with the host's sentence
-          undo: () => void hear(revisions.undo()).catch(() => {}),
+          undo: () =>
+            void hear(revisions.undo())
+              .then(() => setLeft(null))
+              .catch(() => {}),
           decided: s.last?.decision ?? null,
           busy: s.sending,
           held: s.locked !== null,
@@ -181,6 +198,10 @@ export default function WordTab(props: DocViewProps) {
         // the words on the link as the lawyer sees them; none known, the address alone, which always asks
         onOpenLink={(url, label) => onLinkOut(url, label ?? "")}
         onDrawn={setDrawn}
+        // a write of this tab went in and the bytes it left are not drawn yet; unknown, the view waits on its own
+        {...(left !== null && left.hash === null
+          ? {}
+          : { redrawing: left !== null && left.hash !== drawnHash })}
         marks={marks}
         hand={at?.again === true ? null : (at?.hand ?? null)}
         {...(at?.onMark === undefined ? {} : { onMark: at.onMark })}
@@ -190,15 +211,15 @@ export default function WordTab(props: DocViewProps) {
           writes === null || c === null
             ? null
             : {
-                reply: (id, text, from) => hear(writes.reply(id, text, hashOf(from))),
-                resolve: (id, from) => hear(writes.resolve(id, hashOf(from))),
-                reopen: (id, from) => hear(writes.reopen(id, hashOf(from))),
+                reply: (id, text, from) => commented(writes.reply(id, text, hashOf(from))),
+                resolve: (id, from) => commented(writes.resolve(id, hashOf(from))),
+                reopen: (id, from) => commented(writes.reopen(id, hashOf(from))),
                 // only while the file is still what the write left: the host would refuse it otherwise
                 undoable:
                   last === null || s?.list?.version !== last.left
                     ? null
                     : { id: last.id, act: last.act },
-                undo: () => hear(writes.undo()),
+                undo: () => hear(writes.undo()).finally(() => setLeft(null)),
                 busy: c.busy,
                 held: c.held,
               }

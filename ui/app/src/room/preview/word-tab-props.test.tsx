@@ -81,11 +81,12 @@ function mount(
     root,
     relist: (to: string) => (list = to),
     rewrite: (to: Uint8Array<ArrayBuffer>) => (bytes = to),
-    render: () => act(async () => root.render(<WordTab {...props} />)),
+    render: (version = "a") =>
+      act(async () => root.render(<WordTab {...props} version={version} />)),
     // the view loads the bytes, then says they are drawn
-    draw: async () => {
+    draw: async (version = "a") => {
       await act(async () => void (await seen.props!.load(new AbortController().signal)));
-      await act(async () => seen.props!.onDrawn?.("a"));
+      await act(async () => seen.props!.onDrawn?.(version));
     },
   };
 }
@@ -266,5 +267,30 @@ test("a write refused because the file changed is changed, for the view to say; 
   expect(seen.props!.review!.refused?.sentence).toBe(
     "This file changed after it was shown, so nothing was written. The page now shows it as it is.",
   );
+  await act(async () => m.root.unmount());
+});
+
+test("after its own write the view is told to wait until the bytes the write left are drawn", async () => {
+  const after = new TextEncoder().encode("PK the reply, accepted");
+  const left = await versionOfBytes(after);
+  const m = mount(
+    () =>
+      ({
+        revisions_decided: { before: "cp1", checkpoint: "cp2", left },
+      }) as CommandOutcome,
+    null,
+  );
+  await m.render();
+  await m.draw();
+  expect(seen.props!.redrawing).toBe(false);
+  m.relist(left);
+  await act(async () => void (await seen.props!.review!.accept([4], "a")));
+  // written: a second press waits for the file the write left
+  expect(seen.props!.redrawing).toBe(true);
+  // the file the write left comes in and is drawn: presses go again
+  m.rewrite(after);
+  await m.render("b");
+  await m.draw("b");
+  expect(seen.props!.redrawing).toBe(false);
   await act(async () => m.root.unmount());
 });
