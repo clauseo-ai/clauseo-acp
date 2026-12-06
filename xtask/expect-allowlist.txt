@@ -73,6 +73,7 @@ crates/desktop/src/test_support.rs Scratch::executable clippy::disallowed_method
 crates/desktop/src/test_support.rs Scratch::dir clippy::disallowed_methods
 crates/desktop/src/test_support.rs Scratch::file clippy::disallowed_methods
 crates/desktop/src/test_support.rs Scratch::link clippy::disallowed_methods
+crates/desktop/src/test_support.rs Scratch::symlink clippy::disallowed_methods
 crates/desktop/src/test_support.rs Scratch::folder_link clippy::disallowed_methods
 crates/desktop/src/test_support.rs Scratch::rename clippy::disallowed_methods
 crates/desktop/src/test_support.rs Scratch::hard_link clippy::disallowed_methods

@@ -258,6 +258,29 @@ impl Scratch {
         path
     }
 
+    /// Makes `rel` under the scratch folder a symbolic link to `target` (a folder's with `folder`,
+    /// else a file's), and answers its path. Windows makes one only with Developer Mode or an
+    /// elevated token: without either this is the error.
+    #[cfg(windows)]
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "test set-up writes its scratch folder; the desktop crate has no write module"
+    )]
+    pub(crate) fn symlink(
+        &self,
+        target: &Path,
+        rel: &str,
+        folder: bool,
+    ) -> std::io::Result<PathBuf> {
+        let link = self.root.join(rel);
+        if folder {
+            std::os::windows::fs::symlink_dir(target, &link)?;
+        } else {
+            std::os::windows::fs::symlink_file(target, &link)?;
+        }
+        Ok(link)
+    }
+
     /// Makes `rel` under the scratch folder a link to the folder `target`: a directory junction
     /// on Windows (`mklink /J`, which needs no privilege), a symbolic link elsewhere.
     #[expect(

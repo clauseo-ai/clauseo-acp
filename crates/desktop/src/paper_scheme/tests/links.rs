@@ -1,6 +1,7 @@
 //! Links and swaps below a matter's folder, on every OS (a directory junction on Windows, a
-//! symbolic link elsewhere), and the race the scheme's one open closes: the folder renamed away
-//! and another put at its path after it was opened.
+//! symbolic link elsewhere; Windows' own symbolic links too, where the account may make them),
+//! and the race the scheme's one open closes: the folder renamed away and another put at its
+//! path after it was opened.
 
 use std::ffi::OsStr;
 use std::io::Read as _;
@@ -75,4 +76,39 @@ fn a_hard_link_in_the_matter_is_a_name_of_the_file_there_and_is_served() {
     let link = host(&folder, &linked, id);
     let served = run(answer(&link, &asked(&link, None, None), WAIT, own())).unwrap();
     assert_eq!(served.bytes, b"%PDF-outside");
+}
+
+/// Windows: a symbolic link to a file and one to a folder, which unlike a junction need
+/// Developer Mode or an elevated token to make. Without either the test is skipped, named on
+/// stderr; with `CI` set it fails instead, so Windows CI always proves it.
+#[cfg(windows)]
+#[test]
+fn a_symbolic_link_below_the_matter_is_never_followed_on_windows() {
+    let (root, folder, _path, id) = matter("Lease deed.pdf", b"%PDF-1.7 inside");
+    let outside = root.dir("Elsewhere");
+    root.file("Elsewhere/Notice.pdf", b"%PDF-outside the matter");
+    let links = root
+        .symlink(&root.path().join("outside.pdf"), "Matter/Linked.pdf", false)
+        .and_then(|file| Ok((file, root.symlink(&outside, "Matter/Pleadings", true)?)));
+    let (file, pleadings) = match links {
+        Ok(links) => links,
+        Err(error) => {
+            let ci = std::env::var_os("CI");
+            assert!(
+                ci.is_none_or(|ci| ci.is_empty() || ci == "false" || ci == "0"),
+                "CI must make symbolic links to prove they are refused: {error}"
+            );
+            eprintln!("skipped: this account cannot make symbolic links ({error})");
+            return;
+        }
+    };
+    for linked in [file, pleadings.join("Notice.pdf")] {
+        let link = host(&folder, &linked, id);
+        assert_eq!(
+            run(answer(&link, &asked(&link, None, None), WAIT, own())).unwrap_err(),
+            Failed::Gone,
+            "{}",
+            linked.display()
+        );
+    }
 }
