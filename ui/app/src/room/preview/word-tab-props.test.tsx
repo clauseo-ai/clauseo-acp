@@ -38,10 +38,11 @@ function mount(
   at: OpenAt | null,
   listed = "newer",
 ) {
+  let bytes = BYTES;
   const reader: PaperReader = {
     head: () => new Promise<never>(() => {}),
     range: () => new Promise<never>(() => {}),
-    whole: async () => ({ bytes: BYTES, tag: "t" }) as never,
+    whole: async () => ({ bytes, tag: "t" }) as never,
   };
   let list = listed;
   const transport = new FakeTransport({
@@ -79,6 +80,7 @@ function mount(
     transport,
     root,
     relist: (to: string) => (list = to),
+    rewrite: (to: Uint8Array) => (bytes = to),
     render: () => act(async () => root.render(<WordTab {...props} />)),
     // the view loads the bytes, then says they are drawn
     draw: async () => {
@@ -143,6 +145,22 @@ test("the host's grouping reaches the view while it was read from the bytes draw
   await m.render();
   await m.draw();
   expect(seen.props!.revisions).toEqual([[4, 5]]);
+  await act(async () => m.root.unmount());
+});
+
+test("a version string two loads gave different bytes names no bytes, and nothing is sent from it", async () => {
+  const m = mount(() => decided, null);
+  await m.render();
+  await m.draw();
+  // the file rewritten with its length and time kept: the same version string, other bytes, loaded again
+  m.rewrite(new TextEncoder().encode("PK the reply rewritten"));
+  await m.draw();
+  let outcome: unknown;
+  await act(async () => {
+    outcome = await seen.props!.review!.accept([4], "a");
+  });
+  expect(outcome).toBe("not-sent");
+  expect(m.transport.only("dispatch")).toEqual([]);
   await act(async () => m.root.unmount());
 });
 

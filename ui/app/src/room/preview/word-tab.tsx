@@ -57,15 +57,19 @@ export default function WordTab(props: DocViewProps) {
     writes?.view ?? noComments,
   );
   const { lang } = useDisplay();
-  // each load's bytes by their version string (the tab's `version` the load was made for), hashed
-  const [hashes] = useState(() => new Map<string, DocVersion>());
+  // each load's bytes by their version string (the tab's `version` the load was made for), hashed; a version string
+  // two loads gave different bytes (a file rewritten with its length and time kept) names no bytes: null, and
+  // nothing is sent from it
+  const [hashes] = useState(() => new Map<string, DocVersion | null>());
   const { version } = props;
   const load = useMemo(
     () => async (signal: AbortSignal) => {
       const loading = version;
       const { bytes } = await reader.whole();
       signal.throwIfAborted();
-      hashes.set(loading, await versionOfBytes(bytes));
+      const hash = await versionOfBytes(bytes);
+      const had = hashes.get(loading);
+      hashes.set(loading, had === undefined || had === hash ? hash : null);
       signal.throwIfAborted();
       // a copy of exactly the file's bytes, as the view's reader takes an ArrayBuffer
       return bytes.slice().buffer;
