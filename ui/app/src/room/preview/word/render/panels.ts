@@ -2,7 +2,7 @@
 // starts (a landscape schedule stands wide), its header where one starts to apply and its footer where one stops
 // (docx/sections.ts), its columns where it is short enough to balance without moving words as the rest builds, and
 // pictures anchored to its page placed once the page is laid out.
-import type { Page as PageSize, Section } from "@clauseo/components/docx/model.ts";
+import type { Block, Page as PageSize, Section } from "@clauseo/components/docx/model.ts";
 import { buildBlock, type Env } from "./build.ts";
 
 /** A section balanced into columns at most this many blocks long: a longer one reads in one column, in order, since
@@ -11,8 +11,14 @@ export const COLUMNS_UP_TO = 60;
 
 export type Panel = { el: HTMLElement; body: HTMLElement; s: Section };
 
-/** A section's panel, with its header and footer built and its body empty. */
-export function panelOf(s: Section, env: Env): Panel {
+/** A section's panel, its body empty; its header and footer built now, or, with `later`, handed over as tasks to
+ * run a slice at a time (render/page.ts), so a reload is never one long task. */
+export function panelOf(s: Section, env: Env, later?: (task: () => void) => void): Panel {
+  const fill = (box: HTMLElement, blocks: readonly Block[]) => {
+    const build = () => box.append(...blocks.map((b) => buildBlock(b, env)));
+    if (later === undefined) build();
+    else later(build);
+  };
   const el = document.createElement("div");
   el.className = "wv-panel";
   // the section's own page width, whatever width the pane gives it
@@ -32,7 +38,7 @@ export function panelOf(s: Section, env: Env): Panel {
     // only where it is taller than that margin, as Word sets it
     head.style.setProperty("margin-top", `${s.page.hd - s.page.mt}px`);
     head.style.setProperty("min-height", `${Math.max(s.page.mt - s.page.hd, 0)}px`);
-    head.append(...s.header.map((b) => buildBlock(b, env)));
+    fill(head, s.header);
     el.append(head);
   }
   el.append(body);
@@ -41,7 +47,7 @@ export function panelOf(s: Section, env: Env): Panel {
     foot.className = "wv-foot";
     foot.style.setProperty("margin-bottom", `${s.page.fd - s.page.mb}px`);
     foot.style.setProperty("min-height", `${Math.max(s.page.mb - s.page.fd, 0)}px`);
-    foot.append(...s.footer.map((b) => buildBlock(b, env)));
+    fill(foot, s.footer);
     el.append(foot);
   }
   return { el, body, s };

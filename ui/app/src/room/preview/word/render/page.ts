@@ -36,6 +36,8 @@ export class Page {
   /** How many body blocks the file has: its model's body is let go once they are all on the page. */
   #total = 0;
   #frame = 0;
+  /** What is left to build after the body: headers, footers and notes, a slice at a time. */
+  #later: (() => void)[] = [];
   #zoom = 1;
   /** The sheet's width when the pane is too narrow for the page at a readable size, else null (the file's own). */
   #width: number | null = null;
@@ -86,7 +88,12 @@ export class Page {
 
   /** Whether every block of the file is on the page. */
   get done(): boolean {
-    return this.#env !== null && this.#els.length === this.#total && this.#frame === 0;
+    return (
+      this.#env !== null &&
+      this.#els.length === this.#total &&
+      this.#frame === 0 &&
+      this.#later.length === 0
+    );
   }
 
   /** The first body block whose bottom is below the window's top, and how far its top is from it. */
@@ -134,8 +141,11 @@ export class Page {
     // the sections' panels, each with its header and footer, built afresh: few, and small; on a reload whose sections
     // keep their pages, the panels on the page stay, with the new headers and footers in them, so only the blocks that
     // changed are laid out again (a 300-page file laid out whole took 83 ms of a reload)
-    const built = doc.sections.map((s) => panelOf(s, env));
-    const kept = !first && keepPanels(this.#panels, built);
+    // the work left over from a drawing this one replaces is dropped with it
+    this.#later = [];
+    const later = (task: () => void) => void this.#later.push(task);
+    const built = doc.sections.map((s) => panelOf(s, env, later));
+    const kept = !first && keepPanels(this.#panels, built, later);
     this.#panels = kept ? this.#panels : built;
     // a continuous section on a page as wide goes on down the same page: no gap, no margins between them
     this.#panels.forEach((p, i) => {
@@ -149,19 +159,21 @@ export class Page {
     if (uniform) this.#sheet.dataset["uniform"] = "";
     else delete this.#sheet.dataset["uniform"];
     for (const p of this.#panels) geometry(p.el, p.s.page, this.#width);
-    this.#notes.replaceChildren(
-      ...doc.notes.map((n, i) => {
-        const row = document.createElement("div");
-        row.className = "wv-note";
-        row.dataset["noteAt"] = String(i);
-        // the note's own text begins with its number (w:footnoteRef), as Word draws it
-        const body = document.createElement("div");
-        body.append(...n.blocks.map((b) => buildBlock(b, env)));
-        row.append(body);
-        return row;
-      }),
-    );
-    this.#notes.hidden = doc.notes.length === 0;
+    // the notes built after the body, and put in place of the ones before only once all are built
+    const rows = doc.notes.map((n, i) => {
+      const row = document.createElement("div");
+      row.className = "wv-note";
+      row.dataset["noteAt"] = String(i);
+      // the note's own text begins with its number (w:footnoteRef), as Word draws it
+      const body = document.createElement("div");
+      later(() => body.append(...n.blocks.map((b) => buildBlock(b, env))));
+      row.append(body);
+      return row;
+    });
+    later(() => {
+      this.#notes.replaceChildren(...rows);
+      this.#notes.hidden = rows.length === 0;
+    });
     const last = this.#panels[this.#panels.length - 1];
     if (last !== undefined) last.el.insertBefore(this.#notes, last.body.nextSibling);
     if (first) {
@@ -174,7 +186,8 @@ export class Page {
     const old = new Map<string, HTMLElement[]>();
     this.#hashes.forEach((h, i) => {
       const el = this.#els[i];
-      if (el === undefined) return;
+      // a placeholder a drawing cut short left standing is not its block: never kept, built again
+      if (el === undefined || el.classList.contains("wv-wait")) return;
       const list = old.get(h);
       if (list === undefined) old.set(h, [el]);
       else list.push(el);
@@ -205,14 +218,14 @@ export class Page {
     this.#els = els;
     this.#hashes = doc.hashes;
     this.#restore(a);
-    const done = () => {
-      this.#frame = 0;
-      this.#settle([this.#sheet]);
-      this.#letGo(doc);
-      this.#restore(a);
-      this.onLayout();
-      ready();
-    };
+    const done = () =>
+      this.#drain(() => {
+        this.#settle([this.#sheet]);
+        this.#letGo(doc);
+        this.#restore(a);
+        this.onLayout();
+        ready();
+      });
     if (waiting.length === 0) {
       done();
       return;
@@ -277,19 +290,41 @@ export class Page {
       if (this.#view === "original") for (const el of made) this.#applyView(el);
       this.#tabs(made);
       if (i < doc.body.length) this.#frame = requestAnimationFrame(() => step(i));
-      else {
-        this.#frame = 0;
-        const stories = [
-          ...this.#sheet.querySelectorAll<HTMLElement>(".wv-head, .wv-foot"),
-          this.#notes,
-        ];
-        this.#settle(stories);
-        this.#letGo(doc);
-        this.onLayout();
-        ready();
-      }
+      else
+        this.#drain(() => {
+          const stories = [
+            ...this.#sheet.querySelectorAll<HTMLElement>(".wv-head, .wv-foot"),
+            this.#notes,
+          ];
+          this.#settle(stories);
+          this.#letGo(doc);
+          this.onLayout();
+          ready();
+        });
     };
     step(from);
+  }
+
+  /** Builds what is left after the body (headers, footers, notes) a slice a frame, then runs `then`: the page is
+   * drawn only once every part of it is. */
+  #drain(then: () => void): void {
+    const tasks = this.#later;
+    const step = () => {
+      const until = performance.now() + SLICE_MS;
+      let n = 0;
+      while (tasks.length > 0 && (n === 0 || performance.now() < until)) {
+        tasks.shift()!();
+        n++;
+      }
+      if (tasks.length > 0) {
+        this.#frame = requestAnimationFrame(step);
+        return;
+      }
+      this.#frame = 0;
+      // (the view's looks, Original's formatting among them, go on the whole sheet as it settles)
+      then();
+    };
+    step();
   }
 
   /** Runs `fn` once block `i` is on the page (now, if it is). */
@@ -453,7 +488,11 @@ export class Page {
 
 /** Whether a reload can keep the panels on the page: as many sections, each on the same page (size, margins,
  * columns), each with a header and a footer where it had one. Kept, each takes its new section, header and footer. */
-function keepPanels(now: Panel[], next: readonly Panel[]): boolean {
+function keepPanels(
+  now: Panel[],
+  next: readonly Panel[],
+  later: (task: () => void) => void,
+): boolean {
   const frame = (p: Panel) => {
     const { page: g, cols, gap, sep, continuous } = p.s;
     return [g.w, g.h, g.ml, g.mr, g.mt, g.mb, g.hd, g.fd, cols, gap, sep, continuous].join(" ");
@@ -468,7 +507,8 @@ function keepPanels(now: Panel[], next: readonly Panel[]): boolean {
     for (const part of [".wv-head", ".wv-foot"]) {
       const was = p.el.querySelector(`:scope > ${part}`);
       const is = n.el.querySelector(`:scope > ${part}`);
-      if (was !== null && is !== null) was.replaceWith(is);
+      // the new header and footer go in once built, after the tasks that build them: the old stay till then
+      if (was !== null && is !== null) later(() => was.replaceWith(is));
     }
     now[i] = { el: p.el, body: p.body, s: n.s };
   });
