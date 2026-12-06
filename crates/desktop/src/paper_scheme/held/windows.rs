@@ -224,10 +224,12 @@ pub(crate) fn below(root: Root, parts: &[&OsStr], matter: MatterId) -> Result<Fi
     Ok(File::from(part(&dir, last, Kind::File).map_err(gone)?))
 }
 
-/// The file's length and its tag: the length is the one the tag names, both from one
-/// `GetFileInformationByHandle`.
-pub(super) fn identity(file: &File) -> io::Result<(u64, String)> {
-    let handle = HANDLE(file.as_raw_handle());
+/// How many times [`identity`] looks again when the file changed while it looked.
+const LOOKS: usize = 3;
+
+/// The open handle's volume, index, size and write time (`GetFileInformationByHandle`), and its
+/// write and change times (`FileBasicInfo`).
+fn sample(handle: HANDLE) -> io::Result<(BY_HANDLE_FILE_INFORMATION, FILE_BASIC_INFO)> {
     let mut info = BY_HANDLE_FILE_INFORMATION::default();
     let mut basic = FILE_BASIC_INFO::default();
     // SAFETY: `handle` is open for the calls' length; each pointer is to a live local of the
@@ -241,15 +243,46 @@ pub(super) fn identity(file: &File) -> io::Result<(u64, String)> {
             size_u32(size_of::<FILE_BASIC_INFO>()),
         )?;
     }
-    let len = (u64::from(info.nFileSizeHigh) << 32) | u64::from(info.nFileSizeLow);
-    let tag = format!(
-        "{:x}-{:x}-{:x}{:08x}-{:x}-{:x}",
-        len,
-        info.dwVolumeSerialNumber,
-        info.nFileIndexHigh,
-        info.nFileIndexLow,
-        basic.LastWriteTime,
-        basic.ChangeTime
-    );
-    Ok((len, tag))
+    Ok((info, basic))
+}
+
+/// The size and write time `GetFileInformationByHandle` gave.
+fn size_and_write(info: &BY_HANDLE_FILE_INFORMATION) -> (u32, u32, u32, u32) {
+    (
+        info.nFileSizeHigh,
+        info.nFileSizeLow,
+        info.ftLastWriteTime.dwHighDateTime,
+        info.ftLastWriteTime.dwLowDateTime,
+    )
+}
+
+/// The file's length and its tag, as one consistent look at the handle. Windows gives them in two
+/// calls (no user-mode call returns the size with the change time), so the first call is made
+/// again after the second, and the look stands only when both give the same size and write time:
+/// a file written between them is looked at again, at most [`LOOKS`] times, then an error.
+pub(super) fn identity(file: &File) -> io::Result<(u64, String)> {
+    let handle = HANDLE(file.as_raw_handle());
+    for _ in 0..LOOKS {
+        let (info, basic) = sample(handle)?;
+        let mut after = BY_HANDLE_FILE_INFORMATION::default();
+        // SAFETY: as in `sample`.
+        unsafe { GetFileInformationByHandle(handle, &raw mut after)? };
+        if size_and_write(&info) != size_and_write(&after) {
+            continue;
+        }
+        let len = (u64::from(info.nFileSizeHigh) << 32) | u64::from(info.nFileSizeLow);
+        let tag = format!(
+            "{:x}-{:x}-{:x}{:08x}-{:x}-{:x}",
+            len,
+            info.dwVolumeSerialNumber,
+            info.nFileIndexHigh,
+            info.nFileIndexLow,
+            basic.LastWriteTime,
+            basic.ChangeTime
+        );
+        return Ok((len, tag));
+    }
+    Err(io::Error::other(
+        "the file kept changing while it was looked at",
+    ))
 }
