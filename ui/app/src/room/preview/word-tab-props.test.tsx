@@ -4,7 +4,8 @@
 // bytes are hashed as the host hashes a file; a decision or a comment write carries the hash of the load the view says
 // it drew (onDrawn), never the list's version, so a list read from a newer file while the old one is on screen cannot
 // lend its version to ids drawn from the old; the host's grouping of ids reaches the view only while it was read from
-// those bytes; a write named from a load the tab never hashed is not sent.
+// those bytes; a write named from a load the tab never hashed is not sent; after its own write the view waits while
+// the bytes it went against are drawn.
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, test, vi } from "vitest";
@@ -291,6 +292,25 @@ test("after its own write the view is told to wait until the bytes the write lef
   m.rewrite(after);
   await m.render("b");
   await m.draw("b");
+  expect(seen.props!.redrawing).toBe(false);
+  await act(async () => m.root.unmount());
+});
+
+test("a file saved by someone else after the write ends the wait too: the bytes the write went against are gone", async () => {
+  const left = await versionOfBytes(new TextEncoder().encode("PK the reply, accepted"));
+  const m = mount(
+    () => ({ revisions_decided: { before: "cp1", checkpoint: "cp2", left } }) as CommandOutcome,
+    null,
+  );
+  await m.render();
+  await m.draw();
+  m.relist(left);
+  await act(async () => void (await seen.props!.review!.accept([4], "a")));
+  expect(seen.props!.redrawing).toBe(true);
+  // Word saved the file before Clauseo drew what its write left: the write's own bytes never come
+  m.rewrite(new TextEncoder().encode("PK the reply, saved in Word"));
+  await m.render("c");
+  await m.draw("c");
   expect(seen.props!.redrawing).toBe(false);
   await act(async () => m.root.unmount());
 });

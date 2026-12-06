@@ -75,16 +75,21 @@ export default function WordTab(props: DocViewProps) {
     return outcome;
   };
   const hear = <T,>(sent: Promise<T>): Promise<T> => sent.then(reread);
-  // what the last write of this tab left (the bytes' hash the host answered), until the view draws it: a second
-  // press waits for the redraw (the view's `redrawing`) instead of going against the bytes before the write. A write
-  // done with nothing known of what it left (none kept: no version after it) leaves it unknown, and the view waits
-  // on its own; an Undo forgets it.
-  const [left, setLeft] = useState<{ readonly hash: DocVersion | null } | null>(null);
+  // the last write of this tab done: the bytes it went against (`from`) and the hash of those it left, as the host
+  // answered. While the bytes it went against are still the ones drawn, a second press waits for the redraw (the
+  // view's `redrawing`) instead of going against them and being refused. Any other bytes drawn end the wait: those
+  // the write left, or a file saved by someone else meanwhile (waiting for the write's own bytes then would never
+  // end). A write done with nothing known of what it left (none kept: no version after it) leaves it unknown, and the
+  // view waits on its own; an Undo forgets it.
+  const [left, setLeft] = useState<{
+    readonly from: DocVersion | null;
+    readonly hash: DocVersion | null;
+  } | null>(null);
   const wrote =
     (leftOf: () => DocVersion | null | undefined) =>
-    <T,>(sent: Promise<T>): Promise<T> =>
+    <T,>(from: DocVersion | null, sent: Promise<T>): Promise<T> =>
       hear(sent).then((outcome) => {
-        if (outcome === "done") setLeft({ hash: leftOf() ?? null });
+        if (outcome === "done") setLeft({ from, hash: leftOf() ?? null });
         return outcome;
       });
   const afterDecision = wrote(() => revisions?.view().last?.version);
@@ -149,8 +154,10 @@ export default function WordTab(props: DocViewProps) {
     revisions === null || s === null
       ? null
       : {
-          accept: (ids, from) => afterDecision(revisions.decide(ids, "accept", hashOf(from))),
-          reject: (ids, from) => afterDecision(revisions.decide(ids, "reject", hashOf(from))),
+          accept: (ids, from) =>
+            afterDecision(hashOf(from), revisions.decide(ids, "accept", hashOf(from))),
+          reject: (ids, from) =>
+            afterDecision(hashOf(from), revisions.decide(ids, "reject", hashOf(from))),
           // the view's Accept all names the changes on screen through `accept` (use-decide.ts); every change of the
           // file is never decided, so this is never sent
           acceptAll: () => Promise.resolve("not-sent" as const),
@@ -198,10 +205,12 @@ export default function WordTab(props: DocViewProps) {
         // the words on the link as the lawyer sees them; none known, the address alone, which always asks
         onOpenLink={(url, label) => onLinkOut(url, label ?? "")}
         onDrawn={setDrawn}
-        // a write of this tab went in and the bytes it left are not drawn yet; unknown, the view waits on its own
+        // a write of this tab went in and the bytes it went against are still drawn; unknown, the view waits on its own
         {...(left !== null && left.hash === null
           ? {}
-          : { redrawing: left !== null && left.hash !== drawnHash })}
+          : {
+              redrawing: left !== null && drawnHash === left.from && drawnHash !== left.hash,
+            })}
         marks={marks}
         hand={at?.again === true ? null : (at?.hand ?? null)}
         {...(at?.onMark === undefined ? {} : { onMark: at.onMark })}
@@ -211,9 +220,10 @@ export default function WordTab(props: DocViewProps) {
           writes === null || c === null
             ? null
             : {
-                reply: (id, text, from) => commented(writes.reply(id, text, hashOf(from))),
-                resolve: (id, from) => commented(writes.resolve(id, hashOf(from))),
-                reopen: (id, from) => commented(writes.reopen(id, hashOf(from))),
+                reply: (id, text, from) =>
+                  commented(hashOf(from), writes.reply(id, text, hashOf(from))),
+                resolve: (id, from) => commented(hashOf(from), writes.resolve(id, hashOf(from))),
+                reopen: (id, from) => commented(hashOf(from), writes.reopen(id, hashOf(from))),
                 // only while the file is still what the write left: the host would refuse it otherwise
                 undoable:
                   last === null || s?.list?.version !== last.left
