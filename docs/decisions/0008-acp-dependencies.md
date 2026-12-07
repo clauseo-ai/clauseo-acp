@@ -14,7 +14,7 @@ filter in front of the SDK's `Lines` transport. That needs:
   unbounded command channel, and the frame tap.
 - `serde` 1: `serde::de::IgnoredAny`, which checks a line is JSON without building a value, and
   `Deserialize` over the SDK's untyped messages.
-- `serde_json` 1.0.154: the SDK hands its messages over as `serde_json::Value`; `_meta` is a
+- `serde_json` 1.0.157: the SDK hands its messages over as `serde_json::Value`; `_meta` is a
   JSON object.
 - `memchr` 2.8: finds the newline in each read, instead of a byte-by-byte scan.
 

@@ -54,7 +54,7 @@ rfd = { version = "0.16.0", default-features = false, features = [
 # The ACP SDK turns on `preserve_order`, and Cargo unifies features across the workspace, so a
 # serde_json map keeps insertion order in a workspace build and is sorted in a one-crate build.
 # clauseo-settings holds every policy value as a serde_json::Value and relies on neither order.
-serde_json = "1.0.154"
+serde_json = "1.0.157"
 # canonicalize without the `\\?\` prefix std adds on Windows, which most tools refuse; clippy.toml
 # bans std's canonicalize in its favour.
 dunce = "1.0.5"

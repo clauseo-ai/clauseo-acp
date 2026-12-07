@@ -808,7 +808,7 @@ A new open enum:
 `ARCHITECTURE.md`'s `protocol` row becomes `exists`, and its "May depend on" grows from serde, uuid
 and specta to serde, serde_json, uuid, compact_str, thiserror, specta and specta-serde.
 
-- `serde_json` 1.0.154, no features: it writes `Unsupported.raw` as compact JSON and
+- `serde_json` 1.0.157, no features: it writes `Unsupported.raw` as compact JSON and
   backs the escaped-length tests; a JSON writer of our own would be one more place to get escaping
   wrong. sonic-rs and simd-json were measured on an Apple M6 Mac mini and rejected: sonic-rs encodes
   26 to 59% faster but pulls in 30 crates against 5 and has 250 `unsafe` sites against 16, and
