@@ -1488,8 +1488,8 @@ the machines the download serves and the pinned zips part, or a pin is malformed
 **Updating Chrome is a step in each release.** Pick Stable from Google's version list, fetch
 both Mac zips from the pinned address for it, hash each (`shasum -a 256`) and note its size, and
 write the three into `pin.rs` (its module doc has the steps). A Mac with an older copy downloads
-the new build at its next start. Pinned 2026-11-30: 158.0.8127.88, `mac-arm64` 200,337,306
-bytes, `mac-x64` 213,548,436 bytes (their SHA-256 in `pin.rs`).
+the new build at its next start. Pinned 2026-12-07: 158.0.8127.107, `mac-arm64` 200,359,156
+bytes, `mac-x64` 213,038,890 bytes (their SHA-256 in `pin.rs`).
 
 **Download by default.** The desktop wires `HostConfig::with_browser_auto_install` on macOS. With
 it, and the browser's switch on, the host starts the download above by itself once it serves

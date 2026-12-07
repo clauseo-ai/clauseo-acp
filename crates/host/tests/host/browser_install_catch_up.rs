@@ -89,7 +89,7 @@ fn a_lagged_subscriber_hears_how_the_download_ended() {
         .unwrap();
     handles.release.send(()).unwrap();
     first_frames_carry(&host, &BrowserInstallState::Done);
-    assert_eq!(browsers(&dir), ["chrome-158.0.8127.88"]);
+    assert_eq!(browsers(&dir), ["chrome-158.0.8127.107"]);
     let seen = install_states(&available(&mut lagged));
     assert_eq!(
         seen.last(),

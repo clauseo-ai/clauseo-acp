@@ -363,7 +363,7 @@ fn a_browser_installed_while_clauseo_runs_reaches_the_next_conversation() {
         .data()
         .join("no-app")
         .join("browsers")
-        .join("chrome-158.0.8127.88")
+        .join("chrome-158.0.8127.107")
         .join("chrome-mac-arm64")
         .join("Google Chrome for Testing.app");
     let cft = own

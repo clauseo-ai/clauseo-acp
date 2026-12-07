@@ -15,8 +15,8 @@
 //!    note the bump in the release's notes. A Mac with an older copy downloads the new one at
 //!    its next start and removes the old.
 
-/// The version this release takes: Stable on 2026-11-30.
-pub const CFT_VERSION: &str = "158.0.8127.88";
+/// The version this release takes: Stable on 2026-12-07.
+pub const CFT_VERSION: &str = "158.0.8127.107";
 
 /// Where Google keeps every Chrome for Testing zip, before `<version>/<platform>/`.
 pub const DOWNLOAD_BASE: &str = "https://storage.googleapis.com/chrome-for-testing-public/";
@@ -33,17 +33,17 @@ pub struct PinnedZip {
     pub sha256: &'static str,
 }
 
-/// The pinned zips, one per Mac machine (fetched and hashed 2026-11-30).
+/// The pinned zips, one per Mac machine (fetched and hashed 2026-12-07).
 pub const CFT_ZIPS: [PinnedZip; 2] = [
     PinnedZip {
         platform: "mac-arm64",
-        size: 200_337_306,
-        sha256: "6caf16b007aafaf6d4a4db252262be8ebbf0d91a2af005257e388996dbe463d6",
+        size: 200_359_156,
+        sha256: "e4d6b2ed13ff288fc7500bb6e7398a20c173e74457f8514c0fb930811952f300",
     },
     PinnedZip {
         platform: "mac-x64",
-        size: 213_548_436,
-        sha256: "4529a2bdbea10cf69f79b8b0ff43a5a23e8dc8b033da85cbe873afb81855579a",
+        size: 213_038_890,
+        sha256: "49db2fdd120d18f9ca856ddffd1c99e4308ae839e52898c44e1652b0b65a686e",
     },
 ];
 

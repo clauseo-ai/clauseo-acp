@@ -44,7 +44,7 @@ const EMPTY_ZIP: [u8; 22] = [
     0x50, 0x4b, 0x05, 0x06, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 ];
 
-/// The pin of [`EMPTY_ZIP`] as `158.0.8127.88`, the pinned version's name, so the fake's zip
+/// The pin of [`EMPTY_ZIP`] as `158.0.8127.107`, the pinned version's name, so the fake's zip
 /// passes the size and hash check.
 pub(super) fn pinned() -> Pinned {
     Pinned {
@@ -234,12 +234,12 @@ fn a_download_reaches_the_app_and_the_next_search_finds_it() {
             BrowserInstallState::Done,
         ]
     );
-    assert_eq!(browsers(&dir), ["chrome-158.0.8127.88"]);
+    assert_eq!(browsers(&dir), ["chrome-158.0.8127.107"]);
     let binary: PathBuf = MAC_BINARY.split('/').fold(
         dir.data()
             .join("app")
             .join("browsers")
-            .join("chrome-158.0.8127.88"),
+            .join("chrome-158.0.8127.107"),
         |path, part| path.join(part),
     );
     assert_eq!(chrome::find(&roots(&dir)), Some(binary));
@@ -269,7 +269,7 @@ fn a_second_install_while_one_runs_is_done_and_starts_nothing() {
     handles.release.send(()).unwrap();
     assert_eq!(states(&mut sub).pop(), Some(BrowserInstallState::Done));
     assert_eq!(tools.downloads.load(Ordering::SeqCst), 1);
-    assert_eq!(browsers(&dir), ["chrome-158.0.8127.88"]);
+    assert_eq!(browsers(&dir), ["chrome-158.0.8127.107"]);
     host.shutdown();
 }
 
@@ -367,7 +367,7 @@ fn an_install_right_after_a_cancel_starts_once_the_cancelled_one_ends() {
     );
     assert_eq!(states(&mut sub).pop(), Some(BrowserInstallState::Done));
     assert_eq!(inner.downloads.load(Ordering::SeqCst), 2);
-    assert_eq!(browsers(&dir), ["chrome-158.0.8127.88"]);
+    assert_eq!(browsers(&dir), ["chrome-158.0.8127.107"]);
     host.shutdown();
 }
 
@@ -463,7 +463,7 @@ fn on_a_mac_the_host_fetches_its_own_copy_at_start_while_the_browser_is_on() {
         .unwrap();
     handles.release.send(()).unwrap();
     assert_eq!(states(&mut sub).last(), Some(&BrowserInstallState::Done));
-    assert_eq!(browsers(&dir), ["chrome-158.0.8127.88"]);
+    assert_eq!(browsers(&dir), ["chrome-158.0.8127.107"]);
     host.shutdown();
 
     let off = Dir::new("browser_install_auto_off", &[]);

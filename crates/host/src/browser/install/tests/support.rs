@@ -9,7 +9,7 @@ use crate::browser::pin::Pinned;
 use crate::write;
 
 /// The version every test downloads.
-pub(super) const VERSION: &str = "158.0.8127.88";
+pub(super) const VERSION: &str = "158.0.8127.107";
 
 /// The browser's path inside the unpacked folder on Apple silicon.
 pub(super) const MAC_BINARY: &str =

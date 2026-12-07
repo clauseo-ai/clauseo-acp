@@ -76,7 +76,7 @@ const CFT_MAC_ARM: &str =
     "chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing";
 const CFT_WIN: &str = "chrome-win64/chrome.exe";
 /// The pinned copy's folder under `browsers/`.
-const PINNED: &str = "chrome-158.0.8127.88";
+const PINNED: &str = "chrome-158.0.8127.107";
 /// Where a per-user Chrome installs itself under `%LOCALAPPDATA%`, as a fixture's `local`.
 const LOCAL: &str = "local";
 
