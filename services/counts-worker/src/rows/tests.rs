@@ -138,15 +138,20 @@ fn seven_days_are_seven_rows_and_anything_the_crate_refuses_is_bad() {
 
     let mut extra = day_json();
     extra["note"] = json!("x");
-    let mut today = day_json();
-    today["day"] = json!("2026-11-02");
+    // Tomorrow: a day not begun. Today itself is taken (the app's send at quit).
+    let mut tomorrow = day_json();
+    tomorrow["day"] = json!("2026-11-03");
     let mut code = day_json();
     code["cells"]["error_shown"][0]["code"] = json!("agent.made_up");
-    for day in [extra, today, code] {
+    for day in [extra, tomorrow, code] {
         let body = serde_json::to_vec(&json!({ "days": [day] })).unwrap();
         assert_eq!(counts(&body), Err(Refusal::Bad));
     }
     assert_eq!(counts(b"not json"), Err(Refusal::Bad));
+    let mut today = day_json();
+    today["day"] = json!("2026-11-02");
+    let body = serde_json::to_vec(&json!({ "days": [today] })).unwrap();
+    assert_eq!(counts(&body).unwrap().rows.len(), 1);
 }
 
 #[test]

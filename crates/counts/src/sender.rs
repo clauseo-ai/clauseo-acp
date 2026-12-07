@@ -1,11 +1,13 @@
 //! The sender (research 37 §4.1): which POST is due, its body, and what its answer does.
 //!
-//! Days go once a UTC day, 0 to 10 minutes after the first tick and after each midnight: the 7
-//! oldest closed days, cut until the gzip body is at most 16 KB. A failed try is retried 1 h,
-//! 3 h, 7 h, 11 h, 15 h, 19 h and 23 h after the first (gaps of 1 h, 2 h, then 4 h), and after
-//! that the days wait for the next daily send. A 2xx or a `400` takes the days out of the queue;
-//! anything else is a failed try. A tally goes alone, at its random moment in the week after its
-//! week, never within an hour of a day try, with the same retries. One POST is in flight at most;
+//! Days go once a UTC day, 0 to 10 minutes after each midnight, and at the first tick: at once
+//! when closed days wait then, else 0 to 10 minutes after it. The 7 oldest closed days, cut
+//! until the gzip body is at most 16 KB. A failed try is retried 1 h, 3 h, 7 h, 11 h, 15 h, 19 h
+//! and 23 h after the first (gaps of 1 h, 2 h, then 4 h), and after that the days wait for the
+//! next daily send. A 2xx or a `400` takes the days out of the queue; anything else is a failed
+//! try. At quit the open day goes too, and only a 2xx takes anything out ([`quit`]). A tally
+//! goes alone, at its random moment in the week after its week, never within an hour of a day
+//! try, with the same retries. One POST is in flight at most;
 //! one with no answer after 10 minutes is a failed try. None goes within an hour after a crash
 //! report ([`crate::Counts::hold_posts_until`]).
 
@@ -26,6 +28,10 @@ use crate::schema::{
 };
 use crate::state::{State, Tally};
 use crate::upload::UploadPath;
+
+mod quit;
+
+pub(crate) use quit::at_quit;
 
 /// When each retry comes, counted from a round's first try.
 const RETRY_AT_SECS: [u64; 7] = [
@@ -133,6 +139,8 @@ impl Round {
 enum What {
     Days(Vec<Day>),
     Tally(Week),
+    /// The send at quit: these closed days, and the open day, which stays open.
+    Quit(Vec<Day>),
 }
 
 #[derive(Debug)]
@@ -156,6 +164,8 @@ pub(crate) struct Sender {
     /// process and a late answer to a POST from before off cannot match one made after.
     next_id: u64,
     last_day_try: Option<Time>,
+    /// When the last tally POST of this run started, which the send at quit keeps an hour from.
+    last_tally_try: Option<Time>,
     /// When the last POST of this run started, which a crash report keeps an hour away from.
     pub(crate) last_post: Option<Time>,
     /// No POST before this: a crash report went less than an hour ago.
@@ -171,6 +181,7 @@ impl Sender {
         *self = Sender {
             next_id: self.next_id,
             last_post: self.last_post,
+            last_tally_try: self.last_tally_try,
             hold_until: self.hold_until,
             ..Sender::default()
         };
@@ -183,11 +194,22 @@ impl Sender {
         Cancelled(cancel_rx)
     }
 
-    /// At the first tick: the daily send goes 0 to 10 minutes from now.
-    pub(crate) fn start(&mut self, now: Time, rng: &mut Rng) {
+    /// At the first tick: the daily send goes now when closed days wait (`waiting`), else 0 to
+    /// 10 minutes from now.
+    pub(crate) fn start(&mut self, now: Time, waiting: bool, rng: &mut Rng) {
         if self.next_daily.is_none() {
-            self.next_daily = Some(now.plus(rng.below(MAX_DELAY_SECS + 1)));
+            let delay = if waiting {
+                0
+            } else {
+                rng.below(MAX_DELAY_SECS + 1)
+            };
+            self.next_daily = Some(now.plus(delay));
         }
+    }
+
+    /// Whether the first tick has come (the daily send has a time).
+    pub(crate) fn started(&self) -> bool {
+        self.next_daily.is_some()
     }
 
     /// At a UTC midnight: the daily send goes 0 to 10 minutes after it, unless a round is on.
@@ -251,7 +273,7 @@ pub(crate) fn due(state: &mut State, now: Time) -> Option<Post> {
 /// The days the next day send may hold: closed, at most 14 days old, oldest first, and made
 /// under the current install id. A report is never given another id: one from before off (whose
 /// delete failed) waits under its own id until the age rule drops it, and is never sent.
-fn sendable(state: &State, today: Day) -> impl Iterator<Item = Day> + '_ {
+pub(crate) fn sendable(state: &State, today: Day) -> impl Iterator<Item = Day> + '_ {
     state
         .queue
         .iter()
@@ -370,6 +392,7 @@ fn tally_post(state: &mut State, now: Time, today: Day) -> Option<Post> {
             .entry(week)
             .or_insert_with(|| Round::start(now));
         round.tries += 1;
+        state.sender.last_tally_try = Some(now);
         return Some(
             state
                 .sender
@@ -405,7 +428,11 @@ pub(crate) fn sent(state: &mut State, id: PostId, outcome: Outcome) {
 }
 
 fn answered(state: &mut State, flight: InFlight, outcome: Outcome) {
-    let taken = matches!(outcome, Outcome::Status(200..=299 | 400));
+    // A `400` drops a daily send's days; at quit it keeps them for the daily send.
+    let taken = match flight.what {
+        What::Quit(_) => matches!(outcome, Outcome::Status(200..=299)),
+        _ => matches!(outcome, Outcome::Status(200..=299 | 400)),
+    };
     match (flight.what, taken) {
         (What::Days(days), true) => {
             for day in days {
@@ -423,6 +450,16 @@ fn answered(state: &mut State, flight: InFlight, outcome: Outcome) {
                 state.sender.next_day_after(flight.started, &mut state.rng);
             }
         }
+        (What::Quit(days), true) => {
+            for day in days {
+                state.queue.remove(&day);
+                state.forget_day(day);
+            }
+            state.dirty = true;
+            state.sender.days = None;
+        }
+        // Kept as they were: the next daily send takes them, a `400` included.
+        (What::Quit(_), false) => {}
         (What::Tally(week), true) => {
             state.sender.tallies.remove(&week);
             state.forget_tally(week);

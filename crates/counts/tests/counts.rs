@@ -35,5 +35,8 @@ mod off_on;
 #[path = "counts/policy.rs"]
 mod policy;
 #[cfg(test)]
+#[path = "counts/quit.rs"]
+mod quit;
+#[cfg(test)]
 #[path = "counts/sender.rs"]
 mod sender;

@@ -163,7 +163,8 @@ fn strict_error_code_refuses_unknown_and_what_from_str_refuses() {
 #[test]
 fn the_rules_beyond_the_types_hold() {
     let cases = [
-        (edited("/day", json!("2026-11-02")), Invalid::OutOfWindow),
+        // Tomorrow: a day not begun.
+        (edited("/day", json!("2026-11-03")), Invalid::OutOfWindow),
         (edited("/day", json!("2026-10-18")), Invalid::OutOfWindow),
         (edited("/os_major", json!(11)), Invalid::Platform),
         (edited("/cells", json!({})), Invalid::Empty),
@@ -186,6 +187,8 @@ fn the_rules_beyond_the_types_hold() {
         assert_eq!(batch(day).unwrap_err(), want);
     }
     assert!(batch(edited("/day", json!("2026-10-19"))).is_ok());
+    // Today, as the send at quit carries it so far.
+    assert!(batch(edited("/day", json!("2026-11-02"))).is_ok());
     // macOS 27, current when the cap was raised, to the cap itself.
     assert!(batch(edited("/os_major", json!(27))).is_ok());
     assert!(batch(edited("/os_major", json!(40))).is_ok());

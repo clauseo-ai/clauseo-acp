@@ -15,8 +15,10 @@
 //!   start, has shut down or does not answer gives no value, and the tick then changes nothing:
 //!   no switch, no POST. An off read before the switch last moved is stale and turns nothing off
 //!   ([`tick_once`]). The exit stops the task before it stops the host
-//!   ([`CountsState::stop_ticker`]), then saves once more ([`CountsState::save`]). The clock is
-//!   read here and nowhere else.
+//!   ([`CountsState::stop_ticker`]), then saves once more ([`CountsState::save`]), and once the
+//!   spawn gate has closed makes the send at quit ([`CountsState::send_at_quit`]: the open day
+//!   so far and the closed days waiting, given at most [`QUIT_SEND_WAIT`]). The clock is read
+//!   here and nowhere else.
 //! - `time_open`: the foreground time of the `main` and `settings` windows, through
 //!   `Counts::set_foreground` ([`on_window_event`]).
 //! - `count_ui`'s events ([`UiCount`]): only what the webview alone sees.
@@ -43,9 +45,12 @@ use std::time::Duration;
 
 use clauseo_counts::schema::RendererGoneReason;
 use clauseo_counts::schema::{Event, Time};
-use clauseo_counts::{About, Counts, Crashes, Switch, Upload, send_crash_due, send_due};
+use clauseo_counts::{
+    About, Counts, Crashes, Switch, Upload, send_at_quit, send_crash_due, send_due,
+};
 use clauseo_protocol::{HostQuery, Principal, QueryResult};
 use clauseo_settings::{Effective, Locations, Origin, WarningKind};
+use futures::future::{Either, select};
 use tauri::async_runtime::JoinHandle;
 use tauri::{AppHandle, Manager as _, Runtime, WindowEvent};
 
@@ -63,6 +68,12 @@ pub(crate) use upload::HttpsUpload;
 /// How often the task ticks.
 const TICK: Duration = Duration::from_secs(60);
 
+/// How long the quit gives the send at quit, connecting included. One that has not ended by then
+/// is dropped, and every day stays as it was: the open day in `today.json`, the closed days
+/// queued. It runs after the host has stopped, with the windows hidden, and fits Windows'
+/// session-end wait (`quit::SESSION_END_WAIT`, 3.5 s) when nothing else held the quit.
+pub(crate) const QUIT_SEND_WAIT: Duration = Duration::from_secs(2);
+
 /// The counts once open, and which of the app's windows has the focus. Managed from setup on,
 /// before any window exists; the counts arrive from the host's start thread.
 #[derive(Debug, Default)]
@@ -75,6 +86,8 @@ pub(crate) struct CountsState {
     focus: Mutex<[bool; 2]>,
     /// The tick task, once started, and whether the exit has stopped it.
     ticker: Mutex<Ticker>,
+    /// The upload the tick task sends through, for the send at quit.
+    upload: OnceLock<Arc<HttpsUpload>>,
 }
 
 /// The tick task's place in [`CountsState`].
@@ -182,6 +195,19 @@ impl CountsState {
             tracing::debug!(kind = %err.kind(), "the usage counts were not all saved at exit");
         }
     }
+
+    /// The send at quit, after [`CountsState::save`], on the quit's own thread (never in the
+    /// async runtime: it blocks on it). Waits at most [`QUIT_SEND_WAIT`]. Nothing while counts are
+    /// off or before the first act: `Counts::at_quit` gives no POST then.
+    pub(crate) fn send_at_quit(&self) {
+        let (Some(counts), Some(upload)) = (self.counts.get(), self.upload.get()) else {
+            return;
+        };
+        let send = quit_send(counts, upload.as_ref(), now(), QUIT_SEND_WAIT);
+        if !tauri::async_runtime::block_on(send) {
+            tracing::debug!("the usage counts' send at quit got no answer in time; kept for later");
+        }
+    }
 }
 
 /// The app's counts as the setup pump sees them: `app`'s [`CountsState`], looked up per count
@@ -270,7 +296,8 @@ pub(crate) fn start<R: Runtime>(app: &AppHandle<R>, opened: Opened) {
     };
     state.start(opened.0.clone(), opened.1.clone());
     let cell = bridge.cell();
-    state.run_ticker(|| spawn_ticker(opened, HttpsUpload::new(), cell));
+    let upload = Arc::clone(state.upload.get_or_init(|| Arc::new(HttpsUpload::new())));
+    state.run_ticker(|| spawn_ticker(opened, upload, cell));
 }
 
 /// The crash switch as the host holds it now (`GetSettings`, through
@@ -291,14 +318,17 @@ pub(crate) async fn host_switch(cell: &HostCell) -> Option<Switch> {
 /// ends by itself: the exit aborts it ([`CountsState::stop_ticker`]).
 pub(crate) fn spawn_ticker(
     (counts, crashes): Opened,
-    upload: HttpsUpload,
+    upload: Arc<HttpsUpload>,
     cell: Arc<HostCell>,
 ) -> JoinHandle<()> {
     tauri::async_runtime::spawn(async move {
         loop {
-            tick_once(&counts, &upload, now(), host_counts_on(&cell)).await;
+            tick_once(&counts, upload.as_ref(), now(), host_counts_on(&cell)).await;
             let cell = &cell;
-            crash_tick(&crashes, &counts, &upload, now(), move || host_switch(cell)).await;
+            crash_tick(&crashes, &counts, upload.as_ref(), now(), move || {
+                host_switch(cell)
+            })
+            .await;
             async_io::Timer::after(TICK).await;
         }
     })
@@ -357,6 +387,22 @@ pub async fn tick_once(
         on || counts.switch_generation() != since
     })
     .await;
+}
+
+/// The send at quit at `now` through `upload` (`clauseo_counts::send_at_quit`), dropped once
+/// `wait` has passed. True when it ended in time, with or without a POST; a dropped send changes
+/// no day.
+pub(crate) async fn quit_send(
+    counts: &Counts,
+    upload: &dyn Upload,
+    now: Time,
+    wait: Duration,
+) -> bool {
+    let send = std::pin::pin!(send_at_quit(counts, upload, now));
+    matches!(
+        select(send, async_io::Timer::after(wait)).await,
+        Either::Left(_)
+    )
 }
 
 /// The focus of `main` or the `settings` window, for `time_open`.

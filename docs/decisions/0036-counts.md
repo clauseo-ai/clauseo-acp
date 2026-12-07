@@ -263,6 +263,78 @@ cells, the weekly tally, the queue and the sender. Its row bans `matters`, `acp`
   reaches the next day report or tally after a restart; calling `Counts::set_about` when either
   changes is a later pull request.
 
+## Amendment 2026-12-07: the send at quit
+
+- **Context.** On 2026-12-07 the counts database held no v0.1.0 report from anyone, though
+  v0.1.0 had 42 installer downloads since 2026-12-01. The design caused it: a day went only
+  after it closed at UTC midnight, and only from a running app. A lawyer who used Clauseo in one
+  session and never opened it again left the day in `today.json` for a run that never came.
+- **At quit** the app sends the open day's report so far, with the closed days still queued, in
+  one `POST /v1/counts` (at most 7 days, today last; closed days are cut first to fit). An open
+  day that counted nothing (a session that ran past midnight in the background) leaves the
+  closed days to go alone. It goes after the host has stopped, the last tick has saved and the
+  spawn gate has closed (`quit::stop_steps`, after `settle::starts`), on the quit's own thread,
+  and the quit gives it at most 2 s (`counts::QUIT_SEND_WAIT`), then drops it. The open
+  day stays open: its next send, at the next quit or once it closes, carries the whole day so
+  far.
+- **What its answer does.** A 2xx takes the closed days out of the queue. Anything else, a
+  `400` included, or no answer within the 2 s, changes nothing: every day stays as it was, and
+  the daily send takes the closed ones as before (where a `400` still drops them). A POST of the
+  tick task still in flight at quit is dropped with the task; its days go again in the send at
+  quit.
+- **Not sent at quit:** with counts off (the switch or policy: `Counts::at_quit` reads the
+  counts' own mode, as the host's off sets it, since the host has stopped by then), before the
+  first act (a welcome-only quit counts in memory only), within an hour after a crash report
+  (as every day send keeps) or a tally POST of this run (as a tally keeps from a day try), or
+  with nothing to send.
+- **The schema** takes today: `DayReport::check` now accepts a day 0 to 14 days before the
+  Worker's today (was 1 to 14). A day after today is still refused. No new field, so the schema
+  stays 1; the snapshot changes only in `DayReport`'s description.
+- **The Worker replaces the row.** `report`'s key was already `(install, day)`; its insert, an
+  `INSERT OR IGNORE`, is now an upsert that replaces the row when the new report differs and its
+  counts (the sum of its cells' `n`) are at least the stored row's. So each later, fuller send of
+  a day ends as one row holding the whole day, never added to the earlier one, and an older,
+  smaller report of the day (a `today.json` whose save failed) leaves the fuller row. The cron's
+  `day_cell` fill now first deletes, for the last 15 days, groups no report holds any more (a
+  replaced row's old cells or version), which a replacement can leave. `install_week` and
+  `rollup` take only days at least 15 days old, which no report can replace; `day_cell` and
+  `active` leave today out, whose reports at the 03:00 UTC cron are only the quits since
+  midnight. A tie goes to the later arrival: an older report of the day with the same total but
+  a shorter `time_open` bucket or the version from before an update replaces the fuller one.
+  That needs a failed save of `today.json` and is left as it is.
+- **Without the closed day's delay.** At the first tick, closed days waiting go at once instead
+  of 0 to 10 minutes later. After a midnight the delay stays.
+
+### What it costs in privacy
+
+- **A quit roughly shows when the app closed.** The POST leaves at quit, not at a random moment,
+  so anyone who sees the request (the firm's proxy, the network, Cloudflare's edge) sees about
+  when Clauseo closed, and with the first-tick change about when it started with days waiting.
+  The Worker still stores no time received and no request metadata. But a row now changes after
+  it is first written, and D1's Time Travel (7 days on Workers Free, 30 on Paid; it cannot be
+  turned off) restores to a chosen minute, so restores can show, to about the minute, when a row
+  changed: when an install quit on a given day, as they already showed when rows arrived.
+- **Today's counts leave before the day ends**, so the server holds a partial day for an install
+  that is still working; the full day replaces it later.
+- **Turning counts off no longer holds back the day so far.** A lawyer who quits at 11:00, opens
+  Clauseo again and turns counts off has already sent the morning's counts at the quit. Before
+  this, the off deleted them before they ever left the machine. The off still deletes everything
+  on the machine and sends nothing more.
+- **More requests per install.** Each quit adds a day POST, so the 3,000-a-day cap on
+  `/v1/counts` is reached sooner; a request past it gets `429` and the app keeps its days.
+- **The hour between a crash report and a counts POST** is kept in memory for one run, as
+  before: a crash report sent soon after the next start can come within an hour of the send at
+  the quit before it. The daily send already had this gap across a restart; the send at quit
+  makes it more likely.
+
+### Deploy order
+
+The Worker deploys before the app release that sends at quit. A Worker without this change
+refuses a today report with `400` (before it touches D1, so not against the daily cap); the
+app treats a `400` at quit as no answer and keeps every day, so nothing is lost. The daily
+send still delivers closed days; only the send at quit counts nothing until the Worker is
+deployed.
+
 ## Status
 
 proposed

@@ -15,7 +15,7 @@
 //!
 //! - [`schema::Event`], one variant per event with its fields as closed types, and the payload
 //!   types, each [`schema::Closed`].
-//! - [`Counts`] (client): `open`, `bump`, `set_foreground`, `tick`, `due`, `sent`,
+//! - [`Counts`] (client): `open`, `bump`, `set_foreground`, `tick`, `due`, `at_quit`, `sent`,
 //!   `set_enabled`, `first_act`, `set_about`, and `consented`, `mode`, `today`,
 //!   `queued_days`, `install_id`; with [`About`], [`Mode`], [`Post`], [`PostId`], [`Outcome`],
 //!   and [`FIRST_ACT`], the marker's name.
@@ -23,7 +23,8 @@
 //!   under `<data_dir>/crash/`, its `crash` tally cell, its queue and [`send_crash_due`];
 //!   with [`Switch`], [`Pending`], [`CrashPost`], [`native_line`] for a native crash handler,
 //!   and [`source_file`] and [`area_of_thread`] for the panic hook.
-//! - [`Upload`], [`UploadPath`], [`UploadError`] and [`send_due`] (client): the network seam,
+//! - [`Upload`], [`UploadPath`], [`UploadError`], [`send_due`] and [`send_at_quit`] (client):
+//!   the network seam,
 //!   which desktop implements with `reqwest` and S22 reuses; [`os_seed`] seeds the send delays.
 //!
 //! # Invariants
@@ -94,4 +95,4 @@ pub use sender::{Cancelled, Outcome, Post, PostId};
 #[cfg(feature = "client")]
 pub use store::FIRST_ACT;
 #[cfg(feature = "client")]
-pub use upload::{Upload, UploadError, UploadPath, send_due};
+pub use upload::{Upload, UploadError, UploadPath, send_at_quit, send_due};

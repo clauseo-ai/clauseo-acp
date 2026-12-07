@@ -19,7 +19,7 @@ after(async () => {
 const reportRows = (install) => worker.sql(`SELECT * FROM report WHERE install = '${install}' ORDER BY day`);
 const rateTotal = () => worker.sql("SELECT COALESCE(SUM(n), 0) AS n FROM rate")[0].n;
 
-test("the crate's example day is stored once, as its fields and canonical cells", async () => {
+test("the crate's example day is stored once per install and day, as its fields and canonical cells", async () => {
   const body = { days: [dayJson()] };
   assert.equal((await worker.post("/v1/counts", body)).status, 204);
   const [row] = reportRows(INSTALL);
@@ -39,12 +39,37 @@ test("the crate's example day is stored once, as its fields and canonical cells"
   );
   assert.ok(!/\s/.test(row.cells), "no whitespace in the stored cells");
 
-  // Sent again, and again with other cells: 204 each time, and the first row stays as it was.
+  // Sent again as it was: 204, and the row stays as it was.
   assert.equal((await worker.post("/v1/counts", body)).status, 204);
-  const changed = dayJson();
-  changed.cells.app_opened[0].n = 9;
-  assert.equal((await worker.post("/v1/counts", { days: [changed] })).status, 204);
   assert.deepEqual(reportRows(INSTALL), [row]);
+});
+
+test("a day sent again with more in it replaces its row, never adds to it; a smaller one later leaves it", async () => {
+  const install = uuid();
+  const cells = (opened, extra = {}) => ({ app_opened: [{ launch: "cold", n: opened }], ...extra });
+  const send = async (daysAgo, sent) => {
+    const report = { ...dayJson({ daysAgo, install }), cells: sent };
+    assert.equal((await worker.post("/v1/counts", { days: [report] })).status, 204);
+  };
+  const stored = () => reportRows(install).map((row) => ({ day: row.day, cells: JSON.parse(row.cells) }));
+
+  // Today, as the app sends it at quit: taken.
+  await send(0, cells(1));
+  assert.deepEqual(stored(), [{ day: day(0), cells: cells(1) }]);
+  // The same day at the next quit, whole so far: one row, with the later counts, not 1 + 3.
+  const fuller = cells(3, { time_open: [{ bucket: "lt_1h", n: 1 }] });
+  await send(0, fuller);
+  assert.deepEqual(stored(), [{ day: day(0), cells: fuller }]);
+  // An older, smaller report of the day arriving after it: the fuller row stays.
+  await send(0, cells(2));
+  assert.deepEqual(stored(), [{ day: day(0), cells: fuller }]);
+  // The same counts with another bucket (more time open): replaced.
+  const longer = cells(3, { time_open: [{ bucket: "lt_3h", n: 1 }] });
+  await send(0, longer);
+  assert.deepEqual(stored(), [{ day: day(0), cells: longer }]);
+  // A day not begun yet on the Worker's clock is refused.
+  const tomorrow = { ...dayJson({ install }), day: day(-1) };
+  assert.equal((await worker.post("/v1/counts", { days: [tomorrow] })).status, 400);
 });
 
 test("seven days in one request are seven rows; Linux leaves os_major NULL", async () => {
@@ -74,7 +99,6 @@ test("anything outside the schema is 400 with an empty body, and never touches D
     "an unknown error_shown.code": edited((d) => (d.cells.error_shown[0].code = "agent.made_up")),
     "error_shown.code unknown": edited((d) => (d.cells.error_shown[0].code = "unknown")),
     "a day 15 days old": edited((d) => (d.day = day(15))),
-    "today": edited((d) => (d.day = day(0))),
     "a day in the future": edited((d) => (d.day = day(-1))),
     "8 days": { days: [8, 7, 6, 5, 4, 3, 2, 1].map((daysAgo) => dayJson({ daysAgo, install })) },
     "no days": { days: [] },

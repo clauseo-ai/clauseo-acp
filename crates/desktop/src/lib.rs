@@ -523,8 +523,9 @@ fn start_host<R: Runtime>(
 
 /// Stops the usage counts' task, then, off the UI thread, the agents' jobs (`Agents::shutdown`,
 /// at most [`AGENTS_STOP_WAIT`]) and the host (waits for its start, shuts it down, joins it),
-/// flushes the log, saves the counts, installs an update when the host stopped for one
-/// (`update::after_host`, which then restarts the app), then exits with `code`.
+/// flushes the log, saves the counts and makes their send at quit, installs an update when the
+/// host stopped for one (`update::after_host`, which then restarts the app), then exits with
+/// `code`.
 fn stop_host_then_exit<R: Runtime>(app: &AppHandle<R>, exit: Arc<Exit>, code: i32) {
     // The counts' task first, so no tick asks a host that is shutting down (`counts.rs`).
     if let Some(counts) = app.try_state::<counts::CountsState>() {

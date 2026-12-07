@@ -12,7 +12,8 @@ use super::{Day, Week};
 
 /// The most day reports in one request.
 pub const MAX_DAYS_PER_BATCH: usize = 7;
-/// How old a day may be when it is sent: at most 14 days before today.
+/// How old a day may be when it is sent: at most 14 days before today. Today itself may be sent
+/// too, at quit, and is replaced by each later send of it.
 pub const MAX_DAY_AGE: i64 = 14;
 /// How old a tally's week may be when it is sent: at most 4 weeks before this one.
 pub const MAX_TALLY_AGE_WEEKS: i64 = 4;
@@ -25,7 +26,7 @@ pub const MAX_TALLY_GZIP: usize = 4_000;
 /// See [`MAX_TALLY_GZIP`].
 pub const MAX_TALLY_JSON: usize = 16_000;
 
-/// One install's counts for one finished UTC day.
+/// One install's counts for one UTC day: a finished one, or today's so far (the send at quit).
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(test, derive(schemars::JsonSchema))]
@@ -147,10 +148,11 @@ pub enum Invalid {
 }
 
 impl DayReport {
-    /// The schema's rules beyond its types, for a report sent when `today` is the UTC day.
+    /// The schema's rules beyond its types, for a report sent when `today` is the UTC day: its
+    /// day is today or at most 14 days before it.
     pub fn check(&self, today: Day) -> Result<(), Invalid> {
         let age = today.days_since(self.day);
-        if !(1..=MAX_DAY_AGE).contains(&age) {
+        if !(0..=MAX_DAY_AGE).contains(&age) {
             return Err(Invalid::OutOfWindow);
         }
         Platform::from_parts(self.os, self.os_major).ok_or(Invalid::Platform)?;

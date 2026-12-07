@@ -255,36 +255,22 @@ impl State {
         }
         self.close_weeks(day.week());
         self.drop_old(day);
-        self.sender.start(now, &mut self.rng);
+        if !self.sender.started() {
+            let waiting = crate::sender::sendable(self, day).next().is_some();
+            self.sender.start(now, waiting, &mut self.rng);
+        }
     }
 
     /// Turns the open day into a queued report, unless it counted nothing.
     fn close_day(&mut self) {
-        let today = std::mem::take(&mut self.today);
-        self.today.steps = today.steps;
+        let mut today = std::mem::take(&mut self.today);
+        self.today.steps = std::mem::take(&mut today.steps);
         self.today.posted = today.posted;
         self.dirty = true;
-        let (Some(day), Some(install)) = (today.day, self.install) else {
+        let Some(report) = self.report_of(&today) else {
             return;
         };
-        let mut counter = today.counter;
-        counter.set_time_open(today.foreground_secs);
-        if counter.is_empty() {
-            return;
-        }
-        let about = self.about;
-        let report = DayReport {
-            schema: SchemaVersion::V1,
-            install,
-            day,
-            version: about.version,
-            channel: about.channel,
-            os: about.platform.os(),
-            os_major: about.platform.os_major(),
-            arch: about.arch,
-            language: about.language,
-            cells: counter.to_cells(),
-        };
+        let day = report.day;
         if self.mode == Mode::Saving {
             // A failed write keeps the report in memory, and the sender sends it from there.
             self.pending.push(Op::Queued(report.clone()));
@@ -295,6 +281,36 @@ impl State {
                 self.forget_day(oldest);
             }
         }
+    }
+
+    /// The report of `today` as it stands, `time_open` included; none when it has no day, the
+    /// install no id, or it counted nothing.
+    fn report_of(&self, today: &Today) -> Option<DayReport> {
+        let (day, install) = (today.day?, self.install?);
+        let mut counter = today.counter.clone();
+        counter.set_time_open(today.foreground_secs);
+        if counter.is_empty() {
+            return None;
+        }
+        let about = self.about;
+        Some(DayReport {
+            schema: SchemaVersion::V1,
+            install,
+            day,
+            version: about.version,
+            channel: about.channel,
+            os: about.platform.os(),
+            os_major: about.platform.os_major(),
+            arch: about.arch,
+            language: about.language,
+            cells: counter.to_cells(),
+        })
+    }
+
+    /// The open day's report so far, as the send at quit carries it: the same day, sent again
+    /// later with more in it, replaces it on the server.
+    pub(crate) fn today_report(&self) -> Option<DayReport> {
+        self.report_of(&self.today)
     }
 
     /// Closes every open tally of a week before `this_week`, with its own id and a random

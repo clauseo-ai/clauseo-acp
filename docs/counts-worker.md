@@ -31,15 +31,20 @@ The Worker checks a request in this order and stops at the first step that fails
    refused.
 5. The schema: `clauseo-counts`' own `parse_batch`, `parse_tally` or `parse_crash`, the
    functions and types the app writes with. An unknown field, an unknown value (an unknown `error_shown.code` too), a
-   number past its cap, a day older than 14 days or not yet over, more than 7 days, a tally week
+   number past its cap, a day older than 14 days or after today (today itself is taken: the app
+   sends it at quit), more than 7 days, a tally week
    older than 4 weeks or not yet over, or an `install` field in a tally is refused. "Today" and
    "this week" come from the Worker's clock.
 6. The daily cap ([below](#the-daily-caps)), or for a crash report the hourly one.
 7. The insert.
 
 Steps 1 to 5 never touch the database. A refusal in steps 2 to 5 is `400` with an empty body, so
-it does not say what was wrong. A stored request gets `204`. A day or tally sent again also gets
-`204` and changes nothing.
+it does not say what was wrong. A stored request gets `204`. A tally sent again also gets `204`
+and changes nothing. A day sent again gets `204` and replaces its row when it differs and its
+counts (the sum of its cells' `n`) are at least the stored row's; a smaller one leaves the row
+as it was. The app sends a day more than once: today's so far at each quit, then the whole day
+once it closes (decision 0036, "Amendment 2026-12-07"), so the fullest report stands and its
+counts are never added to an earlier one.
 
 The lists of allowed values are the crate's, built into the Worker when it deploys. A new value
 in `crates/counts` (or a new error code in `crates/protocol`) reaches the Worker with the next
@@ -148,7 +153,7 @@ installs it says.
 
 The deletes go by the first hex digit of the key, `0` to `f`: 16 ranges for `report`, 16 for
 `tally`, and one each for `install_week`, `crash`, `rate`, `day_cell` and `cron_status`.
-With the five fill statements and the health row that is 43 statements a run (Workers Free
+With the six fill statements and the health row that is 44 statements a run (Workers Free
 allows 50 D1 queries a run). No statement returns rows, so a run costs the Worker the same CPU
 at any backlog, and one run clears it all. A statement that fails does not stop the ones after
 it, so a failing fill never holds back a delete. `/dash` shows the failures (below).
@@ -174,13 +179,16 @@ query at 300 installs.
 
 - `day_cell` is recomputed for the last 15 days (a report may still arrive for them) and for
   any day it has no row for. A group is written only when its numbers changed, so a quiet day
-  writes nothing.
-- `active` is emptied and recomputed from every report kept, about a hundred rows.
+  writes nothing. Before it, groups of those 15 days that no report holds any more are deleted:
+  a replaced row's old cells or version can leave one. Today is left out: its reports so far
+  are the sends at quit before 03:00 UTC, and the next run takes the day whole.
+- `active` is emptied and recomputed from every report kept but today's, about a hundred rows.
 - Both show what the last run saw: yesterday's reports appear after 03:00 UTC.
 
 D1's Time Travel can also restore the database to any point in the last 7 days on Workers Free
 (30 days on Workers Paid), and it cannot be turned off. So a deleted row can be recovered for
-that long, and a restore to an earlier point can show roughly when rows arrived. There are no
+that long, and a restore to an earlier point can show roughly when rows arrived, or when a
+replaced row changed: to about the minute, when an install quit that day. There are no
 other backups or exports.
 
 ## The views

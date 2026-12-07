@@ -180,7 +180,7 @@ fn a_backlog_larger_than_any_range_is_cleared_in_one_run_and_kept_rows_stay() {
 fn a_run_deletes_first_then_fills_within_the_budget() {
     let statements = plan(monday()).unwrap();
     assert_eq!(statements.len(), PLAN);
-    assert_eq!(PLAN, 42);
+    assert_eq!(PLAN, 43);
     assert_eq!(statements[..STATEMENTS], deletes(monday()).unwrap()[..]);
     assert_eq!(
         statements[STATEMENTS..],
@@ -197,6 +197,7 @@ fn a_run_deletes_first_then_fills_within_the_budget() {
         [
             Step::FillWeek,
             Step::FillMonth,
+            Step::FillDay,
             Step::FillDay,
             Step::FillActive,
             Step::FillActive
@@ -220,7 +221,8 @@ fn a_delete_never_takes_a_row_a_fill_could_still_use() {
             .find(|(sql, _)| *sql == DELETE_REPORTS)
             .map(|(_, values)| text(&values[2]).parse().unwrap())
             .unwrap();
-        // CLEAR_ACTIVE and FILL_ACTIVE take no range: they read only what the deletes kept.
+        // CLEAR_ACTIVE takes no range, and FILL_ACTIVE only today: they read what the deletes
+        // kept.
         for (_, values) in fills(today).unwrap().iter().filter(|(_, v)| !v.is_empty()) {
             let first: Day = text(&values[0]).parse().unwrap();
             assert!(first >= report_cut, "{today}: a fill reads from {first}");

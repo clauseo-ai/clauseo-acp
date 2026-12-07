@@ -65,6 +65,16 @@ impl HttpsUpload {
         }
     }
 
+    /// The app's client settings to a plain-HTTP server on 127.0.0.1 at `port`, with HTTPS only
+    /// relaxed and no proxy: for tests alone.
+    #[cfg(test)]
+    pub(crate) fn plain_http(port: u16) -> HttpsUpload {
+        HttpsUpload {
+            client: builder().https_only(false).no_proxy().build().ok(),
+            endpoint: Some(format!("http://127.0.0.1:{port}")),
+        }
+    }
+
     /// The POST of `gzip_body` to `path`, as it goes; none with no endpoint.
     fn request(&self, path: UploadPath, gzip_body: Vec<u8>) -> Option<reqwest::Request> {
         let endpoint = self.endpoint.as_ref()?;
