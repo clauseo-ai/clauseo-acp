@@ -37,8 +37,8 @@ const noop = () => {};
  * tried on every step, not only on the first. */
 function recording(outcome: WordOutcome = "cancelled") {
   const sent: { ids: number[][]; drawn: string[] } = { ids: [], drawn: [] };
-  const write = (ids: readonly number[], drawn: string) => {
-    sent.ids.push([...ids]);
+  const write = (shown: readonly { ids: number[] }[], drawn: string) => {
+    sent.ids.push(shown.flatMap((x) => x.ids));
     sent.drawn.push(drawn);
     return Promise.resolve(outcome);
   };
@@ -188,23 +188,15 @@ test("rule 1: what the host decides as one is one step, every piece of it ringed
   await everyWay(1);
   expect(sent.ids.every((x) => x.length !== 1 || x[0] !== 1)).toBe(true);
   expect(sent.ids.filter((x) => x.join() === "1,2").length).toBe(6);
-  // the host groups 4 with an id the page holds no change for: 4 is not decided here, from any way
+  // the host groups 4 with an id the page holds no change for: the page sends 4 as shown, never 77, and the host
+  // refuses a change shown in part (word.not_as_shown)
   sent.ids = [];
   await show(await twoHands(), { review, revisions: [[1, 2], [3], [4, 77], [5]] });
   await everyWay(4);
-  expect(ids(sent).has(4)).toBe(false);
   expect(ids(sent).has(77)).toBe(false);
-  // the bar says why where it stands on it, with the way to Word
-  await key("ArrowDown");
-  await key("ArrowDown");
-  expect(said()).toBe(
-    "This change is tied to changes not shown here. Open the file in Word to decide it.",
-  );
-  expect($("[data-testid=wv-tied-word]")).not.toBeNull();
-  expect(($("[data-testid=wv-accept]") as HTMLButtonElement).disabled).toBe(true);
 });
 
-test("rule 1, in a narrow pane: the flag's card decides only what the bar may", async () => {
+test("rule 1, in a narrow pane: the flag's card sends what the bar would, and never an id the page does not show", async () => {
   const width = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientWidth");
   Object.defineProperty(HTMLElement.prototype, "clientWidth", {
     configurable: true,
@@ -222,17 +214,13 @@ test("rule 1, in a narrow pane: the flag's card decides only what the bar may", 
     expect($("[data-testid=wv-change-card]")).not.toBeNull();
     await press(card("Accept"));
     expect(sent.ids).toEqual([[1, 2]]);
-    // the next is tied: its card's keys are off, and pressing them sends nothing
+    // the next, grouped by the host with 77: sent as the page shows it, 3 alone
     await key("ArrowDown");
     await press(flag());
     expect($("[data-testid=wv-change-card]")).not.toBeNull();
     await press(card("Accept"));
-    await press(card("Reject"));
-    expect(sent.ids).toEqual([[1, 2]]);
-    await key("ArrowDown");
-    await press(flag());
-    await press(card("Reject"));
-    expect(sent.ids).toEqual([[1, 2], [4]]);
+    expect(sent.ids[1]).toEqual([3]);
+    expect(sent.ids.flat()).not.toContain(77);
   } finally {
     if (width !== undefined) Object.defineProperty(HTMLElement.prototype, "clientWidth", width);
   }
@@ -255,6 +243,18 @@ test("rule 1: the bar never says no changes are left while the file holds one, b
   await show(await elsewhere(), { review });
   await press($("[data-testid=wv-accept]"));
   expect(said()).toBe("Accepted. No changes left here · Changes not shown here: 1");
+});
+
+test("review 8, blocker 6: filtered, with one of the person's own in a part the page doesn't draw, never 'No changes left from' them", async () => {
+  const { review } = recording("done");
+  await show(await elsewhere(true, "Asha Rao", true), { review });
+  await choose("Asha Rao");
+  await press($("[data-testid=wv-accept]"));
+  expect(said()).toBe("Accepted. No changes left here from Asha Rao · Changes not shown here: 1");
+  // and Accept all is off: the host would refuse a set the page did not show whole
+  expect(($("[data-testid=wv-accept-all]") as HTMLButtonElement | null)?.disabled ?? true).toBe(
+    true,
+  );
 });
 
 // ---------- rule 2: nothing across a change of document ----------
@@ -292,7 +292,7 @@ test("rule 2: from the moment a newer version is known until its page is whole, 
   expect(sent.drawn).toEqual(["2"]);
 });
 
-test("rule 2: after a reload the change in hand is the same change, found by an exact match then, never the one now at its old place", async () => {
+test("rule 2: a reload that changes the changes puts none in hand, never the one now at its old place", async () => {
   const { sent, review } = recording();
   const rest =
     p(r("The tenant ") + ins(1, "Asha", r("shall"))) +
@@ -311,9 +311,9 @@ test("rule 2: after a reload the change in hand is the same change, found by an 
       version: "2",
     },
   );
-  expect(ringed()).toEqual(["due monthly"]);
-  expect(said()).toBe("Change 3 of 4");
-  // and it is gone: nothing in hand, the bar says the file changed, no way sends
+  expect(ringed()).toEqual([]);
+  expect(said()).toBe("This file changed, so no change is in hand.");
+  // and it is gone: still nothing in hand, the bar says the file changed, no way sends
   await show(
     await docx({ body: p(r("Preamble ") + ins(4, "Ben", r("new words"))) + p(r("Rent")) + filler }),
     { review, version: "3" },
@@ -353,8 +353,8 @@ test("rule 2: after a reload puts a change in hand, a press aimed before it is h
 test("rule 2: a decision on its way holds every other: a press repeated from the keyboard, the card's, Accept all", async () => {
   let finish: (o: WordOutcome) => void = noop;
   const calls: number[][] = [];
-  const write = (ids: readonly number[]) => {
-    calls.push([...ids]);
+  const write = (shown: readonly { ids: number[] }[]) => {
+    calls.push(shown.flatMap((x) => x.ids));
     return new Promise<WordOutcome>((res) => (finish = res));
   };
   const review = { ...recording().review, accept: write, reject: write };

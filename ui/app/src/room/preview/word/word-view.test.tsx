@@ -43,6 +43,8 @@ type Calls = {
   accept: number[][];
   reject: number[][];
   all: number;
+  /** What each Accept all sent: its ids and whose set. */
+  whole: { ids: number[]; only: string | null }[];
   undo: number;
   asked: string[];
   opened: number;
@@ -60,6 +62,7 @@ async function mount(
     accept: [],
     reject: [],
     all: 0,
+    whole: [],
     undo: 0,
     asked: [],
     opened: 0,
@@ -84,18 +87,19 @@ async function mount(
     onCollapse: () => {},
     onOpenInWord: () => void calls.opened++,
     review: {
-      accept: (ids, drawn) => {
-        calls.accept.push([...ids]);
+      accept: (shown, drawn) => {
+        calls.accept.push(shown.flatMap((x) => x.ids));
         calls.drawn.push(drawn);
         return Promise.resolve(outcome);
       },
-      reject: (ids, drawn) => {
-        calls.reject.push([...ids]);
+      reject: (shown, drawn) => {
+        calls.reject.push(shown.flatMap((x) => x.ids));
         calls.drawn.push(drawn);
         return Promise.resolve(outcome);
       },
-      acceptAll: (drawn) => {
+      acceptAll: (shown, only, drawn) => {
         calls.all++;
+        calls.whole.push({ ids: shown.flatMap((x) => x.ids), only });
         calls.drawn.push(drawn);
         return Promise.resolve(outcome);
       },
@@ -194,22 +198,21 @@ test("Accept and Reject name the change in hand's ids; the keys step, accept and
   await key("ArrowUp");
   await key("a");
   expect(calls.accept).toEqual([[1], [1]]);
-  // Accept all: the ids of every change on screen, through Accept; the host's every-change path never called
+  // Accept all: every change on screen, as shown, as everyone's set
   await press($("[data-testid=wv-accept-all]"));
-  expect(calls.all).toBe(0);
-  expect(calls.accept).toHaveLength(3);
+  expect(calls.all).toBe(1);
   // the notice's changes are ids 1 to 9, every one drawn (8 and 9 the paragraph deleted whole)
-  expect(calls.accept[2]).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  expect(calls.whole).toEqual([{ ids: [1, 2, 3, 4, 5, 6, 7, 8, 9], only: null }]);
   // a key with Command held never decides
   await key("a", { metaKey: true });
-  expect(calls.accept).toHaveLength(3);
+  expect(calls.accept).toHaveLength(2);
   // nor one typed into Find's field
   await key("f", { metaKey: true });
   const field = host!.querySelector("[data-testid=wv-find-field]")!;
   await act(async () =>
     field.dispatchEvent(new KeyboardEvent("keydown", { key: "a", bubbles: true })),
   );
-  expect(calls.accept).toHaveLength(3);
+  expect(calls.accept).toHaveLength(2);
 });
 
 test("the paragraph deleted whole is one change with both its ids; what the host's grouping decides together is one step, ringed whole", async () => {
@@ -455,8 +458,8 @@ test("every write names the document on screen; the bar says Accepted only when 
   let said: "done" | "refused" | "cancelled" | "not-sent" | undefined = "not-sent";
   const ids: number[][] = [];
   const drawn: string[] = [];
-  const decide = (got: readonly number[], d: string) => {
-    ids.push([...got]);
+  const decide = (got: readonly { ids: number[] }[], d: string) => {
+    ids.push(got.flatMap((x) => x.ids));
     drawn.push(d);
     return said === undefined ? undefined : Promise.resolve(said);
   };
@@ -525,9 +528,9 @@ test("filtered to one person, Accept all names that person's changes only, and s
   const all = $("[data-testid=wv-accept-all]")!;
   expect(all.textContent).toBe("Accept all 2 from Priya Nair");
   await press(all);
-  // Priya's two changes (ids 5 and 6), through Accept; Accept all itself never called
-  expect(calls.all).toBe(0);
-  expect(calls.accept).toEqual([[5, 6]]);
+  // Priya's two changes (ids 5 and 6), as her set
+  expect(calls.whole).toEqual([{ ids: [5, 6], only: "Priya Nair" }]);
+  expect(calls.accept).toEqual([]);
 });
 
 test("a link's address goes out with the words the lawyer sees on it", async () => {
@@ -562,7 +565,7 @@ test("a reply's words stay unless the tab says it was written; Undo takes back t
   expect(undone).toBe(1);
 });
 
-test("after a reload the change in hand is the same change, even renumbered; never another that took its id", async () => {
+test("after a reload that renumbers the changes nothing is in hand: never another that took its id", async () => {
   const file = (a: number, b: number, bWords: string, bWho = "Asha") =>
     docx({
       body:
@@ -574,11 +577,13 @@ test("after a reload the change in hand is the same change, even renumbered; nev
   const { rerender } = await mount(() => Promise.resolve(bytes.slice().buffer));
   await key("ArrowDown");
   expect($("[data-testid=wv-review-said]")?.textContent).toBe("Change 2 of 3");
-  // Word saved the file and numbered every id again: still the second change
+  // Word saved the file and numbered every id again: the changes are not as they were, so nothing is in hand
   bytes = await file(11, 12, "second");
   await rerender("v2");
-  expect($("[data-testid=wv-review-said]")?.textContent).toBe("Change 2 of 3");
-  expect($(".wv-ring")?.textContent).toBe("second");
+  expect($("[data-testid=wv-review-said]")?.textContent).toBe(
+    "This file changed, so no change is in hand.",
+  );
+  expect($(".wv-ring")).toBeNull();
   // another person's change now holds its id, and the second is gone: nothing in hand, Accept waits for a press
   bytes = await file(11, 12, "other words", "Ben");
   await rerender("v3");
@@ -586,7 +591,7 @@ test("after a reload the change in hand is the same change, even renumbered; nev
   expect($(".wv-ring")).toBeNull();
 });
 
-test("an id used again in another part is another change: drawn, inked and filtered as its own, and decided with the other, as the host decides an id wherever it is", async () => {
+test("an id used again in another part is another change: drawn, inked and filtered as its own, and sent as shown, for the host to refuse the id they share", async () => {
   const sect = `<w:sectPr><w:headerReference w:type="default" r:id="rIdH"/><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708"/></w:sectPr>`;
   const bytes = await docx({
     body: p(r("Body ") + ins(3, "Asha Rao", r("body words"))) + sect,
@@ -600,16 +605,13 @@ test("an id used again in another part is another change: drawn, inked and filte
   // two inks: Ben's header words are not drawn in Asha's
   const [head, body] = $$("ins.r-ins");
   expect(new Set([head?.dataset["a"], body?.dataset["a"]]).size).toBe(2);
-  // filtered to Ben: his header words in hand, and never decided here, as id 3 would decide Asha's too
+  // filtered to Ben: his header words in hand, sent as shown; id 3 would decide Asha's too, so the host refuses an id
+  // two changes share (word.change_id_shared)
   await setValue($<HTMLSelectElement>("[data-testid=wv-only]")!, "Ben Cole");
   await key("ArrowDown");
   expect($$(".wv-ring").map((e) => e.textContent)).toEqual(["header words"]);
-  expect($("[data-testid=wv-review-said]")?.textContent).toBe(
-    "This change is tied to changes not shown here. Open the file in Word to decide it.",
-  );
-  expect(($("[data-testid=wv-accept]") as HTMLButtonElement).disabled).toBe(true);
   await key("a");
-  expect(calls.accept).toEqual([]);
+  expect(calls.accept).toEqual([[3]]);
 });
 
 test("a block kept across a reload still names its change rightly when a change is added before it", async () => {
@@ -622,7 +624,9 @@ test("a block kept across a reload still names its change rightly when a change 
   bytes = await docx({ body: p(r("First ") + ins(4, "Asha", r("new words"))) + later });
   await rerender("v2");
   expect($$(".wv-sbody > .wp")[1]).toBe(kept);
-  expect($("[data-testid=wv-review-said]")?.textContent).toBe("Change 2 of 2");
+  expect($$(".wv-ring")).toEqual([]);
+  await key("ArrowDown");
+  await key("ArrowDown");
   expect($$(".wv-ring").map((e) => e.textContent)).toEqual(["kept words"]);
   await key("ArrowUp");
   expect($$(".wv-ring").map((e) => e.textContent)).toEqual(["new words"]);

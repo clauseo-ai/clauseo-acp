@@ -10,12 +10,14 @@ import { single } from "./keys.ts";
 
 /** What the bar says after a decision: what it did and how many are left (under a filter, the person's); `kept` once
  * the file it changed has come back, so the next change on disk (someone else's) drops it. `changed`: the write was
- * refused because the file changed after it was drawn, and the page now shows it as it is. `tied`: nothing was sent,
- * as the change is tied to one the view doesn't show. `lost`: a reload left the change in hand matching no change, or
- * more than one, so nothing is in hand. */
+ * refused because the file changed after it was drawn, and the page now shows it as it is. `unlike`: the host found
+ * what the page showed not to be what the file holds (decision record 0068): nothing was written, and the page draws
+ * the file again. `tied`: nothing was sent, as nothing of the change in hand is on the page. `lost`: a reload left
+ * nothing in hand. */
 export type Said =
   | { decision: "accept" | "reject"; left: number; kept?: boolean }
   | { changed: true; kept?: boolean; on?: string | null }
+  | { unlike: true; kept?: boolean; on?: string | null }
   | { tied: true; kept?: boolean }
   | { lost: true; kept?: boolean }
   | null;
@@ -36,12 +38,13 @@ export function WordReview({
   from = null,
   filter = null,
   onEveryone,
-  shownHere = null,
+  allHere = true,
   canDecide = true,
   tied = false,
   reading = false,
   drawn = null,
   unshown = 0,
+  theirsUnshown = 0,
   onOpenInWord,
   onUndo,
 }: {
@@ -65,9 +68,9 @@ export function WordReview({
    * file has none while others' remain; with none of theirs left, `onEveryone` shows everyone's again. */
   filter?: { name: string; others: number } | null;
   onEveryone?: () => void;
-  /** Accept all decides only the changes shown here, fewer than the file holds: how many. */
-  shownHere?: number | null;
-  /** The change in hand may be decided now (use-decide.ts's idsToSend): Accept and Reject are off where not. */
+  /** Every change of Accept all's set is shown here: the host refuses it otherwise, so it is off. */
+  allHere?: boolean;
+  /** The change in hand may be decided now (use-decide.ts): Accept and Reject are off where not. */
   canDecide?: boolean;
   /** The change in hand may never be decided here (an id it would send is a change not seen here): the bar says why,
    * with the way to Word. */
@@ -79,6 +82,9 @@ export function WordReview({
   drawn?: string | null;
   /** How many changes are in parts the view doesn't draw (never steps here), and the way to see them. */
   unshown?: number;
+  /** Filtered: how many of the person's own changes are not shown here, so the bar never says none of theirs is left
+   * while one is. */
+  theirsUnshown?: number;
   onOpenInWord?: () => void;
   onUndo: () => void;
 }) {
@@ -101,6 +107,14 @@ export function WordReview({
             lang,
             "This file changed after it was shown, so nothing was written. The page now shows it as it is.",
           );
+  else if (spoken !== null && "unlike" in spoken)
+    line =
+      spoken.on !== undefined && spoken.on === drawn
+        ? dw(lang, "What this page showed isn't what the file holds now, so nothing was written.")
+        : dw(
+            lang,
+            "What this page showed isn't what the file holds now, so nothing was written. The page now shows the file as it is.",
+          );
   else if (
     (spoken !== null && "tied" in spoken) ||
     (tied && (spoken === null || "decision" in spoken))
@@ -118,6 +132,12 @@ export function WordReview({
       line = accept
         ? dw(lang, "Accepted. {n} left from {name}", { n: spoken.left, name: by.name })
         : dw(lang, "Rejected. {n} left from {name}", { n: spoken.left, name: by.name });
+    // filtered, none of theirs left here while one of theirs is in a part the page doesn't draw: never "No changes
+    // left from" them (the others' are counted beside, under Changes not shown here or on the page)
+    else if (by !== null && theirsUnshown > 0)
+      line = accept
+        ? dw(lang, "Accepted. No changes left here from {name}", by)
+        : dw(lang, "Rejected. No changes left here from {name}", by);
     else if (by !== null && othersLeft)
       line = accept
         ? dw(lang, "Accepted. No changes left from {name}. {n} from others.", by)
@@ -147,7 +167,9 @@ export function WordReview({
           : spoken.left === 1
             ? dw(lang, "Rejected. 1 change left")
             : dw(lang, "Rejected. {n} changes left", n);
-  } else if (by !== null && total === 0 && othersLeft)
+  } else if (by !== null && total === 0 && theirsUnshown > 0)
+    line = dw(lang, "No changes left here from {name}", by);
+  else if (by !== null && total === 0 && othersLeft)
     line = dw(lang, "No changes left from {name}. {n} from others.", by);
   else if (by !== null && total === 0) line = dw(lang, "No changes left from {name}", by);
   // nothing to step through (every change in a part the page doesn't draw): never "Change 1 of 0"
@@ -279,7 +301,7 @@ export function WordReview({
         <Button
           kind="quiet"
           size="small"
-          disabled={reading || total === 0 || busy}
+          disabled={reading || total === 0 || busy || !allHere}
           onClick={single(onAcceptAll)}
           {...away(idle, "wv-accept-all")}
         >
@@ -287,11 +309,7 @@ export function WordReview({
             ? dw(lang, "Accept the one from {name}", { name: from.name })
             : from !== null && from.n > 1
               ? dw(lang, "Accept all {n} from {name}", { n: from.n, name: from.name })
-              : shownHere === 1
-                ? dw(lang, "Accept the one shown here")
-                : shownHere !== null && shownHere > 1
-                  ? dw(lang, "Accept all {n} shown here", { n: shownHere })
-                  : rdt(lang, "Accept all")}
+              : rdt(lang, "Accept all")}
         </Button>
       </span>
     </div>

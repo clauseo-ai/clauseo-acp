@@ -2,7 +2,8 @@
 //! lawyer's name, a resolve or a reopen, as one stetdoc edit of a private copy, then written into
 //! the folder between two checkpoints as a decision of tracked changes is (`decide`). The copy's
 //! version is checked first (`word.revisions_stale`), then that the copy holds the comment
-//! (`command.invalid` when it does not), then that Word does not hold the file
+//! (`command.invalid` when it does not), then that its thread is the one the page showed
+//! (`word.not_as_shown`, `shown.rs`), then that Word does not hold the file
 //! (`matter.file_locked`).
 
 use clauseo_matters::{CheckpointOutcome, Matter, ReplaceFile};
@@ -52,6 +53,7 @@ pub(super) fn write_comment(matter: &mut Matter, job: &RevisionsJob) -> Result<D
         version,
         comment,
         ref act,
+        ref shown,
         ref author,
         outside_edits,
         checkpoint,
@@ -86,6 +88,8 @@ pub(super) fn write_comment(matter: &mut Matter, job: &RevisionsJob) -> Result<D
             "the file holds no such comment",
         ));
     }
+    // the thread must be the one the page showed (`shown.rs`)
+    super::shown::thread_as_shown(&view, comment, shown)?;
     if clauseo_matters::held_open(matter.folder(), &job.path).is_some() {
         return Err(Error::Matters(clauseo_matters::Error::FileLocked {
             paths: vec![job.path.clone()],

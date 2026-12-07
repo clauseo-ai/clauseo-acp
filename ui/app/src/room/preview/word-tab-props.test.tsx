@@ -18,6 +18,10 @@ import { versionOfBytes } from "./doc-version.ts";
 import type { DocViewProps, OpenAt } from "./view.ts";
 import type { WordViewProps } from "./word/word-props.ts";
 
+/** A change and a thread as the page shows them: the host checks them, the tab only carries them. */
+const CHANGE = { ids: [4], kind: "insert" as const, author: "Asha Rao", text: "New" };
+const THREAD = { author: "Asha Rao", words: "Check the date.", anchor: "in advance" };
+
 const seen: { props: WordViewProps | null } = { props: null };
 vi.mock("./word/word-chunk.ts", () => ({
   WordView: (props: WordViewProps) => {
@@ -134,12 +138,12 @@ test("a decision names the hash of the bytes drawn, even when the list has read 
   expect(seen.props!.revisions).toBeNull();
   let outcome: unknown;
   await act(async () => {
-    outcome = await seen.props!.review!.accept([4], "a");
+    outcome = await seen.props!.review!.accept([CHANGE], "a");
   });
   expect(outcome).toBe("done");
   const sent = m.transport.only("dispatch").map((c) => c.command.command.decide_revisions);
   expect(sent).toEqual([
-    { matter: MATTER, path: "Reply.docx", version: drawn, ids: [4], decision: "accept" },
+    { matter: MATTER, path: "Reply.docx", version: drawn, shown: [CHANGE], decision: "accept" },
   ]);
   await act(async () => m.root.unmount());
 });
@@ -162,7 +166,7 @@ test("a version string two loads gave different bytes names no bytes, and nothin
   await m.draw();
   let outcome: unknown;
   await act(async () => {
-    outcome = await seen.props!.review!.accept([4], "a");
+    outcome = await seen.props!.review!.accept([CHANGE], "a");
   });
   expect(outcome).toBe("not-sent");
   expect(m.transport.only("dispatch")).toEqual([]);
@@ -175,8 +179,8 @@ test("a write named from a load the tab never hashed is not sent, and says so", 
   let decision: unknown;
   let reply: unknown;
   await act(async () => {
-    decision = await seen.props!.review!.acceptAll("never-loaded");
-    reply = await seen.props!.comments!.reply("11", "Agreed.", "never-loaded");
+    decision = await seen.props!.review!.acceptAll([CHANGE], null, "never-loaded");
+    reply = await seen.props!.comments!.reply("11", "Agreed.", THREAD, "never-loaded");
   });
   expect([decision, reply]).toEqual(["not-sent", "not-sent"]);
   expect(m.transport.only("dispatch")).toEqual([]);
@@ -196,7 +200,7 @@ test("a comment write names the drawn bytes too; a refusal for good is refused, 
   await m.render();
   await m.draw();
   const drawn = await versionOfBytes(BYTES);
-  await act(async () => void (await seen.props!.comments!.reply("11", "Agreed.", "a")));
+  await act(async () => void (await seen.props!.comments!.reply("11", "Agreed.", THREAD, "a")));
   const sent = m.transport.only("dispatch").map((c) => c.command.command.write_comment);
   expect(sent).toEqual([
     {
@@ -205,12 +209,13 @@ test("a comment write names the drawn bytes too; a refusal for good is refused, 
       version: drawn,
       comment: 11,
       act: { reply: { text: "Agreed." } },
+      shown: THREAD,
     },
   ]);
   refuse = true;
   let outcome: unknown;
   await act(async () => {
-    outcome = await seen.props!.comments!.resolve("11", "a");
+    outcome = await seen.props!.comments!.resolve("11", THREAD, "a");
   });
   expect(outcome).toBe("refused");
   expect(seen.props!.review!.refused?.sentence).toBe(
@@ -229,13 +234,13 @@ test("a comment write's Undo is offered only while the file is what the write le
   const drawn = await versionOfBytes(BYTES);
   // the list read after the reply is of the bytes the reply left: Undo is offered
   m.relist("after");
-  await act(async () => void (await seen.props!.comments!.reply("11", "Agreed.", "a")));
+  await act(async () => void (await seen.props!.comments!.reply("11", "Agreed.", THREAD, "a")));
   expect(seen.props!.comments!.undoable).toEqual({ id: "11", act: "reply" });
   // the file changed again since (Word saved it): the list reads another version, and Undo goes
   m.relist(drawn);
-  await act(async () => void (await seen.props!.comments!.resolve("12", "a")));
+  await act(async () => void (await seen.props!.comments!.resolve("12", THREAD, "a")));
   m.relist("someone-else's");
-  await act(async () => void (await seen.props!.comments!.reply("13", "Seen.", "a")));
+  await act(async () => void (await seen.props!.comments!.reply("13", "Seen.", THREAD, "a")));
   expect(seen.props!.comments!.undoable).toBeNull();
   await act(async () => m.root.unmount());
 });
@@ -251,8 +256,8 @@ test("a write refused because the file changed is changed, for the view to say; 
   let reply: unknown;
   let accept: unknown;
   await act(async () => {
-    reply = await seen.props!.comments!.reply("11", "Agreed.", "a");
-    accept = await seen.props!.review!.accept([4], "a");
+    reply = await seen.props!.comments!.reply("11", "Agreed.", THREAD, "a");
+    accept = await seen.props!.review!.accept([CHANGE], "a");
   });
   expect([reply, accept]).toEqual(["changed", "changed"]);
   expect(seen.props!.review!.refused ?? null).toBeNull();
@@ -261,7 +266,7 @@ test("a write refused because the file changed is changed, for the view to say; 
   // a decision written, then the file changed: its Undo is refused, and the bar says so in the view's words
   stale = false;
   m.relist("after");
-  await act(async () => void (await seen.props!.review!.accept([4], "a")));
+  await act(async () => void (await seen.props!.review!.accept([CHANGE], "a")));
   stale = true;
   await act(async () => {
     seen.props!.review!.undo();
@@ -288,7 +293,7 @@ test("after its own write the view is told to wait until the bytes the write lef
   await m.draw();
   expect(seen.props!.redrawing).toBe(false);
   m.relist(left);
-  await act(async () => void (await seen.props!.review!.accept([4], "a")));
+  await act(async () => void (await seen.props!.review!.accept([CHANGE], "a")));
   // written: a second press waits for the file the write left
   expect(seen.props!.redrawing).toBe(true);
   // the file the write left comes in and is drawn: presses go again
@@ -308,7 +313,7 @@ test("any other load drawn after the write ends the wait, whatever its bytes: sa
   await m.render();
   await m.draw();
   m.relist(left);
-  await act(async () => void (await seen.props!.review!.accept([4], "a")));
+  await act(async () => void (await seen.props!.review!.accept([CHANGE], "a")));
   expect(seen.props!.redrawing).toBe(true);
   // the bytes before come back before what the write left was ever drawn (the matter's Undo, a file copied over):
   // the write's own bytes never come, and the keys are not held for them
@@ -316,7 +321,7 @@ test("any other load drawn after the write ends the wait, whatever its bytes: sa
   await m.draw("b");
   expect(seen.props!.redrawing).toBe(false);
   // a second write, then Word saves the file before Clauseo drew what the write left
-  await act(async () => void (await seen.props!.review!.accept([4], "b")));
+  await act(async () => void (await seen.props!.review!.accept([CHANGE], "b")));
   expect(seen.props!.redrawing).toBe(true);
   m.rewrite(new TextEncoder().encode("PK the reply, saved in Word"));
   await m.render("c");
@@ -338,7 +343,7 @@ test("an Undo done is waited for as any write is: presses wait until the next lo
   await m.render();
   await m.draw();
   m.relist(left);
-  await act(async () => void (await seen.props!.review!.accept([4], "a")));
+  await act(async () => void (await seen.props!.review!.accept([CHANGE], "a")));
   m.rewrite(after);
   await m.render("b");
   await m.draw("b");
@@ -366,9 +371,9 @@ test("a press made from a drawing no longer on screen is changed, and nothing is
   let outcomes: unknown[] = [];
   await act(async () => {
     outcomes = [
-      await seen.props!.review!.accept([4], "a"),
-      await seen.props!.review!.reject([4], "a"),
-      await seen.props!.comments!.reply("11", "Agreed.", "a"),
+      await seen.props!.review!.accept([CHANGE], "a"),
+      await seen.props!.review!.reject([CHANGE], "a"),
+      await seen.props!.comments!.reply("11", "Agreed.", THREAD, "a"),
     ];
   });
   expect(outcomes).toEqual(["changed", "changed", "changed"]);

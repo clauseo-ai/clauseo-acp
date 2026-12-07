@@ -240,17 +240,52 @@ The wall's Tracked changes and the change note open the preview at the first cha
 no way to a paper's bytes opens papers with their programs, as before.
 
 **Off in 0.1.1: the page reads only.** Deciding changes and answering comments from inside the page
-is built and switched off by one constant, `preview/word-writes.ts`'s `WORD_PAGE_WRITES`, because a
+was built and switched off by one constant, `preview/word-writes.ts`'s `WORD_PAGE_WRITES`, because a
 third review of the page's paths from a press to a write still found ways a press could decide or
 answer something other than what was on screen. Off, the tab gives the view no `review`, no
-`comments` and no `redrawing`, so the page draws no review bar keys, change card buttons, Reply,
-Resolve or Reopen, and A and R do nothing; it still draws the three views, every change and comment
-thread, the filter by person, Find, marks, Ask about this, its kept place and reloads in place. A
-lawyer decides in the tracked-changes list of 0.1.0 (`room/word/changes-pane.tsx`), which lists the
-host's changes for the bytes it read and sends those ids with that version: the wall's Tracked changes
-opens it again, and the tab's Accept or reject changes opens it for the tab's file, with Back to the
-document. The host's commands for comments and `UndoWordEdit` stay. Turning the constant on restores
-the binding described here.
+`comments` and no `redrawing`, and a lawyer decides in the tracked-changes list of 0.1.0
+(`room/word/changes-pane.tsx`).
+
+*Amended 2026-12-07 (0.1.2, the page writes again):* `WORD_PAGE_WRITES` is on. What makes it safe is
+the host, not more view code: the page no longer chooses what is written from its own model of the
+file, it says what it showed, and the host decides only where the file holds exactly that.
+
+- **What a write carries.** `DecideRevisions` names its changes as `shown`, one `ShownChange` per
+  change: the w:ids its drawn, unhidden marks carry (each mark carries its own w:id, `Rev.w`, so a
+  change drawn in part names only the part drawn), its kind, author and part, and its own words as
+  drawn (not a change's inside it, a move's landing side only, none for formatting; at most
+  `MAX_SHOWN_TEXT_CHARS`). The page reads it from its own elements at the press
+  (`preview/word/render/shown.ts`), never from its model. Accept all adds `whole`: everyone's set,
+  or one person's. `WriteComment` adds `shown`, a `ShownThread`: the first comment's author, date
+  and words (paragraphs joined by ` / `) and the words it is anchored to on the page. The
+  tracked-changes list sends its entries as the host listed them.
+- **Where the host checks it.** `crates/host/src/revisions/shown.rs`, in `decide` and
+  `write_comment`, after the version check and before stetdoc's edit, against stetdoc's `check`
+  and ledger of the same bytes, both kept by their `DocVersion` (`revisions/checks.rs`), so a
+  decision after its list runs no stetdoc read. Every change of stetdoc's that a shown id belongs
+  to must be covered exactly by the shown ids (several entries may make up one change, never one
+  entry two), with the same kind, author and part, and the same words without their spacing
+  (where stetdoc cut its words at 1,000 characters with `…`, they must begin the page's). With
+  `whole`, the set stetdoc lists for everyone, or for that author, must be the set shown. A thread
+  must be the one stetdoc lists for the comment: its first comment's author, day and words, and
+  its anchor (stetdoc cuts an anchor at 100 characters; a cut one must begin the page's). Anything
+  else refuses the whole write with `word.not_as_shown`, and the file stays byte for byte as it was.
+- **What the lawyer sees.** The bar, or the thread's card, says "What this page showed isn't what
+  the file holds now, so nothing was written. The page now shows the file as it is."; the tab reads
+  the file again and the page draws it, with nothing in hand.
+- **What the page no longer does.** It does not decide which ids may be sent (the host does), and
+  it does not look for the change in hand again after a reload by likeness: a reload that leaves
+  every change as it was keeps the change in hand; after the lawyer's own decision the next change
+  is put in hand only where it is the same change by key and content, and the page scrolls to it;
+  any other reload leaves nothing in hand. Pointing at a change no longer takes it in hand; a press
+  does. Accept all is offered only while every change of its set is drawn here. A page that is
+  being drawn again is no drawing's whole page, whatever its version, until it is whole.
+
+What the host cannot tell apart: two changes the same in every way it compares (the same words by
+the same person in the same part, under the ids the page names). The page keeps such a pair apart
+by not restoring the change in hand across a reload that changed the changes. Words the page draws
+otherwise than stetdoc reads them (a symbol font mapped, a field's result) make a change the page
+cannot decide; it is refused, never written, and the tracked-changes list decides it.
 
 The view draws what Word draws as far as a continuous page can: each section's header stands at its
 start and its footer at its end, once, never repeated per page: the preview is one continuous page,
@@ -286,8 +321,8 @@ the version of the bytes it wrote (`left`); Undo sends `UndoWordEdit`, which res
 the write's `before` only while the file is still those bytes, checked on the matter's thread
 before anything is recorded or written (the wall's tracked-changes list, which restored by
 `RestoreVersion` alone, had the same hole and now sends the same). A decision names its changes by
-id, always: the ones on screen (Accept all names the changes the view shows, under a filter that
-person's; the wall's list names the changes it lists). `DecideRevisions` has no "every change in
+id, always, each as it was shown (see the amendment above): Accept all names the changes the view
+shows, as its whole set, under a filter that person's; the wall's list names the changes it lists. `DecideRevisions` has no "every change in
 the file" any more, so nothing can decide a change the lawyer was not shown. A decision may name up
 to 10,000 ids, given to stetdoc 500 an edit (a change's ids in one) in one write. The ids of the
 changes are read with stetdoc's `check`, which the list read runs; a decision on the same bytes

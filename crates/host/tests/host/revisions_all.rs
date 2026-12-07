@@ -186,6 +186,11 @@ fn accept_all_of_a_changed_file_is_stale_and_writes_nothing() {
 fn six_hundred_named_ids_are_decided_in_two_edits_and_one_write() {
     let rig = Rig::new("revisions-named-600", true);
     let count = u32::try_from(MAX_REVISIONS).unwrap() + 100;
+    let changes: Vec<_> = (1..=count)
+        .map(|id| serde_json::json!({"block": format!("p{id}"), "ids": [id], "kind": "insertion"}))
+        .collect();
+    let check = serde_json::json!({"existing": [{"author": "Asha Rao", "changes": changes}]});
+    write::write(&rig.bin.join("check.json"), check.to_string().as_bytes());
     let ids: Vec<u32> = (1..=count).collect();
     let outcome = rig.host.ok(rig.decide(version_of(ORIGINAL), ids));
     assert!(matches!(outcome, CommandOutcome::RevisionsDecided { .. }));

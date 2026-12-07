@@ -17,7 +17,9 @@ import type { WordOutcome } from "./word-props.ts";
  * (word-props.ts's WordOutcome). What the card says of the others: "changed", that the file changed and the page now
  * shows it as it is; "refused", that Clauseo couldn't, with no Try again; "cancelled" and "not-sent", nothing. A
  * returned promise that rejects is a failure a second try may get past: "… Try again." */
-export type WordCommentProps = {
+/** The writes as a thread card calls them: the view (use-decide.ts's doneWrites) adds what the page shows of the
+ * thread before the binder's call (word-props.ts's WordCommentProps). */
+export type CardActs = {
   reply: (id: string, text: string, drawn: string) => Promise<void | WordOutcome> | void;
   resolve: (id: string, drawn: string) => Promise<void | WordOutcome> | void;
   reopen: (id: string, drawn: string) => Promise<void | WordOutcome> | void;
@@ -52,7 +54,7 @@ const REFUSED = {
 
 /** Why a call wrote nothing, and the drawing it was refused on (a refusal because the file changed says the page
  * shows the file as it is only once a newer drawing is up). */
-type Why = { act: Act; why: "failed" | "refused" | "changed"; on?: string | undefined };
+type Why = { act: Act; why: "failed" | "refused" | "changed" | "unlike"; on?: string | undefined };
 
 export function ThreadActs({
   id,
@@ -66,7 +68,7 @@ export function ThreadActs({
   id: string;
   author: string;
   done: boolean;
-  acts: WordCommentProps;
+  acts: CardActs;
   /** The identity of the document on screen, sent with every write. */
   drawn?: string;
   /** The reply being typed, where the view holds it (use-drafts.ts), so it stays with its thread, not with this card;
@@ -96,7 +98,7 @@ export function ThreadActs({
         (outcome) => {
           // words typed while it was on its way are new words, not the reply: they stay
           if (act === "reply" && outcome === "done") setText((t) => (t.trim() === sent ? "" : t));
-          if (outcome === "refused" || outcome === "changed")
+          if (outcome === "refused" || outcome === "changed" || outcome === "unlike")
             setFailed({ act, why: outcome, on: drawn });
         },
         () => setFailed({ act, why: "failed" }),
@@ -193,7 +195,17 @@ export function ThreadActs({
                   lang,
                   "This file changed after it was shown, so nothing was written. The page now shows it as it is.",
                 )
-              : dw(lang, (failed.why === "failed" ? FAILED : REFUSED)[failed.act])}
+              : failed.why === "unlike" && failed.on === drawn
+                ? dw(
+                    lang,
+                    "What this page showed isn't what the file holds now, so nothing was written.",
+                  )
+                : failed.why === "unlike"
+                  ? dw(
+                      lang,
+                      "What this page showed isn't what the file holds now, so nothing was written. The page now shows the file as it is.",
+                    )
+                  : dw(lang, (failed.why === "failed" ? FAILED : REFUSED)[failed.act])}
         </p>
       )}
     </div>

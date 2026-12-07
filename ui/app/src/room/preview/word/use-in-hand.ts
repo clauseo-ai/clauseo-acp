@@ -1,98 +1,88 @@
-// The change in hand across a reload, by identity, never by place or likeness alone, and never across a change of
-// document: from the moment a newer version is known until its page is whole there are no steps (use-steps.ts), so
-// nothing is in hand. When the page is whole the change that was in hand is searched for once among the new steps:
-// the step with a change alike in author, kind, date and all its words (by fingerprint) sharing one of its ids, or,
-// with ids renumbered, the one alike. Only an exact, unique match puts it back; otherwise nothing is in hand and the
-// bar says the file changed. Where the lawyer's own decision took it, the step that was next to it (remembered when
-// they decided) is searched for the same way. Not until that search has run is anything in hand (`settled`), so no
-// index remembered from before is ever read into the new steps. Not a component: word-view.tsx uses it.
-import { useEffect, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
-import type { Change } from "@clauseo/components/docx/model.ts";
+// The change in hand, never carried across a newer file by likeness. From the moment a newer version is known until
+// its page is whole there are no steps (use-steps.ts), so nothing is in hand. When a newer file's page is whole with
+// every change as it was (each change's key, author, kind, date and words, in order), the step in hand stays. Where
+// the changes are not all as they were: after the lawyer's own decision, the step that was next to it (remembered when
+// they decided) is put in hand only where its change has the same key and content, and the page brings it into view;
+// after any other reload nothing is in hand and the bar says so. On the first file, and after a filter, the first
+// step is in hand. A decision always says what the page shows at the press, and the host refuses one that is not what the file
+// holds (use-decide.ts), so nothing restored here can decide what the lawyer was not shown. Not a component:
+// word-view.tsx uses it.
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import type { Change, Doc } from "@clauseo/components/docx/model.ts";
 import type { Step } from "./use-steps.ts";
 import type { Said } from "./word-review.tsx";
 
-/** Where `was` is now among `steps`: its index, "none" where no step's change is it, "many" where more than one may
- * be. */
-export function findAgain(
-  was: Change,
-  steps: readonly { c: Change; members?: readonly { c: Change }[] }[],
-): number | "none" | "many" {
-  const alike = (c: Change) =>
-    c.author === was.author &&
-    c.kind === was.kind &&
-    c.at === was.at &&
-    c.text === was.text &&
-    c.sum === was.sum;
-  const of = (s: { c: Change; members?: readonly { c: Change }[] }) =>
-    s.members?.map((m) => m.c) ?? [s.c];
-  const at = (pick: (c: Change) => boolean) =>
-    steps.flatMap((s, i) => (of(s).some(pick) ? [i] : []));
-  const same = at((c) => alike(c) && c.ids.some((x) => was.ids.includes(x)));
-  const found = same.length > 0 ? same : at(alike);
-  if (found.length === 1) return found[0]!;
-  return found.length === 0 ? "none" : "many";
-}
+/** Whether `a` is `b`'s change in a newer file: the same key and the same content. */
+const same = (a: Change, b: Change) =>
+  a.key === b.key &&
+  a.author === b.author &&
+  a.kind === b.kind &&
+  a.at === b.at &&
+  a.text === b.text &&
+  a.sum === b.sum;
+
+/** Whether `b` holds every change `a` does, as it was, in the same order. */
+const sameChanges = (a: Doc, b: Doc) =>
+  a.changes.length === b.changes.length && a.changes.every((c, i) => same(c, b.changes[i]!));
 
 export function useInHand(o: {
+  doc: Doc | null;
   steps: readonly Step[];
   /** The steps are this drawing's, under this filter. */
   ready: boolean;
   /** The index of the step in hand (-1: none). */
   active: number;
-  /** The change last in hand, and the step next to it when the lawyer decided it. */
-  was: RefObject<Change | null>;
-  after: RefObject<Change | null>;
+  /** The step next to the one the lawyer decided, while its file is to come. */
+  after: { current: Change | null };
   said: Said;
   setActive: Dispatch<SetStateAction<number>>;
   setSaid: Dispatch<SetStateAction<Said>>;
+  /** Brings the step put in hand after a decision into view. */
+  reveal: () => void;
 }) {
   const { steps, setActive, setSaid } = o;
-  // the steps the search last ran on: anything is in hand only for these
+  // the steps anything may be in hand for, and the file they were read from
   const [settled, setSettled] = useState<readonly Step[] | null>(null);
+  const file = useRef<Doc | null>(null);
   useEffect(() => {
     if (!o.ready) return;
-    const was = o.was.current;
+    const was = file.current;
+    file.current = o.doc;
     const decided = o.said !== null && "decision" in o.said;
-    const pick = (at: number) => {
+    const keep = (at: number) => {
       setActive(at);
       setSettled(steps);
     };
-    if (was === null) {
-      // the first step is in hand from the start, ringed but not scrolled to; never after the bar said nothing is
-      if (steps.length > 0 && !(o.said !== null && "lost" in o.said)) pick(0);
-      else {
-        setActive(-1);
-        setSettled(steps);
-      }
+    const lost = o.said !== null && ("lost" in o.said || "unlike" in o.said);
+    if (was === null || was === o.doc) {
+      // the first file, or the same one (a filter, the page marked again): the step in hand stays while it is one,
+      // else the first is in hand, ringed but not scrolled to; never after the bar said nothing is
+      keep(
+        o.active >= 0 && o.active < steps.length ? o.active : steps.length > 0 && !lost ? 0 : -1,
+      );
       return;
     }
-    const at = findAgain(was, steps);
-    if (typeof at === "number") pick(at);
-    else {
-      // the lawyer's own decision took it: the step that was next to it, by the same exact search
-      const next =
-        decided && at === "none" && o.after.current !== null
-          ? findAgain(o.after.current, steps)
-          : null;
-      if (typeof next === "number") pick(next);
-      else {
-        setActive(-1);
-        setSettled(steps);
-        o.was.current = null;
-        // the file changed under it (someone else's edit, or changes alike): nothing in hand, and the bar says so
-        if (steps.length > 0 && !decided) setSaid({ lost: true });
-      }
+    if (o.doc !== null && sameChanges(was, o.doc)) {
+      // every change as it was: the one in hand stays
+      keep(o.active < steps.length ? o.active : -1);
+      return;
     }
+    const next = o.after.current;
+    o.after.current = null;
+    if (decided && next !== null) {
+      // the lawyer's own decision: the step next to it, the same change, brought into view
+      const at = steps.findIndex((s) => same(s.c, next));
+      keep(at);
+      if (at >= 0) o.reveal();
+    } else if (o.active >= 0 && !decided) {
+      // the file changed under the change in hand: nothing in hand, and the bar says so
+      keep(-1);
+      if (!lost) setSaid({ lost: true });
+    } else keep(o.active < 0 && !decided && !lost && steps.length > 0 ? 0 : -1);
     setSaid((s) => (s === null || !("decision" in s) ? s : { ...s, left: steps.length }));
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [steps, o.ready]);
-  // the step in hand: only once the search has run on these very steps
+  // the step in hand: only once this effect has run on these very steps
   const inHand = settled === steps && o.active >= 0 ? (steps[o.active] ?? null) : null;
-  // whatever is in hand, however it came there (from the start, a step, a press): what the next search looks for
-  const now = inHand?.c ?? null;
-  useEffect(() => {
-    if (now !== null) o.was.current = now;
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [now]);
-  return { inHand, settled };
+  return { inHand };
 }

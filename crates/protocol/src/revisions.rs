@@ -174,10 +174,49 @@ pub struct RevisionList {
     pub total: u32,
 }
 
+/// Most characters of a [`ShownChange`]'s `text` or a `ShownThread`'s words: stetdoc's ledger
+/// cuts a change's text at 1,000 characters, so the host compares no more than that, and the
+/// page's own spacing may take a few more to say the same words.
+pub const MAX_SHOWN_TEXT_CHARS: usize = 1_200;
+
+/// One tracked change as the page (or the tracked-changes list) showed it when the lawyer
+/// pressed: the host decides it only where stetdoc lists exactly this for those ids in the bytes
+/// it writes, and refuses the whole decision otherwise (`word.not_as_shown`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct ShownChange {
+    /// The w:ids its shown marks carry, at least one. Together, the entries for one of stetdoc's
+    /// changes must name every id of it: a change shown only in part is not decided.
+    pub ids: Vec<u32>,
+    /// What it does.
+    pub kind: RevisionKind,
+    /// Who made it, as shown.
+    pub author: String,
+    /// Where it is; missing for the main text.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub place: Option<RevisionPlace>,
+    /// Its own words as shown (not those of a change inside it; a move's landing side; none for
+    /// formatting), at most [`MAX_SHOWN_TEXT_CHARS`] characters. Spacing is not compared.
+    pub text: String,
+}
+
+/// Accept all, as the page asked for it: every change in the file, or one person's. The host
+/// works out that set in the bytes it writes and refuses unless it is exactly the changes shown.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct WholeSet {
+    /// Only this person's changes; missing for everyone's.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub author: Option<String>,
+}
+
 /// `HostCommand::DecideRevisions`: accept or reject tracked changes of one Word file, each named
-/// by its id: the changes the lawyer was shown, never "every change in the file" (Accept all
-/// names the ones on screen). JSON: `{"decide_revisions": {"matter": "…", "path": "a.docx",
-/// "version": "…", "ids": [1, 2], "decision": "accept"}}`; unknown fields are refused.
+/// with what the lawyer was shown of it: never "every change in the file". JSON:
+/// `{"decide_revisions": {"matter": "…", "path": "a.docx", "version": "…", "shown": [{"ids": [1],
+/// "kind": "insert", "author": "A", "text": "New"}], "decision": "accept"}}`; unknown fields are
+/// refused.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
@@ -186,36 +225,69 @@ pub struct DecideRevisions {
     pub matter: MatterId,
     /// The Word file, which must end in `.docx` (any case): otherwise `word.not_docx`.
     pub path: MatterPath,
-    /// The SHA-256 of the exact bytes the ids were read from (the preview's drawn bytes, or the
-    /// list's); a file whose bytes differ now is `word.revisions_stale`, and nothing is written.
+    /// The SHA-256 of the exact bytes the changes were shown from (the preview's drawn bytes, or
+    /// the list's); a file whose bytes differ now is `word.revisions_stale`, and nothing is
+    /// written.
     pub version: DocVersion,
-    /// The change ids to decide: 1 to [`MAX_DECIDE_IDS`], none twice.
-    pub ids: Vec<u32>,
+    /// The changes to decide, as shown: 1 to [`MAX_DECIDE_IDS`] ids in all, none twice.
+    pub shown: Vec<ShownChange>,
+    /// Set for Accept all: the shown changes must then be the whole set.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub whole: Option<WholeSet>,
     /// Accept or reject them all.
     pub decision: RevisionDecision,
 }
 
 impl DecideRevisions {
-    /// The shape: 1 to [`MAX_DECIDE_IDS`] ids, none repeated. Whether the file is a `.docx` and
-    /// holds the ids is the host's check.
+    /// Every id the decision names, in the order shown.
+    pub fn ids(&self) -> Vec<u32> {
+        self.shown
+            .iter()
+            .flat_map(|shown| shown.ids.iter().copied())
+            .collect()
+    }
+
+    /// The shape: 1 to [`MAX_DECIDE_IDS`] ids, none repeated, each entry naming one at least,
+    /// its text within [`MAX_SHOWN_TEXT_CHARS`]. Whether the file is a `.docx` and lists what was
+    /// shown is the host's check.
     pub(crate) fn check(&self) -> Result<(), Error> {
         const KIND: &str = "DecideRevisions";
-        if self.ids.is_empty() {
+        if self.shown.iter().any(|shown| shown.ids.is_empty()) {
+            return Err(Error::Format {
+                kind: KIND,
+                rule: "names at least one change id for each change shown",
+            });
+        }
+        if let Some(chars) = self
+            .shown
+            .iter()
+            .map(|shown| shown.text.chars().count().max(shown.author.chars().count()))
+            .find(|chars| *chars > MAX_SHOWN_TEXT_CHARS)
+        {
+            return Err(Error::TooLarge {
+                kind: KIND,
+                what: crate::Measure::ShownChars,
+                size: chars,
+                max: MAX_SHOWN_TEXT_CHARS,
+            });
+        }
+        let ids = self.ids();
+        if ids.is_empty() {
             return Err(Error::Format {
                 kind: KIND,
                 rule: "names at least one change id",
             });
         }
-        if self.ids.len() > MAX_DECIDE_IDS {
+        if ids.len() > MAX_DECIDE_IDS {
             return Err(Error::TooLarge {
                 kind: KIND,
                 what: crate::Measure::ChangeIds,
-                size: self.ids.len(),
+                size: ids.len(),
                 max: MAX_DECIDE_IDS,
             });
         }
         let mut seen = BTreeSet::new();
-        if !self.ids.iter().all(|id| seen.insert(*id)) {
+        if !ids.iter().all(|id| seen.insert(*id)) {
             return Err(Error::Format {
                 kind: KIND,
                 rule: "names each change id once",

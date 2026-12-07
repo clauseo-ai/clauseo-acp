@@ -1,15 +1,7 @@
 // Presses on the Word page: a link opens (one inside the file goes to its bookmark), a note's number goes to the note,
-// a press on a change takes it in hand (and so does pointing at one a moment), a press on a comment's words opens its
-// thread. Not a component: word-view.tsx uses it.
-import {
-  useEffect,
-  useRef,
-  type Dispatch,
-  type MouseEvent,
-  type PointerEvent,
-  type RefObject,
-  type SetStateAction,
-} from "react";
+// a press on a change takes it in hand, a press on a comment's words opens its thread. Not a component:
+// word-view.tsx uses it.
+import { type Dispatch, type MouseEvent, type RefObject, type SetStateAction } from "react";
 import type { Change, Doc } from "@clauseo/components/docx/model.ts";
 import { HIDDEN } from "./render/find.ts";
 import type { View } from "./render/page.ts";
@@ -49,7 +41,6 @@ export function usePress(o: {
   active: number;
   setActive: Dispatch<SetStateAction<number>>;
   setSaid: Dispatch<SetStateAction<Said>>;
-  hold: (c: Change) => void;
   scrollToRect: (r: DOMRect) => void;
   onOpenLink: ((url: string, label?: string) => void) | undefined;
   setNote: Dispatch<SetStateAction<number | null>>;
@@ -101,18 +92,7 @@ export function usePress(o: {
     if (at < 0 || at === o.active) return at >= 0;
     o.setSaid(null);
     o.setActive(at);
-    o.hold(o.steps[at]!.c);
     return true;
   };
-  // pointing at a change for a moment takes it in hand too; a pointer passing over the text moves nothing
-  const dwell = useRef(0);
-  const onPoint = (e: PointerEvent) => {
-    window.clearTimeout(dwell.current);
-    if (o.view !== "changes" || e.pointerType === "touch") return;
-    const t = e.target as HTMLElement;
-    if (t.closest("[data-c]") === null) return;
-    dwell.current = window.setTimeout(() => take(t), 450);
-  };
-  useEffect(() => () => window.clearTimeout(dwell.current), []);
-  return { onPress, onPoint, offPoint: () => window.clearTimeout(dwell.current) };
+  return { onPress };
 }

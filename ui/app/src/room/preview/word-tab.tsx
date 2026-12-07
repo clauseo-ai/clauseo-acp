@@ -18,7 +18,13 @@ import { rdt } from "@clauseo/components/lib/words-reader.ts";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { DocVersion } from "../../transport/protocol.ts";
 import { CommentWrites, type CommentsView } from "../word/comments.ts";
-import { Revisions, STALE, UNVERSIONED, type RevisionsView } from "../word/revisions.ts";
+import {
+  NOT_AS_SHOWN,
+  Revisions,
+  STALE,
+  UNVERSIONED,
+  type RevisionsView,
+} from "../word/revisions.ts";
 import { CLAUSEO_AUTHOR } from "./author.ts";
 import { ReviewWay } from "./review-way.tsx";
 import { WORD_PAGE_WRITES } from "./word-writes.ts";
@@ -75,7 +81,8 @@ export default function WordTab(props: DocViewProps) {
   const [rereads, setRereads] = useState(0);
   const version = rereads === 0 ? props.version : `${props.version}+${rereads}`;
   const reread = <T,>(outcome: T): T => {
-    if (outcome === "changed") setRereads((n) => n + 1);
+    // refused because the file is not the bytes drawn, or does not hold what was shown: the page draws it again
+    if (outcome === "changed" || outcome === "unlike") setRereads((n) => n + 1);
     return outcome;
   };
   const hear = <T,>(sent: Promise<T>): Promise<T> => sent.then(reread);
@@ -150,14 +157,16 @@ export default function WordTab(props: DocViewProps) {
   // Undo, whose outcome the view never hears: the bar says that one, in the view's own words
   const decided = s?.refused ?? null;
   const written = c?.unversioned === true ? UNVERSIONED : (c?.refused ?? null);
+  // the view says the refusals of what it showed itself, as it says the file changing
+  const viewSays = (code: string) => code === STALE || code === NOT_AS_SHOWN;
   const sentence =
     decided !== null
-      ? decided.code !== STALE
+      ? !viewSays(decided.code)
         ? errorWordsOf(lang, decided)
         : decided.undo === true
           ? dw(lang, CHANGED)
           : null
-      : written !== null && written !== STALE
+      : written !== null && !viewSays(written)
         ? errorWordsOf(lang, { code: written })
         : null;
   const again = s?.refused?.again ?? null;
@@ -165,13 +174,20 @@ export default function WordTab(props: DocViewProps) {
     revisions === null || s === null
       ? null
       : {
-          accept: (ids, from) =>
-            afterDecision(from, () => revisions.decide(ids, "accept", hashOf(from))),
-          reject: (ids, from) =>
-            afterDecision(from, () => revisions.decide(ids, "reject", hashOf(from))),
-          // the view's Accept all names the changes on screen through `accept` (use-decide.ts); every change of the
-          // file is never decided, so this is never sent
-          acceptAll: () => Promise.resolve("not-sent" as const),
+          accept: (shown, from) =>
+            afterDecision(from, () => revisions.decide(shown, "accept", hashOf(from))),
+          reject: (shown, from) =>
+            afterDecision(from, () => revisions.decide(shown, "reject", hashOf(from))),
+          // every change of the set as the page shows it, which the host refuses unless it is the whole set
+          acceptAll: (shown, only, from) =>
+            afterDecision(from, () =>
+              revisions.decide(
+                shown,
+                "accept",
+                hashOf(from),
+                only === null ? {} : { author: only },
+              ),
+            ),
           // a failure a second try may pass shows in the bar with the host's sentence
           // an Undo done writes the file too: presses wait for its redraw as after any write of the tab
           undo: () => {
@@ -243,10 +259,12 @@ export default function WordTab(props: DocViewProps) {
           !pageWrites || writes === null || c === null
             ? null
             : {
-                reply: (id, text, from) =>
-                  commented(from, () => writes.reply(id, text, hashOf(from))),
-                resolve: (id, from) => commented(from, () => writes.resolve(id, hashOf(from))),
-                reopen: (id, from) => commented(from, () => writes.reopen(id, hashOf(from))),
+                reply: (id, text, shown, from) =>
+                  commented(from, () => writes.reply(id, text, shown, hashOf(from))),
+                resolve: (id, shown, from) =>
+                  commented(from, () => writes.resolve(id, shown, hashOf(from))),
+                reopen: (id, shown, from) =>
+                  commented(from, () => writes.reopen(id, shown, hashOf(from))),
                 // only while the file is still what the write left: the host would refuse it otherwise
                 undoable:
                   last === null || s?.list?.version !== last.left

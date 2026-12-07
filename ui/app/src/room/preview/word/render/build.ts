@@ -238,8 +238,10 @@ function revWrap(rev: Rev, env: Env): { outer: HTMLElement; inner: HTMLElement }
     if (r.c >= 0) {
       // the change's key (data-c) for the view's own lookups; its w:id (data-r) for the host's
       w.dataset["c"] = env.key(r.c);
-      w.dataset["r"] = String(env.wid(r.c));
+      w.dataset["r"] = String(r.w ?? env.wid(r.c));
       w.dataset["a"] = String(env.ink(r.c));
+      // a change of formatting holds no words of its own: the words in it are the change it sits in
+      if (env.doc.changes[r.c]?.kind === "format") w.dataset["fmt"] = "";
     }
     if (outer !== null) w.append(outer);
     inner ??= w;
@@ -314,6 +316,7 @@ function textEl(
       span.dataset["c"] = env.key(x.fc);
       span.dataset["r"] = String(env.wid(x.fc));
       span.dataset["a"] = String(env.ink(x.fc));
+      span.dataset["fmt"] = "";
     }
     // a look of its own before a change (its own, or its paragraph's style's): each view draws its own
     if (x.fw !== undefined) {
@@ -554,11 +557,11 @@ function paragraph(p: Para, env: Env): HTMLElement {
     el.dataset["cs"] = changes.map(env.key).join(" ");
   }
   // the mark's changes, every one where they nest (inserted, then deleted)
-  const marks: number[] = [];
-  for (let r = p.mark; r !== undefined; r = r.under) if (r.c >= 0) marks.push(r.c);
+  const marks: Rev[] = [];
+  for (let r = p.mark; r !== undefined; r = r.under) if (r.c >= 0) marks.push(r);
   if (marks.length > 0) {
-    el.dataset["mark"] = marks.map(env.wid).join(" ");
-    el.dataset["ck"] = marks.map(env.key).join(" ");
+    el.dataset["mark"] = marks.map((r) => r.w ?? env.wid(r.c)).join(" ");
+    el.dataset["ck"] = marks.map((r) => env.key(r.c)).join(" ");
   }
   if (p.num !== undefined) {
     const n = document.createElement("span");

@@ -414,6 +414,9 @@ export const HI = {
   "Nothing was brought in.": "कुछ भी नहीं लाया गया।",
   // chats.preview_expired: hi: later
   "This list of chats is out of date. Look again to see what the file holds now.": null,
+  // word.not_as_shown (provisional Hindi)
+  "What was shown isn't what the file holds now, so nothing was written.":
+    "जो दिखाया गया, वह अब फ़ाइल में नहीं है, इसलिए कुछ नहीं लिखा गया।",
   // word.change_id_shared (provisional Hindi)
   "This change has the same number as another change in the file, so Clauseo can't accept or reject it on its own. Open the file in Word to decide it.":
     "इस बदलाव का नंबर फ़ाइल के एक दूसरे बदलाव जैसा ही है, इसलिए Clauseo इसे अकेले स्वीकार या अस्वीकार नहीं कर सकता। इस पर निर्णय के लिए फ़ाइल Word में खोलें।",

@@ -103,7 +103,10 @@ export type Float = {
 /** A tracked change as the text carries it: its kind and the change's index in Doc.changes; `under`, the change it
  * sits inside, where changes nest (words one author inserted and another deleted are a deletion under an insertion:
  * gone in Final, never there in Original, each change its own in Changes). */
-export type Rev = { t: "ins" | "del" | "mf" | "mt"; c: number; under?: Rev };
+/** A revision element: its kind, its change (a handle while the walk runs, the change's index after), and its own
+ * w:id (`w`), which a change joined from several (a move's two sides, a paragraph inserted whole) keeps per element,
+ * so the page can say which of a change's ids it drew. */
+export type Rev = { t: "ins" | "del" | "mf" | "mt"; c: number; w?: number; under?: Rev };
 
 /** A view a paragraph is hidden in or joined to the next in: Final, Original, or both (inserted, then deleted). */
 export type Views = "final" | "original" | "final original";

@@ -42,7 +42,7 @@ const BASE: Omit<WordViewProps, "load"> = {
   review: {
     accept: noop,
     reject: noop,
-    acceptAll: noop,
+    acceptAll: () => Promise.resolve("done" as const),
     undo: noop,
     decided: null,
     busy: false,
@@ -138,8 +138,8 @@ test("comments: without the host's controls the threads are read only; with them
   let refuse = false;
   const write =
     (what: string) =>
-    (...args: string[]) => {
-      calls.push(`${what} ${args.join(" | ")}`);
+    (...args: unknown[]) => {
+      calls.push(`${what} ${args.filter((a) => typeof a === "string").join(" | ")}`);
       return refuse ? Promise.reject(new Error("locked")) : Promise.resolve("done" as const);
     };
   await mount(bytes, {

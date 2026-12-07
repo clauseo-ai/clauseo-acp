@@ -108,11 +108,9 @@ const ENTRIES: Entry[] = [
   ["This file changed, so no change is in hand.", { make: unshown }],
   ["Accepted. No changes left here", { make: unshown, press: "accept" }],
   ["Rejected. No changes left here", { make: unshown, press: "reject" }],
-  ["Accept all {n} shown here", { make: unshown }],
   ["Accepted. 1 change left", { expanded: true, press: "only-accept" }],
   ["Rejected. 1 change left", { expanded: true, press: "only-reject" }],
   ["Accept the one from {name}", { expanded: true, press: "only" }],
-  ["Accept the one shown here", { make: unshown }],
   ["No changes here", { make: unshown }],
   [
     "This file changed after it was shown, so nothing was written.",
@@ -129,6 +127,41 @@ const ENTRIES: Entry[] = [
   [
     "No changes left from {name}",
     { expanded: true, make: elsewhere, person: "Asha Rao", press: "only-none" },
+  ],
+  [
+    "What this page showed isn't what the file holds now, so nothing was written.",
+    { comments: "unlike", press: "resolve" },
+  ],
+  [
+    "What this page showed isn't what the file holds now, so nothing was written. The page now shows the file as it is.",
+    { comments: "unlike", press: "resolve", redraw: true },
+  ],
+  [
+    "Accepted. No changes left here from {name}",
+    {
+      expanded: true,
+      make: (first?: boolean) => elsewhere(first, "Asha Rao", true),
+      person: "Asha Rao",
+      press: "only-accept",
+    },
+  ],
+  [
+    "Rejected. No changes left here from {name}",
+    {
+      expanded: true,
+      make: (first?: boolean) => elsewhere(first, "Asha Rao", true),
+      person: "Asha Rao",
+      press: "only-reject",
+    },
+  ],
+  [
+    "No changes left here from {name}",
+    {
+      expanded: true,
+      make: (first?: boolean) => elsewhere(first, "Asha Rao", true),
+      person: "Asha Rao",
+      press: "only-none",
+    },
   ],
   [
     "Not sent. The comment this reply was for changed in the file.",

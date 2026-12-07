@@ -102,7 +102,13 @@ test("the list opened for a second file is that file's: its rows, and Accept nam
   await act(async () => accept!.click());
   await settle(() => transport.only("dispatch").length > 0);
   expect(transport.only("dispatch").map((c) => c.command.command.decide_revisions)).toEqual([
-    { matter: MATTER, path: B, version: "b-1", ids: [7], decision: "accept" },
+    {
+      matter: MATTER,
+      path: B,
+      version: "b-1",
+      shown: [{ ids: [7], kind: "insert", author: "Asha", text: "thirty days" }],
+      decision: "accept",
+    },
   ]);
 });
 

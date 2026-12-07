@@ -9,6 +9,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { readDocx } from "@clauseo/components/docx/client.ts";
 import { DocxError } from "@clauseo/components/docx/docx.ts";
 import type { Change, Doc } from "@clauseo/components/docx/model.ts";
+import { shownThread } from "./render/shown.ts";
 import { useDisplay } from "@clauseo/components/lib/display.ts";
 import { dw } from "@clauseo/components/lib/words-docx.ts";
 import { rdt } from "@clauseo/components/lib/words-reader.ts";
@@ -83,9 +84,7 @@ export function WordView(props: WordViewProps) {
   const [goN, setGoN] = useState(0);
   const [zoom, setZoom] = useState({ now: 1, fit: true });
   const [active, setActive] = useState(-1);
-  // the change in hand, as it was when taken, and the step next to it when the lawyer decided it: found again after a
-  // reload by an exact match (use-in-hand.ts)
-  const activeId = useRef<Change | null>(null);
+  // the step next to the one the lawyer decided: put in hand once the file it left is drawn (use-in-hand.ts)
   const after = useRef<Change | null>(null);
   // the version whose page is whole (the identity every write carries), and how many drawings have been whole
   const [drawn, setDrawn] = useState<string | null>(null);
@@ -107,7 +106,7 @@ export function WordView(props: WordViewProps) {
   );
   // the changes the lawyer can decide now: the steps, and what is counted beside them (use-steps.ts); none at all
   // until the page of the version the tab names is whole
-  const { shown, setShown, ready, steps, others, unshown } = useSteps({
+  const { shown, setShown, ready, steps, others, unshown, missing } = useSteps({
     doc,
     only,
     revisions,
@@ -125,38 +124,40 @@ export function WordView(props: WordViewProps) {
             .map((x) => x.i),
     [doc, only],
   );
-  // nothing is in hand until the search for it has run on this drawing's steps (use-in-hand.ts)
+  // nothing is in hand until this drawing's steps are settled (use-in-hand.ts)
   const { inHand } = useInHand({
+    doc,
     steps,
     ready,
     active,
-    was: activeId,
     after,
     said,
     setActive,
     setSaid,
+    reveal: () => (scrollHand.current = true),
   });
-  // a press aimed before a reload never lands after it: once a reload puts a change in hand, the keys take no press
-  // until the pointer moves or a moment passes
-  const calm = useCalm(root, inHand, ready, doc);
+  // a press aimed before a reload never lands after it: the keys take no press until the pointer moves or a moment
+  // passes
+  const calm = useCalm(root, ready, doc);
   // the replies being typed, each its thread's by the thread's own content (use-drafts.ts)
   const drafts = useDrafts({ doc, ready, sheet, arrived });
-  const { stale, written, decide, acceptAll, canDecide, tied, from, count } = useDecide({
+  const { stale, written, decide, acceptAll, canDecide, allHere, from } = useDecide({
     review,
-    revisions,
+    sheet,
     steps,
     ready,
     inHand,
-    all: doc?.changes ?? [],
     only,
+    missing,
     version: props.version,
     drawn,
     setSaid,
     redrawing: props.redrawing,
     armed: calm,
-    remember: (c) => {
-      after.current = c;
+    remember: (s) => {
+      after.current = s?.c ?? null;
     },
+    drop: () => setActive(-1),
   });
   // a pane narrower than FOLD_UNDER folds the lane away: its notes become flags in the page's margin, each opening as
   // a card over the page, and the page takes the pane's width
@@ -188,6 +189,8 @@ export function WordView(props: WordViewProps) {
     const ac = new AbortController();
     let live = true;
     const v = props.version;
+    // a newer drawing begins: until it is whole, the page is no drawing's whole page, whatever its version
+    setDrawn(null);
     void (async () => {
       try {
         const bytes = await props.load(ac.signal);
@@ -318,7 +321,6 @@ export function WordView(props: WordViewProps) {
     firstWanted.current = false;
     const first = steps[0];
     if (first === undefined) return;
-    activeId.current = first.c;
     setSaid(null);
     setActive(0);
     scrollHand.current = true;
@@ -365,7 +367,6 @@ export function WordView(props: WordViewProps) {
   const onOnly = (a: string | null) => {
     setOnly(a);
     setActive(-1);
-    activeId.current = null;
     setSaid(null);
   };
   const onView = (v: View) => {
@@ -426,7 +427,6 @@ export function WordView(props: WordViewProps) {
     if (s === undefined) return;
     setSaid(null);
     setActive(next);
-    activeId.current = s.c;
     reveal(s, true);
   };
   useEffect(() => {
@@ -488,7 +488,7 @@ export function WordView(props: WordViewProps) {
   });
 
   // ---------- presses on the page: links, notes, comments (use-press.ts) ----------
-  const { onPress, onPoint, offPoint } = usePress({
+  const { onPress } = usePress({
     sheet,
     view,
     doc,
@@ -496,9 +496,6 @@ export function WordView(props: WordViewProps) {
     active,
     setActive,
     setSaid,
-    hold: (c) => {
-      activeId.current = c;
-    },
     scrollToRect: (r) => scrollToRect(r),
     onOpenLink: props.onOpenLink,
     setNote,
@@ -586,8 +583,6 @@ export function WordView(props: WordViewProps) {
             ref={sheet}
             className="wv-sheet"
             onClick={onPress}
-            onPointerOver={onPoint}
-            onPointerLeave={offPoint}
             data-testid="wv-sheet"
             {...((doc === null || failed !== null) && { "data-waiting": "" })}
           />
@@ -620,7 +615,15 @@ export function WordView(props: WordViewProps) {
                   ? null
                   : {
                       ...props.comments,
-                      ...doneWrites(props.comments, () => written(drawn)),
+                      ...doneWrites(
+                        props.comments,
+                        (id) => {
+                          const c = doc.comments.find((x) => x.id === id);
+                          const s = sheet.current;
+                          return c === undefined || s === null ? null : shownThread(s, c);
+                        },
+                        () => written(drawn),
+                      ),
                       busy: props.comments.busy || stale,
                       told: review?.refused != null,
                     }
@@ -643,7 +646,8 @@ export function WordView(props: WordViewProps) {
           index={active}
           total={steps.length}
           unshown={unshown}
-          shownHere={only === null && (unshown > 0 || count < steps.length) ? count : null}
+          theirsUnshown={only === null ? 0 : missing}
+          allHere={allHere}
           onOpenInWord={props.onOpenInWord}
           said={said}
           busy={review.busy || stale}
@@ -652,7 +656,6 @@ export function WordView(props: WordViewProps) {
           decided={review.decided}
           refused={review.refused ?? null}
           canDecide={canDecide}
-          tied={tied}
           reading={!ready}
           drawn={drawn}
           onStep={step}

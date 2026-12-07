@@ -91,6 +91,28 @@ pub struct WriteComment {
     pub comment: u32,
     /// What to write.
     pub act: CommentAct,
+    /// The thread as the page showed it: the host writes only where stetdoc lists the same
+    /// thread for `comment` in the bytes it writes (`word.not_as_shown` otherwise).
+    pub shown: ShownThread,
+}
+
+/// A comment thread as the page showed it when the lawyer pressed: its first comment's author,
+/// day and words, and the words it is anchored to.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct ShownThread {
+    /// The first comment's author, as shown.
+    pub author: String,
+    /// The first comment's date as the file writes it (`w:date`); missing where it has none.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub at: Option<String>,
+    /// The first comment's words, its paragraphs joined by ` / `, at most
+    /// [`crate::MAX_SHOWN_TEXT_CHARS`] characters. Spacing is not compared.
+    pub words: String,
+    /// The words the thread is anchored to on the page, at most
+    /// [`crate::MAX_SHOWN_TEXT_CHARS`] characters.
+    pub anchor: String,
 }
 
 impl WriteComment {
@@ -98,6 +120,20 @@ impl WriteComment {
     /// character but a newline. Whether the file holds the comment is the host's check.
     pub(crate) fn check(&self) -> Result<(), Error> {
         const KIND: &str = "WriteComment";
+        let shown = &self.shown;
+        if let Some(chars) = [&shown.author, &shown.words, &shown.anchor]
+            .iter()
+            .map(|text| text.chars().count())
+            .chain(shown.at.iter().map(|at| at.chars().count()))
+            .find(|chars| *chars > crate::MAX_SHOWN_TEXT_CHARS)
+        {
+            return Err(Error::TooLarge {
+                kind: KIND,
+                what: crate::Measure::ShownChars,
+                size: chars,
+                max: crate::MAX_SHOWN_TEXT_CHARS,
+            });
+        }
         let CommentAct::Reply { text } = &self.act else {
             return Ok(());
         };

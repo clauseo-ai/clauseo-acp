@@ -146,7 +146,7 @@ export function tableEl(
     if (row.rev !== undefined && row.rev.c >= 0) {
       tr.className = row.rev.t === "del" ? "r-row-del" : "r-row-ins";
       tr.dataset["c"] = env.key(row.rev.c);
-      tr.dataset["r"] = String(env.wid(row.rev.c));
+      tr.dataset["r"] = String(row.rev.w ?? env.wid(row.rev.c));
       tr.dataset["a"] = String(env.ink(row.rev.c));
     }
     // the cells drawn in this row, for the sides two of them share

@@ -1587,7 +1587,8 @@ expression: counts_schema()
         "matter.bring_in_failed",
         "matter.bring_in_declined",
         "chats.preview_expired",
-        "word.change_id_shared"
+        "word.change_id_shared",
+        "word.not_as_shown"
       ],
       "type": "string"
     },

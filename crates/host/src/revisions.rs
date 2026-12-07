@@ -19,6 +19,7 @@ mod checks;
 mod comment;
 mod marks;
 mod parse;
+mod shown;
 mod stetdoc;
 
 use std::path::{Path, PathBuf};
@@ -27,7 +28,7 @@ use std::sync::Arc;
 use clauseo_matters::{CheckpointOutcome, Matter, ReplaceFile, Replaced, TimelineEntry};
 use clauseo_protocol::{
     CheckpointId, CheckpointKind, CommentAct, DocVersion, ErrorCode, MAX_REVISIONS, MatterPath,
-    RevisionDecision, RevisionList, Timestamp,
+    RevisionDecision, RevisionList, ShownChange, ShownThread, Timestamp, WholeSet,
 };
 use sha2::{Digest as _, Sha256};
 
@@ -71,11 +72,14 @@ impl std::fmt::Debug for RevisionsJob {
 pub(crate) enum Act {
     /// Read the file's tracked changes.
     List,
-    /// Accept or reject `ids` in the file whose bytes are `version`, and write it.
+    /// Accept or reject the changes `shown` in the file whose bytes are `version`, and write it,
+    /// only where stetdoc lists them as shown (`shown.rs`).
     Decide {
         version: DocVersion,
-        /// The changes, by their ids.
-        ids: Vec<u32>,
+        /// The changes, as the page showed them.
+        shown: Vec<ShownChange>,
+        /// Set for Accept all: `shown` must be the whole set.
+        whole: Option<WholeSet>,
         decision: RevisionDecision,
         /// The `outside-edits` checkpoint's id, used if the folder changed.
         outside_edits: CheckpointId,
@@ -84,11 +88,13 @@ pub(crate) enum Act {
         at: Timestamp,
     },
     /// Reply to, resolve or reopen comment `comment` (Word's id) in the file whose bytes are
-    /// `version`, a reply under `author`, and write it (`comment.rs`).
+    /// `version`, a reply under `author`, and write it (`comment.rs`), only where stetdoc lists
+    /// the thread as `shown`.
     Comment {
         version: DocVersion,
         comment: u32,
         act: CommentAct,
+        shown: ShownThread,
         author: String,
         outside_edits: CheckpointId,
         checkpoint: CheckpointId,
@@ -149,17 +155,7 @@ fn list(matter: &Matter, job: &RevisionsJob) -> Result<RevisionList, Error> {
     let copy = Copy::take(matter, job, ErrorCode::CommandInvalid)?;
     let run = stetdoc::Runner::new(&job.stetdoc, &job.clock, &job.work);
     let check = checks::check(&run, &job.stetdoc, &copy.read, &copy.version)?;
-    let view = run.json(
-        &[
-            "view".into(),
-            copy.read.clone().into(),
-            "--revisions".into(),
-            "--full".into(),
-            "--all".into(),
-            "--json".into(),
-        ],
-        false,
-    )?;
+    let view = checks::ledger(&run, &job.stetdoc, &copy.read, &copy.version)?;
     let (revisions, truncated, total) = parse::revisions(&check, &view)?;
     Ok(RevisionList {
         path: job.path.clone(),
@@ -174,7 +170,8 @@ fn list(matter: &Matter, job: &RevisionsJob) -> Result<RevisionList, Error> {
 fn decide(matter: &mut Matter, job: &RevisionsJob) -> Result<Decided, Error> {
     let Act::Decide {
         version,
-        ref ids,
+        ref shown,
+        ref whole,
         decision,
         outside_edits,
         checkpoint,
@@ -198,9 +195,10 @@ fn decide(matter: &mut Matter, job: &RevisionsJob) -> Result<Decided, Error> {
     let run = stetdoc::Runner::new(&job.stetdoc, &job.clock, &job.work);
     // the changes named, as many as one person's, given to stetdoc at most MAX_REVISIONS an
     // edit, each change's ids in one; an id the file gives to two changes (in two parts) would
-    // decide both, so it is refused. The check is the list read's, kept by the bytes' version
-    // (`checks.rs`), so a decision runs stetdoc's check again only when the list did not.
+    // decide both, so it is refused. The check and the ledger are the list read's, kept by the
+    // bytes' version (`checks.rs`), so a decision runs stetdoc again only when the list did not.
     let check = checks::check(&run, &job.stetdoc, &copy.read, &copy.version)?;
+    let ids: Vec<u32> = shown.iter().flat_map(|s| s.ids.iter().copied()).collect();
     let shared = parse::shared_ids(&check)?;
     if let Some(id) = ids.iter().find(|id| shared.contains(id)) {
         return Err(Error::refused(
@@ -208,7 +206,10 @@ fn decide(matter: &mut Matter, job: &RevisionsJob) -> Result<Decided, Error> {
             format!("two changes in the file share the id {id}; decide them in Word"),
         ));
     }
-    let chunks = parse::named_chunks(&check, ids, MAX_REVISIONS)?;
+    // what the page showed must be what stetdoc lists for those ids in these bytes, and no more
+    let ledger = checks::ledger(&run, &job.stetdoc, &copy.read, &copy.version)?;
+    shown::changes_as_shown(&parse::listed(&check, &ledger)?, shown, whole.as_ref())?;
+    let chunks = parse::named_chunks(&check, &ids, MAX_REVISIONS)?;
     let out = edit_in_chunks(&run, job, &copy.read, decision, &chunks)?;
     // the bytes about to be written, by their version: what an Undo of this write must still find
     let left = left_of(&out, clauseo_matters::FILE_CAP_BYTES)?;

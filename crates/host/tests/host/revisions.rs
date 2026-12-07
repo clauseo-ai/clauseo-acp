@@ -11,7 +11,7 @@ use clauseo_host::HostConfig;
 use clauseo_protocol::{
     CheckpointKind, CommandOutcome, DecideRevisions, DocVersion, ErrorCode, HostCommand, HostQuery,
     MAX_REVISION_TEXT_CHARS, MAX_REVISIONS, MatterId, MatterPath, QueryResult, RestoreRequest,
-    RevisionDecision, RevisionKind, RevisionList, StreamId,
+    RevisionDecision, RevisionKind, RevisionList, RevisionPlace, ShownChange, StreamId, WholeSet,
 };
 use sha2::{Digest as _, Sha256};
 
@@ -26,6 +26,8 @@ mod all;
 mod comments;
 #[path = "revisions_parts.rs"]
 mod parts;
+#[path = "revisions_shown.rs"]
+mod shown;
 #[path = "revisions_undo.rs"]
 mod undo;
 
@@ -90,13 +92,105 @@ impl Rig {
     }
 
     fn decide(&self, version: DocVersion, ids: Vec<u32>) -> HostCommand {
+        let shown = self.shown(ids);
+        self.decide_shown(version, shown, None)
+    }
+
+    fn decide_shown(
+        &self,
+        version: DocVersion,
+        shown: Vec<ShownChange>,
+        whole: Option<WholeSet>,
+    ) -> HostCommand {
         HostCommand::DecideRevisions(DecideRevisions {
             matter: self.matter,
             path: lease("Lease.docx"),
             version,
-            ids,
+            shown,
+            whole,
             decision: RevisionDecision::Accept,
         })
+    }
+
+    /// The changes holding `ids` as the fake lists them for the file as it is now (`check.json`,
+    /// or `check-decided.json` once an edit wrote it, and `view.json`'s ledger): what a page
+    /// that drew them shows. An id the fake does not list is shown on its own, as an insertion.
+    fn shown(&self, ids: Vec<u32>) -> Vec<ShownChange> {
+        let decided = self.bin.join("check-decided.json");
+        let written = self.lease_bytes().windows(4).any(|w| w == b"\nids");
+        let check = if written && decided.exists() {
+            decided
+        } else {
+            self.bin.join("check.json")
+        };
+        let check: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(check).unwrap()).unwrap();
+        let view: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(self.bin.join("view.json")).unwrap())
+                .unwrap_or_default();
+        let ledger = view["text"].as_str().unwrap_or_default().to_owned();
+        let mut left = ids;
+        let mut out = Vec::new();
+        for by in check["existing"].as_array().into_iter().flatten() {
+            let author = by["author"].as_str().unwrap().to_owned();
+            for change in by["changes"].as_array().into_iter().flatten() {
+                let mut its: Vec<u32> = change["ids"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|id| u32::try_from(id.as_u64().unwrap()).unwrap())
+                    .collect();
+                its.sort_unstable();
+                its.dedup();
+                if !its.iter().any(|id| left.contains(id)) {
+                    continue;
+                }
+                left.retain(|id| !its.contains(id));
+                let line = ledger.lines().find(|line| {
+                    line.strip_prefix('#')
+                        .and_then(|rest| rest.split(' ').next())
+                        .is_some_and(|named| named.split(',').any(|id| id == its[0].to_string()))
+                });
+                let text = line
+                    .and_then(|line| line.find(" \"").map(|at| &line[at + 1..]))
+                    .and_then(|quoted| serde_json::from_str::<String>(quoted).ok())
+                    .unwrap_or_default();
+                let place = line.and_then(|line| {
+                    let head = line.split(" \"").next().unwrap_or(line);
+                    match head.rsplit(' ').next() {
+                        Some("headers") => Some(RevisionPlace::HeaderFooter),
+                        Some("notes") => Some(RevisionPlace::Note),
+                        Some("comments") => Some(RevisionPlace::Comment),
+                        _ => None,
+                    }
+                });
+                let kind = change["kind"].as_str().unwrap();
+                let kind = if kind.contains("move") {
+                    RevisionKind::Move
+                } else if kind.contains("insert") {
+                    RevisionKind::Insert
+                } else if kind.contains("deletion") || kind.contains("deleted") {
+                    RevisionKind::Delete
+                } else {
+                    RevisionKind::Format
+                };
+                out.push(ShownChange {
+                    ids: its,
+                    kind,
+                    author: author.clone(),
+                    place,
+                    text,
+                });
+            }
+        }
+        out.extend(left.into_iter().map(|id| ShownChange {
+            ids: vec![id],
+            kind: RevisionKind::Insert,
+            author: String::new(),
+            place: None,
+            text: String::new(),
+        }));
+        out
     }
 
     /// The fake's calls, by their first argument.

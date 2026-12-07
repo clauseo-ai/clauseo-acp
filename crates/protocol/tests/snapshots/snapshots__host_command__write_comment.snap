@@ -1,7 +1,6 @@
 ---
 source: crates/protocol/tests/snapshots/host_command.rs
-assertion_line: 6
-expression: "HostCommand::WriteComment(clauseo_protocol::WriteComment\n{\n    matter: matter_id(1), path: path(\"Lease.docx\"), version:\n    \"00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff\".parse().unwrap(),\n    comment: 7, act: clauseo_protocol::CommentAct::Reply\n    { text: \"Agreed: two months.\".to_owned(), },\n})"
+expression: "HostCommand::WriteComment(clauseo_protocol::WriteComment\n{\n    matter: matter_id(1), path: path(\"Lease.docx\"), version:\n    \"00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff\".parse().unwrap(),\n    comment: 7, act: clauseo_protocol::CommentAct::Reply\n    { text: \"Agreed: two months.\".to_owned(), }, shown:\n    clauseo_protocol::ShownThread\n    {\n        author: \"Asha Rao\".to_owned(), at:\n        Some(\"2026-12-05T20:39:00Z\".to_owned()), words:\n        \"Check the notice period.\".to_owned(), anchor: \"Lease\".to_owned(),\n    },\n})"
 ---
 {
   "write_comment": {
@@ -13,6 +12,12 @@ expression: "HostCommand::WriteComment(clauseo_protocol::WriteComment\n{\n    ma
       "reply": {
         "text": "Agreed: two months."
       }
+    },
+    "shown": {
+      "author": "Asha Rao",
+      "at": "2026-12-05T20:39:00Z",
+      "words": "Check the notice period.",
+      "anchor": "Lease"
     }
   }
 }

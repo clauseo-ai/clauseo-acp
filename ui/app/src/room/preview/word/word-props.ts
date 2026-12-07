@@ -2,11 +2,11 @@
 // host: everything comes in as these props and goes out as their callbacks. The names follow the document tab's own
 // (room/preview/view.ts) where it has one: `marks`, `hand`, `onMark`, `kept`, `onKeep`.
 import type { MarkAsk } from "./render/marks.ts";
-import type { WordCommentProps } from "./word-thread.tsx";
+import type { ShownChange, ShownThread } from "./render/shown.ts";
 
-export type { WordCommentProps };
+export type { ShownChange, ShownThread };
 
-/** Where changes can be decided: bind them to revisions.ts's Revisions: decide(ids, …), decideAll("accept"), undo(),
+/** Where changes can be decided: bind them to revisions.ts's Revisions: decide(shown, …), undo(),
  * s.last, s.sending and s.locked !== null; its lock dialog (WordLockDialog) is the binder's to show, as
  * changes-pane.tsx shows it. */
 /** What a write came to, as the tab knows it: written; refused by the host (its sentence comes through `refused`);
@@ -15,17 +15,23 @@ export type { WordCommentProps };
  * never sent (the list not read yet, nothing to name, a newer file on its way). The view says a write was done, and
  * clears a reply's words, only on "done"; a call that returns nothing is taken as no news, and the view says nothing
  * of it. A call that rejects is a failure a second try may get past, and the comment card says "Try again". */
-export type WordOutcome = "done" | "refused" | "changed" | "cancelled" | "not-sent";
+export type WordOutcome = "done" | "refused" | "changed" | "unlike" | "cancelled" | "not-sent";
 
 /** Every write also carries `drawn`: the `version` string the document on screen was loaded with (the identity of
  * the bytes the change and comment ids came from), so the tab can refuse a write whose ids belong to other bytes.
  * From the moment a newer `version` comes in until its document is drawn, the view sends no write at all. */
 export type WordReviewProps = {
-  accept: (ids: readonly number[], drawn: string) => void | Promise<WordOutcome>;
-  reject: (ids: readonly number[], drawn: string) => void | Promise<WordOutcome>;
-  /** Every change in the file. Filtered to one person, Accept all sends that person's ids through `accept` instead,
-   * and says so on its button ("Accept all 3 from Asha Rao"). */
-  acceptAll: (drawn: string) => void | Promise<WordOutcome>;
+  /** Each change as the page shows it at the press (render/shown.ts): the host decides only where the file lists
+   * exactly that, and answers "unlike" otherwise, when the page draws the file again. */
+  accept: (shown: readonly ShownChange[], drawn: string) => void | Promise<WordOutcome>;
+  reject: (shown: readonly ShownChange[], drawn: string) => void | Promise<WordOutcome>;
+  /** Every change of a set as the page shows it: everyone's, or, filtered, `only`'s ("Accept all 3 from Asha Rao").
+   * The host refuses it unless it is the whole set in the file. */
+  acceptAll: (
+    shown: readonly ShownChange[],
+    only: string | null,
+    drawn: string,
+  ) => void | Promise<WordOutcome>;
   undo: () => void;
   /** The latest decision Undo can take back, or null. The bar stays up while there is one, so Undo can be reached
    * after the last change is decided. */
@@ -37,6 +43,26 @@ export type WordReviewProps = {
   /** The host refused the latest decision: its sentence, already in the lawyer's language, and the way on, if any
    * (Try again, Open in Word). The bar shows it in place of what the decision would have said; null when none. */
   refused?: { sentence: string; way?: { label: string; onPress: () => void } } | null;
+};
+
+/** Where the host can write comment threads: each call names the thread by its first comment's w:id and says what
+ * the page shows of it (render/shown.ts's ShownThread), which the host checks against the file before it writes. */
+export type WordCommentProps = {
+  reply: (
+    id: string,
+    text: string,
+    shown: ShownThread,
+    drawn: string,
+  ) => Promise<void | WordOutcome> | void;
+  resolve: (id: string, shown: ShownThread, drawn: string) => Promise<void | WordOutcome> | void;
+  reopen: (id: string, shown: ShownThread, drawn: string) => Promise<void | WordOutcome> | void;
+  /** The latest write Undo can take back, by its thread, and how to take it back; absent where the tab can't. */
+  undoable?: { id: string; act: "reply" | "resolve" | "reopen" } | null;
+  undo?: () => Promise<void | WordOutcome> | void;
+  /** A call is on its way. */
+  busy: boolean;
+  /** Word holds the file: nothing can be written until it lets go. */
+  held: boolean;
 };
 
 export type WordViewProps = {

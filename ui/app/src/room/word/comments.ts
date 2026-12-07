@@ -9,7 +9,13 @@
 // closes the dialog and rejects. The latest write can be undone (`undo_word_edit`) while the file is still what it
 // left. After each write the list is read again. Not a component: the Word tab binds it to the view's `comments`.
 import { toHostError, type HostTransport } from "../../transport/host-transport.ts";
-import type { CheckpointId, DocVersion, HostError, MatterId } from "../../transport/protocol.ts";
+import type {
+  CheckpointId,
+  DocVersion,
+  HostError,
+  MatterId,
+  ShownThread,
+} from "../../transport/protocol.ts";
 import { outcomeOf, type Outcome, type Revisions } from "./revisions.ts";
 
 /** The lock's code, as the decision's path names it. */
@@ -54,6 +60,7 @@ const START: CommentsView = {
 type Waiting = {
   id: string;
   act: Act;
+  shown: ShownThread;
   version: DocVersion;
   resolve: (outcome: Outcome) => void;
   reject: (error: HostError) => void;
@@ -89,17 +96,23 @@ export class CommentWrites {
     for (const listener of this.#listeners) listener();
   }
 
-  /** A reply to comment `id`, named from the bytes `version` (the document on screen's hash; null: none known). */
-  reply(id: string, text: string, version: DocVersion | null): Promise<Outcome> {
-    return this.#write(id, { reply: { text } }, version);
+  /** A reply to comment `id`, its thread as `shown` (the host writes only where the file lists that thread for it),
+   * named from the bytes `version` (the document on screen's hash; null: none known). */
+  reply(
+    id: string,
+    text: string,
+    shown: ShownThread,
+    version: DocVersion | null,
+  ): Promise<Outcome> {
+    return this.#write(id, { reply: { text } }, shown, version);
   }
 
-  resolve(id: string, version: DocVersion | null): Promise<Outcome> {
-    return this.#write(id, "resolve", version);
+  resolve(id: string, shown: ShownThread, version: DocVersion | null): Promise<Outcome> {
+    return this.#write(id, "resolve", shown, version);
   }
 
-  reopen(id: string, version: DocVersion | null): Promise<Outcome> {
-    return this.#write(id, "reopen", version);
+  reopen(id: string, shown: ShownThread, version: DocVersion | null): Promise<Outcome> {
+    return this.#write(id, "reopen", shown, version);
   }
 
   /** The lock dialog's Cancel: the write held back comes to nothing. Not while its Try again is on its way: that
@@ -119,7 +132,7 @@ export class CommentWrites {
     if (waiting === null || this.#view.busy) return;
     this.#set({ retrying: true });
     try {
-      const outcome = await this.#send(waiting.id, waiting.act, waiting.version);
+      const outcome = await this.#send(waiting.id, waiting.act, waiting.shown, waiting.version);
       if (outcome === "held") return;
       this.#waiting = null;
       waiting.resolve(outcome);
@@ -131,7 +144,12 @@ export class CommentWrites {
     }
   }
 
-  async #write(id: string, act: Act, version: DocVersion | null): Promise<Outcome> {
+  async #write(
+    id: string,
+    act: Act,
+    shown: ShownThread,
+    version: DocVersion | null,
+  ): Promise<Outcome> {
     const comment = Number(id);
     if (this.#view.busy || this.#waiting !== null || version === null) return "not-sent";
     if (!Number.isSafeInteger(comment) || comment < 0 || String(comment) !== id) return "not-sent";
@@ -143,8 +161,8 @@ export class CommentWrites {
       resolve = done;
       reject = failed;
     });
-    const outcome = await this.#send(id, act, version, () => {
-      this.#waiting = { id, act, version, resolve, reject };
+    const outcome = await this.#send(id, act, shown, version, () => {
+      this.#waiting = { id, act, shown, version, resolve, reject };
     });
     return outcome === "held" ? held : outcome;
   }
@@ -154,6 +172,7 @@ export class CommentWrites {
   async #send(
     id: string,
     act: Act,
+    shown: ShownThread,
     version: DocVersion,
     onHeld: () => void = () => {},
   ): Promise<Outcome | "held"> {
@@ -168,6 +187,7 @@ export class CommentWrites {
             version,
             comment: Number(id),
             act,
+            shown,
           },
         },
       });

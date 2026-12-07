@@ -302,6 +302,8 @@ export const ERROR_WORDS: Record<WordedCode, ErrorKey> = {
   // a change in a Word file whose id another change shares (decision record 0068): the page names one, the file two
   "word.change_id_shared":
     "This change has the same number as another change in the file, so Clauseo can't accept or reject it on its own. Open the file in Word to decide it.",
+  // a write from the Word page whose change or thread is not what the file holds (decision record 0068)
+  "word.not_as_shown": "What was shown isn't what the file holds now, so nothing was written.",
   // a code from a newer Clauseo: as internal reads, since this version can say nothing truer
   unknown: "Something went wrong inside Clauseo.",
 };

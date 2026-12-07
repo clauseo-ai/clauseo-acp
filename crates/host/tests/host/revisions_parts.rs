@@ -84,7 +84,8 @@ fn changes_outside_the_body_are_listed_with_their_place_and_decided_by_id() {
         matter: rig.matter,
         path: lease("Lease.docx"),
         version: after.version,
-        ids: vec![2],
+        shown: rig.shown(vec![2]),
+        whole: None,
         decision: RevisionDecision::Reject,
     });
     assert!(matches!(

@@ -94,7 +94,7 @@ export class Changes {
       if (handles.size < 10_000) handles.add(h);
       this.#moves.set(name, handles);
     }
-    return { t, c: h };
+    return id < 2 ** 32 ? { t, c: h, w: id } : { t, c: h };
   }
 
   /** Adds words to a change's text, and to the fingerprint of all of them. */

@@ -6,7 +6,9 @@
 // the host's revisions, so one step is everything one decision decides. Beside them, what is counted and never decided: everyone else's changes
 // the page marks, under the filter (`others`), and every other change pending in the file, by anyone, not a step
 // here (`unshown`: in a part the page doesn't draw, or the person's own with its words hidden). Together with the
-// steps' changes they are every change in the file, so the bar never says none are left while one is. Not a
+// steps' changes they are every change in the file, so the bar never says none are left while one is. `missing`: the
+// filtered person's (or, unfiltered, anyone's) changes that are no step here: Accept all names its whole set to the
+// host, which refuses it unless every one was shown, so the page offers it only where none is missing. Not a
 // component: word-view.tsx uses it.
 import { useMemo, useState } from "react";
 import type { Change, Doc } from "@clauseo/components/docx/model.ts";
@@ -47,7 +49,15 @@ export function useSteps(o: {
       shown.n === arrived &&
       drawn === version;
     if (!ready || doc === null || shown === null)
-      return { shown, setShown, ready: false, steps: [] as Step[], others: 0, unshown: 0 };
+      return {
+        shown,
+        setShown,
+        ready: false,
+        steps: [] as Step[],
+        others: 0,
+        unshown: 0,
+        missing: 0,
+      };
     const seen = (c: Change) => shown.keys.has(c.key);
     const mine = (c: Change) => only === null || (c.authors ?? [c.author]).every((a) => a === only);
     // the host's group of each id, so changes it decides together are one step
@@ -87,6 +97,7 @@ export function useSteps(o: {
     const other = (c: Change) => !mine(c) && shown.marks.has(c.key);
     const others = doc.changes.filter(other).length;
     const unshown = doc.changes.filter((c) => !stepped.has(c) && !other(c)).length;
-    return { shown, setShown, ready: true, steps, others, unshown };
+    const missing = doc.changes.filter((c) => !stepped.has(c) && mine(c)).length;
+    return { shown, setShown, ready: true, steps, others, unshown, missing };
   }, [doc, only, groups, version, drawn, arrived, shown]);
 }

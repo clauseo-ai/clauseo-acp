@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
-// The Word tab while the page reads only (word-writes.ts off, as in 0.1.1), over the real view and a file with two
-// authors' changes and comments: no press, key or sequence of them reaches the transport as a decision or a comment
-// write. No review bar key, change card button, Reply, Resolve or Reopen is drawn, A and R do nothing, and pressing
-// everything the view draws sends nothing; the one way to decide is the tab's press that opens the tracked changes.
+// The Word tab with the page writing (word-writes.ts on, from 0.1.2), over the real view and a file with two authors'
+// changes and comments: a press sends, for the change in hand, what the page shows of it (its drawn marks' ids, its
+// kind, author and words), with the drawn bytes' version, for the host to check against the file; a refusal of what
+// was shown (word.not_as_shown) draws the file again and says so in the bar, with nothing in hand.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test } from "vitest";
@@ -10,7 +10,7 @@ import { notice } from "@clauseo/components/docx/samples.ts";
 import { MATTER } from "../../testing/stream-script.ts";
 import { FakeTransport } from "../../transport/fake-transport.ts";
 import type { PaperReader } from "../../transport/paper-bytes.ts";
-import type { QueryResult } from "../../transport/protocol.ts";
+import type { CommandOutcome, QueryResult } from "../../transport/protocol.ts";
 import type { DocViewProps } from "./view.ts";
 import { WORD_PAGE_WRITES } from "./word-writes.ts";
 import WordTab from "./word-tab.tsx";
@@ -37,6 +37,8 @@ async function settle(rounds = 6) {
   for (let i = 0; i < 500 && document.querySelector(".wv-blank") !== null; i++) await round();
 }
 
+let unlike = false;
+
 async function mount() {
   const bytes = await notice();
   const reader: PaperReader = {
@@ -56,7 +58,10 @@ async function mount() {
         },
       }) as unknown as QueryResult,
     dispatch: () => {
-      throw { code: "internal", message: "nothing may be sent", retryable: false };
+      if (unlike) throw { code: "word.not_as_shown", message: "not as shown", retryable: false };
+      return {
+        revisions_decided: { before: "cp1", checkpoint: "cp2", left: "after" },
+      } as unknown as CommandOutcome;
     },
   });
   let reviewed = 0;
@@ -86,38 +91,36 @@ async function mount() {
 }
 
 const $ = (sel: string) => host!.querySelector<HTMLElement>(sel);
-const buttons = () => [...host!.querySelectorAll<HTMLElement>("button")];
-const key = (k: string) =>
-  act(async () => $(".wv")!.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true })));
 
-test("with the page reading only, no press, key or sequence sends a decision or a comment write", async () => {
-  expect(WORD_PAGE_WRITES).toBe(false);
+test("with the page writing, Accept sends the change in hand as the page shows it, with the drawn bytes' version", async () => {
+  expect(WORD_PAGE_WRITES).toBe(true);
+  unlike = false;
   const m = await mount();
-  // the file is drawn, with both authors' changes and the comment threads in the lane
-  expect($("[data-testid=wv-sheet]")?.textContent).toContain("This notice expires on");
-  expect($("ins.r-ins[data-r='2']")?.textContent).toBe("31 March 2027");
-  expect(host!.querySelectorAll("[data-testid=wv-comment]").length).toBeGreaterThan(0);
-  // no way to write is drawn
-  const names = buttons().map((b) => b.textContent?.trim() ?? "");
-  for (const writes of ["Accept", "Reject", "Accept all", "Reply", "Resolve", "Reopen", "Undo"])
-    expect(names).not.toContain(writes);
-  expect($("[data-testid=wv-reply-field]")).toBeNull();
-  // a change pressed, then the review keys, then every control the view draws, twice over
-  const change = $("ins.r-ins[data-r='2']");
-  if (change !== null) await act(async () => change.click());
-  for (const k of ["a", "A", "r", "R", "ArrowDown", "a", "Enter"]) await key(k);
-  for (let pass = 0; pass < 2; pass++) {
-    for (const button of buttons()) {
-      if (button.dataset["testid"] === "word-review-way") continue;
-      await act(async () => button.click());
-      await settle(1);
-      for (const k of ["a", "r"]) await key(k);
-    }
-  }
-  expect(m.transport.only("dispatch")).toEqual([]);
-  // the way to decide: the tracked changes, opened from the tab
-  const way = $("[data-testid=word-review-way]");
-  expect(way?.textContent).toBe("Accept or reject changes");
-  await act(async () => way!.click());
-  expect(m.reviewed()).toBe(1);
+  expect($("[data-testid=wv-review-said]")?.textContent).toMatch(/^Change 1 of \d+/);
+  const ringed = $("del.wv-ring");
+  expect(ringed?.dataset["r"]).toBe("1");
+  await act(async () => $("[data-testid=wv-accept]")!.click());
+  await settle(2);
+  const sent = m.transport.only("dispatch").map((c) => c.command.command.decide_revisions);
+  expect(sent).toHaveLength(1);
+  expect(sent[0]?.decision).toBe("accept");
+  expect(sent[0]?.version).toMatch(/^[0-9a-f]{64}$/);
+  expect(sent[0]?.shown).toEqual([
+    { ids: [1], kind: "delete", author: expect.any(String), text: ringed?.textContent },
+  ]);
+  expect(sent[0]?.whole).toBeUndefined();
+});
+
+test("a refusal of what the page showed: the bar says so, the file is read again, and nothing is in hand", async () => {
+  unlike = true;
+  const m = await mount();
+  const loads = m.transport.only("query").length;
+  await act(async () => $("[data-testid=wv-accept]")!.click());
+  await settle(4);
+  expect($("[data-testid=wv-review-said]")?.textContent).toContain(
+    "What this page showed isn't what the file holds now, so nothing was written.",
+  );
+  expect(host!.querySelector(".wv-ring")).toBeNull();
+  // the list is read again with the file
+  expect(m.transport.only("query").length).toBeGreaterThan(loads);
 });

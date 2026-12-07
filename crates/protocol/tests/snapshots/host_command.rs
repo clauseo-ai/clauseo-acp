@@ -189,7 +189,14 @@ golden! { HostCommand::name_of {
         version: "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"
             .parse()
             .unwrap(),
-        ids: vec![2, 3],
+        shown: vec![clauseo_protocol::ShownChange {
+            ids: vec![2, 3],
+            kind: clauseo_protocol::RevisionKind::Delete,
+            author: "Asha Rao".to_owned(),
+            place: None,
+            text: "Old clause.".to_owned(),
+        }],
+        whole: None,
         decision: RevisionDecision::Reject,
     });
     WriteComment => write_comment: HostCommand::WriteComment(clauseo_protocol::WriteComment {
@@ -201,6 +208,12 @@ golden! { HostCommand::name_of {
         comment: 7,
         act: clauseo_protocol::CommentAct::Reply {
             text: "Agreed: two months.".to_owned(),
+        },
+        shown: clauseo_protocol::ShownThread {
+            author: "Asha Rao".to_owned(),
+            at: Some("2026-12-05T20:39:00Z".to_owned()),
+            words: "Check the notice period.".to_owned(),
+            anchor: "Lease".to_owned(),
         },
     });
     UndoWordEdit => undo_word_edit: HostCommand::UndoWordEdit(clauseo_protocol::UndoWordEdit {

@@ -8,6 +8,13 @@ import type { CommandOutcome, RevisionList } from "../../transport/protocol.ts";
 import { Revisions } from "./revisions.ts";
 
 const PATH = "Reply to the bank.docx";
+/** Change `id` as a page shows it: the host checks it, the window only carries it. */
+const shown = (id: number) => ({
+  ids: [id],
+  kind: "insert" as const,
+  author: "Asha Rao",
+  text: "New",
+});
 const decided: CommandOutcome = {
   revisions_decided: { before: "cp1", checkpoint: "cp2", left: "after" },
 } as CommandOutcome;
@@ -38,7 +45,7 @@ function rig() {
 
 test("a failed edit's press is answered done by the Try again that goes through", async () => {
   const r = rig();
-  const press = r.revisions.decide([4], "accept", "drawn-v1");
+  const press = r.revisions.decide([shown(4)], "accept", "drawn-v1");
   await new Promise((done) => setTimeout(done, 0));
   expect(r.revisions.view().refused?.again).not.toBeNull();
   r.heal();
@@ -49,10 +56,10 @@ test("a failed edit's press is answered done by the Try again that goes through"
 
 test("another decision after a failed edit lets the first press go, cancelled", async () => {
   const r = rig();
-  const press = r.revisions.decide([4], "accept", "drawn-v1");
+  const press = r.revisions.decide([shown(4)], "accept", "drawn-v1");
   await new Promise((done) => setTimeout(done, 0));
   r.heal();
-  const next = r.revisions.decide([5], "reject", "drawn-v1");
+  const next = r.revisions.decide([shown(5)], "reject", "drawn-v1");
   expect(await press).toBe("cancelled");
   expect(await next).toBe("done");
 });
@@ -80,7 +87,7 @@ function heldThenRetried(retry: () => CommandOutcome) {
 
 test("Cancel pressed while a Try again is on its way changes nothing: the host's answer, done, is the press's", async () => {
   const r = heldThenRetried(() => decided);
-  const press = r.revisions.decide([4], "accept", "drawn-v1");
+  const press = r.revisions.decide([shown(4)], "accept", "drawn-v1");
   await new Promise((done) => setTimeout(done, 0));
   expect(r.revisions.view().locked).not.toBeNull();
   r.revisions.again();
@@ -95,7 +102,7 @@ test("Cancel pressed while a Try again is on its way that is then refused: the p
   const r = heldThenRetried(() => {
     throw { code: "word.revisions_stale", message: "changed", retryable: false };
   });
-  const press = r.revisions.decide([4], "accept", "drawn-v1");
+  const press = r.revisions.decide([shown(4)], "accept", "drawn-v1");
   await new Promise((done) => setTimeout(done, 0));
   r.revisions.again();
   r.revisions.closeLock();
@@ -116,7 +123,7 @@ test("a list that cannot be read again takes Undo away: the file is not known, s
   });
   const revisions = new Revisions(transport, MATTER, PATH);
   revisions.start();
-  expect(await revisions.decide([4], "accept", "drawn-v1")).toBe("done");
+  expect(await revisions.decide([shown(4)], "accept", "drawn-v1")).toBe("done");
   expect(revisions.view().last).not.toBeNull();
   unreadable = true;
   await revisions.read();
@@ -147,7 +154,7 @@ test("the lock's first send holds the keys through its reread, so no Try again s
   revisions.start();
   await revisions.read();
   holdReads = true;
-  const press = revisions.decide([4], "accept", "drawn-v1");
+  const press = revisions.decide([shown(4)], "accept", "drawn-v1");
   await new Promise((done) => setTimeout(done, 0));
   // the lock's dialog is open and the first send's reread still runs: Try again sends nothing yet
   expect(revisions.view().locked).not.toBeNull();

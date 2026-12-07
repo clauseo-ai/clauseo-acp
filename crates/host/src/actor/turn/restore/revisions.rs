@@ -123,7 +123,8 @@ fn send(
         WordWrite::Decide(decide) => (
             Act::Decide {
                 version: decide.version,
-                ids: decide.ids,
+                shown: decide.shown,
+                whole: decide.whole,
                 decision: decide.decision,
                 outside_edits: actor.ids.mint(now)?,
                 checkpoint: actor.ids.mint(now)?,
@@ -140,6 +141,7 @@ fn send(
                 version: write.version,
                 comment: write.comment,
                 act: write.act.clone(),
+                shown: write.shown.clone(),
                 // the lawyer's name as the profile gives stetdoc, or "Clauseo"
                 author: actor
                     .wiring

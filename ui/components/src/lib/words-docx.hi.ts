@@ -104,13 +104,10 @@ export const HI = {
   // none left on screen while the file holds changes the view doesn't show
   "Accepted. No changes left here": "स्वीकार किया गया। यहाँ कोई बदलाव बाक़ी नहीं",
   "Rejected. No changes left here": "अस्वीकार किया गया। यहाँ कोई बदलाव बाक़ी नहीं",
-  // Accept all names the changes on screen, never the file's every change
-  "Accept all {n} shown here": "यहाँ दिखाए गए सभी {n} स्वीकार करें",
   // one left, said as one
   "Accepted. 1 change left": "स्वीकार किया गया। 1 बदलाव बाक़ी",
   "Rejected. 1 change left": "अस्वीकार किया गया। 1 बदलाव बाक़ी",
   "Accept the one from {name}": "{name} का एक बदलाव स्वीकार करें",
-  "Accept the one shown here": "यहाँ दिखाया गया एक बदलाव स्वीकार करें",
   // nothing to step through: every change in a part the page doesn't draw
   "No changes here": "यहाँ कोई बदलाव नहीं",
   // refused because the file changed, while the page still shows the file it was refused on
@@ -120,6 +117,16 @@ export const HI = {
   "Accepted. No changes left from {name}": "स्वीकार किया गया। {name} का कोई बदलाव बाक़ी नहीं",
   "Rejected. No changes left from {name}": "अस्वीकार किया गया। {name} का कोई बदलाव बाक़ी नहीं",
   "No changes left from {name}": "{name} का कोई बदलाव बाक़ी नहीं",
+  // the host found what the page showed not to be what the file holds (0.1.2): nothing written, the page drawn again
+  "What this page showed isn't what the file holds now, so nothing was written.":
+    "इस पेज ने जो दिखाया, वह अब फ़ाइल में नहीं है, इसलिए कुछ नहीं लिखा गया।",
+  "What this page showed isn't what the file holds now, so nothing was written. The page now shows the file as it is.":
+    "इस पेज ने जो दिखाया, वह अब फ़ाइल में नहीं है, इसलिए कुछ नहीं लिखा गया। पेज अब फ़ाइल को वैसा ही दिखाता है जैसी यह अभी है।",
+  // filtered, none of the person's left here while the file holds changes the page doesn't draw
+  "Accepted. No changes left here from {name}": "स्वीकार किया गया। यहाँ {name} का कोई बदलाव बाक़ी नहीं",
+  "Rejected. No changes left here from {name}":
+    "अस्वीकार किया गया। यहाँ {name} का कोई बदलाव बाक़ी नहीं",
+  "No changes left here from {name}": "यहाँ {name} का कोई बदलाव बाक़ी नहीं",
   // a reply kept after its thread changed in the file: never sent, its words to copy or let go
   "Not sent. The comment this reply was for changed in the file.":
     "भेजा नहीं गया। जिस टिप्पणी के लिए यह जवाब था, वह फ़ाइल में बदल गई।",

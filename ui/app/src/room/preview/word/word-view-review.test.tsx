@@ -287,58 +287,55 @@ test("filtered to one person, nothing of anyone else's is marked: no bar beside 
 
 /** A review path that records what each write names. */
 function recording() {
-  const sent: { accept: number[][]; reject: number[][]; all: number } = {
-    accept: [],
-    reject: [],
-    all: 0,
-  };
+  const sent: {
+    accept: number[][];
+    reject: number[][];
+    all: number;
+    whole: { ids: number[]; only: string | null }[];
+  } = { accept: [], reject: [], all: 0, whole: [] };
   const review: NonNullable<WordViewProps["review"]> = {
     ...REVIEW,
-    accept: (ids) => (sent.accept.push([...ids]), Promise.resolve("done")),
-    reject: (ids) => (sent.reject.push([...ids]), Promise.resolve("done")),
-    acceptAll: () => (sent.all++, Promise.resolve("done")),
+    accept: (shown) => (sent.accept.push(shown.flatMap((x) => x.ids)), Promise.resolve("done")),
+    reject: (shown) => (sent.reject.push(shown.flatMap((x) => x.ids)), Promise.resolve("done")),
+    acceptAll: (shown, only) => (
+      sent.all++,
+      sent.whole.push({ ids: shown.flatMap((x) => x.ids), only }),
+      Promise.resolve("done")
+    ),
   };
   return { sent, review };
 }
 
-test("Accept all names the changes on screen and no other: never the file's every change, never one the page doesn't draw", async () => {
+test("Accept all is off while a change of its set is not shown here: the host would refuse a set the page did not show", async () => {
   const { sent, review } = recording();
   // a body change on screen; one in a header the page doesn't draw, one in a comment's words
   await show(await unshown(), { review });
-  expect($("[data-testid=wv-accept-all]")?.textContent).toBe("Accept the one shown here");
+  expect($("[data-testid=wv-accept-all]")?.textContent).toBe("Accept all");
+  expect(($("[data-testid=wv-accept-all]") as HTMLButtonElement).disabled).toBe(true);
   await press($("[data-testid=wv-accept-all]"));
   expect(sent.all).toBe(0);
+  // the change on screen is decided as shown
+  await press($("[data-testid=wv-accept]"));
   expect(sent.accept).toEqual([[1]]);
   // what is left is counted and named, never "No changes left"
   expect(said()).toBe("Accepted. No changes left here · Changes not shown here: 2");
 });
 
-test("a change whose host revision reaches one the page doesn't draw is not decided here, alone or in Accept all", async () => {
+test("a change the host groups with one the page doesn't draw is sent as shown, its own id alone, for the host to refuse", async () => {
   const { sent, review } = recording();
   await show(await unshown(), { review, revisions: [[1, 2], [3]] });
   await press($("[data-testid=wv-accept]"));
-  await press($("[data-testid=wv-accept-all]"));
-  expect(sent).toEqual({ accept: [], reject: [], all: 0 });
-  expect(said()).toBe(
-    "This change is tied to changes not shown here. Open the file in Word to decide it. · Changes not shown here: 2",
-  );
+  // the host lists 1 and 2 as one change: shown in part, it is refused there (word.not_as_shown)
+  expect(sent.accept).toEqual([[1]]);
 });
 
-test("filtered, a host revision mixing the person's change with another's is not decided; Accept all sends the person's others and counts what it left", async () => {
+test("filtered, Accept all sends every change of the person's the page shows, with whose they are", async () => {
   const { sent, review } = recording();
-  // Bina's insertion (3) grouped with Asha's (4)
-  await show(await twoHands(), { review, revisions: [[3, 4]] });
+  await show(await twoHands(), { review });
   await choose(only(), "Bina Shah");
-  expect($("[data-testid=wv-accept-all]")?.textContent).toBe("Accept the one from Bina Shah");
-  await press($("[data-testid=wv-accept]"));
-  expect(sent.accept).toEqual([]);
+  expect($("[data-testid=wv-accept-all]")?.textContent).toBe("Accept all 2 from Bina Shah");
   await press($("[data-testid=wv-accept-all]"));
-  expect(sent.accept).toEqual([[5]]);
-  // what is in hand still can't be decided here: the bar says why, and the way to Word
-  expect(said()).toBe(
-    "This change is tied to changes not shown here. Open the file in Word to decide it.",
-  );
-  expect($("[data-testid=wv-tied-word]")).not.toBeNull();
+  expect(sent.whole).toEqual([{ ids: [3, 5], only: "Bina Shah" }]);
 });
 
 test("with every change in parts the page doesn't draw, the bar still stands and names them", async () => {
@@ -490,7 +487,8 @@ test("a link's label is never cut, however long: the place a long label names at
 test("a comment write dispatched while a newer file is on its way is never sent: Enter in the reply field included", async () => {
   const sent: string[] = [];
   const comments = {
-    reply: (id: string, text: string, drawn: string) => void sent.push(`${id}:${text}:${drawn}`),
+    reply: (id: string, text: string, _shown: unknown, drawn: string) =>
+      void sent.push(`${id}:${text}:${drawn}`),
     resolve: noop,
     reopen: noop,
     busy: false,
@@ -544,12 +542,15 @@ test("after a write of its own, a second press waits for the file that write lef
   // the write is done; the file it left has not come in: the next press sends nothing
   await press($("[data-testid=wv-reject]"));
   await press($("[data-testid=wv-accept-all]"));
-  expect(sent).toEqual({ accept: [[1]], reject: [], all: 0 });
+  expect(sent).toEqual({ accept: [[1]], reject: [], all: 0, whole: [] });
   // the file the write left, drawn: the next press goes out, on it
   const seen: string[] = [];
   const counting: NonNullable<WordViewProps["review"]> = {
     ...review,
-    reject: (ids, drawn) => (seen.push(`${ids.join(",")} on ${drawn}`), Promise.resolve("done")),
+    reject: (shown, drawn) => (
+      seen.push(`${shown.flatMap((x) => x.ids).join(",")} on ${drawn}`),
+      Promise.resolve("done")
+    ),
   };
   await show(bytes, { review: counting, version: "2" });
   await moved();

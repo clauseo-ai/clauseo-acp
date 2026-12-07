@@ -12,7 +12,7 @@ import { rdt } from "@clauseo/components/lib/words-reader.ts";
 import { Button } from "@clauseo/components/ui/button.tsx";
 import { initialsOf, piecesOf, whenOf, wordsOf } from "./said.ts";
 import type { Block } from "@clauseo/components/docx/model.ts";
-import { ThreadActs, type WordCommentProps } from "./word-thread.tsx";
+import { ThreadActs, type CardActs } from "./word-thread.tsx";
 
 /** A comment's words, with a tracked change in them drawn as the page draws one. */
 function Words({ blocks }: { blocks: readonly Block[] }) {
@@ -114,7 +114,7 @@ export function WordLane({
   onReject: (() => void) | null;
   now: number;
   /** The threads' controls, where the host can write them. */
-  acts?: WordCommentProps | null;
+  acts?: CardActs | null;
   /** The identity of the document on screen, sent with every write. */
   drawn?: string | undefined;
   /** The replies being typed, held by the view by each thread's own content (use-drafts.ts). */

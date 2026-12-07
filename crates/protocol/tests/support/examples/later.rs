@@ -1,11 +1,8 @@
-//! `TurnFailed` examples for codes added after the 0048 install and sign-in set, which
-//! `later_variants` in the parent module chains on before them, R24's case-law records, and the
-//! host notices with a kind, which it chains on next, the skill pack notices among them, and the
-//! later stop reasons (`NotAllowed`'s moved here from it), which it chains on next, the later
-//! steer outcomes, which it chains on next, a turn queued behind each matter hold, which it
-//! chains on next, an unstarted turn's end for each unsent cause, which it chains on next, and
-//! the agent switch's later values, which it chains on last.
-
+//! What `later_variants` in the parent module chains on, in this order: `TurnFailed` examples for
+//! codes added after the 0048 install and sign-in set, R24's case-law records, the host notices
+//! with a kind (the skill pack notices among them), the later stop reasons (`NotAllowed`'s moved
+//! here), the later steer outcomes, a turn queued behind each matter hold, an unstarted turn's end
+//! for each unsent cause, and last the agent switch's later values.
 use clauseo_protocol::{
     AgentId, AgentSessionDetached, DetachReason, DomainEvent, ErrorCode, HandoffSettled,
     HandoffStatus, MatterHold, MatterPath, Notice, NoticeKind, NoticeLevel, PackId, PackSkipReason,
@@ -696,5 +693,7 @@ pub(super) fn bring_in() -> Vec<DomainEvent> {
         ),
         // A tracked change whose id another change in the file shares, the same way.
         failed(ErrorCode::WordChangeIdShared, "two changes share id 3"),
+        // A write from the Word page that does not match what the file lists, the same way.
+        failed(ErrorCode::WordNotAsShown, "a change shown only in part"),
     ]
 }

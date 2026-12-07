@@ -27,7 +27,7 @@ afterEach(async () => {
 const noop = () => {};
 const sent: { accept: number[][]; resolve: string[] } = { accept: [], resolve: [] };
 const REVIEW: NonNullable<WordViewProps["review"]> = {
-  accept: (ids) => (sent.accept.push([...ids]), Promise.resolve("done")),
+  accept: (shown) => (sent.accept.push(shown.flatMap((x) => x.ids)), Promise.resolve("done")),
   reject: () => Promise.resolve("done"),
   acceptAll: () => Promise.resolve("done"),
   undo: noop,
@@ -105,7 +105,7 @@ test("the second of two changes alike, in hand, is found again while it keeps it
   expect(sent.accept).toEqual([]);
 });
 
-test("two changes alike in their first 200 characters but not after are told apart when renumbered", async () => {
+test("a reload that renumbers the changes puts none in hand: never one found by likeness", async () => {
   const head = "x".repeat(210);
   const pair = (a: number, b: number) =>
     docx({
@@ -116,11 +116,11 @@ test("two changes alike in their first 200 characters but not after are told apa
   await show(await pair(1, 2));
   await press($("[data-testid=wv-next]"));
   await show(await pair(21, 22), { version: "2" });
-  expect(said()).toBe("Change 2 of 2");
-  expect(ringed()[0]?.textContent?.endsWith(" second")).toBe(true);
+  expect(said()).toBe("This file changed, so no change is in hand.");
+  expect(ringed()).toEqual([]);
 });
 
-test("two header parts that use the same w:id hold two changes; the drawn one is not decided by an id the other carries", async () => {
+test("two header parts that use the same w:id hold two changes; the drawn one is sent as shown, for the host to refuse the id they share", async () => {
   const T = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
   const later = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ${NAMESPACES}>${p(r("Later pages ") + ins(2, "Asha Rao", r("Alpha")))}</w:hdr>`;
   const bytes = await docx({
@@ -137,11 +137,10 @@ test("two header parts that use the same w:id hold two changes; the drawn one is
   expect(said()).toBe("Change 1 of 2 · Changes not shown here: 1");
   await press($("[data-testid=wv-next]"));
   expect(ringed().map((e) => e.textContent)).toEqual(["Beta"]);
+  // the page sends what it shows: Beta, id 2; the host decides by id and refuses one two changes share
+  // (word.change_id_shared), so Alpha is never decided with it
   await press($("[data-testid=wv-accept]"));
-  expect(sent.accept).toEqual([]);
-  expect(said()).toBe(
-    "This change is tied to changes not shown here. Open the file in Word to decide it. · Changes not shown here: 1",
-  );
+  expect(sent.accept).toEqual([[2]]);
 });
 
 test("comments whose ids swap, in the same order and words, are anchored by their new ids after a reload: Resolve beside a clause names that clause's thread", async () => {
@@ -201,8 +200,11 @@ test("a block kept across a reload names its move by the move as it is now: the 
   expect(named().size).toBe(1);
   // Word numbers the source again; the destination's paragraph is the same in every word and w:id
   await show(await move(7), { version: "2" });
-  // every piece of the move names the move the file now holds: one change, one step, both sides ringed
+  // every piece of the move names the move the file now holds: one change, one step; renumbered, it is not in hand
+  // until taken, and then both sides are ringed
   expect(named().size).toBe(1);
+  expect(said()).toBe("This file changed, so no change is in hand.");
+  await press($("[data-c]:not(.wn)"));
   expect(said()).toBe("Change 1 of 1");
   expect(ringed().map((e) => e.textContent)).toEqual(["Thirty days.", "Thirty days."]);
 });

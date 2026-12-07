@@ -16,7 +16,8 @@ use clauseo_process::{AsyncIoTimer, PassthroughLauncher, SpawnOptions};
 use clauseo_profile::skills::stetdoc::{RunOptions, run_for};
 use clauseo_protocol::{
     CommandOutcome, CommentAct, DecideRevisions, HostCommand, HostQuery, MatterId, MatterPath,
-    QueryResult, RevisionDecision, RevisionKind, RevisionList, RevisionPlace, WriteComment,
+    QueryResult, RevisionDecision, RevisionKind, RevisionList, RevisionPlace, ShownChange,
+    ShownThread, WriteComment,
 };
 
 use crate::support::{Dir, FAKE, Running, Scenario};
@@ -125,7 +126,8 @@ fn the_real_stetdoc_lists_and_accepts_a_tracked_change() {
         matter,
         path: path.clone(),
         version: before.version,
-        ids: insertion,
+        shown: as_listed(&before, &insertion),
+        whole: None,
         decision: RevisionDecision::Accept,
     }));
     assert!(
@@ -144,6 +146,62 @@ fn the_real_stetdoc_lists_and_accepts_a_tracked_change() {
     let original_text = stetdoc(&program, &["view", file_text, "--mode", "original"]);
     assert!(original_text.contains(NEW), "{original_text}");
     host.shutdown();
+}
+
+/// The listed changes holding `ids`, as a page that drew them shows them.
+fn as_listed(list: &RevisionList, ids: &[u32]) -> Vec<ShownChange> {
+    list.revisions
+        .iter()
+        .filter(|r| r.ids.iter().any(|id| ids.contains(id)))
+        .map(|r| ShownChange {
+            ids: r.ids.clone(),
+            kind: r.kind,
+            author: r.author.clone(),
+            place: r.place,
+            text: r.text.clone().unwrap_or_default(),
+        })
+        .collect()
+}
+
+/// Thread `comment` as stetdoc's own thread view of `file` lists it: what a page that drew it
+/// shows.
+fn thread_shown(program: &Path, file: &str, comment: u32) -> ShownThread {
+    let out = stetdoc(program, &["view", file, "--comments", "--all", "--json"]);
+    let view: serde_json::Value = serde_json::from_str(&out).unwrap();
+    let text = view["text"].as_str().unwrap();
+    let names = text
+        .lines()
+        .find_map(|l| l.strip_prefix("{authors: "))
+        .unwrap()
+        .trim_end_matches('}');
+    let mut thread = None;
+    let mut shown = None;
+    for line in text.lines().map(str::trim_start) {
+        if let Some(head) = line.strip_prefix("{thread ") {
+            let quoted = &head[head.find(" \"").unwrap() + 1..head.len() - 1];
+            thread = Some(serde_json::from_str::<String>(quoted).unwrap());
+            continue;
+        }
+        let Some((head, words)) = line.strip_prefix("{c").and_then(|r| r.split_once('}')) else {
+            continue;
+        };
+        let fields: Vec<&str> = head.split(' ').collect();
+        if fields[0] == comment.to_string() {
+            let code = fields[1];
+            let name = names
+                .split(" · ")
+                .find_map(|one| one.strip_prefix(&format!("{code} ")))
+                .unwrap()
+                .trim_matches('"');
+            shown = Some(ShownThread {
+                author: name.to_owned(),
+                at: fields.get(2).map(|day| format!("{day}T00:00:00Z")),
+                words: words.trim().to_owned(),
+                anchor: thread.clone().unwrap(),
+            });
+        }
+    }
+    shown.unwrap()
 }
 
 /// Each listed change's ids, kind and place.
@@ -171,12 +229,13 @@ fn the_real_stetdoc_decides_changes_outside_the_body_and_formatting() {
     });
     let matter = host.create_matter("notice", &folder);
     let path = MatterPath::new("Notice.docx").unwrap();
-    let decide = |version, ids: Vec<u32>, decision| {
+    let decide = |list: &RevisionList, ids: Vec<u32>, decision| {
         let outcome = host.ok(HostCommand::DecideRevisions(DecideRevisions {
             matter,
             path: path.clone(),
-            version,
-            ids,
+            version: list.version,
+            shown: as_listed(list, &ids),
+            whole: None,
             decision,
         }));
         assert!(
@@ -208,20 +267,20 @@ fn the_real_stetdoc_decides_changes_outside_the_body_and_formatting() {
     assert!(before.revisions.iter().all(|r| r.author == "Reviewer"));
 
     // The header's insertion accepted: the other five are left, by the same ids.
-    decide(before.version, vec![11], RevisionDecision::Accept);
+    decide(&before, vec![11], RevisionDecision::Accept);
     let after = list(&host, matter, &path);
     let ids: Vec<_> = after.revisions.iter().map(|r| r.ids.clone()).collect();
     assert_eq!(ids, [vec![2], vec![3], vec![12], vec![13], vec![14]]);
 
     // The run's formatting rejected.
-    decide(after.version, vec![2], RevisionDecision::Reject);
+    decide(&after, vec![2], RevisionDecision::Reject);
     let after = list(&host, matter, &path);
     let ids: Vec<_> = after.revisions.iter().map(|r| r.ids.clone()).collect();
     assert_eq!(ids, [vec![3], vec![12], vec![13], vec![14]]);
 
     // Accept all, every change listed named: the paragraph's formatting, the footer's deletion
     // and both notes' insertions.
-    decide(after.version, ids.concat(), RevisionDecision::Accept);
+    decide(&after, ids.concat(), RevisionDecision::Accept);
     let after = list(&host, matter, &path);
     assert_eq!((after.revisions.len(), after.total), (0, 0), "{after:?}");
     let file = folder.join("Notice.docx");
@@ -279,6 +338,7 @@ fn the_real_stetdoc_replies_to_and_resolves_comments() {
             version,
             comment,
             act,
+            shown: thread_shown(&program, file_text, comment),
         }))
     };
     let reply = CommentAct::Reply {

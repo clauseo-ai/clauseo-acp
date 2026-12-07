@@ -3,8 +3,8 @@
 
 use clauseo_protocol::{
     CommandOutcome, DecideRevisions, DocVersion, HostCommand, HostQuery, MAX_DECIDE_IDS,
-    MAX_REVISIONS, QueryResult, Revision, RevisionDecision, RevisionKind, RevisionList,
-    RevisionPlace, Timestamp,
+    MAX_REVISIONS, MAX_SHOWN_TEXT_CHARS, QueryResult, Revision, RevisionDecision, RevisionKind,
+    RevisionList, RevisionPlace, ShownChange, Timestamp, WholeSet,
 };
 
 use super::fixtures::{checkpoint_id, matter_id, path, round_trips};
@@ -12,13 +12,33 @@ use super::{Validate, invalid};
 
 const VERSION: &str = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff";
 
-fn decide(ids: Vec<u32>) -> HostCommand {
+fn shown(ids: Vec<u32>) -> ShownChange {
+    ShownChange {
+        ids,
+        kind: RevisionKind::Insert,
+        author: "Asha Rao".to_owned(),
+        place: None,
+        text: "New".to_owned(),
+    }
+}
+
+fn decide_shown(shown: Vec<ShownChange>) -> HostCommand {
     HostCommand::DecideRevisions(DecideRevisions {
         matter: matter_id(1),
         path: path("Lease.docx"),
         version: VERSION.parse().unwrap(),
-        ids,
+        shown,
+        whole: None,
         decision: RevisionDecision::Accept,
+    })
+}
+
+/// One change shown, holding `ids`; none where `ids` is empty.
+fn decide(ids: Vec<u32>) -> HostCommand {
+    decide_shown(if ids.is_empty() {
+        Vec::new()
+    } else {
+        vec![shown(ids)]
     })
 }
 
@@ -128,8 +148,23 @@ fn decide_revisions_has_its_json_and_its_outcome() {
             r#"{"decide_revisions":{"matter":"01900000-0000-7000-8000-000000000001","#,
             r#""path":"Lease.docx","version":""#,
             "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
-            r#"","ids":[1,2],"decision":"accept"}}"#
+            r#"","shown":[{"ids":[1,2],"kind":"insert","author":"Asha Rao","text":"New"}],"#,
+            r#""decision":"accept"}}"#
         )
+    );
+    // Accept all of one person's changes says so; everyone's carries no author
+    let HostCommand::DecideRevisions(mut all) = decide(vec![1]) else {
+        panic!("not a decision");
+    };
+    all.whole = Some(WholeSet {
+        author: Some("Asha Rao".to_owned()),
+    });
+    let all = HostCommand::DecideRevisions(all);
+    round_trips(&all);
+    assert!(
+        serde_json::to_string(&all)
+            .unwrap()
+            .contains(r#""whole":{"author":"Asha Rao"}"#)
     );
     let json = serde_json::to_string(&command).unwrap();
     let extra = json.replace(r#""decision":"accept""#, r#""decision":"accept","x":1"#);
@@ -178,6 +213,16 @@ fn decide_revisions_names_one_to_the_most_ids_none_twice() {
     assert!(decide(most).validate().is_ok());
     let over: Vec<u32> = (0..=u32::try_from(MAX_DECIDE_IDS).unwrap()).collect();
     assert!(invalid(&decide(over).validate()));
+    // an id twice across two changes shown, a change shown with no id, words past the cap
+    assert!(invalid(
+        &decide_shown(vec![shown(vec![1]), shown(vec![1])]).validate()
+    ));
+    assert!(invalid(
+        &decide_shown(vec![shown(vec![1]), shown(Vec::new())]).validate()
+    ));
+    let mut long = shown(vec![1]);
+    long.text = "a".repeat(MAX_SHOWN_TEXT_CHARS + 1);
+    assert!(invalid(&decide_shown(vec![long]).validate()));
 }
 
 #[test]

@@ -63,7 +63,8 @@ fn every_command_and_read_the_windows_send_today_is_admitted() {
         // The room's tracked changes in a Word file.
         json!({"decide_revisions": {"matter": matter, "path": "Lease.docx",
             "version": "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
-            "ids": [1, 2], "decision": "accept"}}),
+            "shown": [{"ids": [1, 2], "kind": "insert", "author": "A", "text": "New"}],
+            "decision": "accept"}}),
         // The pickers: a choice of an option (the host takes only the model's or the effort's).
         json!({"set_config_option": {"thread": thread, "option_id": "model",
             "value": {"select": "opus"}}}),
@@ -259,7 +260,8 @@ fn list_revisions_is_read_from_main_and_decide_revisions_is_mains() {
     let decide = command(json!({"decide_revisions": {"matter": host.scratch(),
         "path": "Lease.docx",
         "version": "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
-        "ids": [1], "decision": "reject"}}));
+        "shown": [{"ids": [1], "kind": "insert", "author": "A", "text": "New"}],
+        "decision": "reject"}}));
     let refusal = bridge.admit(SETTINGS, &decide).unwrap_err();
     assert_eq!(refusal.code(), ErrorCode::CommandInvalid);
 }

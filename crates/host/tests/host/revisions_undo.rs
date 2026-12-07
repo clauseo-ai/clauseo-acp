@@ -11,7 +11,7 @@ use clauseo_protocol::{
 use super::{ORIGINAL, Rig, lease, version_of};
 use crate::write;
 
-const COMMENTS: &str = r#"{"text": "{stet 1 view=threads}\n{thread c7 open · on p1 \"Lease\"}\n  {c7 AR 2026-12-06} Check the notice period.\n"}"#;
+const COMMENTS: &str = r#"{"text": "{stet 1 view=threads}\n{authors: AR \"Asha Rao\"}\n{thread c7 open · on p1 \"Lease\"}\n  {c7 AR 2026-12-06} Check the notice period.\n"}"#;
 
 /// A rig with a resolve of comment 7 written: the write's `before` and the bytes it left.
 fn written(test: &str) -> (Rig, clauseo_protocol::CheckpointId, Vec<u8>) {
@@ -23,6 +23,7 @@ fn written(test: &str) -> (Rig, clauseo_protocol::CheckpointId, Vec<u8>) {
         version: version_of(ORIGINAL),
         comment: 7,
         act: CommentAct::Resolve,
+        shown: super::comments::shown(7),
     }));
     let CommandOutcome::CommentWritten { before, .. } = outcome else {
         panic!("not written: {outcome:?}");
@@ -99,6 +100,7 @@ fn each_word_write_and_its_undo_tell_the_window_the_papers_changed() {
         version: version_of(ORIGINAL),
         comment: 7,
         act: CommentAct::Resolve,
+        shown: super::comments::shown(7),
     }));
     let CommandOutcome::CommentWritten { before, .. } = outcome else {
         panic!("not written: {outcome:?}");

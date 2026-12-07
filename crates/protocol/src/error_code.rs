@@ -498,6 +498,11 @@ error_codes! {
         file by the standard, but a tool or a hand edit can reuse one, a header's change and a \
         body change's alike); stetdoc decides by id alone and would decide both, so nothing was \
         written.";
+    WordNotAsShown = "word.not_as_shown", retryable: false, meaning: "A decision of tracked \
+        changes or a comment write said what the page showed (`ShownChange`, `ShownThread`), and \
+        stetdoc lists something else for those ids in the file's bytes: another kind, author, \
+        part or words, an id of the change the page did not show, or, for Accept all, a set that \
+        is not the one shown. Nothing was written; the page draws the file again.";
     Unknown = "unknown", retryable: false, meaning: "A code from a newer Clauseo that this \
         version does not know. Never produced here.";
 }

@@ -2133,9 +2133,10 @@ export type DaySpendView = {
 
 /**
  *  `HostCommand::DecideRevisions`: accept or reject tracked changes of one Word file, each named
- *  by its id: the changes the lawyer was shown, never "every change in the file" (Accept all
- *  names the ones on screen). JSON: `{"decide_revisions": {"matter": "…", "path": "a.docx",
- *  "version": "…", "ids": [1, 2], "decision": "accept"}}`; unknown fields are refused.
+ *  with what the lawyer was shown of it: never "every change in the file". JSON:
+ *  `{"decide_revisions": {"matter": "…", "path": "a.docx", "version": "…", "shown": [{"ids": [1],
+ *  "kind": "insert", "author": "A", "text": "New"}], "decision": "accept"}}`; unknown fields are
+ *  refused.
  */
 export type DecideRevisions = {
 	/**  The matter. */
@@ -2143,12 +2144,15 @@ export type DecideRevisions = {
 	/**  The Word file, which must end in `.docx` (any case): otherwise `word.not_docx`. */
 	path: MatterPath,
 	/**
-	 *  The SHA-256 of the exact bytes the ids were read from (the preview's drawn bytes, or the
-	 *  list's); a file whose bytes differ now is `word.revisions_stale`, and nothing is written.
+	 *  The SHA-256 of the exact bytes the changes were shown from (the preview's drawn bytes, or
+	 *  the list's); a file whose bytes differ now is `word.revisions_stale`, and nothing is
+	 *  written.
 	 */
 	version: DocVersion,
-	/**  The change ids to decide: 1 to [`MAX_DECIDE_IDS`], none twice. */
-	ids: number[],
+	/**  The changes to decide, as shown: 1 to [`MAX_DECIDE_IDS`] ids in all, none twice. */
+	shown: ShownChange[],
+	/**  Set for Accept all: the shown changes must then be the whole set. */
+	whole?: WholeSet,
 	/**  Accept or reject them all. */
 	decision: RevisionDecision,
 };
@@ -2868,6 +2872,8 @@ export type ErrorCode =
 "chats.preview_expired" | 
 /** A decision named a tracked change whose id the Word file also gives to another change (ids are unique in a file by the standard, but a tool or a hand edit can reuse one, a header's change and a body change's alike); stetdoc decides by id alone and would decide both, so nothing was written. */
 "word.change_id_shared" | 
+/** A decision of tracked changes or a comment write said what the page showed (`ShownChange`, `ShownThread`), and stetdoc lists something else for those ids in the file's bytes: another kind, author, part or words, an id of the change the page did not show, or, for Accept all, a set that is not the one shown. Nothing was written; the page draws the file again. */
+"word.not_as_shown" | 
 /** A code from a newer Clauseo that this version does not know. Never produced here. */
 "unknown";
 
@@ -8238,6 +8244,51 @@ export type SetupMessage = {
 	setup: SetupEvent,
 };
 
+/**
+ *  One tracked change as the page (or the tracked-changes list) showed it when the lawyer
+ *  pressed: the host decides it only where stetdoc lists exactly this for those ids in the bytes
+ *  it writes, and refuses the whole decision otherwise (`word.not_as_shown`).
+ */
+export type ShownChange = {
+	/**
+	 *  The w:ids its shown marks carry, at least one. Together, the entries for one of stetdoc's
+	 *  changes must name every id of it: a change shown only in part is not decided.
+	 */
+	ids: number[],
+	/**  What it does. */
+	kind: RevisionKind,
+	/**  Who made it, as shown. */
+	author: string,
+	/**  Where it is; missing for the main text. */
+	place?: RevisionPlace,
+	/**
+	 *  Its own words as shown (not those of a change inside it; a move's landing side; none for
+	 *  formatting), at most [`MAX_SHOWN_TEXT_CHARS`] characters. Spacing is not compared.
+	 */
+	text: string,
+};
+
+/**
+ *  A comment thread as the page showed it when the lawyer pressed: its first comment's author,
+ *  day and words, and the words it is anchored to.
+ */
+export type ShownThread = {
+	/**  The first comment's author, as shown. */
+	author: string,
+	/**  The first comment's date as the file writes it (`w:date`); missing where it has none. */
+	at?: string,
+	/**
+	 *  The first comment's words, its paragraphs joined by ` / `, at most
+	 *  [`crate::MAX_SHOWN_TEXT_CHARS`] characters. Spacing is not compared.
+	 */
+	words: string,
+	/**
+	 *  The words the thread is anchored to on the page, at most
+	 *  [`crate::MAX_SHOWN_TEXT_CHARS`] characters.
+	 */
+	anchor: string,
+};
+
 /**  Where an agent's sign-in is: `agents`' `SigninState`, with how the agent is signed in. */
 export type SignIn = 
 /**  Not signed in. */
@@ -10400,6 +10451,15 @@ export type WebSearchRecorded = {
 	tool?: string,
 };
 
+/**
+ *  Accept all, as the page asked for it: every change in the file, or one person's. The host
+ *  works out that set in the bytes it writes and refuses unless it is exactly the changes shown.
+ */
+export type WholeSet = {
+	/**  Only this person's changes; missing for everyone's. */
+	author?: string,
+};
+
 /**  How fresh one window's row is. */
 export type WindowFreshness = 
 /**  Current numbers. */
@@ -10529,6 +10589,11 @@ export type WriteComment = {
 	comment: number,
 	/**  What to write. */
 	act: CommentAct,
+	/**
+	 *  The thread as the page showed it: the host writes only where stetdoc lists the same
+	 *  thread for `comment` in the bytes it writes (`word.not_as_shown` otherwise).
+	 */
+	shown: ShownThread,
 };
 
 /**

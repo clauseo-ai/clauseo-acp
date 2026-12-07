@@ -144,7 +144,7 @@ test("without onOpenLink, a link to the web is not drawn as something to press; 
 test("without redrawing or onKeep, the view keeps its own count: a second decision waits for the file the first left", async () => {
   const sent: number[][] = [];
   const review: NonNullable<WordViewProps["review"]> = {
-    accept: (ids) => (sent.push([...ids]), Promise.resolve("done")),
+    accept: (shown) => (sent.push(shown.flatMap((x) => x.ids)), Promise.resolve("done")),
     reject: () => Promise.resolve("done"),
     acceptAll: () => Promise.resolve("done"),
     undo: noop,

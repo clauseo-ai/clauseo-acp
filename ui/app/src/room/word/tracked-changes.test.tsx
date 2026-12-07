@@ -263,7 +263,9 @@ test("a change in a header, a footer or a note says where it is, and a formattin
   expect(rows()[0]?.querySelector(".rd-change-kind")?.textContent).toBe("Formatting changed");
   expect(rows()[1]?.querySelector("ins")?.textContent).toBe("inserted");
   await press(acceptOf(1));
-  expect(decisionsSent().map((c) => c.command.command.decide_revisions?.ids)).toEqual([[11]]);
+  expect(
+    decisionsSent().map((c) => c.command.command.decide_revisions?.shown.flatMap((x) => x.ids)),
+  ).toEqual([[11]]);
 });
 
 test("Accept on one change sends its ids with the list's version, reads the list again, and says Accepted with Undo", async () => {
@@ -273,7 +275,14 @@ test("Accept on one change sends its ids with the list's version, reads the list
   await openChanges();
   await press(acceptOf(1));
   expect(decisionsSent().map((c) => c.command.command.decide_revisions)).toEqual([
-    { matter: MATTER, path: REPLY, version: "v1", ids: [2, 3], decision: "accept" },
+    {
+      matter: MATTER,
+      path: REPLY,
+      version: "v1",
+      // the change as the list shows it: the host decides it only where the file lists the same
+      shown: [{ ids: [2, 3], kind: "delete", author: "R. Rao", text: "forthwith" }],
+      decision: "accept",
+    },
   ]);
   expect(listed()).toHaveLength(2);
   expect(rows()).toHaveLength(3);
@@ -393,10 +402,15 @@ test("Accept all and Reject all name every change listed, never every change in 
   await openChanges();
   await press(panel()?.querySelector(".rd-accept-all"));
   await press(panel()?.querySelector(".rd-reject-all"));
-  const listed = FIRST.flatMap((r) => r.ids);
+  const listed = FIRST.map((r) => ({
+    ids: r.ids,
+    kind: r.kind,
+    author: r.author,
+    text: r.text ?? "",
+  }));
   expect(decisionsSent().map((c) => c.command.command.decide_revisions)).toEqual([
-    { matter: MATTER, path: REPLY, version: "v1", ids: listed, decision: "accept" },
-    { matter: MATTER, path: REPLY, version: "v1", ids: listed, decision: "reject" },
+    { matter: MATTER, path: REPLY, version: "v1", shown: listed, decision: "accept" },
+    { matter: MATTER, path: REPLY, version: "v1", shown: listed, decision: "reject" },
   ]);
 });
 
@@ -419,7 +433,12 @@ test("600 changes: the panel counts 600 and lists 500; one Accept all decides th
       matter: MATTER,
       path: REPLY,
       version: "v1",
-      ids: Array.from({ length: 500 }, (_, i) => i + 1),
+      shown: Array.from({ length: 500 }, (_, i) => ({
+        ids: [i + 1],
+        kind: "insert",
+        author: "A. Mehta",
+        text: "x",
+      })),
       decision: "accept",
     },
   ]);

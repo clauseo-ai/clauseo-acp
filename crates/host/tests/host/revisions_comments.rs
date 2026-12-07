@@ -5,8 +5,8 @@
 //! with nothing written and no edit run. The real stetdoc is at the end, when one is on `PATH`.
 
 use clauseo_protocol::{
-    CheckpointKind, CommandOutcome, CommentAct, ErrorCode, HostCommand, RestoreRequest, WordDid,
-    WordEdit, WriteComment,
+    CheckpointKind, CommandOutcome, CommentAct, ErrorCode, HostCommand, RestoreRequest,
+    ShownThread, WordDid, WordEdit, WriteComment,
 };
 
 use super::{ORIGINAL, Rig, lease, version_of};
@@ -15,7 +15,7 @@ use crate::write;
 
 /// What stetdoc 0.9's `view --comments --json` prints for a file with comments `c7` and `c3`
 /// (Word's ids 7 and 3), trimmed to the text the host reads.
-const COMMENTS: &str = r#"{"text": "{stet 1 view=threads}\n{thread c7 open · on p1 \"Lease\"}\n  {c7 AR 2026-12-06} Check the notice period.\n{thread c3 resolved · on p2 \"Rent\"}\n  {c3 AR 2026-12-06} Fine.\n"}"#;
+const COMMENTS: &str = r#"{"text": "{stet 1 view=threads}\n{authors: AR \"Asha Rao\"}\n{thread c7 open · on p1 \"Lease\"}\n  {c7 AR 2026-12-06} Check the notice period.\n{thread c3 resolved · on p2 \"Rent\"}\n  {c3 AR 2026-12-06} Fine.\n"}"#;
 
 fn rig(test: &str) -> Rig {
     let rig = Rig::new(test, true);
@@ -35,7 +35,23 @@ fn write_comment(
         version,
         comment,
         act,
+        shown: shown(comment),
     })
+}
+
+/// Thread `comment` of [`COMMENTS`] as a page that drew it shows it.
+pub(super) fn shown(comment: u32) -> ShownThread {
+    let (words, anchor) = if comment == 3 {
+        ("Fine.", "Rent")
+    } else {
+        ("Check the notice period.", "Lease")
+    };
+    ShownThread {
+        author: "Asha Rao".to_owned(),
+        at: Some("2026-12-06T09:30:00Z".to_owned()),
+        words: words.to_owned(),
+        anchor: anchor.to_owned(),
+    }
 }
 
 #[test]

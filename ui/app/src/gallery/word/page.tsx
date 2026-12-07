@@ -68,17 +68,18 @@ export function WordPage() {
     if (make !== undefined)
       void make().then(setBytes, (e: unknown) => console.error(`sample ${name}`, e));
   }, [name]);
-  const decide = (what: "accept" | "reject") => (ids: readonly number[], drawn: string) => {
-    console.info(`${what} ${ids.join(",")} on ${drawn}`);
-    setBusy(true);
-    return new Promise<"done">((done) =>
-      setTimeout(() => {
-        setBusy(false);
-        setDecided(what);
-        done("done");
-      }, 300),
-    );
-  };
+  const decide =
+    (what: "accept" | "reject") => (shown: readonly { ids: number[] }[], drawn: string) => {
+      console.info(`${what} ${shown.flatMap((s) => s.ids).join(",")} on ${drawn}`);
+      setBusy(true);
+      return new Promise<"done">((done) =>
+        setTimeout(() => {
+          setBusy(false);
+          setDecided(what);
+          done("done");
+        }, 300),
+      );
+    };
   const at = q.get("at");
   return (
     <div
@@ -148,7 +149,7 @@ export function WordPage() {
             review={{
               accept: decide("accept"),
               reject: decide("reject"),
-              acceptAll: (drawn) => decide("accept")([], drawn),
+              acceptAll: (shown, _only, drawn) => decide("accept")(shown, drawn),
               undo: () => setDecided(null),
               decided,
               busy,
@@ -161,9 +162,9 @@ export function WordPage() {
             onOpenLink={(u) => console.info(`link ${u}`)}
             comments={{
               // ?refuse=1: every write fails, as when the host can't save the file
-              reply: (id, text) => writeComment(`reply ${id} ${text}`),
-              resolve: (id) => writeComment(`resolve ${id}`),
-              reopen: (id) => writeComment(`reopen ${id}`),
+              reply: (id: string, text: string) => writeComment(`reply ${id} ${text}`),
+              resolve: (id: string) => writeComment(`resolve ${id}`),
+              reopen: (id: string) => writeComment(`reopen ${id}`),
               busy,
               held,
             }}

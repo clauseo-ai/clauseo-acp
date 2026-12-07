@@ -120,6 +120,8 @@ pub enum Measure {
     ChangeIds,
     /// A comment reply's text, in characters.
     ReplyChars,
+    /// The words or the name a write says the page showed, in characters.
+    ShownChars,
 }
 
 impl Measure {
@@ -137,6 +139,7 @@ impl Measure {
             Self::TitleChars => "title in characters",
             Self::ChangeIds => "change ids",
             Self::ReplyChars => "reply in characters",
+            Self::ShownChars => "shown words in characters",
         }
     }
 }

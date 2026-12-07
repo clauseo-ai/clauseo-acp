@@ -196,7 +196,7 @@ pub(super) fn ledger(ledger: &str) -> HashMap<u32, Line> {
         let head = quote.and_then(|at| line.get(..at)).unwrap_or(line);
         let text = quote
             .and_then(|at| line.get(at + 1..))
-            .and_then(|quoted| serde_json::from_str::<String>(quoted).ok());
+            .and_then(|quoted| serde_json::from_str::<String>(&unbrace(quoted)).ok());
         let words: Vec<&str> = head.split(' ').collect();
         let place = match words.as_slice() {
             [.., "in", story] => Some(place(story)),
@@ -213,6 +213,69 @@ pub(super) fn ledger(ledger: &str) -> HashMap<u32, Line> {
         }
     }
     lines
+}
+
+/// `quoted` with stetdoc's own escapes of `{` and `}` (`\{`, `\}`, which JSON does not have)
+/// taken out, every other escape kept: what JSON then reads.
+pub(super) fn unbrace(quoted: &str) -> String {
+    let mut out = String::with_capacity(quoted.len());
+    let mut chars = quoted.chars();
+    while let Some(c) = chars.next() {
+        if c != '\\' {
+            out.push(c);
+            continue;
+        }
+        match chars.next() {
+            Some(next @ ('{' | '}')) => out.push(next),
+            Some(next) => {
+                out.push(c);
+                out.push(next);
+            }
+            None => out.push(c),
+        }
+    }
+    out
+}
+
+/// One change as stetdoc lists it, whole: its ids, kind, author, place and text (its ledger
+/// line's, which stetdoc cuts at 1,000 characters with `…`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Listed {
+    pub(super) ids: Vec<u32>,
+    pub(super) kind: RevisionKind,
+    pub(super) author: String,
+    pub(super) place: Option<RevisionPlace>,
+    pub(super) text: Option<String>,
+}
+
+/// Every change `check` and `view` describe, uncut, in `check`'s order.
+pub(super) fn listed(
+    check: &serde_json::Value,
+    view: &serde_json::Value,
+) -> Result<Vec<Listed>, Error> {
+    let check = Check::deserialize(check).map_err(|err| unreadable(&err))?;
+    let view = View::deserialize(view).map_err(|err| unreadable(&err))?;
+    let lines = &ledger(&view.text);
+    Ok(check
+        .existing
+        .into_iter()
+        .flat_map(|by| {
+            let author = by.author;
+            by.changes.into_iter().map(move |change| {
+                let mut ids = change.ids;
+                ids.sort_unstable();
+                ids.dedup();
+                let line = ids.iter().find_map(|id| lines.get(id));
+                Listed {
+                    kind: kind(&change.kind),
+                    author: author.clone(),
+                    place: line.and_then(|line| line.place),
+                    text: line.and_then(|line| line.text.clone()),
+                    ids,
+                }
+            })
+        })
+        .collect())
 }
 
 /// stetdoc's story outside the main text as the wire's place: `headers` holds the headers and

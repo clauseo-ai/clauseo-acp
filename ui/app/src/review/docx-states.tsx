@@ -36,6 +36,7 @@ const fail = () => Promise.reject(new Error("the host could not write it"));
 /** A write the tab reports as refused: by the host, or because the file changed after it was drawn. */
 const refused = () => Promise.resolve("refused" as const);
 const changed = () => Promise.resolve("changed" as const);
+const unlike = () => Promise.resolve("unlike" as const);
 
 /** The notice in the preview, `press` done once it is drawn; `bytes` stands in for the file where it can't be drawn,
  * and `make` for another sample (with `false`, as it reads once the filtered person's changes are decided). */
@@ -60,7 +61,7 @@ export function DocxState({
   failLoad?: boolean;
   marks?: readonly { n: number; words: string }[];
   /** The threads' controls: working, each call failing, refused, or refused because the file changed. */
-  comments?: "ok" | "fail" | "refused" | "changed";
+  comments?: "ok" | "fail" | "refused" | "changed" | "unlike";
   /** The host's grouping of the unshown sample's ids: "tied" groups the body's change with the header's. */
   revisions?: "tied";
   /** Whose changes the filter shows, for the only- presses. */
@@ -150,7 +151,9 @@ export function DocxState({
         ? refused
         : comments === "changed"
           ? changed
-          : null;
+          : comments === "unlike"
+            ? unlike
+            : null;
   return (
     <div ref={box} className="h-full">
       <WordView

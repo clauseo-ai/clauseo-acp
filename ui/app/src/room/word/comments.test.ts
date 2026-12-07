@@ -41,6 +41,9 @@ function rig(answer: (command: CommandEnvelope["command"]) => CommandOutcome) {
   return { transport, revisions, comments, sent };
 }
 
+/** The thread as a page shows it: the host checks it, the window only carries it. */
+const SHOWN = { author: "Asha Rao", words: "Check the date.", anchor: "in advance" };
+
 const written: CommandOutcome = {
   comment_written: { before: "cp-before", checkpoint: "cp-after", left: "drawn-after" },
 };
@@ -49,9 +52,9 @@ test("each act names the version of the bytes on screen, not the list's, and ans
   const r = rig(() => written);
   await r.revisions.read();
   // the list has read a newer file than the one drawn: the write still names the drawn one's bytes
-  expect(await r.comments.reply("7", "Agreed: two months.", "drawn-v1")).toBe("done");
-  expect(await r.comments.resolve("3", "drawn-v1")).toBe("done");
-  expect(await r.comments.reopen("3", "drawn-v1")).toBe("done");
+  expect(await r.comments.reply("7", "Agreed: two months.", SHOWN, "drawn-v1")).toBe("done");
+  expect(await r.comments.resolve("3", SHOWN, "drawn-v1")).toBe("done");
+  expect(await r.comments.reopen("3", SHOWN, "drawn-v1")).toBe("done");
   expect(r.sent()).toEqual([
     {
       matter: MATTER,
@@ -59,9 +62,10 @@ test("each act names the version of the bytes on screen, not the list's, and ans
       version: "drawn-v1",
       comment: 7,
       act: { reply: { text: "Agreed: two months." } },
+      shown: SHOWN,
     },
-    { matter: MATTER, path: PATH, version: "drawn-v1", comment: 3, act: "resolve" },
-    { matter: MATTER, path: PATH, version: "drawn-v1", comment: 3, act: "reopen" },
+    { matter: MATTER, path: PATH, version: "drawn-v1", comment: 3, act: "resolve", shown: SHOWN },
+    { matter: MATTER, path: PATH, version: "drawn-v1", comment: 3, act: "reopen", shown: SHOWN },
   ]);
   expect(r.comments.view().last).toEqual({
     id: "3",
@@ -73,9 +77,9 @@ test("each act names the version of the bytes on screen, not the list's, and ans
 
 test("with no drawn version, or an id that is not Word's, nothing is sent and the act says so", async () => {
   const r = rig(() => written);
-  expect(await r.comments.resolve("7", null)).toBe("not-sent");
-  expect(await r.comments.resolve("c7", "drawn-v1")).toBe("not-sent");
-  expect(await r.comments.resolve("-1", "drawn-v1")).toBe("not-sent");
+  expect(await r.comments.resolve("7", SHOWN, null)).toBe("not-sent");
+  expect(await r.comments.resolve("c7", SHOWN, "drawn-v1")).toBe("not-sent");
+  expect(await r.comments.resolve("-1", SHOWN, "drawn-v1")).toBe("not-sent");
   expect(r.sent()).toEqual([]);
 });
 
@@ -84,7 +88,7 @@ test("Word holding the file: the act waits; Cancel answers cancelled and nothing
     throw { code: "matter.file_locked", message: "held", retryable: false };
   });
   let answered: string | null = null;
-  const reply = r.comments.reply("7", "Agreed.", "drawn-v1").then((o) => (answered = o));
+  const reply = r.comments.reply("7", "Agreed.", SHOWN, "drawn-v1").then((o) => (answered = o));
   await new Promise((resolve) => setTimeout(resolve, 0));
   expect(r.comments.view().held).toBe(true);
   // the dialog is open: the act has not answered, so the reply's words stay in its field
@@ -101,7 +105,7 @@ test("Try again sends the same version, even after a newer list; the file change
   const r = rig(() => {
     throw { code, message: "refused", retryable: false };
   });
-  const reply = r.comments.reply("7", "Agreed.", "drawn-v1");
+  const reply = r.comments.reply("7", "Agreed.", SHOWN, "drawn-v1");
   await new Promise((resolve) => setTimeout(resolve, 0));
   await r.revisions.read();
   // the file was replaced while the dialog stood: the retry names the bytes the reply was written against
@@ -118,7 +122,7 @@ test("Try again that is written answers the waiting act done", async () => {
     if (locked) throw { code: "matter.file_locked", message: "held", retryable: false };
     return written;
   });
-  const reply = r.comments.reply("7", "Agreed.", "drawn-v1");
+  const reply = r.comments.reply("7", "Agreed.", SHOWN, "drawn-v1");
   await new Promise((resolve) => setTimeout(resolve, 0));
   locked = false;
   await r.comments.again();
@@ -130,10 +134,10 @@ test("a refusal a second try would meet again is refused, with its code; only a 
   const r = rig(() => {
     throw refusal;
   });
-  expect(await r.comments.resolve("7", "drawn-v1")).toBe("refused");
+  expect(await r.comments.resolve("7", SHOWN, "drawn-v1")).toBe("refused");
   expect(r.comments.view().refused).toBe("command.invalid");
   refusal = { code: "word.edit_failed", message: "stetdoc timed out", retryable: true };
-  await expect(r.comments.resolve("7", "drawn-v1")).rejects.toMatchObject({
+  await expect(r.comments.resolve("7", SHOWN, "drawn-v1")).rejects.toMatchObject({
     code: "word.edit_failed",
   });
   expect(r.comments.view().refused).toBe("word.edit_failed");
@@ -152,7 +156,7 @@ test("the latest write is undone with the bytes it left; one with no version kep
         }
       : { version_restored: { checkpoint: "cp-undone" } },
   );
-  await r.comments.resolve("7", "drawn-v1");
+  await r.comments.resolve("7", SHOWN, "drawn-v1");
   expect(await r.comments.undo()).toBe("done");
   expect(
     r.transport
@@ -161,7 +165,7 @@ test("the latest write is undone with the bytes it left; one with no version kep
       .filter(Boolean),
   ).toEqual([{ matter: MATTER, path: PATH, before: "cp-before", left: "drawn-after" }]);
   checkpoint = undefined;
-  await r.comments.resolve("7", "drawn-v1");
+  await r.comments.resolve("7", SHOWN, "drawn-v1");
   expect(r.comments.view()).toMatchObject({ last: null, unversioned: true });
   expect(await r.comments.undo()).toBe("not-sent");
 });
@@ -185,7 +189,7 @@ test("Cancel pressed while the list is read again after the lock answers the wai
   const comments = new CommentWrites(transport, MATTER, PATH, revisions);
   await revisions.read();
   readsHeld = true;
-  const reply = comments.reply("7", "Agreed.", "drawn-v1");
+  const reply = comments.reply("7", "Agreed.", SHOWN, "drawn-v1");
   // the dialog opens; the list's read again is still running when the lawyer presses Cancel
   await new Promise((done) => setTimeout(done, 0));
   expect(comments.view().held).toBe(true);
@@ -217,7 +221,7 @@ test("Cancel pressed while a Try again is on its way changes nothing: written, t
       if (calls >= 1) await new Promise<void>((done) => (answer = done));
       return dispatch(command);
     };
-    const reply = r.comments.reply("7", "Agreed.", "drawn-v1");
+    const reply = r.comments.reply("7", "Agreed.", SHOWN, "drawn-v1");
     await new Promise((done) => setTimeout(done, 0));
     answer();
     await new Promise((done) => setTimeout(done, 0));
@@ -248,11 +252,11 @@ test("a written reply stays busy until the list is read again: a second press me
   const comments = new CommentWrites(transport, MATTER, PATH, revisions);
   await revisions.read();
   hold = true;
-  const reply = comments.reply("7", "Agreed.", "drawn-v1");
+  const reply = comments.reply("7", "Agreed.", SHOWN, "drawn-v1");
   await new Promise((done) => setTimeout(done, 0));
   // written, the list still being read again: the bytes on screen are from before this write
   expect(comments.view().busy).toBe(true);
-  expect(await comments.resolve("7", "drawn-v1")).toBe("not-sent");
+  expect(await comments.resolve("7", SHOWN, "drawn-v1")).toBe("not-sent");
   release();
   expect(await reply).toBe("done");
   expect(comments.view().busy).toBe(false);

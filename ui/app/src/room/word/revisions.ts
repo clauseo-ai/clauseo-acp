@@ -1,5 +1,5 @@
 // A .docx's tracked changes, read and decided through the host: list_revisions reads them, decide_revisions accepts or
-// rejects the ones named (or all of them) against the bytes the view drew them from, and the latest decision is undone
+// rejects the ones named, each as it was shown, against the bytes the view drew them from, and the latest decision is undone
 // (undo_word_edit) only while the file is still what it left. Every send carries a
 // command id of its own, so Try again is a new command. After each decision and undo the list is read again: the
 // decided changes leave it. A file Word holds asks for the lock's dialog, whose Try again sends the same decision; every
@@ -13,17 +13,35 @@ import type {
   HostQuery,
   MatterId,
   QueryResult,
+  Revision,
   RevisionDecision,
   RevisionList,
+  ShownChange,
+  WholeSet,
 } from "../../transport/protocol.ts";
+import { cutShown } from "../preview/word/render/shown.ts";
 
-/** A decision as sent: the change ids (the ones shown: Accept all and Reject all name each change listed, never "every
- * change in the file"), accept or reject, and the version of the bytes they were named from. */
+/** A decision as sent: each change as it was shown (its ids, kind, author, part and words: the host decides only where
+ * the file lists exactly that, decision record 0068), Accept all's set where it is one, accept or reject, and the
+ * version of the bytes they were shown from. */
 export type Decision = {
-  ids: readonly number[];
+  shown: readonly ShownChange[];
+  whole: WholeSet | null;
   decision: RevisionDecision;
   version: DocVersion;
 };
+
+/** The listed changes holding any of `ids`, as the list shows them: what the tracked-changes list sends. */
+export const shownOfList = (list: readonly Revision[], ids: readonly number[]): ShownChange[] =>
+  list
+    .filter((r) => r.ids.some((id) => ids.includes(id)))
+    .map((r) => ({
+      ids: [...r.ids],
+      kind: r.kind,
+      author: cutShown(r.author),
+      ...(r.place !== undefined && { place: r.place }),
+      text: cutShown(r.text ?? ""),
+    }));
 
 /**
  * The latest decision the host wrote: the checkpoint before it (Undo restores the file from it), when, and the version
@@ -109,15 +127,25 @@ export async function listRevisions(
  * refused because the file is no longer the bytes drawn ("changed": the view says so itself); cancelled at the lock's
  * dialog; or never sent (no version to name, nothing to name, or one already on its way). A failure a second try may
  * get past (the edit failed, the folder didn't answer) is no outcome: the call rejects with it. */
-export type Outcome = "done" | "refused" | "changed" | "cancelled" | "not-sent";
+export type Outcome = "done" | "refused" | "changed" | "unlike" | "cancelled" | "not-sent";
 
 /** The host's refusal of a write named from bytes the file no longer is. */
 export const STALE = "word.revisions_stale";
 
-/** What a host refusal makes of a write: "changed" when the file is not the bytes drawn, "refused" when a second try
- * would meet the same refusal; null when one may not (the caller rejects with it). */
-export const outcomeOf = (refused: HostError): "changed" | "refused" | null =>
-  refused.code === STALE ? "changed" : refused.retryable ? null : "refused";
+/** The host's refusal of a write whose changes or thread the file does not list as the page showed them. */
+export const NOT_AS_SHOWN = "word.not_as_shown";
+
+/** What a host refusal makes of a write: "changed" when the file is not the bytes drawn, "unlike" when what was shown
+ * is not what the file lists (the page draws it again), "refused" when a second try would meet the same refusal;
+ * null when one may not (the caller rejects with it). */
+export const outcomeOf = (refused: HostError): "changed" | "unlike" | "refused" | null =>
+  refused.code === STALE
+    ? "changed"
+    : refused.code === NOT_AS_SHOWN
+      ? "unlike"
+      : refused.retryable
+        ? null
+        : "refused";
 
 /** One panel's tracked changes: its file's list, its sends and what they came back with. */
 export class Revisions {
@@ -183,19 +211,21 @@ export class Revisions {
     }
   }
 
-  /** Accepts or rejects these changes, named from the file's bytes `version` (the hash of the document on screen, or
-   * the list's own where the list is what is shown): the host refuses them when the file is not those bytes. Any
-   * number of ids: the host gives stetdoc a bounded number an edit. */
+  /** Accepts or rejects these changes, as shown from the file's bytes `version` (the hash of the document on screen,
+   * or the list's own where the list is what is shown): the host refuses them when the file is not those bytes, or
+   * does not list them as shown. `whole`: Accept all's set, which the host refuses unless it is exactly what was
+   * shown. Any number of ids: the host gives stetdoc a bounded number an edit. */
   decide(
-    ids: readonly number[],
+    shown: readonly ShownChange[],
     decision: RevisionDecision,
     version: DocVersion | null,
+    whole: WholeSet | null = null,
   ): Promise<Outcome> {
-    if (version === null || ids.length === 0 || this.#view.sending)
+    if (version === null || shown.length === 0 || this.#view.sending)
       return Promise.resolve("not-sent");
     // a failed edit's press still waiting on its Try again is let go: the lawyer decided something else
     if (this.#view.locked === null) this.#settle("cancelled");
-    return this.#send({ ids, decision, version });
+    return this.#send({ shown, whole, decision, version });
   }
 
   /** The failed edit's Try again, or the lock dialog's: the same decision, with the same version, as a new command. */
@@ -243,7 +273,8 @@ export class Revisions {
             matter: this.matter,
             path: this.path,
             version: d.version,
-            ids: [...d.ids],
+            shown: [...d.shown],
+            ...(d.whole !== null && { whole: d.whole }),
             decision: d.decision,
           },
         },

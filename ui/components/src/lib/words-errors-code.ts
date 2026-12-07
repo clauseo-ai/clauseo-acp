@@ -150,4 +150,5 @@ export type ErrorCode =
   | "matter.bring_in_declined"
   | "chats.preview_expired"
   | "word.change_id_shared"
+  | "word.not_as_shown"
   | "unknown";

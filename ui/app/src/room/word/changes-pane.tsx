@@ -17,7 +17,7 @@ import { rdt } from "@clauseo/components/lib/words-reader.ts";
 import type { HostTransport } from "../../transport/host-transport.ts";
 import type { MatterId, Revision, Timestamp } from "../../transport/protocol.ts";
 import { clockOf, localZone, stampOf } from "../when.ts";
-import { Revisions } from "./revisions.ts";
+import { Revisions, shownOfList } from "./revisions.ts";
 import { BackToDocument } from "../preview/review-way.tsx";
 
 const KINDS: readonly TrackedKind[] = ["insert", "delete", "move", "format"];
@@ -102,13 +102,19 @@ export function ChangesPane({
         // the panel shows the list itself: its ids are the list's, of the list's version
         // a failure a second try may pass is the panel's to say (s.refused, with Try again): nothing more to do here
         onDecide={(ids, decision) =>
-          once(() => revisions.decide(ids, decision, s.list?.version ?? null))
+          once(() =>
+            revisions.decide(
+              shownOfList(s.list?.revisions ?? [], ids),
+              decision,
+              s.list?.version ?? null,
+            ),
+          )
         }
         // Accept all and Reject all name every change the panel lists, never the file's every change
         onDecideAll={(decision) =>
           once(() =>
             revisions.decide(
-              s.list?.revisions.flatMap((r) => r.ids) ?? [],
+              shownOfList(s.list?.revisions ?? [], s.list?.revisions.flatMap((r) => r.ids) ?? []),
               decision,
               s.list?.version ?? null,
             ),

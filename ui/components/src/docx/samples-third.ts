@@ -327,17 +327,19 @@ export function unshown(): Promise<Uint8Array> {
   });
 }
 
-/** Asha Rao's change in the body and Ben Cole's in the later pages' header, which the view doesn't draw; without
- * Asha's when `asha` is false, as the file reads once hers is decided: filtered to Asha, the bar never says the file
- * has no changes left while Ben's is there. */
-export function elsewhere(asha = true): Promise<Uint8Array> {
+/** Asha Rao's change in the body and Ben Cole's (or `headerBy`'s) in the later pages' header, which the view doesn't
+ * draw; without Asha's when `asha` is false, as the file reads once hers is decided: filtered to Asha, the bar never
+ * says the file has no changes left while Ben's is there, nor that she has none left while hers in the header is.
+ * `ben`: one of Ben's in the body too, so there are two people to filter by. */
+export function elsewhere(asha = true, headerBy = "Ben Cole", ben = false): Promise<Uint8Array> {
   const add = (id: number, who: string, words: string) =>
     `<w:ins w:id="${id}" w:author="${who}" w:date="2026-12-05T20:39:00Z">${r(words)}</w:ins>`;
-  const head2 = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ${NAMESPACES}>${p(r("Northgate Estates LLP ") + add(2, "Ben Cole", "Private"))}</w:hdr>`;
+  const head2 = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ${NAMESPACES}>${p(r("Northgate Estates LLP ") + add(2, headerBy, "Private"))}</w:hdr>`;
   return docx({
     ...base(""),
     body:
       p(r("The deposit is ") + (asha ? add(1, "Asha Rao", "refundable ") : "") + r("on exit.")) +
+      (ben ? p(r("Rent is ") + add(3, "Ben Cole", "due monthly")) : "") +
       `<w:sectPr><w:headerReference w:type="first" r:id="rIdH"/><w:headerReference w:type="default" r:id="rIdH2"/><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708"/><w:titlePg/></w:sectPr>`,
     header: p(r("Northgate Estates LLP")),
     rels: `<Relationship Id="rIdH" Type="${T}/header" Target="header1.xml"/><Relationship Id="rIdH2" Type="${T}/header" Target="header2.xml"/>`,

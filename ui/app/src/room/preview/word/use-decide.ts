@@ -1,58 +1,52 @@
-// Deciding changes from the view. One rule, in one function (idsToSend), that every path sending ids goes through
-// (the bar's keys, the change card's, a flag's card, the A and R keys, Accept all): a decision sends a step's ids only
-// where the lawyer can see all of what it decides now. Every id it would send, and every id the host's revision
-// group of one of them holds, must belong to a change of the same step: one whose own words are seen on the page
-// now, under the filter, by the filtered person only (use-steps.ts builds no other step). Where one does not (a change in a
-// part the page doesn't draw, another's under the filter, one whose words the filter hides, another header part
-// using the same w:id), nothing is sent, the keys are off, and the bar says why. Accept all sends the ids of every
-// step that passes, never "every change in the file". A decision carries `drawn`, the version the page on screen was
-// drawn from; nothing is sent while the steps are not this drawing's (use-steps.ts's ready), while the tab or the
-// view waits for the file its own write left, or in the moment after a reload put a change in hand (`armed`). The bar
-// speaks only from the outcome the tab reports. Not a component: word-view.tsx uses it.
-import { useRef, useState, type Dispatch, type SetStateAction } from "react";
-import type { Change } from "@clauseo/components/docx/model.ts";
+// Deciding changes from the view. A decision sends, for each change it decides, what the page shows of it at the
+// moment of the press, read from the page itself (render/shown.ts: the w:ids its drawn, unhidden marks carry, and
+// the words in them); the host decides only where the file lists exactly that for those ids, and refuses the whole
+// decision otherwise (decision record 0068), so the view's own model never chooses what is written. Accept all sends
+// every step it shows with its set (everyone's, or the filtered person's), which the host refuses unless it is the
+// whole set; the page offers it only where no change of that set is missing here. A decision carries `drawn`, the
+// version the page on screen was drawn from; nothing is sent while the steps are not this drawing's (use-steps.ts's
+// ready), while the tab or the view waits for the file its own write left, or in the moment after a reload
+// (`armed`). The bar speaks only from the outcome the tab reports. Not a component: word-view.tsx uses it.
+import { useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
+import { shownOf, type ShownChange, type ShownThread } from "./render/shown.ts";
 import type { Step } from "./use-steps.ts";
 import type { WordCommentProps, WordOutcome, WordReviewProps } from "./word-props.ts";
 import type { Said } from "./word-review.tsx";
+import type { CardActs } from "./word-thread.tsx";
 
-/** The ids a decision on `step` sends, or null where it may not be sent: the host's group of one of its ids holds an
- * id that is not the step's own (a change not seen, another person's, or none the page reads at all), an id it
- * would send is carried by a change that is not one of its own (another part using the same w:id), or it has no id
- * to send. */
-export function idsToSend(
-  step: Step,
-  all: readonly Change[],
-  revisions: readonly (readonly number[])[] | null | undefined,
-): number[] | null {
-  const own = new Set(step.members.map((m) => m.c));
-  const ids = new Set(step.members.flatMap((m) => m.c.ids));
-  if (ids.size === 0) return null;
-  for (const g of revisions ?? [])
-    if (g.some((id) => ids.has(id)) && g.some((id) => !ids.has(id))) return null;
-  for (const c of all) if (!own.has(c) && c.ids.some((id) => ids.has(id))) return null;
-  return [...ids].sort((a, b) => a - b);
+/** What the page shows now of every change a decision on `step` decides; null where one of them shows nothing. */
+export function shownOfStep(sheet: ParentNode, step: Step): ShownChange[] | null {
+  const out: ShownChange[] = [];
+  for (const m of step.members) {
+    const s = shownOf(sheet, m.c);
+    if (s === null) return null;
+    out.push(s);
+  }
+  return out;
 }
 
 export function useDecide(o: {
   review: WordReviewProps | null | undefined;
-  revisions: readonly (readonly number[])[] | null | undefined;
+  sheet: RefObject<HTMLElement | null>;
   /** The steps (use-steps.ts), whether they are this drawing's, and the one in hand. */
   steps: readonly Step[];
   ready: boolean;
   inHand: Step | null;
-  /** Every change in the file. */
-  all: readonly Change[];
   only: string | null;
+  /** Changes of Accept all's set that are no step here (use-steps.ts's missing). */
+  missing: number;
   version: string;
   /** The version whose page is whole. */
   drawn: string | null;
   setSaid: Dispatch<SetStateAction<Said>>;
   /** The tab's word that a write of its own is not drawn yet (word-props.ts). */
   redrawing?: boolean | undefined;
-  /** False in the moment after a reload put a change in hand, until the pointer moves or the moment passes. */
+  /** False in the moment after a reload, until the pointer moves or the moment passes. */
   armed: () => boolean;
   /** Told the step next to the one decided, which takes its place once the file the decision left is drawn. */
-  remember: (next: Change | null) => void;
+  remember: (next: Step | null) => void;
+  /** The page drawn again, and nothing in hand: what was shown was not what the file holds. */
+  drop: () => void;
 }) {
   const { drawn, review } = o;
   // the drawing a write of ours was done on: until another is drawn, the file it left is still to come
@@ -65,21 +59,9 @@ export function useDecide(o: {
   const stale = !o.ready || drawn === null || drawn !== o.version || waiting;
   /** A write of ours came back done, decided on `on`: the view waits for the file it left. */
   const written = (on: string | null) => setWrote(on);
-  const send = (s: Step) => idsToSend(s, o.all, o.revisions);
-  /** What Accept all decides: every step that may be sent, and how many it leaves. */
-  const all = () => {
-    const ids = new Set<number>();
-    let n = 0;
-    for (const s of o.steps) {
-      const got = send(s);
-      if (got === null) continue;
-      n++;
-      for (const id of got) ids.add(id);
-    }
-    return { ids: [...ids].sort((a, b) => a - b), left: o.steps.length - n, n };
-  };
-  /** What the bar says, once the tab says the write was done; or that the file changed meanwhile (`on`: the drawing
-   * it was refused on, so the bar says the page shows the file as it is only once another is drawn). */
+  /** What the bar says, once the tab says the write was done; or that the file changed meanwhile, or did not hold
+   * what was shown (`on`: the drawing it was refused on, so the bar says the page shows the file as it is only once
+   * another is drawn). */
   const tell = (send: () => void | Promise<WordOutcome>, said: Said) => {
     const on = drawn;
     flying.current = true;
@@ -101,59 +83,71 @@ export function useDecide(o: {
         written(on);
         o.setSaid(said);
       } else if (outcome === "changed") o.setSaid({ changed: true, on });
+      else if (outcome === "unlike") {
+        o.drop();
+        o.setSaid({ unlike: true, on });
+      }
     }, landed);
   };
   const ready = review != null && !review.busy && !stale && drawn !== null;
   /** Whether the change in hand may be decided now: the keys are off where it may not. */
-  const canDecide = ready && o.inHand !== null && send(o.inHand) !== null;
+  const canDecide = ready && o.inHand !== null;
+  /** Accept all may go: every change of its set is a step here. */
+  const allHere = o.missing === 0;
 
   const decide = (d: "accept" | "reject") => {
+    const sheet = o.sheet.current;
     if (!ready || review == null || o.inHand === null || drawn === null || flying.current) return;
-    if (!o.armed()) return;
-    const ids = send(o.inHand);
-    const k = o.steps.indexOf(o.inHand);
-    o.remember((o.steps[k + 1] ?? o.steps[k - 1])?.c ?? null);
-    // tied to a change the lawyer can't see: nothing is sent, and the bar says why
-    if (ids === null) {
+    if (!o.armed() || sheet === null) return;
+    const shown = shownOfStep(sheet, o.inHand);
+    // a change in hand with nothing of it on the page: nothing is sent, and the bar says why
+    if (shown === null) {
       o.setSaid({ tied: true });
       return;
     }
-    tell(() => (d === "accept" ? review.accept(ids, drawn) : review.reject(ids, drawn)), {
+    const k = o.steps.indexOf(o.inHand);
+    o.remember(o.steps[k + 1] ?? o.steps[k - 1] ?? null);
+    tell(() => (d === "accept" ? review.accept(shown, drawn) : review.reject(shown, drawn)), {
       decision: d,
       left: o.steps.length - 1,
     });
   };
   const acceptAll = () => {
+    const sheet = o.sheet.current;
     if (!ready || review == null || drawn === null || flying.current || !o.armed()) return;
-    const { ids, left } = all();
-    if (ids.length === 0) {
-      if (o.steps.length > 0) o.setSaid({ tied: true });
-      return;
+    if (sheet === null || !allHere || o.steps.length === 0) return;
+    const shown: ShownChange[] = [];
+    for (const s of o.steps) {
+      const got = shownOfStep(sheet, s);
+      if (got === null) {
+        o.setSaid({ tied: true });
+        return;
+      }
+      shown.push(...got);
     }
-    tell(() => review.accept(ids, drawn), { decision: "accept", left });
+    o.remember(null);
+    tell(() => review.acceptAll(shown, o.only, drawn), { decision: "accept", left: 0 });
   };
-  const { n } = all();
   return {
     stale,
     written,
     decide,
     acceptAll,
     canDecide,
-    /** The change in hand can never be decided here: the bar says why. */
-    tied: o.ready && o.inHand !== null && send(o.inHand) === null,
+    allHere,
     /** How many Accept all decides, and whose under a filter. */
-    from: o.only === null ? null : { n, name: o.only },
-    /** How many steps Accept all decides. */
-    count: n,
+    from: o.only === null ? null : { n: o.steps.length, name: o.only },
   };
 }
 
-/** The comment writes, each telling `done` once the tab says it was written, so the view waits for the file it
- * left as it does after a decision. */
+/** The comment writes as a thread card calls them, each with its thread as the page shows it now (`thread`:
+ * render/shown.ts's shownThread; nothing is sent where the page shows none) and each telling `done` once the tab says
+ * it was written, so the view waits for the file it left as it does after a decision. */
 export function doneWrites(
   acts: WordCommentProps,
+  thread: (id: string) => ShownThread | null,
   done: () => void,
-): Pick<WordCommentProps, "reply" | "resolve" | "reopen" | "undo"> {
+): Pick<CardActs, "reply" | "resolve" | "reopen" | "undo"> {
   const watch = (r: Promise<void | WordOutcome> | void) => {
     void Promise.resolve(r).then(
       (outcome) => {
@@ -163,10 +157,14 @@ export function doneWrites(
     );
     return r;
   };
+  const withShown = (id: string, go: (shown: ShownThread) => ReturnType<typeof watch>) => {
+    const shown = thread(id);
+    return shown === null ? Promise.resolve("not-sent" as const) : watch(go(shown));
+  };
   return {
-    reply: (id, text, drawn) => watch(acts.reply(id, text, drawn)),
-    resolve: (id, drawn) => watch(acts.resolve(id, drawn)),
-    reopen: (id, drawn) => watch(acts.reopen(id, drawn)),
+    reply: (id, text, drawn) => withShown(id, (s) => acts.reply(id, text, s, drawn)),
+    resolve: (id, drawn) => withShown(id, (s) => acts.resolve(id, s, drawn)),
+    reopen: (id, drawn) => withShown(id, (s) => acts.reopen(id, s, drawn)),
     ...(acts.undo !== undefined && { undo: () => watch(acts.undo?.()) }),
   };
 }
