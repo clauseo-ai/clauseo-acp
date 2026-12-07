@@ -3,27 +3,27 @@
     "en": "{name} changed while Clauseo was changing it, so Clauseo left it as you saved it. Try again.",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-07",
-    "by": "writeback-race thread (Rohan agreed to the per-file refusal, 2026-12-07; words to approve)",
+    "by": "Rohan, 2026-12-07 (0.1.2 release)",
     "note": "matter.file_refused (only.changed): the file changed while Clauseo was writing it (another program saved it), left as saved; {name} the first refused file's name"
   },
   "U3-err-matter.file_refused.one.changed": {
     "en": "{name} changed while Clauseo was changing it, so Clauseo left it as you saved it. Everything else was done.",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-07",
-    "by": "writeback-race thread (Rohan agreed to the per-file refusal, 2026-12-07; words to approve)",
+    "by": "Rohan, 2026-12-07 (0.1.2 release)",
     "note": "matter.file_refused (one.changed): the file changed while Clauseo was writing it (another program saved it), left as saved; {name} the first refused file's name"
   },
   "U3-err-matter.file_refused.many.changed": {
     "en": "{count} documents, including {name}, changed while Clauseo was changing them, so Clauseo left them as you saved them. Everything else was done.",
     "hi": null,
     "hi_status": "later",
-    "status": "provisional",
+    "status": "approved",
     "at": "2026-12-07",
-    "by": "writeback-race thread (Rohan agreed to the per-file refusal, 2026-12-07; words to approve)",
+    "by": "Rohan, 2026-12-07 (0.1.2 release)",
     "note": "matter.file_refused (many.changed): the file changed while Clauseo was writing it (another program saved it), left as saved; {name} the first refused file's name, {count} how many were refused"
   }
 }
