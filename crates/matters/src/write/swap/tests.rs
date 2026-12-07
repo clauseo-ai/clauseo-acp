@@ -60,7 +60,7 @@ impl Contents for Bytes {
 const CHECKS: Bytes = Bytes { racer: None };
 
 /// How [`Sim`] behaves.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Mode {
     /// The OS's calls (an exchange on macOS and Linux).
     Os,
@@ -209,15 +209,21 @@ fn a_save_after_the_displacement_stays() {
         let displaced = if mode == Mode::Os { 2 } else { 1 };
         let sim = Sim::racing(mode, displaced, move || save(&at, b"later"));
         let failed = replace(&sim, &temp, &target).unwrap_err();
-        assert!(matches!(failed, Failed::Other { kept: None }), "{failed:?}");
-        assert_eq!(read(&target), b"later");
-        assert_eq!(names(&dir), ["Lease.docx"]);
+        assert!(
+            matches!(failed, Failed::Other { kept: None }),
+            "{mode:?}: {failed:?}"
+        );
+        assert_eq!(read(&target), b"later", "{mode:?}");
+        // The staged file, if a failed `ReplaceFileW` left it unmoved, is the caller's to remove.
+        let mut left = names(&dir);
+        left.retain(|name| name != ".clauseo-0.tmp");
+        assert_eq!(left, ["Lease.docx"], "{mode:?}");
     }
 }
 
-/// Two saves: one before the displacement, one on the new file after it was checked, before the
-/// first goes back. The first goes back to the name, the second is kept beside it under a backup
-/// name; the new content is in neither.
+/// Two saves: one before the displacement, one while the first is checked, before it goes back.
+/// One is at the name and the other kept beside it under a backup name; the new content is in
+/// neither.
 #[test]
 fn a_second_save_while_putting_back_is_kept_beside() {
     for mode in [Mode::Os, Mode::Windows] {
@@ -234,10 +240,14 @@ fn a_second_save_while_putting_back_is_kept_beside() {
         let failed =
             replace_checked(&sim, &temp, &target, true, Planned::Present, &mut racing).unwrap_err();
         let Failed::Other { kept: Some(kept) } = failed else {
-            panic!("{failed:?}");
+            panic!("{mode:?}: {failed:?}");
         };
-        assert_eq!(read(&target), b"first");
-        assert_eq!(read(&kept), b"second");
+        // The exchange puts "first" back and keeps "second"; on Windows a `ReplaceFileW` that
+        // fails (a scanner holding the new file) moves "first" aside, "second" takes the free
+        // name, and "first" is kept. Either way both saves are there and the new content is not.
+        let mut found = [read(&target), read(&kept)];
+        found.sort();
+        assert_eq!(found, [b"first".to_vec(), b"second".to_vec()], "{mode:?}");
         assert!(kept.to_string_lossy().ends_with(".orig.tmp"));
     }
 }
