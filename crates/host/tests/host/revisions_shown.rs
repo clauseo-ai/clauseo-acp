@@ -189,9 +189,10 @@ fn a_reply_to_a_thread_on_another_clause_is_refused_and_to_its_own_writes() {
     rig.host.shutdown();
 }
 
-/// The first review of this change, blocker 1: rejecting Asha's insertion takes Bina's deletion inside it with it (the
-/// fake's `swallow.txt`, as stetdoc's edit does); the page showed and named Asha's alone, so the
-/// edited copy is checked and nothing is written. With nothing taken along, the same press writes.
+/// The first review of this change, blocker 1: rejecting Asha's insertion takes Bina's deletion
+/// inside it with it (the fake's `swallow.txt`, as stetdoc's edit does); the page showed and named
+/// Asha's alone, so the edited copy is checked and nothing is written. With nothing taken along,
+/// the same press writes.
 #[test]
 fn an_edit_that_takes_a_change_it_was_not_named_with_it_writes_nothing() {
     let rig = rig("shown-swallowed");

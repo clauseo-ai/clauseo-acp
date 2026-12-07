@@ -277,3 +277,28 @@ fn a_long_comment_stetdoc_wraps_over_lines_and_escaped_words_read_whole() {
     let slash = thread("Bina", Some("2026-12-05T10:00:00Z"), "a \\ b {c}", "Two");
     assert!(thread_as_shown(&view, 2, &slash).is_ok());
 }
+
+#[test]
+fn a_change_taken_along_is_missed_though_another_carries_its_id() {
+    // Asha's body insertion 2; Bina's deletion 7 inside it; a header insertion by Bina also id 7
+    let before = serde_json::json!({"existing": [
+        {"author": "Asha Rao", "changes": [{"block": "p1", "ids": [2], "kind": "insertion"}]},
+        {"author": "Bina Shah", "changes": [
+            {"block": "p1", "ids": [7], "kind": "deletion"},
+            {"block": "p9", "ids": [7], "kind": "insertion"}
+        ]}
+    ]});
+    // rejecting 2 took Bina's deletion along; the header's 7 is still there
+    let after = serde_json::json!({"existing": [
+        {"author": "Bina Shah", "changes": [{"block": "p8", "ids": [7], "kind": "insertion"}]}
+    ]});
+    assert!(refused(super::left_as_named(&before, &after, &[2])));
+    // only the named change gone (the header's block renumbered): written
+    let kept = serde_json::json!({"existing": [
+        {"author": "Bina Shah", "changes": [
+            {"block": "p1", "ids": [7], "kind": "deletion"},
+            {"block": "p8", "ids": [7], "kind": "insertion"}
+        ]}
+    ]});
+    assert!(super::left_as_named(&before, &kept, &[2]).is_ok());
+}

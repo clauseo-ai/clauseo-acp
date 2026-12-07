@@ -134,3 +134,17 @@ test("the page cuts what it sends where the protocol does: MAX_SHOWN is MAX_SHOW
   const at = /pub const MAX_SHOWN_TEXT_CHARS: usize = ([\d_]+);/.exec(rust);
   expect(Number(at?.[1]?.replaceAll("_", ""))).toBe(MAX_SHOWN);
 });
+
+test("a change with one mark cut off is not shown at all, though its other marks are seen", async () => {
+  const doc = await draw(await nested());
+  const move = doc.changes.find((c) => c.kind === "move")!;
+  const marks = [...host!.querySelectorAll<HTMLElement>(`[data-c="${move.key}"]`)];
+  expect(marks.length).toBeGreaterThan(1);
+  const cut = marks[1]!;
+  setBoxes((el) =>
+    el === cut
+      ? { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }
+      : { left: 0, top: 0, right: 10, bottom: 10, width: 10, height: 10 },
+  );
+  expect(shownOf(host!, move)).toBeNull();
+});

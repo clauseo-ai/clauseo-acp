@@ -20,7 +20,7 @@ use clauseo_protocol::{
     ErrorCode, MAX_SHOWN_TEXT_CHARS, RevisionKind, ShownChange, ShownThread, WholeSet,
 };
 
-use super::parse::{Listed, all_ids, unbrace};
+use super::parse::{Listed, every_change, unbrace};
 use crate::error::Error;
 
 /// How long stetdoc's ledger lets a change's words run before it cuts them with `…`.
@@ -138,16 +138,20 @@ pub(super) fn changes_as_shown(
 }
 
 /// Refuses unless the changes `after` (stetdoc's check of the edited copy) holds are exactly
-/// those of `before` less the `named` ids: an edit that took a change it was not named with it
-/// writes nothing.
+/// those of `before` less the ones holding a `named` id, each compared whole (author, kind, date,
+/// ids), so a change taken along whose id another change also carries is still missed: an edit
+/// that took a change it was not named with it writes nothing.
 pub(super) fn left_as_named(
     before: &serde_json::Value,
     after: &serde_json::Value,
     named: &[u32],
 ) -> Result<(), Error> {
     let named: BTreeSet<u32> = named.iter().copied().collect();
-    let expected: BTreeSet<u32> = all_ids(before)?.difference(&named).copied().collect();
-    if all_ids(after)? != expected {
+    let expected: Vec<_> = every_change(before)?
+        .into_iter()
+        .filter(|(_, _, _, ids)| !ids.iter().any(|id| named.contains(id)))
+        .collect();
+    if every_change(after)? != expected {
         return Err(unlike("the edit would change more than the changes shown"));
     }
     Ok(())

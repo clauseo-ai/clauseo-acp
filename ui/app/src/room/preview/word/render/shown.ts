@@ -75,12 +75,19 @@ export function setBoxes(read: typeof boxOf): void {
   boxOf = read;
 }
 
-/** Whether `el` has a size and lies whole inside every box above it on the page (up to the desk, which scrolls) that
- * clips what it holds. */
+/** Whether `el` has a size, lies whole inside every box above it on the page (up to the desk, which scrolls) that
+ * clips what it holds, and holds no box that cuts off what is inside it (a cell of an exact-height row inside an
+ * inserted row). */
 function inView(el: Element): boolean {
   const r = boxOf(el);
   if (r.width <= 0 || r.height <= 0) return false;
   const view = el.ownerDocument.defaultView;
+  for (const inner of el.querySelectorAll<HTMLElement>("*")) {
+    const cs = view?.getComputedStyle(inner);
+    if (cs === undefined || (cs.overflowX === "visible" && cs.overflowY === "visible")) continue;
+    if (inner.scrollHeight > inner.clientHeight + 1 || inner.scrollWidth > inner.clientWidth + 1)
+      return false;
+  }
   for (
     let a = el.parentElement;
     a !== null && !a.classList.contains("wv-desk");
@@ -102,7 +109,8 @@ function inView(el: Element): boolean {
 }
 
 const onPage = (el: Element) => el.closest(".wv-lane") === null;
-const seen = (el: Element) => onPage(el) && el.closest(HIDDEN_IN_CHANGES) === null && inView(el);
+/** Drawn on the page and not hidden by the view or the filter (whether it can be seen there is inView's). */
+const drawnHere = (el: Element) => onPage(el) && el.closest(HIDDEN_IN_CHANGES) === null;
 
 /** What `scope` shows now of `change` (the model gives its kind, author and place, by the key the marks carry);
  * null where no mark of it is drawn and seen. */
@@ -111,7 +119,9 @@ export function shownOf(scope: ParentNode, change: Change): ShownChange | null {
   const ids = new Set<number>();
   const marks: Element[] = [];
   for (const el of scope.querySelectorAll<HTMLElement>(`[data-c="${k}"]:not(.wn)`)) {
-    if (!seen(el)) continue;
+    if (!drawnHere(el)) continue;
+    // a mark drawn and cut off (clipped, or with no size): the change is not shown whole, so nothing of it is sent
+    if (!inView(el)) return null;
     marks.push(el);
     const id = Number(el.dataset["r"]);
     if (Number.isInteger(id) && id >= 0) ids.add(id);
@@ -123,7 +133,8 @@ export function shownOf(scope: ParentNode, change: Change): ShownChange | null {
   if (change.kind === "format") lists.push(["cs", "ids"]);
   for (const [keys, wids] of lists)
     for (const el of scope.querySelectorAll<HTMLElement>(`[data-${keys}~="${k}"]`)) {
-      if (!seen(el)) continue;
+      if (!drawnHere(el)) continue;
+      if (!inView(el)) return null;
       const ks = (el.dataset[keys] ?? "").split(" ");
       const ws = (el.dataset[wids] ?? "").split(" ");
       ks.forEach((x, i) => {

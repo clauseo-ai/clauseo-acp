@@ -111,15 +111,28 @@ pub(super) fn named_chunks(
     Ok(chunks)
 }
 
-/// Every id `check` lists, of every change.
-pub(super) fn all_ids(check: &serde_json::Value) -> Result<std::collections::BTreeSet<u32>, Error> {
+/// One change as `check` lists it, whole: its author, kind, date and ids (ascending), where its
+/// block may move when another is decided.
+pub(super) type Whole = (String, String, Option<String>, Vec<u32>);
+
+/// Every change `check` lists, each whole, sorted: two changes that share an id stay two.
+pub(super) fn every_change(check: &serde_json::Value) -> Result<Vec<Whole>, Error> {
     let check = Check::deserialize(check).map_err(|err| unreadable(&err))?;
-    Ok(check
+    let mut out: Vec<Whole> = check
         .existing
         .into_iter()
-        .flat_map(|by| by.changes)
-        .flat_map(|change| change.ids)
-        .collect())
+        .flat_map(|by| {
+            let author = by.author;
+            by.changes.into_iter().map(move |change| {
+                let mut ids = change.ids;
+                ids.sort_unstable();
+                ids.dedup();
+                (author.clone(), change.kind, change.date, ids)
+            })
+        })
+        .collect();
+    out.sort();
+    Ok(out)
 }
 
 /// The ids `check` gives to more than one change: a change's id is unique in a file by the
