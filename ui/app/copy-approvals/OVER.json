@@ -1,0 +1,738 @@
+{
+  "OVER-01": {
+    "en": "Bring over from other apps",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-02": {
+    "en": "Bring your old chats, skills and tools over from ChatGPT, Claude, Claude Code and Codex. Nothing changes in those apps.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-03": {
+    "en": "Old chats",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-04": {
+    "en": "Each chat becomes a document in a matter, so Clauseo can read it, and you can find it and mention it with @.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-05": {
+    "en": "They go into",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-06": {
+    "en": "The matter {name}, in {folder}",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-07": {
+    "en": "A new matter, Imported chats, in {folder}",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-08": {
+    "en": "A new matter, Imported chats, in the folder you chose",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-09": {
+    "en": "Imported chats",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-10": {
+    "en": "Change folder",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-11": {
+    "en": "Chats from chatgpt.com and the ChatGPT app, from the zip file ChatGPT emails you.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-12": {
+    "en": "Chats from claude.ai and the Claude app, from the zip file Claude emails you.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-13": {
+    "en": "1 chat on this computer",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-14": {
+    "en": "{n} chats on this computer",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-15": {
+    "en": "None on this computer",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-16": {
+    "en": "How to get it",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-17": {
+    "en": "Hide the steps",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-18": {
+    "en": "Choose the zip",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-19": {
+    "en": "Look at them",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-20": {
+    "en": "Open ChatGPT's settings in your browser.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-21": {
+    "en": "Open ChatGPT's settings",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-22": {
+    "en": "Go to Data controls. Under Export data, press Export, then Confirm export.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-23": {
+    "en": "ChatGPT emails you when the file is ready. That can take from a few minutes to a few days.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-24": {
+    "en": "In the email, press Download data export. The link works for 24 hours.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-25": {
+    "en": "On a Business or Enterprise workspace, your admin exports the data instead.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-26": {
+    "en": "Open Claude's settings in your browser.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-27": {
+    "en": "Open Claude's settings",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-28": {
+    "en": "Go to Privacy and press Export data.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-29": {
+    "en": "Claude emails you a download link. It works for 24 hours, and may work only once.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-30": {
+    "en": "Download the zip. If Claude sent more than one, bring each over in turn.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-31": {
+    "en": "On a Team or Enterprise plan, an owner may need to allow members to export first.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-32": {
+    "en": "Come back here and press Choose the zip.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-33": {
+    "en": "If the zip opened into a folder, choose the file named conversations inside it.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-34": {
+    "en": "Waiting for the email? Close Settings for now, and come back here when it arrives.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-35": {
+    "en": "Reading the chats…",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-36": {
+    "en": "A large file can take a minute or two.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-37": {
+    "en": "1 chat found",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-38": {
+    "en": "{n} chats found",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-39": {
+    "en": "Search the chats",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-40": {
+    "en": "Select all",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-41": {
+    "en": "1 message",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-42": {
+    "en": "{n} messages",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-43": {
+    "en": "No date",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-44": {
+    "en": "Already brought over",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-45": {
+    "en": "No chats match.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-46": {
+    "en": "Showing {shown} of {n}. Search to find the others.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-47": {
+    "en": "{n} left out: too large to read, or with nothing said in them.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-48": {
+    "en": "{n} more than one list holds. Bring these over, then choose the zip again for the rest.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-49": {
+    "en": "All of these are in {matter} already.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-50": {
+    "en": "Bring over 1 chat",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-51": {
+    "en": "Bring over {n} chats",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-52": {
+    "en": "Bringing over…",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-53": {
+    "en": "Cancel",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-54": {
+    "en": "Brought over 1 chat into {matter}.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-55": {
+    "en": "Brought over {n} chats into {matter}.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-56": {
+    "en": "Each is a document in the folder named for its app.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-57": {
+    "en": "{n} were there already and were left as they are.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-58": {
+    "en": "Nothing new to bring over: those chats are there already.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-59": {
+    "en": "There are no chats in that file. Choose the zip from ChatGPT's or Claude's email.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-60": {
+    "en": "No chats were found on this computer.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-61": {
+    "en": "That file didn't open. It may not have finished downloading: download it again from the email, then choose it here.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-62": {
+    "en": "Clauseo didn't open that zip, because some of what's in it isn't safe to read. Download it again from the email.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-63": {
+    "en": "That file is larger than Clauseo can read.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-64": {
+    "en": "Clauseo doesn't recognise the chats in that file. Choose the zip from ChatGPT's or Claude's email.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-65": {
+    "en": "This list is out of date.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-66": {
+    "en": "Look again",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-67": {
+    "en": "Clauseo couldn't bring those chats over, so nothing was changed.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-68": {
+    "en": "Skills from Claude Code and Codex are copied here once you've seen them.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-69": {
+    "en": "1 skill on this computer",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-70": {
+    "en": "{n} skills on this computer",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-71": {
+    "en": "Skills you added in Claude, Claude Cowork included, are kept in your Claude account.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-72": {
+    "en": "In Claude, open Customize, then Skills.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-73": {
+    "en": "Choose a skill, press ··· beside its switch, then Download.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-74": {
+    "en": "Press Choose the skill's zip and pick the file you downloaded.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-75": {
+    "en": "Choose the skill's zip",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-76": {
+    "en": "Found in {folder}",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-77": {
+    "en": "Reading the skills…",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-78": {
+    "en": "1 tool set up in {source}",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-79": {
+    "en": "{n} tools set up in {source}",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-80": {
+    "en": "Bring it over",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-81": {
+    "en": "Bring them over",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-82": {
+    "en": "No tools left to bring over from Claude Desktop, Claude Code or Codex.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-83": {
+    "en": "ChatGPT's apps and connectors are kept in your ChatGPT account. To use the same tool here, add it in Tools by its web address.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-84": {
+    "en": "Connectors you use in Claude and Claude Cowork are kept in your Claude account. To use one here, add it in Tools by its web address.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-85": {
+    "en": "Open Tools",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-86": {
+    "en": "Coming from ChatGPT or Claude? Bring over your old chats, skills and tools.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-87": {
+    "en": "There are more on this computer than one list holds. Bring these over, then look at them again for the rest.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-88": {
+    "en": "Clauseo couldn't open the file picker.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-89": {
+    "en": "Try again",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-90": {
+    "en": "Looking for other apps on this computer…",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-91": {
+    "en": "Clauseo couldn't look for other apps on this computer.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "OVER-92": {
+    "en": "Clauseo couldn't open the folder picker.",
+    "hi": null,
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  }
+}

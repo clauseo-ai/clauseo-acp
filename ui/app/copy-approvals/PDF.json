@@ -2,295 +2,421 @@
   "PDF-01": {
     "en": "Page {n} of {count}",
     "hi": "पेज {n} / {count}",
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-05",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-02": {
     "en": "Previous page",
     "hi": "पिछला पेज",
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-05",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-03": {
     "en": "Next page",
     "hi": "अगला पेज",
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-05",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-04": {
     "en": "Zoom out",
     "hi": "ज़ूम आउट करें",
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-05",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-05": {
     "en": "Zoom in",
     "hi": "ज़ूम इन करें",
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-05",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-06": {
     "en": "Fit width",
     "hi": "चौड़ाई में फ़िट करें",
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-05",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-07": {
     "en": "Find",
     "hi": "खोजें",
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-05",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-08": {
     "en": "Open",
     "hi": "खोलें",
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-05",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-09": {
     "en": "Pages",
     "hi": "पेज",
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-05",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-10": {
     "en": "Page {n}",
     "hi": "पेज {n}",
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-05",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-11": {
     "en": "Find in this document",
     "hi": "इस दस्तावेज़ में खोजें",
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-05",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-12": {
     "en": "{n} of {count}",
     "hi": "{n} / {count}",
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-05",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-13": {
     "en": "Previous match",
     "hi": "पिछला मिलान",
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-05",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-14": {
     "en": "Next match",
     "hi": "अगला मिलान",
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-05",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-15": {
     "en": "Close find",
     "hi": "खोज बंद करें",
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-05",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-16": {
     "en": "No matches",
     "hi": "कुछ नहीं मिला",
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-05",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-17": {
     "en": "A scan: its words can't be searched.",
     "hi": "यह स्कैन है: इसके शब्द खोजे नहीं जा सकते।",
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-05",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-18": {
     "en": "Ask about this",
     "hi": "इसके बारे में पूछें",
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-05",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-19": {
     "en": "Copy",
     "hi": "कॉपी करें",
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-05",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-20": {
     "en": "Opening {name}",
     "hi": "{name} खुल रहा है",
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-05",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-21": {
     "en": "This document is locked with a password.",
     "hi": "यह दस्तावेज़ पासवर्ड से बंद है।",
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-05",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-22": {
     "en": "Password",
     "hi": "पासवर्ड",
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-05",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-23": {
     "en": "Open it",
     "hi": "खोलें",
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-05",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-24": {
     "en": "That password didn't open it. Try again.",
     "hi": "उस पासवर्ड से यह नहीं खुला। फिर से प्रयास करें।",
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-05",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-25": {
     "en": "This PDF is damaged, so Clauseo can't show it. Another program may still open it.",
     "hi": "यह PDF ख़राब है, इसलिए Clauseo इसे नहीं दिखा सकता। कोई दूसरा प्रोग्राम शायद इसे खोल ले।",
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-05",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-26": {
     "en": "This document is no longer in the matter's folder.",
     "hi": "यह दस्तावेज़ अब मामले के फ़ोल्डर में नहीं है।",
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-05",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-27": {
     "en": "The matter's folder didn't answer in time.",
     "hi": "मामले के फ़ोल्डर ने समय पर जवाब नहीं दिया।",
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-05",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-28": {
     "en": "Clauseo couldn't show this document.",
     "hi": "Clauseo यह दस्तावेज़ नहीं दिखा सका।",
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-05",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-29": {
     "en": "Try again",
     "hi": "फिर से प्रयास करें",
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-05",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-30": {
     "en": "Close {name}",
     "hi": "{name} बंद करें",
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-05",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-31": {
     "en": "Documents and open files",
     "hi": "दस्तावेज़ और खुली फ़ाइलें",
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-05",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-32": {
     "en": "All open documents",
     "hi": "सभी खुले दस्तावेज़",
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-05",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-33": {
     "en": "Writing to a comment",
     "hi": "टिप्पणी में लिखना",
-    "status": "provisional",
-    "at": "2026-12-06",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-34": {
     "en": "You replied to or resolved a comment in {file}",
     "hi": "आपने {file} में एक टिप्पणी का जवाब दिया या उसे सुलझाया",
-    "status": "provisional",
-    "at": "2026-12-06",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-35": {
     "en": "Page {n} · “{words}”",
     "hi": "पेज {n} · “{words}”",
-    "status": "provisional",
-    "at": "2026-12-06",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-36": {
     "en": "Quote from {name}",
     "hi": "{name} से उद्धरण",
-    "status": "provisional",
-    "at": "2026-12-06",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-37": {
     "en": "Remove quote",
     "hi": "उद्धरण हटाएँ",
-    "status": "provisional",
-    "at": "2026-12-06",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-38": {
     "en": "Back to the answer, passage {n}",
     "hi": "उत्तर पर वापस, अंश {n}",
-    "status": "provisional",
-    "at": "2026-12-06",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-39": {
     "en": "You replied to a comment in {file}",
     "hi": "आपने {file} में एक टिप्पणी का जवाब दिया",
-    "status": "provisional",
-    "at": "2026-12-06",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-40": {
     "en": "You resolved a comment in {file}",
     "hi": "आपने {file} में एक टिप्पणी सुलझाई",
-    "status": "provisional",
-    "at": "2026-12-06",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-41": {
     "en": "You reopened a comment in {file}",
     "hi": "आपने {file} में एक टिप्पणी फिर से खोली",
-    "status": "provisional",
-    "at": "2026-12-06",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   },
   "PDF-42": {
     "en": "Close '{file}' in Word to write to this comment.",
     "hi": "इस टिप्पणी में लिखने के लिए Word में '{file}' बंद करें।",
-    "status": "provisional",
-    "at": "2026-12-06",
-    "by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-06",
+    "hi_by": "Claude, for Rohan's review (0.1.1 document previews, PDF, 2026-12-05)"
   }
 }

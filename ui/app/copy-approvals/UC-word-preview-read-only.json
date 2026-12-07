@@ -1,0 +1,22 @@
+{
+  "UC-2411": {
+    "en": "Accept or reject changes",
+    "hi": "बदलाव स्वीकार या अस्वीकार करें",
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-07",
+    "hi_by": "Claude, for Rohan's review (0.1.1 release, 2026-12-07)"
+  },
+  "UC-2412": {
+    "en": "Back to the document",
+    "hi": "दस्तावेज़ पर वापस जाएँ",
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
+    "hi_at": "2026-12-07",
+    "hi_by": "Claude, for Rohan's review (0.1.1 release, 2026-12-07)"
+  }
+}

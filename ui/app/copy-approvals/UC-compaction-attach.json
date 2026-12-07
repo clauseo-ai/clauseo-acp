@@ -2,126 +2,141 @@
   "ATTACH-01": {
     "en": "Attach files",
     "hi": null,
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 compaction and Attach files, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
   },
   "BRING-27": {
     "en": "Attach up to 20 files at a time.",
     "hi": null,
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 compaction and Attach files, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
   },
   "BRING-28": {
     "en": "Clauseo is working in this matter. Bring these in once it's done.",
     "hi": null,
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 compaction and Attach files review fixes, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
   },
   "BRING-29": {
     "en": "Try again",
     "hi": null,
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 compaction and Attach files review fixes, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
   },
   "BRING-37": {
     "en": "Attach files to “{matter}”",
     "hi": "“{matter}” में फ़ाइलें जोड़ें",
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 compaction and Attach files, 2026-12-05)",
+    "status": "approved",
     "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
     "hi_at": "2026-12-05",
     "hi_by": "Claude, for Rohan's review (0.1.1 compaction and Attach files, 2026-12-05)"
   },
   "BRING-38": {
     "en": "Attach files to Quick questions",
     "hi": "त्वरित प्रश्न में फ़ाइलें जोड़ें",
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 compaction and Attach files, 2026-12-05)",
+    "status": "approved",
     "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
     "hi_at": "2026-12-05",
     "hi_by": "Claude, for Rohan's review (0.1.1 compaction and Attach files, 2026-12-05)"
   },
   "BRING-39": {
     "en": "Close the file picker first, then drop your files again.",
     "hi": null,
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 compaction and Attach files review fixes, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
   },
   "CHIPS-01": {
     "en": "Document, {name}",
     "hi": null,
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 compaction and Attach files, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
   },
   "CONDENSE-01": {
     "en": "Condensing the conversation so far…",
     "hi": null,
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 compaction and Attach files, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
   },
   "CONDENSE-02": {
     "en": "Condensing the conversation so far.",
     "hi": null,
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 compaction and Attach files, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
   },
   "CONDENSE-03": {
     "en": "Earlier conversation condensed",
     "hi": null,
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 compaction and Attach files, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
   },
   "CONDENSE-04": {
     "en": "What was kept",
     "hi": null,
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 compaction and Attach files, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
   },
   "CONDENSE-05": {
     "en": "Couldn't show what was kept.",
     "hi": null,
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 compaction and Attach files, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
   },
   "CONDENSE-06": {
     "en": "Couldn't condense the conversation. It carries on as it was.",
     "hi": null,
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 compaction and Attach files, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
   },
   "CONDENSE-07": {
     "en": "Condensing stopped. The conversation carries on as it was.",
     "hi": null,
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 compaction and Attach files, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
   },
   "CONDENSE-08": {
     "en": "You asked to condense the conversation: “{note}”",
     "hi": null,
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 compaction and Attach files, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
   },
   "CONDENSE-09": {
     "en": "Condense the conversation so far, to leave room to keep going",
     "hi": null,
-    "status": "provisional",
-    "at": "2026-12-05",
-    "by": "Claude, for Rohan's review (0.1.1 compaction and Attach files, 2026-12-05)"
+    "status": "approved",
+    "hi_status": "later",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
   }
 }

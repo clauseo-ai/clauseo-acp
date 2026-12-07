@@ -2,12 +2,12 @@
   "UC-260": {
     "en": "The first {shown} are listed here. Accept all and Reject all decide these {shown}; open the file in Word for the rest.",
     "hi": "यहाँ पहले {shown} दिखाए गए हैं। सभी स्वीकार करें और सभी अस्वीकार करें इन्हीं {shown} पर लागू होते हैं; बाकी के लिए फ़ाइल Word में खोलें।",
-    "status": "provisional",
-    "at": "2026-12-06",
-    "by": "Claude, for Rohan's review (0.1.1: a decision names the changes shown, never every change in the file)",
-    "note": "Tracked changes panel (reached only where a document cannot preview), under the count, only when the file holds more changes than the list shows (over 500); {shown} is how many are listed and decided",
+    "status": "approved",
     "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
     "hi_at": "2026-12-06",
-    "hi_by": "Claude, for Rohan's review (0.1.1: a decision names the changes shown, never every change in the file)"
+    "hi_by": "Claude, for Rohan's review (0.1.1: a decision names the changes shown, never every change in the file)",
+    "note": "Tracked changes panel (reached only where a document cannot preview), under the count, only when the file holds more changes than the list shows (over 500); {shown} is how many are listed and decided"
   }
 }
