@@ -1,11 +1,11 @@
-//! Windows: `SetFileAttributesW` for [`super::hide_dir`], `ReplaceFileW` for a rewrite of a
-//! lawyer's file ([`super::Staged::rename`]), and, through a handle only, a temp file's identity
-//! (`GetFileInformationByHandle`), and its DACL (`SetSecurityInfo`), attributes and deletion
-//! (`SetFileInformationByHandle`) when its ACL refuses its removal ([`super::temps`]): the
-//! Win32 calls that change a file here.
+//! Windows: `SetFileAttributesW` for [`super::hide_dir`], `ReplaceFileW` and `MoveFileExW`
+//! for a rewrite of a lawyer's file ([`super::swap`]), and, through a handle only, a temp
+//! file's identity (`GetFileInformationByHandle`), and its DACL (`SetSecurityInfo`),
+//! attributes and deletion (`SetFileInformationByHandle`) when its ACL refuses its removal
+//! ([`super::temps`]): the Win32 calls that change a file here.
 #![expect(
     unsafe_code,
-    reason = "FFI to SetFileAttributesW, ReplaceFileW, and the handle calls for a temp file"
+    reason = "FFI to SetFileAttributesW, ReplaceFileW, MoveFileExW and a temp file's handle calls"
 )]
 
 use std::fs::File;
@@ -25,8 +25,9 @@ use windows::Win32::Security::{
 use windows::Win32::Storage::FileSystem::{
     BY_HANDLE_FILE_INFORMATION, FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_REPARSE_POINT,
     FILE_BASIC_INFO, FILE_DISPOSITION_INFO, FILE_FLAGS_AND_ATTRIBUTES, FileBasicInfo,
-    FileDispositionInfo, GetFileInformationByHandle, REPLACEFILE_IGNORE_ACL_ERRORS,
-    REPLACEFILE_IGNORE_MERGE_ERRORS, ReplaceFileW, SetFileAttributesW, SetFileInformationByHandle,
+    FileDispositionInfo, GetFileInformationByHandle, MOVE_FILE_FLAGS, MoveFileExW,
+    REPLACEFILE_IGNORE_ACL_ERRORS, REPLACEFILE_IGNORE_MERGE_ERRORS, ReplaceFileW,
+    SetFileAttributesW, SetFileInformationByHandle,
 };
 use windows::core::{BOOL, HSTRING};
 
@@ -48,7 +49,7 @@ pub(super) fn set_attributes(path: &Path, attributes: u32) -> io::Result<()> {
 /// (read-only, hidden), its ACL, its alternate data streams (`Zone.Identifier`, the mark of a
 /// downloaded file), its creation time and its short name: what a rename over it drops. The old
 /// file is moved to `backup` on the way, so a failure never leaves it nowhere
-/// ([`super::replace_keeping`] reads what is on disk after one). An attribute or ACL that cannot
+/// ([`super::swap`] reads what is on disk after one). An attribute or ACL that cannot
 /// be merged does not fail it. All three paths go through [`long_path`], as in
 /// [`set_attributes`].
 pub(super) fn replace_file(replaced: &Path, replacement: &Path, backup: &Path) -> io::Result<()> {
@@ -60,6 +61,16 @@ pub(super) fn replace_file(replaced: &Path, replacement: &Path, backup: &Path) -
     // reserved pointers are null, as the call requires; it keeps no pointer.
     unsafe { ReplaceFileW(&replaced, &replacement, &backup, flags, None, None) }
         .map_err(win32_io_error)
+}
+
+/// Renames `from` to `to` only while nothing is at `to` (`MoveFileExW` with no flag, so never
+/// `MOVEFILE_REPLACE_EXISTING`): a file put at `to` meanwhile fails it with "already exists"
+/// ([`super::swap`]). Both paths go through [`long_path`], as in [`set_attributes`].
+pub(super) fn move_new(from: &Path, to: &Path) -> io::Result<()> {
+    let from = HSTRING::from(long_path(from).as_path());
+    let to = HSTRING::from(long_path(to).as_path());
+    // SAFETY: both are NUL-terminated UTF-16 strings that outlive the call; it keeps no pointer.
+    unsafe { MoveFileExW(&from, &to, MOVE_FILE_FLAGS(0)) }.map_err(win32_io_error)
 }
 
 /// `FILE_ATTRIBUTE_NORMAL`: no attribute, read-only off.

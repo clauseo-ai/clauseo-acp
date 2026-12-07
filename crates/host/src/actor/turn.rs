@@ -338,6 +338,14 @@ pub(crate) struct TurnTag {
     then: Then,
 }
 
+impl TurnTag {
+    /// Whether the commit logs files the host has already written (an undo): its command is
+    /// answered with what was done whether or not the commit lands.
+    pub(crate) const fn logs_a_write(&self) -> bool {
+        matches!(self.then, Then::Undone)
+    }
+}
+
 #[derive(Debug)]
 enum Then {
     /// Nothing: an agent update, a step of a turn.

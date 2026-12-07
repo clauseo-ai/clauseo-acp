@@ -17,6 +17,9 @@ open_unit_enum! {
         /// The file could only be changed in place, and Clauseo could not first confirm its saved
         /// copy of the file, so it left the file alone.
         SavedCopyUnconfirmed,
+        /// The file changed while Clauseo was writing it (another program saved it in that
+        /// instant), so Clauseo left it as that program saved it.
+        ChangedWhileWriting,
     }
     test mod refused_because;
 }

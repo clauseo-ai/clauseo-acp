@@ -101,59 +101,69 @@ pub(crate) fn replace(
     let op = Op::Write(path.clone(), blob);
     let trash = settings.trash.as_ref();
     let mut tries = 0;
-    let checkpoint = loop {
-        tries += 1;
-        match write_once(core, folder, trash, &op) {
-            // Refused (the file as it was): no checkpoint, nothing written.
-            Ok(deleted) if !deleted.unfinished.refused.is_empty() => {
-                return Err(deleted
-                    .unfinished
-                    .refused_error(&[&op])
-                    .unwrap_or_else(|| locked(path)));
-            }
-            // 6. The revisions checkpoint.
-            Ok(_deleted) => break after_write(take_revisions(core, folder, settings, request)),
-            // A write in place that failed part way: never a success, whether the file was put
-            // back as it was or may be torn (the version before, `before`, holds it).
-            Err(Failed {
-                error: error @ Error::PartlyWritten { .. },
-                ..
-            }) => return Err(error),
-            // Written, then a sync failed: no checkpoint over a rename that may not last. Only
-            // while the file holds the new bytes: a replacement that left it missing or other
-            // (Windows: `ReplaceFileW` moved the old file away and neither could be put at its
-            // name) is a failed write, never a written one; `before` holds the file.
-            Err(Failed {
-                error,
-                changed: true,
-                ..
-            }) => {
-                let now = hash_of(core, settings, &folder.join(path.as_str()));
-                if now.is_ok_and(|now| now == blob) {
-                    break after_write(Err(error));
+    let checkpoint =
+        loop {
+            tries += 1;
+            match write_once(core, folder, trash, &op) {
+                // Changed while it was written (another program saved it in that instant): left as
+                // that program saved it, and stale, as a change found before the write is.
+                Ok(deleted)
+                    if deleted.unfinished.refused.iter().any(|(_, because)| {
+                        *because == crate::RefusedBecause::ChangedWhileWriting
+                    }) =>
+                {
+                    return Err(changed(path));
                 }
-                return Err(Error::PartlyWritten {
-                    path: path.clone(),
-                    put_back: false,
-                    of: 1,
-                    source: std::io::Error::other(error.to_string()),
-                });
+                // Refused (the file as it was): no checkpoint, nothing written.
+                Ok(deleted) if !deleted.unfinished.refused.is_empty() => {
+                    return Err(deleted
+                        .unfinished
+                        .refused_error(&[&op])
+                        .unwrap_or_else(|| locked(path)));
+                }
+                // 6. The revisions checkpoint.
+                Ok(_deleted) => break after_write(take_revisions(core, folder, settings, request)),
+                // A write in place that failed part way: never a success, whether the file was put
+                // back as it was or may be torn (the version before, `before`, holds it).
+                Err(Failed {
+                    error: error @ Error::PartlyWritten { .. },
+                    ..
+                }) => return Err(error),
+                // Written, then a sync failed: no checkpoint over a rename that may not last. Only
+                // while the file holds the new bytes: a replacement that left it missing or other
+                // (Windows: `ReplaceFileW` moved the old file away and neither could be put at its
+                // name) is a failed write, never a written one; `before` holds the file.
+                Err(Failed {
+                    error,
+                    changed: true,
+                    ..
+                }) => {
+                    let now = hash_of(core, settings, &folder.join(path.as_str()));
+                    if now.is_ok_and(|now| now == blob) {
+                        break after_write(Err(error));
+                    }
+                    return Err(Error::PartlyWritten {
+                        path: path.clone(),
+                        put_back: false,
+                        of: 1,
+                        source: std::io::Error::other(error.to_string()),
+                    });
+                }
+                // The stat moved since the walk, or a program held the file at the rename.
+                Err(Failed {
+                    error: Error::FileLocked { .. },
+                    changed: false,
+                    ..
+                }) => match held_again(core, folder, &op)? {
+                    Again::Moved => return Err(changed(path)),
+                    // Held at the rename, released by now and unchanged: write it again, once.
+                    Again::Released if tries < 2 => {}
+                    // Held now, or held again at the second rename.
+                    Again::Held | Again::Released => return Err(locked(path)),
+                },
+                Err(Failed { error, .. }) => return Err(error),
             }
-            // The stat moved since the walk, or a program held the file at the rename.
-            Err(Failed {
-                error: Error::FileLocked { .. },
-                changed: false,
-                ..
-            }) => match held_again(core, folder, &op)? {
-                Again::Moved => return Err(changed(path)),
-                // Held at the rename, released by now and unchanged: write it again, once.
-                Again::Released if tries < 2 => {}
-                // Held now, or held again at the second rename.
-                Again::Held | Again::Released => return Err(locked(path)),
-            },
-            Err(Failed { error, .. }) => return Err(error),
-        }
-    };
+        };
     Ok(Replaced {
         outside_edits,
         before,

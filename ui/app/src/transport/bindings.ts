@@ -7592,6 +7592,11 @@ export type RefusedBecause =
  *  copy of the file, so it left the file alone.
  */
 "saved_copy_unconfirmed" | 
+/**
+ *  The file changed while Clauseo was writing it (another program saved it in that
+ *  instant), so Clauseo left it as that program saved it.
+ */
+"changed_while_writing" | 
 /**  A value from a newer Clauseo that this version does not know. */
 "unknown";
 

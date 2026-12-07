@@ -276,3 +276,76 @@ pub(crate) fn held_read_next() {
         step();
     }
 }
+
+/// Where in a checked replacement of a lawyer's file (`write/swap.rs`) a step armed by
+/// [`at_swap_of`] runs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SwapStep {
+    /// After every check the write-back makes by path, before the file is displaced: a save
+    /// that lands in the gap a check by path leaves.
+    Before,
+    /// After the file is displaced and the new one put in, before the displaced one is
+    /// compared: a save that lands on the new file.
+    After,
+}
+
+/// The steps [`at_swap_of`] armed, by file and step.
+type SwapSteps = Vec<(std::path::PathBuf, SwapStep, Step)>;
+
+/// The steps [`at_swap_of`] armed.
+static AT_SWAP: std::sync::Mutex<SwapSteps> = std::sync::Mutex::new(Vec::new());
+
+/// From now on, for the whole process, the next checked replacement of `path` runs `step` at
+/// `at`: another program saving the file in that instant. Once per arming.
+pub fn at_swap_of(
+    path: impl Into<std::path::PathBuf>,
+    at: SwapStep,
+    step: impl FnOnce() + Send + 'static,
+) {
+    AT_SWAP
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .push((path.into(), at, Box::new(step)));
+}
+
+/// A checked replacement of `path` reached `at`: the step armed for it, once.
+pub(crate) fn at_swap(path: &std::path::Path, at: SwapStep) {
+    let step = {
+        let mut armed = AT_SWAP
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        armed
+            .iter()
+            .position(|(armed, step, _)| armed == path && *step == at)
+            .map(|found| armed.remove(found).2)
+    };
+    if let Some(step) = step {
+        step();
+    }
+}
+
+/// The folders [`fail_checkpoint_after_write`] armed.
+static FAIL_AFTER_RESTORE: std::sync::Mutex<Vec<std::path::PathBuf>> =
+    std::sync::Mutex::new(Vec::new());
+
+/// From now on, for the whole process, the next restore or undo of the matter folder `folder`
+/// fails its `restore` or `undo` checkpoint once its files are written: the checkpoint after
+/// the write lost.
+pub fn fail_checkpoint_after_write(folder: impl Into<std::path::PathBuf>) {
+    FAIL_AFTER_RESTORE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .push(folder.into());
+}
+
+/// A restore or undo of `folder` wrote its files: the failure armed for it, once.
+pub(crate) fn checkpoint_after_write(folder: &std::path::Path) -> Result<(), crate::Error> {
+    let mut armed = FAIL_AFTER_RESTORE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some(at) = armed.iter().position(|armed| armed == folder) {
+        armed.remove(at);
+        return Err(crate::Error::history("checkpoint", "the armed failure"));
+    }
+    Ok(())
+}

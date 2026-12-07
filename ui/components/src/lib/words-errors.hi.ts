@@ -373,6 +373,12 @@ export const HI = {
     null,
   "Clauseo left {count} documents as they were, including {name}, because it couldn't first check its saved copies. Everything else was done; try again to change them too.":
     null,
+  "{name} changed while Clauseo was changing it, so Clauseo left it as you saved it. Try again.":
+    null,
+  "{name} changed while Clauseo was changing it, so Clauseo left it as you saved it. Everything else was done.":
+    null,
+  "{count} documents, including {name}, changed while Clauseo was changing them, so Clauseo left them as you saved them. Everything else was done.":
+    null,
   // matter.file_refused, several files refused for different reasons (REFUSED_MIXED). The app track's English
   // (provisional); the Hindi is to come (hi: later)
   "Clauseo couldn't change {count} documents, including {name}, for different reasons. Everything else was done.":

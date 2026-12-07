@@ -89,6 +89,12 @@ pub(crate) fn remove_dir_all(path: &Path) -> io::Result<()> {
     std::fs::remove_dir_all(path)
 }
 
+/// Renames `from` to `to` only while nothing is at `to`; "already exists" otherwise
+/// (`swap::Calls::rename_new`).
+pub(crate) fn rename_new(from: &Path, to: &Path) -> io::Result<()> {
+    swap::Calls::rename_new(&swap::Os, from, to)
+}
+
 /// `fs::rename`.
 pub(crate) fn rename(from: &Path, to: &Path) -> io::Result<()> {
     std::fs::rename(from, to)
@@ -310,8 +316,7 @@ mod macos;
 #[cfg(all(test, target_os = "macos"))]
 pub(crate) use macos::{acl_text, clear_acl, deny_everyone_delete};
 
-#[cfg(any(windows, test))]
-mod replace_keeping;
+mod swap;
 
 mod temps;
 
@@ -412,7 +417,8 @@ mod rename;
 
 #[cfg(any(target_os = "macos", all(test, target_os = "linux")))]
 pub(crate) use rename::SavedCopy;
-pub(crate) use rename::again_while_denied;
+pub(crate) use rename::{Check, again_while_denied};
+pub(crate) use swap::{Contents, Planned};
 
 /// Writes what `fill` writes to a new temp file in `target`'s folder, named `.clauseo-<n>.tmp`
 /// (excluded from every checkpoint), and syncs it. Never touches `target` itself; the temp file
@@ -436,7 +442,14 @@ fn stage_as(
     let dir = target
         .parent()
         .ok_or_else(|| Error::io("replace", target, io::ErrorKind::InvalidInput.into()))?;
-    let (temp, mut file, id) = temps::new_temp(dir)?;
+    // A lawyer's file that is there: staged under its backup name (`swap`'s exchange leaves the
+    // displaced file under it).
+    let there = keep && std::fs::symlink_metadata(target).is_ok();
+    let (temp, mut file, id) = if there {
+        temps::new_backup_named(target)?
+    } else {
+        temps::new_temp(dir)?
+    };
     let staged = Staged {
         temp: Some(temp),
         id,
@@ -469,33 +482,12 @@ fn stage_as(
     Ok(staged)
 }
 
-/// `ReplaceFileW`'s shape: `(replaced, replacement, backup)`.
-type ReplaceFn = dyn Fn(&Path, &Path, &Path) -> io::Result<()>;
-
-#[cfg(any(windows, test))]
-use replace_keeping::Failed;
-
-/// Elsewhere a failed rename is the one failure: the target is as it was.
-#[cfg(not(any(windows, test)))]
-#[derive(Debug)]
-struct Failed(io::Error);
-
-#[cfg(not(any(windows, test)))]
-impl Failed {
-    fn into_error(self) -> io::Error {
-        self.0
-    }
-}
-
-/// The plain rename of `temp` over `target`; a failure leaves the target as it was.
-fn plain_rename(temp: &Path, target: &Path) -> Result<Lost, Failed> {
-    #[cfg(any(windows, test))]
-    let failed = Failed::Unchanged;
-    #[cfg(not(any(windows, test)))]
-    let failed = Failed;
+/// The plain rename of `temp` over `target` (one of Clauseo's own files); a failure leaves the
+/// target as it was.
+fn plain_rename(temp: &Path, target: &Path) -> Result<Lost, swap::Failed> {
     rename(temp, target)
         .map(|()| Lost::default())
-        .map_err(failed)
+        .map_err(swap::Failed::Unchanged)
 }
 
 #[cfg(test)]

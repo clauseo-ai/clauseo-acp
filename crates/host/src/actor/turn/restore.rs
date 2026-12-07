@@ -450,10 +450,12 @@ fn log_commit(actor: &mut Actor, matter: MatterId, log: &RestoreLog) -> Result<(
     actor.send_commit(draft, tag).map(|_ticket| ())
 }
 
-/// Sends the commit logging the restore and keeps it on the matter until it returns.
+/// Sends the commit logging the restore and keeps it on the matter until it returns. The command
+/// is answered with the restore's outcome whether or not that commit lands: the files are
+/// written either way, and a failed commit is sent once more.
 fn send_log(actor: &mut Actor, matter: MatterId, log: RestoreLog) {
     let sent = log_commit(actor, matter, &log);
-    let ctx = log.ctx;
+    let (ctx, outcome) = (log.ctx, log.outcome);
     let Some(entry) = actor.matters.get_mut(&matter) else {
         actor.finish_command(ctx.id, Err(lost("a matter")));
         return;
@@ -461,7 +463,8 @@ fn send_log(actor: &mut Actor, matter: MatterId, log: RestoreLog) {
     entry.turns.restore = Some(Box::new(log));
     if let Err(error) = sent {
         tracing::warn!(%matter, error = %Cause(&error), "a restore was not logged");
-        actor.finish_command(ctx.id, Err(error));
+        // The files are written: the command answers what was done, never a failure.
+        actor.finish_command(ctx.id, Ok(outcome));
         on_failed(actor, matter);
         if actor.pipeline.blocked(StreamId::Matter(matter)).is_none() {
             retry(actor, matter);

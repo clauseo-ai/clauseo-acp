@@ -1,9 +1,11 @@
-//! The backups a crashed rewrite left beside the lawyer's files. A rewrite on Windows
-//! (`write::replace_keeping`) has `ReplaceFileW` move the old file to `<name>.clauseo-<n>.orig.tmp`
-//! on the way; a crash between the call's two renames leaves `<name>` missing with the old file
-//! under that name. The name ends in `.tmp`, so no checkpoint versions it and the papers list
-//! never shows it, and it ends in `.orig.tmp`, not the `.clauseo-*.new` the host's temp sweep
-//! takes, so no sweep removes it.
+//! The backups a crashed rewrite left beside the lawyer's files. A rewrite (`write::swap`) on
+//! Windows has `ReplaceFileW` move the old file to `<name>.clauseo-<n>.orig.tmp` on the way, and
+//! on a drive with no exchange call (any OS) renames it there itself; a crash between the two
+//! renames leaves `<name>` missing with the old file under that name. A rewrite that met another
+//! party's file it could not put back at the name keeps that file under the same kind of name.
+//! The name ends in `.tmp`, so no checkpoint versions it and the papers list never shows it, and
+//! it ends in `.orig.tmp`, not the `.clauseo-*.new` the host's temp sweep takes, so no sweep
+//! removes it.
 //!
 //! A name too long to take that suffix within the 255 UTF-16 units a folder allows a name (over
 //! 236 units) gets `.clauseo-<hash>-<n>.orig.tmp` instead, `<hash>` being 16 hex digits of a fixed
@@ -15,9 +17,10 @@
 //!
 //! [`recover_backups`] goes through them, in every folder the stat cache has a file in (a
 //! crashed rewrite's target was in it: the write checks the cache's stat first). Only a backup
-//! whose content the shadow store holds is acted on: a real one always is (the write checks the
-//! target against the cache before the call), while one an agent wrote, or a stray kept from an
-//! earlier open, may not be, and putting that back would bring in a file outside any turn.
+//! whose content the shadow store holds is acted on: a crashed rewrite's is, unless another
+//! party's file was moved aside in that instant (then it stays, under its backup name), while one
+//! an agent wrote, or a stray kept from an earlier open, may not be, and putting that back would
+//! bring in a file outside any turn.
 //! - `<name>` missing: the held backup is renamed back to it. A backup whose target is missing
 //!   is never removed.
 //! - `<name>` there: a held backup is a stray (the rewrite went through, or a later write
@@ -27,9 +30,9 @@
 //! With several backups of one name, the held ones go first, newest first: the first goes back,
 //! and the others are then strays. Names are compared as the OS gives them, UTF-8 or not.
 //!
-//! Only on Windows, the one OS that makes backups, and only from the open of the host's matter
-//! worker (the matter's one writer, `matter/leftovers.rs`); `Matter::open` itself reads nothing
-//! in the folder. Built in tests on every OS. Nothing here fails; the counts are logged once.
+//! Only from the open of the host's matter worker (the matter's one writer,
+//! `matter/leftovers.rs`); `Matter::open` itself reads nothing in the folder. Nothing here
+//! fails; the counts are logged once.
 
 use std::collections::BTreeMap;
 use std::ffi::OsStr;
@@ -52,7 +55,6 @@ const NAME_MAX: usize = 255;
 
 /// The backup name of the file `name`: `<name>.clauseo-<n>.orig.tmp`, or, when that would pass
 /// [`NAME_MAX`], `.clauseo-<hash>-<n>.orig.tmp` with [`name_hash`] in 16 hex digits.
-#[cfg(any(windows, test))]
 pub(crate) fn backup_name(name: &OsStr, n: u32) -> std::ffi::OsString {
     if too_long(name, n) {
         return format!(".{MARK}{:016x}-{n}.orig.tmp", name_hash(name)).into();
@@ -113,6 +115,11 @@ fn hashed_target(cached: &[String], hash: u64, n: u32) -> Option<&str> {
     found.next().is_none().then_some(first)
 }
 
+/// Whether `name` is a backup name, plain or hashed ([`backup_name`]).
+pub(crate) fn is_backup_name(name: &OsStr) -> bool {
+    target_of(name).is_some() || hashed_of(name).is_some()
+}
+
 /// The name of the file whose backup is named `name`, if it is a backup name. Taken apart at its
 /// dots, so a name that is not UTF-8 keeps its bytes.
 pub(crate) fn target_of(name: &OsStr) -> Option<&OsStr> {
@@ -147,8 +154,8 @@ struct Found {
 }
 
 /// Puts back or clears the backups crashed rewrites left in the folder of `matter` (see
-/// `matter/backups.rs`). Windows only, through `recover_leftovers` as the host's matter worker
-/// opens the matter; built on every OS for tests.
+/// `matter/backups.rs`), through `recover_leftovers` as the host's matter worker opens the
+/// matter.
 pub fn recover_backups(matter: &mut Matter) {
     let probe = matter.settings.probe.as_ref();
     recover(&mut matter.core, &matter.folder, probe);
@@ -212,7 +219,8 @@ fn one(dir: &Path, backup: &Found, target: &Path, done: &mut Recovered) {
     }
     match std::fs::symlink_metadata(target) {
         Err(err) if err.kind() == io::ErrorKind::NotFound => {
-            match write::rename(&backup.path, target).and_then(|()| fsync::sync_dir(dir)) {
+            // Never over a file made at the name since the look above.
+            match write::rename_new(&backup.path, target).and_then(|()| fsync::sync_dir(dir)) {
                 Ok(()) => done.put_back += 1,
                 Err(_) => done.failed += 1,
             }

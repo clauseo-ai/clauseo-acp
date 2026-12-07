@@ -3,10 +3,11 @@
 //! it if the write fails part way.
 
 use std::fs::File;
-use std::io::{self, Read as _};
+use std::io;
 
 use clauseo_protocol::MatterPath;
 
+use super::planned::blob_id;
 use crate::checkpoint::Core;
 use crate::history::{HistoryStore as _, Oid};
 use crate::write;
@@ -60,27 +61,4 @@ pub(super) fn confirm_saved(core: &Core, path: &MatterPath, file: &mut File) -> 
     blob_id(file, metadata.len())
         .is_ok_and(|found| found == blob)
         .then_some(blob)
-}
-
-/// The git blob id of the `len` bytes of the open `file`, read from its start (its position).
-fn blob_id(file: &mut File, len: u64) -> io::Result<Oid> {
-    let mut hasher = gix::hash::hasher(gix::hash::Kind::Sha1);
-    hasher.update(format!("blob {len}\0").as_bytes());
-    let mut buffer = vec![0_u8; 64 * 1024];
-    let mut read_total = 0_u64;
-    loop {
-        let read = file.read(&mut buffer)?;
-        if read == 0 {
-            break;
-        }
-        hasher.update(buffer.get(..read).unwrap_or_default());
-        read_total += u64::try_from(read).unwrap_or(u64::MAX);
-    }
-    if read_total != len {
-        return Err(io::Error::other("the file changed while it was read"));
-    }
-    let id = hasher.try_finalize().map_err(io::Error::other)?;
-    <[u8; 20]>::try_from(id.as_bytes())
-        .map(Oid)
-        .map_err(io::Error::other)
 }

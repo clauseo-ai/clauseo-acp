@@ -247,6 +247,10 @@ pub enum RefusedBecause {
     /// bytes as the file; a regular file, the one its name has now, opened with the new content
     /// at hand), so it was not written in place.
     SavedCopyUnconfirmed,
+    /// Another file than the one the write was planned against was at the name as the new one
+    /// went in (another program saved it in that instant, `write::swap`): the write backed out,
+    /// and the name holds that program's file.
+    ChangedWhileWriting,
 }
 
 /// Why [`Error::FolderRefused`].

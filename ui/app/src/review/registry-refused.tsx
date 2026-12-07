@@ -1,8 +1,8 @@
 // U3's entries for matter.file_refused: the matter's folder refused a change to a file, said by how much else the act
 // did (nothing, all but one file, all but several) and why (the file's permissions, a second name, a saved copy not
-// checked), nine sentences in place of one "U3-err-<code>" refusal (words-errors-refused.ts). Each is shown alone, as
+// checked, the file changed while it was written), twelve sentences in place of one "U3-err-<code>" refusal (words-errors-refused.ts). Each is shown alone, as
 // Versions' line or the tracked changes' line says it after a refused restore, undo or decision. Draft English (Rohan
-// to approve); the Hindi is to come. A tenth, many.mixed, is for several files refused for different reasons, with no
+// to approve); the Hindi is to come. A thirteenth, many.mixed, is for several files refused for different reasons, with no
 // reason given (REFUSED_MIXED). Also matter.file_write_failed's three (words-errors-written.ts): writing a file in
 // place stopped partway, the file put back with nothing else changed, put back after other papers may have changed,
 // or possibly damaged. Apart from registry-offline.tsx for its length.
@@ -24,6 +24,7 @@ const BECAUSE: Record<RefusedCause, RefusedBecause> = {
   permissions: "permissions",
   second_name: "second_name",
   saved_copy: "saved_copy_unconfirmed",
+  changed: "changed_while_writing",
 };
 
 /** The refused files and how many the act wrote or meant to, for each reach. */
@@ -48,7 +49,7 @@ const alone = (reach: RefusedReach, cause: RefusedCause) => (lang: Lang) => (
 
 type Key = Parameters<typeof errorWords>[0];
 
-/** matter.file_refused's nine entries, "U3-err-matter.file_refused.<reach>.<cause>", and many.mixed's, in its code's
+/** matter.file_refused's twelve entries, "U3-err-matter.file_refused.<reach>.<cause>", and many.mixed's, in its code's
  * place. */
 export const REFUSED_ENTRIES: Entry[] = [
   ...(Object.keys(REFUSED) as RefusedReach[]).flatMap((reach) =>

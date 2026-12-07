@@ -174,6 +174,10 @@ fn files_refused_names_its_files_and_cause_and_no_path_in_the_message() {
             Because::SavedCopyUnconfirmed,
             clauseo_protocol::RefusedBecause::SavedCopyUnconfirmed,
         ),
+        (
+            Because::ChangedWhileWriting,
+            clauseo_protocol::RefusedBecause::ChangedWhileWriting,
+        ),
     ];
     for (because, wired) in causes {
         let only = Error::from(clauseo_matters::Error::FilesRefused {

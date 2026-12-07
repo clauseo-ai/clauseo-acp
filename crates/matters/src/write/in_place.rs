@@ -72,12 +72,16 @@ pub(super) fn write_in_place(
             changed: false,
             refused: Some(because),
             torn: None,
+            other: false,
+            kept: None,
         }),
         Err(NotWritten::Torn { error, put_back }) => Err(RenameFailed {
             error: Error::io("write in place", &staged.target, error),
             changed: !put_back,
             refused: None,
             torn: Some(put_back),
+            other: false,
+            kept: None,
         }),
     }
 }

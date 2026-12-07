@@ -64,8 +64,13 @@ fn a_failed_undo_commit_keeps_the_writer_and_is_retried() {
     let undone = rig.held.remove(0);
     rig.actor.on_input(undone);
     assert!(
-        matches!(answer.try_recv(), Ok(Some(Err(_)))),
-        "the command gets the failure"
+        matches!(
+            answer.try_recv(),
+            Ok(Some(Ok(
+                clauseo_protocol::CommandOutcome::StepUndone { .. }
+            )))
+        ),
+        "the files are back: the command hears so, never a failure"
     );
     assert!(!rig.scratch_file("brief.txt").exists(), "R8 undid the file");
     assert_eq!(

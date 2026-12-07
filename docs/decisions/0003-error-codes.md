@@ -42,7 +42,8 @@ must therefore stay stable across versions.
   At most 50 (`MAX_ERROR_FILES`); the counts below give the real number.
 - `HostError.refusal` (optional, left out when empty), for `matter.file_refused`: `because`, the
   cause every refused file shares (`RefusedBecause`: `permissions`, `second_name`,
-  `saved_copy_unconfirmed`; a cause from a newer Clauseo reads as `unknown`), left out when the
+  `saved_copy_unconfirmed`, `changed_while_writing`; a cause from a newer Clauseo reads as
+  `unknown`), left out when the
   files were refused for different reasons; `refused`, how many files were refused; and `of`, how
   many files the action wrote, deleted or meant to, the refused ones included (1: the action was
   on that file alone, so nothing was done; more: everything else was done). The message gives

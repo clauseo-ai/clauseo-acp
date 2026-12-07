@@ -7,7 +7,12 @@ import type { ErrorKey } from "./words-errors.ts";
 
 /** Why the folder refused the change: the protocol's `RefusedBecause` (ui/app/src/transport/bindings.ts), copied, since
  * the parts can't import the app. ui/app/src/room/thread/error-codes.test.ts fails when the two differ. */
-export type RefusedBecause = "permissions" | "second_name" | "saved_copy_unconfirmed" | "unknown";
+export type RefusedBecause =
+  | "permissions"
+  | "second_name"
+  | "saved_copy_unconfirmed"
+  | "changed_while_writing"
+  | "unknown";
 
 /** The protocol's `FileRefusal`, copied as RefusedBecause is: why every refused file was refused (missing when the
  * reasons differ), how many were refused (the error's files name at most 50), and how many files the act wrote,
@@ -22,7 +27,7 @@ export type FileRefusal = {
 export type RefusedReach = "only" | "one" | "many";
 
 /** The cause as the sentence says it; an `unknown` cause reads as the file's permissions. */
-export type RefusedCause = "permissions" | "second_name" | "saved_copy";
+export type RefusedCause = "permissions" | "second_name" | "saved_copy" | "changed";
 
 /** matter.file_refused's sentences, by reach and cause. `{name}` is the first refused file's name, `{count}` how many
  * files were refused. Draft English (Rohan to approve); the Hindi is to come. */
@@ -34,6 +39,8 @@ export const REFUSED: Readonly<Record<RefusedReach, Record<RefusedCause, ErrorKe
       "Clauseo couldn't change {name} because the same file also appears somewhere else on this computer. It's as it was.",
     saved_copy:
       "Clauseo left {name} as it was because it couldn't first check its saved copy of the file. Try again.",
+    changed:
+      "{name} changed while Clauseo was changing it, so Clauseo left it as you saved it. Try again.",
   },
   one: {
     permissions:
@@ -42,6 +49,8 @@ export const REFUSED: Readonly<Record<RefusedReach, Record<RefusedCause, ErrorKe
       "Clauseo couldn't change {name} because the same file also appears somewhere else on this computer. Everything else was done.",
     saved_copy:
       "Clauseo left {name} as it was because it couldn't first check its saved copy of the file. Everything else was done; try again to change this one too.",
+    changed:
+      "{name} changed while Clauseo was changing it, so Clauseo left it as you saved it. Everything else was done.",
   },
   many: {
     permissions:
@@ -50,6 +59,8 @@ export const REFUSED: Readonly<Record<RefusedReach, Record<RefusedCause, ErrorKe
       "Clauseo couldn't change {count} documents, including {name}, which also appears somewhere else on this computer. Everything else was done.",
     saved_copy:
       "Clauseo left {count} documents as they were, including {name}, because it couldn't first check its saved copies. Everything else was done; try again to change them too.",
+    changed:
+      "{count} documents, including {name}, changed while Clauseo was changing them, so Clauseo left them as you saved them. Everything else was done.",
   },
 };
 
@@ -90,6 +101,8 @@ export function refusedKey(
       ? "second_name"
       : because === "saved_copy_unconfirmed"
         ? "saved_copy"
-        : "permissions";
+        : because === "changed_while_writing"
+          ? "changed"
+          : "permissions";
   return { key: REFUSED[reach][cause], slots };
 }

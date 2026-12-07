@@ -62,8 +62,22 @@ pub(super) fn identity(file: &File) -> io::Result<Identity> {
 /// from the handle that made it (`None` if that fails, or finds anything but a regular file with
 /// one link: then it is never unlocked).
 pub(super) fn new_temp(dir: &Path) -> Result<(PathBuf, File, Option<FileId>), Error> {
+    new_named(&|n| dir.join(format!(".clauseo-{n}.tmp")))
+}
+
+/// A new staged file for a rewrite of the lawyer's file `target`, which is there: named as its
+/// backup (`<name>.clauseo-<n>.orig.tmp`, [`crate::matter::backups`]), never as a temp file.
+/// The exchange that puts it in place (`super::swap`) leaves the file it displaced under this
+/// name, which no sweep removes: a crash before that file is checked never loses it.
+pub(super) fn new_backup_named(target: &Path) -> Result<(PathBuf, File, Option<FileId>), Error> {
+    let name = target.file_name().unwrap_or_default();
+    new_named(&|n| target.with_file_name(crate::matter::backups::backup_name(name, n)))
+}
+
+/// A new file at the first free name `name(n)`, and its identity, as [`new_temp`].
+fn new_named(name: &dyn Fn(u32) -> PathBuf) -> Result<(PathBuf, File, Option<FileId>), Error> {
     for n in 0..TEMP_TRIES {
-        let path = dir.join(format!(".clauseo-{n}.tmp"));
+        let path = name(n);
         match super::create_temp(&path) {
             Ok(file) => {
                 // Just made: a regular file with one link, or something is wrong with the folder.
@@ -79,7 +93,7 @@ pub(super) fn new_temp(dir: &Path) -> Result<(PathBuf, File, Option<FileId>), Er
     }
     Err(Error::io(
         "create",
-        dir.join(".clauseo-0.tmp"),
+        name(0),
         io::ErrorKind::AlreadyExists.into(),
     ))
 }

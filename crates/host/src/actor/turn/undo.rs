@@ -426,10 +426,12 @@ fn log_commit(actor: &mut Actor, thread: ThreadId, log: &UndoLog) -> Result<(), 
     out.send_tagged(actor, tag)
 }
 
-/// Sends the commit logging the undo and keeps it on the thread until it returns.
+/// Sends the commit logging the undo and keeps it on the thread until it returns. The command is
+/// answered with the undo's outcome whether or not that commit lands: the files are written
+/// either way, and a failed commit is sent once more.
 fn send_log(actor: &mut Actor, thread: ThreadId, log: UndoLog) {
     let sent = log_commit(actor, thread, &log);
-    let (ctx, matter) = (log.ctx, log.matter);
+    let (ctx, matter, outcome) = (log.ctx, log.matter, log.outcome);
     let Some(state) = state(actor, thread) else {
         release(actor, matter, thread);
         return;
@@ -437,7 +439,8 @@ fn send_log(actor: &mut Actor, thread: ThreadId, log: UndoLog) {
     state.undo = Some(Box::new(log));
     if let Err(error) = sent {
         tracing::warn!(%thread, error = %Cause(&error), "an undo was not logged");
-        actor.finish_command(ctx.id, Err(error));
+        // The files are back on disk: the command answers what was done, never a failure.
+        actor.finish_command(ctx.id, Ok(outcome));
         on_failed(actor, thread);
         if !failure::blocked(actor, thread) {
             retry(actor, thread);
