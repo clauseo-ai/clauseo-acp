@@ -700,16 +700,6 @@
     "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
   },
   "DOCX-71": {
-    "en": "Accept all {n} shown here",
-    "hi": "यहाँ दिखाए गए सभी {n} स्वीकार करें",
-    "status": "approved",
-    "hi_status": "provisional",
-    "at": "2026-12-07",
-    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
-    "hi_at": "2026-12-06",
-    "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
-  },
-  "DOCX-72": {
     "en": "Accepted. 1 change left",
     "hi": "स्वीकार किया गया। 1 बदलाव बाक़ी",
     "status": "approved",
@@ -719,7 +709,7 @@
     "hi_at": "2026-12-06",
     "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
   },
-  "DOCX-73": {
+  "DOCX-72": {
     "en": "Rejected. 1 change left",
     "hi": "अस्वीकार किया गया। 1 बदलाव बाक़ी",
     "status": "approved",
@@ -729,7 +719,7 @@
     "hi_at": "2026-12-06",
     "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
   },
-  "DOCX-74": {
+  "DOCX-73": {
     "en": "Accept the one from {name}",
     "hi": "{name} का एक बदलाव स्वीकार करें",
     "status": "approved",
@@ -739,17 +729,7 @@
     "hi_at": "2026-12-06",
     "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
   },
-  "DOCX-75": {
-    "en": "Accept the one shown here",
-    "hi": "यहाँ दिखाया गया एक बदलाव स्वीकार करें",
-    "status": "approved",
-    "hi_status": "provisional",
-    "at": "2026-12-07",
-    "by": "Rohan (\"approved\", document previews thread, 2026-12-07)",
-    "hi_at": "2026-12-06",
-    "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
-  },
-  "DOCX-76": {
+  "DOCX-74": {
     "en": "No changes here",
     "hi": "यहाँ कोई बदलाव नहीं",
     "status": "approved",
@@ -759,7 +739,7 @@
     "hi_at": "2026-12-06",
     "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
   },
-  "DOCX-77": {
+  "DOCX-75": {
     "en": "This file changed after it was shown, so nothing was written.",
     "hi": "यह फ़ाइल दिखाए जाने के बाद बदल गई, इसलिए कुछ नहीं लिखा गया।",
     "status": "approved",
@@ -769,7 +749,7 @@
     "hi_at": "2026-12-06",
     "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
   },
-  "DOCX-78": {
+  "DOCX-76": {
     "en": "Accepted. No changes left from {name}",
     "hi": "स्वीकार किया गया। {name} का कोई बदलाव बाक़ी नहीं",
     "status": "approved",
@@ -779,7 +759,7 @@
     "hi_at": "2026-12-06",
     "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
   },
-  "DOCX-79": {
+  "DOCX-77": {
     "en": "Rejected. No changes left from {name}",
     "hi": "अस्वीकार किया गया। {name} का कोई बदलाव बाक़ी नहीं",
     "status": "approved",
@@ -789,7 +769,7 @@
     "hi_at": "2026-12-06",
     "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
   },
-  "DOCX-80": {
+  "DOCX-78": {
     "en": "No changes left from {name}",
     "hi": "{name} का कोई बदलाव बाक़ी नहीं",
     "status": "approved",
@@ -799,7 +779,57 @@
     "hi_at": "2026-12-06",
     "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
   },
+  "DOCX-79": {
+    "en": "What this page showed isn't what the file holds now, so nothing was written.",
+    "hi": "इस पेज ने जो दिखाया, वह अब फ़ाइल में नहीं है, इसलिए कुछ नहीं लिखा गया।",
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"wording and stuff is approved\", 0.1.2 Word page writes thread, 2026-12-07)",
+    "hi_at": "2026-12-07",
+    "hi_by": "Claude, for Rohan's review (0.1.2 Word page writes, 2026-12-07)"
+  },
+  "DOCX-80": {
+    "en": "What this page showed isn't what the file holds now, so nothing was written. The page now shows the file as it is.",
+    "hi": "इस पेज ने जो दिखाया, वह अब फ़ाइल में नहीं है, इसलिए कुछ नहीं लिखा गया। पेज अब फ़ाइल को वैसा ही दिखाता है जैसी यह अभी है।",
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"wording and stuff is approved\", 0.1.2 Word page writes thread, 2026-12-07)",
+    "hi_at": "2026-12-07",
+    "hi_by": "Claude, for Rohan's review (0.1.2 Word page writes, 2026-12-07)"
+  },
   "DOCX-81": {
+    "en": "Accepted. No changes left here from {name}",
+    "hi": "स्वीकार किया गया। यहाँ {name} का कोई बदलाव बाक़ी नहीं",
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"wording and stuff is approved\", 0.1.2 Word page writes thread, 2026-12-07)",
+    "hi_at": "2026-12-07",
+    "hi_by": "Claude, for Rohan's review (0.1.2 Word page writes, 2026-12-07)"
+  },
+  "DOCX-82": {
+    "en": "Rejected. No changes left here from {name}",
+    "hi": "अस्वीकार किया गया। यहाँ {name} का कोई बदलाव बाक़ी नहीं",
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"wording and stuff is approved\", 0.1.2 Word page writes thread, 2026-12-07)",
+    "hi_at": "2026-12-07",
+    "hi_by": "Claude, for Rohan's review (0.1.2 Word page writes, 2026-12-07)"
+  },
+  "DOCX-83": {
+    "en": "No changes left here from {name}",
+    "hi": "यहाँ {name} का कोई बदलाव बाक़ी नहीं",
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"wording and stuff is approved\", 0.1.2 Word page writes thread, 2026-12-07)",
+    "hi_at": "2026-12-07",
+    "hi_by": "Claude, for Rohan's review (0.1.2 Word page writes, 2026-12-07)"
+  },
+  "DOCX-84": {
     "en": "Not sent. The comment this reply was for changed in the file.",
     "hi": "भेजा नहीं गया। जिस टिप्पणी के लिए यह जवाब था, वह फ़ाइल में बदल गई।",
     "status": "approved",
@@ -809,7 +839,7 @@
     "hi_at": "2026-12-06",
     "hi_by": "Claude, for Rohan's review (0.1.1 Word preview, 2026-12-06)"
   },
-  "DOCX-82": {
+  "DOCX-85": {
     "en": "Discard",
     "hi": "हटाएँ",
     "status": "approved",

@@ -1085,5 +1085,16 @@
     "hi_status": "later",
     "at": "2026-12-07",
     "by": "Rohan (\"approved\", document previews thread, 2026-12-07)"
+  },
+  "U3-err-word.not_as_shown": {
+    "en": "What was shown isn't what the file holds now, so nothing was written.",
+    "hi": "जो दिखाया गया, वह अब फ़ाइल में नहीं है, इसलिए कुछ नहीं लिखा गया।",
+    "status": "approved",
+    "hi_status": "provisional",
+    "at": "2026-12-07",
+    "by": "Rohan (\"wording and stuff is approved\", 0.1.2 Word page writes thread, 2026-12-07)",
+    "hi_at": "2026-12-07",
+    "hi_by": "Claude, for Rohan's review (0.1.2 Word page writes, 2026-12-07)",
+    "note": "The send-refusal entry every error code gets (registry.tsx's ERRORS): a write from the Word page whose change or thread is not what the file holds (decision record 0068)"
   }
 }
