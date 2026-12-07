@@ -13,6 +13,8 @@
 //! run inserts nothing new, because the key of every row it could make is already there and
 //! the period's rows can only have shrunk. A period that is never filled while whole is never
 //! filled from part of its rows. (`day_cell` and `active` follow other rules, at each const.)
+//! A report replaced by a later send of its day (`rows.rs`) is at most 14 days old, so it never
+//! changes a final period.
 
 use clauseo_counts::schema::{Day, MAX_DAY_AGE};
 
@@ -82,18 +84,34 @@ pub(crate) const FILL_ROLLUP: &str = "WITH cells AS (\
      SELECT month, version, os, json_extract(cell, '$.agent'), event, cell, SUM(n), \
      COUNT(DISTINCT install) FROM cells GROUP BY month, version, os, event, cell";
 
+/// Deletes the `day_cell` groups of days from `?1` (15 days back, the oldest a report can still
+/// arrive for) that no report holds any more: a day sent again replaces its row
+/// ([`crate::rows::INSERT_REPORT`]), and the cells or version it replaced may leave a group with
+/// no report. Runs just before [`FILL_DAY_CELL`]. The `NOT IN` set is read once, by one scan of
+/// `report` (its key leads with `install`, so the day bound filters rather than seeks); a quiet
+/// day deletes nothing.
+pub(crate) const CLEAR_DAY_CELL: &str = "DELETE FROM day_cell WHERE day >= ?1 \
+     AND (day, version, os, event, cell) NOT IN (\
+     SELECT r.day, r.version, r.os, e.key, json_remove(c.value, '$.n') \
+     FROM report AS r \
+     CROSS JOIN json_each(json_set(r.cells, '$._report', json('[{\"n\":1}]'))) AS e \
+     CROSS JOIN json_each(e.value) AS c \
+     WHERE r.day >= ?1)";
+
 /// Fills `day_cell` (migration 0003), `v_daily`'s groups, from the reports of `?1` (the first
 /// day kept) on: every day from `?2` (15 days back, the oldest a report can still arrive for, or
 /// just did) and every day with no row yet. A group already there is updated only if its count
-/// changed, so a quiet day writes nothing. Groups only grow while a day is open (reports are
-/// added, never removed), so nothing needs deleting here.
+/// changed, so a quiet day writes nothing. A group no report holds any more goes first
+/// ([`CLEAR_DAY_CELL`]). Today (`?3`) is left out: its reports so far are the sends at quit
+/// before the cron's hour, and the next run takes the day whole.
 pub(crate) const FILL_DAY_CELL: &str = "WITH cells AS (\
      SELECT r.day AS day, r.version AS version, r.os AS os, r.install AS install, \
      e.key AS event, json_remove(c.value, '$.n') AS cell, json_extract(c.value, '$.n') AS n \
      FROM report AS r \
      CROSS JOIN json_each(json_set(r.cells, '$._report', json('[{\"n\":1}]'))) AS e \
      CROSS JOIN json_each(e.value) AS c \
-     WHERE r.day >= ?1 AND (r.day >= ?2 OR r.day NOT IN (SELECT day FROM day_cell))) \
+     WHERE r.day >= ?1 AND r.day <> ?3 \
+     AND (r.day >= ?2 OR r.day NOT IN (SELECT day FROM day_cell))) \
      INSERT INTO day_cell (day, version, os, agent, event, cell, count, installs) \
      SELECT day, version, os, json_extract(cell, '$.agent'), event, cell, SUM(n), \
      COUNT(DISTINCT install) FROM cells WHERE true GROUP BY day, version, os, event, cell \
@@ -104,21 +122,21 @@ pub(crate) const FILL_DAY_CELL: &str = "WITH cells AS (\
 /// Empties `active` before [`FILL_ACTIVE`] recomputes it: about a hundred rows.
 pub(crate) const CLEAR_ACTIVE: &str = "DELETE FROM active";
 
-/// Fills `active` (migration 0003), `v_active`'s rows, from every report kept: distinct installs
-/// per day, ISO week and month. A day's reports are one per install (the key is `(install,
-/// day)`), so a day counts its rows.
+/// Fills `active` (migration 0003), `v_active`'s rows, from every report kept but today's (`?1`,
+/// as [`FILL_DAY_CELL`] leaves it out): distinct installs per day, ISO week and month. A day's
+/// reports are one per install (the key is `(install, day)`), so a day counts its rows.
 pub(crate) const FILL_ACTIVE: &str = concat!(
     "INSERT INTO active (period, start, installs) ",
-    "SELECT 'day', day, COUNT(*) FROM report GROUP BY day ",
+    "SELECT 'day', day, COUNT(*) FROM report WHERE day <> ?1 GROUP BY day ",
     "UNION ALL SELECT 'week', ",
     iso_week!("day"),
-    " AS week, COUNT(DISTINCT install) FROM report GROUP BY week ",
+    " AS week, COUNT(DISTINCT install) FROM report WHERE day <> ?1 GROUP BY week ",
     "UNION ALL SELECT 'month', substr(day, 1, 7) AS month, COUNT(DISTINCT install) ",
-    "FROM report GROUP BY month"
+    "FROM report WHERE day <> ?1 GROUP BY month"
 );
 
 /// How many statements [`fills`] sends.
-pub(crate) const FILLS: usize = 5;
+pub(crate) const FILLS: usize = 6;
 
 /// The last day no request can add a report for: 15 days before today.
 fn last_final(today: Day) -> Option<Day> {
@@ -187,9 +205,10 @@ pub(crate) fn month_span(today: Day) -> Option<(Day, Day)> {
     Some((first, last))
 }
 
-/// The fills of a run at `today`, in order (`install_week`, `rollup`, `day_cell`, then `active`
-/// emptied and refilled), or `None` when the clock is outside the years a `Day` holds. An empty
-/// range still sends its statement, which then inserts nothing.
+/// The fills of a run at `today`, in order (`install_week`, `rollup`, `day_cell` cleared of
+/// groups no report holds then filled, then `active` emptied and refilled), or `None` when the
+/// clock is outside the years a `Day` holds. An empty range still sends its statement, which
+/// then inserts nothing.
 pub(crate) fn fills(today: Day) -> Option<Vec<(&'static str, Vec<Param>)>> {
     let range = |(first, last): (Day, Day)| {
         vec![
@@ -201,11 +220,16 @@ pub(crate) fn fills(today: Day) -> Option<Vec<(&'static str, Vec<Param>)>> {
         (FILL_INSTALL_WEEK, range(week_span(today)?)),
         (FILL_ROLLUP, range(month_span(today)?)),
         (
-            FILL_DAY_CELL,
-            range((first_kept(today)?, last_final(today)?)),
+            CLEAR_DAY_CELL,
+            vec![Param::Text(last_final(today)?.to_string())],
         ),
+        (FILL_DAY_CELL, {
+            let mut values = range((first_kept(today)?, last_final(today)?));
+            values.push(Param::Text(today.to_string()));
+            values
+        }),
         (CLEAR_ACTIVE, Vec::new()),
-        (FILL_ACTIVE, Vec::new()),
+        (FILL_ACTIVE, vec![Param::Text(today.to_string())]),
     ])
 }
 

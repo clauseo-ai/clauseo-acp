@@ -1,5 +1,7 @@
 //! `count_ui`'s closed argument, and the focus that makes `time_open`.
 
+mod quit;
+
 use clauseo_counts::schema::{BreakKind, BreakThen, Feature, OnboardingStep, StrictErrorCode};
 use clauseo_protocol::ErrorCode;
 use serde_json::{Value, json};
@@ -358,7 +360,7 @@ fn the_exit_stops_the_tick_task_for_good() {
     state.run_ticker(|| {
         spawn_ticker(
             (counts.clone(), idle_crashes()),
-            HttpsUpload::to(None),
+            Arc::new(HttpsUpload::to(None)),
             cell,
         )
     });

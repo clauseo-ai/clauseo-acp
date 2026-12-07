@@ -186,8 +186,18 @@ impl Counts {
         crate::sender::due(&mut state, now).into_iter().collect()
     }
 
+    /// The POST to make at quit, once the last tick has saved: the open day's report so far and
+    /// the closed days waiting (`sender/quit.rs`). None while off, before the first act, within
+    /// an hour after a crash report or a tally POST, or with nothing to send.
+    pub fn at_quit(&self, now: Time) -> Option<Post> {
+        let mut state = self.state();
+        state.advance(now);
+        crate::sender::at_quit(&mut state, now)
+    }
+
     /// The answer to POST `id`. A 2xx or `400` takes its days or tally out of the queue; any other
-    /// status, or none, is a failed try.
+    /// status, or none, is a failed try. The send at quit's days leave only on a 2xx; anything
+    /// else leaves them as they were, for the daily send.
     pub fn sent(&self, id: PostId, outcome: Outcome) {
         let mut disk = self.disk();
         let mut state = self.state();

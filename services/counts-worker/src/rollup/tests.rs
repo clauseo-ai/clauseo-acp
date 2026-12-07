@@ -172,13 +172,19 @@ fn a_run_sends_every_fill_with_its_range() {
         )
     );
     assert_eq!(statements[1].0, FILL_ROLLUP);
-    // day_cell: from the first day kept, recomputing from the oldest day still open.
+    // day_cell: groups no report holds go from the oldest day still open; then the fill, from
+    // the first day kept, recomputing from the oldest day still open.
+    assert_eq!(statements[2], (CLEAR_DAY_CELL, vec![text("2026-10-25")]));
     assert_eq!(
-        statements[2],
-        (FILL_DAY_CELL, vec![text("2026-08-11"), text("2026-10-25")])
+        statements[3],
+        (
+            FILL_DAY_CELL,
+            vec![text("2026-08-11"), text("2026-10-25"), text("2026-11-09")]
+        )
     );
-    assert_eq!(statements[3], (CLEAR_ACTIVE, Vec::new()));
-    assert_eq!(statements[4], (FILL_ACTIVE, Vec::new()));
+    // Today's reports so far (sends at quit) wait for the next run, in day_cell and active.
+    assert_eq!(statements[4], (CLEAR_ACTIVE, Vec::new()));
+    assert_eq!(statements[5], (FILL_ACTIVE, vec![text("2026-11-09")]));
     for (sql, _) in &statements[..2] {
         assert!(sql.contains("INSERT OR IGNORE"), "{sql}");
     }

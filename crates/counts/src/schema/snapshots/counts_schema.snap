@@ -877,7 +877,7 @@ expression: counts_schema()
     },
     "DayReport": {
       "additionalProperties": false,
-      "description": "One install's counts for one finished UTC day.",
+      "description": "One install's counts for one UTC day: a finished one, or today's so far (the send at quit).",
       "properties": {
         "arch": {
           "$ref": "#/$defs/Arch",

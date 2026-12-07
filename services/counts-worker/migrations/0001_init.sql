@@ -13,7 +13,8 @@
 -- past days. There is no index beyond the keys: each would add a written row to every insert,
 -- and the cron's one scan a day stays well inside Workers Free's reads.
 
--- One install's counts for one finished UTC day. A day sent again changes nothing.
+-- One install's counts for one UTC day. A day sent again replaces the row when it holds at least
+-- as much (src/rows.rs, INSERT_REPORT; decision 0036's amendment of 2026-12-07).
 CREATE TABLE report (
   install TEXT NOT NULL,   -- the install id, a lowercase UUID v4
   day TEXT NOT NULL,       -- YYYY-MM-DD, UTC

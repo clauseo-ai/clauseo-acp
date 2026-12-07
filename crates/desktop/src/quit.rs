@@ -63,7 +63,8 @@ pub(crate) const AGENTS_STOP_WAIT: Duration = Duration::from_secs(3);
 /// [`AGENTS_STOP_WAIT`] for the agents' installs and sign-ins, then 10 s for the host, whose
 /// agents' ladders run side by side (stdin 2 s, SIGTERM 3 s, SIGKILL 2 s: `clauseo-process`)
 /// with 3 s for their pipes and the host thread's join. Past it the event returns and the OS
-/// ends the process with what is left.
+/// ends the process with what is left: the counts' send at quit (at most 2 s, after the host)
+/// is cut short then, and keeps every day.
 pub(crate) const EXIT_STOP_WAIT: Duration = Duration::from_secs(3 + 10);
 
 /// Windows: how long `RunEvent::Exit` waits instead of [`EXIT_STOP_WAIT`]. There it comes ahead
@@ -129,6 +130,7 @@ pub(crate) fn stop_then_after_host(
 /// The stop sequence, blocking: the agents' installs and sign-ins first, their children killed
 /// (#386), then the host (waits for its start, shuts it down, joins it), then the log and the
 /// counts, then at most 2 s for the last process start to finish ([`settle::starts`]), then
+/// the counts' send at quit (at most 2 s, `counts::QUIT_SEND_WAIT`), then
 /// `after_host`, in that order (quit.rs). The log and counts go first: a logoff's short budget
 /// must not be spent waiting on a setup job before they are saved.
 pub(crate) fn stop_steps<R: Runtime>(app: &AppHandle<R>, after_host: impl FnOnce(HostExit, bool)) {
@@ -155,9 +157,13 @@ pub(crate) fn stop_steps<R: Runtime>(app: &AppHandle<R>, after_host: impl FnOnce
             }
         },
         // The last process start, before an update or relaunch: none may be caught suspended
-        // by the exit (`quit/settle.rs`).
+        // by the exit (`quit/settle.rs`). Then, with the spawn gate closed, the counts' send at
+        // quit, at most `counts::QUIT_SEND_WAIT`.
         |ended, stopped| {
             settle::starts();
+            if let Some(counts) = app.try_state::<counts::CountsState>() {
+                counts.send_at_quit();
+            }
             after_host(ended, stopped);
         },
     );
@@ -270,7 +276,9 @@ fn nothing_runs<R: Runtime>(app: &AppHandle<R>) -> bool {
 /// ends when this returns. The windows hide first; then the stop sequence runs on its own
 /// thread, also when nothing runs ([`nothing_runs`]: the counts are saved first), since the
 /// host's commits, snapshots, matter jobs and imports have no process behind them. With nothing
-/// running it ends in milliseconds, so an idle app never holds a logoff. It is waited for at
+/// running it ends in milliseconds, then the counts' send at quit takes at most 2 s
+/// (`counts::QUIT_SEND_WAIT`, under Windows' 3.5 s), so an idle app never holds a logoff past
+/// its limit. It is waited for at
 /// most [`exit_bound`]
 /// ([`EXIT_STOP_WAIT`]; on Windows [`SESSION_END_WAIT`], under its end-session limit), with no
 /// install after it

@@ -5,7 +5,7 @@
 
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
-import { day, startWorker, uuid } from "./harness.mjs";
+import { day, dayJson, startWorker, uuid } from "./harness.mjs";
 
 let worker;
 before(async () => {
@@ -102,6 +102,38 @@ test("v_daily and v_active: 4 installs hidden, 5 shown, from the cron's summarie
     { period: "week", start: "2995-W53", installs: 5 },
     { period: "week", start: "2996-W01", installs: 5 },
   ]);
+});
+
+test("a day sent again with other cells leaves no group of the cells it replaced in day_cell", async () => {
+  const installs = ids(5);
+  const OPENED = { app_opened: [{ launch: "cold", n: 1 }], time_open: [{ bucket: "lt_1h", n: 1 }] };
+  const LATER = { app_opened: [{ launch: "cold", n: 2 }], time_open: [{ bucket: "lt_3h", n: 1 }] };
+  const send = async (cells) => {
+    const days = installs.map((install) => ({ ...dayJson({ daysAgo: 7, install }), cells }));
+    for (const report of days) assert.equal((await worker.post("/v1/counts", { days: [report] })).status, 204);
+  };
+  const buckets = () =>
+    worker
+      .sql(`SELECT cell, count FROM day_cell WHERE day = '${day(7)}' AND event = 'time_open' ORDER BY cell`)
+      .map((row) => `${row.cell} ${row.count}`);
+  await send(OPENED);
+  assert.equal((await worker.send("/__scheduled?cron=0+3+*+*+*")).status, 200);
+  assert.deepEqual(buckets(), ['{"bucket":"lt_1h"} 5']);
+  // The fuller report of the same day replaces each row: lt_1h has no report any more.
+  await send(LATER);
+  assert.equal((await worker.send("/__scheduled?cron=0+3+*+*+*")).status, 200);
+  assert.deepEqual(buckets(), ['{"bucket":"lt_3h"} 5']);
+  const opened = worker.sql(`SELECT count FROM day_cell WHERE day = '${day(7)}' AND event = 'app_opened'`);
+  assert.deepEqual(opened, [{ count: 10 }]);
+
+  // Today's reports so far (sends at quit before the cron) wait for the next run.
+  for (const install of installs) {
+    const today = { ...dayJson({ daysAgo: 0, install }), cells: OPENED };
+    assert.equal((await worker.post("/v1/counts", { days: [today] })).status, 204);
+  }
+  assert.equal((await worker.send("/__scheduled?cron=0+3+*+*+*")).status, 200);
+  assert.deepEqual(worker.sql(`SELECT * FROM day_cell WHERE day = '${day(0)}'`), []);
+  assert.deepEqual(worker.sql(`SELECT * FROM active WHERE period = 'day' AND start = '${day(0)}'`), []);
 });
 
 test("v_monthly: a rollup row of 4 installs hidden, 5 shown", () => {

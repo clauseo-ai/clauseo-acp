@@ -1,5 +1,6 @@
 //! The seam to the network: [`Upload`], which desktop implements with `reqwest` (tokio stays out
-//! of this crate and of `host`), and [`send_due`], which makes the POSTs that are due.
+//! of this crate and of `host`), [`send_due`], which makes the POSTs that are due, and
+//! [`send_at_quit`], the one at quit.
 
 use std::fmt;
 
@@ -51,6 +52,21 @@ pub trait Upload: Send + Sync {
     /// POSTs `gzip_body` to `path`.
     fn post(&self, path: UploadPath, gzip_body: Vec<u8>)
     -> BoxFuture<'_, Result<u16, UploadError>>;
+}
+
+/// Makes the send at quit ([`Counts::at_quit`]) and passes its answer back. It has no bound of
+/// its own: the caller drops it after a few seconds, and a dropped send leaves every day as it
+/// was (the open day in `today.json`, the closed days queued).
+pub async fn send_at_quit(counts: &Counts, upload: &dyn Upload, now: Time) {
+    let Some(post) = counts.at_quit(now) else {
+        return;
+    };
+    let (id, path, body, cancelled) = post.into_parts();
+    match select(upload.post(path, body), cancelled).await {
+        Either::Left((Ok(status), _)) => counts.sent(id, Outcome::Status(status)),
+        Either::Left((Err(UploadError), _)) => counts.sent(id, Outcome::Failed),
+        Either::Right(((), _)) => {}
+    }
 }
 
 /// Makes the POST due at `now`, if any, and passes its answer back. `effective_on` is read

@@ -14,14 +14,15 @@
 //! Workers Free allows 50 D1 queries and 10 ms of CPU per run, so the deletes are split into
 //! fixed ranges of the key's first hex digit (`0` to `f`; the crate stores ids as lowercase
 //! UUID v4, which spread evenly over them): 16 for `report`, 16 for `tally`, and one each for
-//! `rate`, `install_week`, `crash`, `day_cell` and `cron_status`, 37 statements; 42 with the
-//! five fills, 43 with the health row. No statement returns rows, so the Worker decodes nothing
+//! `rate`, `install_week`, `crash`, `day_cell` and `cron_status`, 37 statements; 43 with the
+//! six fills, 44 with the health row. No statement returns rows, so the Worker decodes nothing
 //! per row, and a run clears any backlog D1 can delete within its statement limits.
 
 use clauseo_counts::schema::Time;
 
 use crate::rollup::{
-    CLEAR_ACTIVE, FILL_ACTIVE, FILL_DAY_CELL, FILL_INSTALL_WEEK, FILL_ROLLUP, FILLS, fills,
+    CLEAR_ACTIVE, CLEAR_DAY_CELL, FILL_ACTIVE, FILL_DAY_CELL, FILL_INSTALL_WEEK, FILL_ROLLUP,
+    FILLS, fills,
 };
 use crate::rows::Param;
 
@@ -80,7 +81,7 @@ pub(crate) enum Step {
     FillWeek,
     /// The `rollup` fill.
     FillMonth,
-    /// The `day_cell` fill.
+    /// The `day_cell` clear and fill.
     FillDay,
     /// Emptying and refilling `active`.
     FillActive,
@@ -113,7 +114,7 @@ impl Step {
         match sql {
             FILL_INSTALL_WEEK => Step::FillWeek,
             FILL_ROLLUP => Step::FillMonth,
-            FILL_DAY_CELL => Step::FillDay,
+            CLEAR_DAY_CELL | FILL_DAY_CELL => Step::FillDay,
             CLEAR_ACTIVE | FILL_ACTIVE => Step::FillActive,
             _ => Step::Delete,
         }

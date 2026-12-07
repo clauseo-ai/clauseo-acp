@@ -1,5 +1,5 @@
-//! What the Worker stores: one `report` row per day report and one `tally` row per tally, made
-//! from the validated value and never from the request's bytes. Each closed top-level field of
+//! What the Worker stores: one `report` row per install and day and one `tally` row per tally,
+//! made from the validated value and never from the request's bytes. Each closed top-level field of
 //! [`DayReport`] and [`TallyReport`] is a column, written as it is on the wire; `cells` is one
 //! JSON column, the cells re-serialised by the crate. `schema` is left out (migration
 //! `0001_init.sql` holds schema 1 only), and nothing about the request is kept: no time it
@@ -21,10 +21,23 @@ pub(crate) enum Param {
     Null,
 }
 
-/// A day report's row; `(install, day)` is the key, so a day sent again changes nothing.
-pub(crate) const INSERT_REPORT: &str = "INSERT OR IGNORE INTO report \
+/// A day report's row; `(install, day)` is the key. A day sent again (the app sends today's so far
+/// at quit, then the whole day once it closes) replaces the row, never adds to it: only when it
+/// differs, and only when its counts (the sum of its cells' `n`) are at least the stored row's,
+/// so an older, smaller report of the day arriving later leaves the fuller one.
+pub(crate) const INSERT_REPORT: &str = "INSERT INTO report \
      (install, day, version, channel, os, os_major, arch, language, cells) \
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)";
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9) \
+     ON CONFLICT (install, day) DO UPDATE SET version = excluded.version, \
+     channel = excluded.channel, os = excluded.os, os_major = excluded.os_major, \
+     arch = excluded.arch, language = excluded.language, cells = excluded.cells \
+     WHERE (version, channel, os, os_major, arch, language, cells) IS NOT \
+     (excluded.version, excluded.channel, excluded.os, excluded.os_major, excluded.arch, \
+     excluded.language, excluded.cells) \
+     AND (SELECT total(json_extract(c.value, '$.n')) FROM json_each(excluded.cells) AS e \
+     CROSS JOIN json_each(e.value) AS c) \
+     >= (SELECT total(json_extract(c.value, '$.n')) FROM json_each(report.cells) AS e \
+     CROSS JOIN json_each(e.value) AS c)";
 
 /// A tally's row; the tally id is the key, so a tally sent again changes nothing.
 pub(crate) const INSERT_TALLY: &str = "INSERT OR IGNORE INTO tally \

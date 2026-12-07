@@ -25,7 +25,7 @@ fn day_sends(sent: Vec<(Time, Seen)>) -> Vec<(Time, Seen)> {
 }
 
 #[test]
-fn one_post_a_day_0_to_10_minutes_after_start_and_after_midnight() {
+fn one_post_a_day_at_start_with_days_waiting_and_0_to_10_minutes_after_midnight() {
     let scratch = Scratch::new("daily");
     let counts = queued_then_started(&scratch, 3);
     let upload = FakeUpload::answering(&[Ok(200)]);
@@ -33,11 +33,8 @@ fn one_post_a_day_0_to_10_minutes_after_start_and_after_midnight() {
     let sent = day_sends(run(&counts, &upload, start, at(4, DAY - 1), 10));
     assert_eq!(sent.len(), 1, "one POST on day 4: {sent:?}");
     let (when, seen) = &sent[0];
-    assert!(
-        when.since(start) <= 600,
-        "{} s after start",
-        when.since(start)
-    );
+    // Days 2 and 3 were closed when the app started: they go at its first tick.
+    assert_eq!(*when, start, "{} s after start", when.since(start));
     let batch = batch_of(seen);
     assert_eq!(
         batch.days.iter().map(|d| d.day).collect::<Vec<_>>(),
