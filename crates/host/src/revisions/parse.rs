@@ -111,6 +111,17 @@ pub(super) fn named_chunks(
     Ok(chunks)
 }
 
+/// Every id `check` lists, of every change.
+pub(super) fn all_ids(check: &serde_json::Value) -> Result<std::collections::BTreeSet<u32>, Error> {
+    let check = Check::deserialize(check).map_err(|err| unreadable(&err))?;
+    Ok(check
+        .existing
+        .into_iter()
+        .flat_map(|by| by.changes)
+        .flat_map(|change| change.ids)
+        .collect())
+}
+
 /// The ids `check` gives to more than one change: a change's id is unique in a file by the
 /// standard (ECMA-376), but a file whose body and a header (or a note) reuse one, as a tool or a
 /// hand edit can leave it, has two changes stetdoc decides together by that id, which it cannot

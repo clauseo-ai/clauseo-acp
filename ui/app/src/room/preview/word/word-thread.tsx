@@ -30,6 +30,9 @@ export type CardActs = {
   busy: boolean;
   /** Word holds the file: nothing can be written until it lets go. */
   held: boolean;
+  /** Set by the view: the page is not whole yet (a file, or a newer one, being drawn), so no thread's field takes
+   * words: a card may be another thread's once it is. */
+  filling?: boolean;
   /** Set by the view, never by the binder: the host's refusal of the latest write is said in the review bar, in the
    * host's own words, so a call that doesn't write adds nothing here. */
   told?: boolean;
@@ -82,7 +85,7 @@ export function ThreadActs({
   const setText = onText ?? setOwn;
   const [failed, setFailed] = useState<Why | null>(null);
   const [going, setGoing] = useState(false);
-  const waiting = acts.busy || acts.held || going;
+  const waiting = acts.busy || acts.held || acts.filling === true || going;
   const run = (
     act: Act,
     call: () => Promise<void | WordOutcome> | void,
@@ -142,7 +145,7 @@ export function ThreadActs({
             onKeyDown={onKey}
             placeholder={dw(lang, "Reply")}
             aria-label={dw(lang, "Reply to {name}", { name: author })}
-            disabled={acts.held}
+            disabled={acts.held || acts.filling === true}
             data-testid="wv-reply-field"
           />
           {text.trim() === "" ? (

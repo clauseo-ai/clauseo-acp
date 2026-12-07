@@ -12,7 +12,8 @@ import { p, r } from "@clauseo/components/docx/samples.ts";
 import { docx } from "@clauseo/components/docx/samples-build.ts";
 import { nested, twoHands } from "@clauseo/components/docx/samples-third.ts";
 import { WordView } from "../word-view.tsx";
-import { shownOf } from "./shown.ts";
+import { readFileSync } from "node:fs";
+import { MAX_SHOWN, setBoxes, shownOf } from "./shown.ts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -23,6 +24,7 @@ beforeEach(() => {
   css.escape ??= (s: string) => s.replace(/["\\]/g, "\\$&");
 });
 afterEach(async () => {
+  setBoxes(() => ({ left: 0, top: 0, right: 10, bottom: 10, width: 10, height: 10 }));
   await act(async () => root?.unmount());
   host?.remove();
   root = null;
@@ -100,4 +102,35 @@ test("a person's insertion with another's deletion inside it, under the filter: 
   const all = shown(doc);
   expect(all).toContainEqual(["1", "insert", "shall"]);
   expect(all).toContainEqual(["2", "delete", " may"]);
+});
+
+test("words a box clips (an exact-height row, a hidden overflow) or with no size are not shown: the first review's blocker", async () => {
+  const doc = await draw(await twoHands());
+  const shall = doc.changes.find((c) => c.text === "shall")!;
+  const mark = host!.querySelector<HTMLElement>(`[data-c="${shall.key}"]`)!;
+  const box = (top: number, bottom: number) => ({
+    left: 0,
+    right: 100,
+    top,
+    bottom,
+    width: 100,
+    height: bottom - top,
+  });
+  // the mark drawn below the bottom of a box that hides what overflows it
+  mark.parentElement!.style.overflow = "hidden";
+  setBoxes((el) => (el === mark ? box(20, 34) : box(0, 18)));
+  expect(shownOf(host!, shall)).toBeNull();
+  // inside it: shown
+  setBoxes((el) => (el === mark ? box(2, 16) : box(0, 18)));
+  expect(shownOf(host!, shall)?.ids).toEqual([1]);
+  // no size at all
+  setBoxes((el) => (el === mark ? box(4, 4) : box(0, 18)));
+  expect(shownOf(host!, shall)).toBeNull();
+});
+
+test("the page cuts what it sends where the protocol does: MAX_SHOWN is MAX_SHOWN_TEXT_CHARS", () => {
+  // vitest runs from ui/app
+  const rust = readFileSync(`${process.cwd()}/../../crates/protocol/src/revisions.rs`, "utf8");
+  const at = /pub const MAX_SHOWN_TEXT_CHARS: usize = ([\d_]+);/.exec(rust);
+  expect(Number(at?.[1]?.replaceAll("_", ""))).toBe(MAX_SHOWN);
 });

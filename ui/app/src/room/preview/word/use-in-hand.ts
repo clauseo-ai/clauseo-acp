@@ -4,8 +4,8 @@
 // the changes are not all as they were: after the lawyer's own decision, the step that was next to it (remembered when
 // they decided) is put in hand only where its change has the same key and content, and the page brings it into view;
 // after any other reload nothing is in hand and the bar says so. On the first file, and after a filter, the first
-// step is in hand. A decision always says what the page shows at the press, and the host refuses one that is not what the file
-// holds (use-decide.ts), so nothing restored here can decide what the lawyer was not shown. Not a component:
+// step is in hand. A decision always says what the page shows at the press (use-decide.ts), and the host refuses one the file
+// does not hold as shown: what is put in hand here is the change the ring shows, brought into view. Not a component:
 // word-view.tsx uses it.
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { Change, Doc } from "@clauseo/components/docx/model.ts";

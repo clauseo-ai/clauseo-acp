@@ -95,14 +95,15 @@ fn changes_outside_the_body_are_listed_with_their_place_and_decided_by_id() {
     expected.extend_from_slice(b"@reject\nids: 2\n");
     assert_eq!(rig.lease_bytes(), expected);
 
-    // Accept all: every change listed, by id, the header's, the footer's and the notes' too.
+    // Accept all: every change listed, by id, the footer's and the notes' too (the header's and
+    // the run's formatting are decided already).
     let after = rig.list("Lease.docx").unwrap();
     let every: Vec<u32> = after.revisions.iter().flat_map(|r| r.ids.clone()).collect();
     assert!(matches!(
         rig.host.ok(rig.decide(after.version, every)),
         CommandOutcome::RevisionsDecided { .. }
     ));
-    expected.extend_from_slice(b"@accept\nids: 2, 3, 11, 12, 13, 14\n");
+    expected.extend_from_slice(b"@accept\nids: 3, 12, 13, 14\n");
     assert_eq!(rig.lease_bytes(), expected);
     rig.host.shutdown();
 }

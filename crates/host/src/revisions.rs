@@ -213,6 +213,17 @@ fn decide(matter: &mut Matter, job: &RevisionsJob) -> Result<Decided, Error> {
     let out = edit_in_chunks(&run, job, &copy.read, decision, &chunks)?;
     // the bytes about to be written, by their version: what an Undo of this write must still find
     let left = left_of(&out, clauseo_matters::FILE_CAP_BYTES)?;
+    // what the edit left must be every change it was not named and nothing else: stetdoc takes a
+    // change inside a rejected insertion with it (another's deletion in it), and a note's changes
+    // with its reference; the check of the edited copy is kept by its version, for the list after
+    let after = match left {
+        Some(version) => checks::check(&run, &job.stetdoc, &out, &version)?,
+        None => Arc::new(run.json(
+            &["check".into(), "--json".into(), out.clone().into()],
+            false,
+        )?),
+    };
+    shown::left_as_named(&check, &after, &ids)?;
     let request = ReplaceFile {
         path: &job.path,
         expected: &copy.read,

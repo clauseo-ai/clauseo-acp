@@ -188,3 +188,27 @@ fn a_reply_to_a_thread_on_another_clause_is_refused_and_to_its_own_writes() {
     assert!(matches!(outcome, CommandOutcome::CommentWritten { .. }));
     rig.host.shutdown();
 }
+
+/// The first review of this change, blocker 1: rejecting Asha's insertion takes Bina's deletion inside it with it (the
+/// fake's `swallow.txt`, as stetdoc's edit does); the page showed and named Asha's alone, so the
+/// edited copy is checked and nothing is written. With nothing taken along, the same press writes.
+#[test]
+fn an_edit_that_takes_a_change_it_was_not_named_with_it_writes_nothing() {
+    let rig = rig("shown-swallowed");
+    write::write(&rig.bin.join("swallow.txt"), b"5");
+    let asha = change(&[1], RevisionKind::Insert, "Asha Rao", "30 days");
+    rig.host.refused(
+        rig.decide_shown(version_of(ORIGINAL), vec![asha.clone()], None),
+        ErrorCode::WordNotAsShown,
+    );
+    rig.assert_untouched();
+    rig.host.shutdown();
+    // the same press where the edit takes nothing else along (the edited copy's check is kept by
+    // its bytes, so another file's rig)
+    let rig = self::rig("shown-not-swallowed");
+    let outcome = rig
+        .host
+        .ok(rig.decide_shown(version_of(ORIGINAL), vec![asha], None));
+    assert!(matches!(outcome, CommandOutcome::RevisionsDecided { .. }));
+    rig.host.shutdown();
+}

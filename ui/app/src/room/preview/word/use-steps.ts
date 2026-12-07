@@ -97,7 +97,9 @@ export function useSteps(o: {
     const other = (c: Change) => !mine(c) && shown.marks.has(c.key);
     const others = doc.changes.filter(other).length;
     const unshown = doc.changes.filter((c) => !stepped.has(c) && !other(c)).length;
-    const missing = doc.changes.filter((c) => !stepped.has(c) && mine(c)).length;
+    // by the host's rule for Accept all's set: a change is the person's by its first author, as stetdoc lists it
+    const theirs = (c: Change) => only === null || c.author === only;
+    const missing = doc.changes.filter((c) => !stepped.has(c) && theirs(c)).length;
     return { shown, setShown, ready: true, steps, others, unshown, missing };
   }, [doc, only, groups, version, drawn, arrived, shown]);
 }

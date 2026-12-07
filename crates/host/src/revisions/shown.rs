@@ -16,9 +16,11 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use clauseo_protocol::{ErrorCode, RevisionKind, ShownChange, ShownThread, WholeSet};
+use clauseo_protocol::{
+    ErrorCode, MAX_SHOWN_TEXT_CHARS, RevisionKind, ShownChange, ShownThread, WholeSet,
+};
 
-use super::parse::{Listed, unbrace};
+use super::parse::{Listed, all_ids, unbrace};
 use crate::error::Error;
 
 /// How long stetdoc's ledger lets a change's words run before it cuts them with `…`.
@@ -42,16 +44,23 @@ fn bare(text: &str) -> String {
 }
 
 /// Whether the page's `shown` words are stetdoc's `listed` ones, which stetdoc cut where they ran
-/// past `cut` characters: with `marked`, a cut ends in `…`.
+/// past `cut` characters (with `marked`, a cut ends in `…`), and the page cut at
+/// [`MAX_SHOWN_TEXT_CHARS`].
 fn same_words(listed: &str, shown: &str, cut: usize, marked: bool) -> bool {
     let chars = listed.chars().count();
     let (listed, was_cut) = match listed.strip_suffix('…') {
         Some(head) if marked && chars >= cut => (head, true),
         _ => (listed, !marked && chars >= cut),
     };
+    let page_cut = shown.chars().count() >= MAX_SHOWN_TEXT_CHARS;
     let (listed, shown) = (bare(listed), bare(shown));
-    if was_cut {
+    if was_cut && page_cut {
+        // both cut: the shorter begins the longer
+        shown.starts_with(&listed) || listed.starts_with(&shown)
+    } else if was_cut {
         shown.starts_with(&listed)
+    } else if page_cut {
+        listed.starts_with(&shown)
     } else {
         shown == listed
     }
@@ -128,6 +137,22 @@ pub(super) fn changes_as_shown(
     Ok(())
 }
 
+/// Refuses unless the changes `after` (stetdoc's check of the edited copy) holds are exactly
+/// those of `before` less the `named` ids: an edit that took a change it was not named with it
+/// writes nothing.
+pub(super) fn left_as_named(
+    before: &serde_json::Value,
+    after: &serde_json::Value,
+    named: &[u32],
+) -> Result<(), Error> {
+    let named: BTreeSet<u32> = named.iter().copied().collect();
+    let expected: BTreeSet<u32> = all_ids(before)?.difference(&named).copied().collect();
+    if all_ids(after)? != expected {
+        return Err(unlike("the edit would change more than the changes shown"));
+    }
+    Ok(())
+}
+
 /// A thread as stetdoc's thread view (`view --comments --all`) lists it: its first comment's
 /// author code and day, its words, and the words it is anchored to.
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -140,21 +165,50 @@ pub(super) struct Thread {
     pub(super) ids: Vec<u32>,
 }
 
-/// The authors' codes in the view's `{authors: AR "Asha Rao" · BS "Bina Shah"}` line.
+/// The authors' codes in the view's `{authors: AR "Asha Rao" · BS "Bina Shah"}` line: each a
+/// code, a space and a JSON string, read one after another, so a name holding " · " stays whole.
 fn authors(text: &str) -> BTreeMap<String, String> {
     let mut out = BTreeMap::new();
-    let Some(line) = text
+    let Some(mut rest) = text
         .lines()
         .find_map(|l| l.trim().strip_prefix("{authors: "))
     else {
         return out;
     };
-    let line = line.strip_suffix('}').unwrap_or(line);
-    for one in line.split(" · ") {
-        if let Some((code, name)) = one.split_once(' ') {
-            let name = serde_json::from_str::<String>(&unbrace(name))
-                .unwrap_or_else(|_| name.trim_matches('"').to_owned());
-            out.insert(code.to_owned(), name);
+    while let Some((code, after)) = rest.split_once(' ') {
+        let mut names = serde_json::Deserializer::from_str(after).into_iter::<String>();
+        let Some(Ok(name)) = names.next() else {
+            break;
+        };
+        out.insert(code.to_owned(), name);
+        let Some(next) = after.get(names.byte_offset()..) else {
+            break;
+        };
+        match next.strip_prefix(" · ") {
+            Some(more) => rest = more,
+            None => break,
+        }
+    }
+    out
+}
+
+/// A thread view's words as the comment holds them: stetdoc escapes `{`, `}` and `\` with a
+/// backslash there, and prints the rest as it is.
+fn unescape_words(words: &str) -> String {
+    let mut out = String::with_capacity(words.len());
+    let mut chars = words.chars();
+    while let Some(c) = chars.next() {
+        if c != '\\' {
+            out.push(c);
+            continue;
+        }
+        match chars.next() {
+            Some(next @ ('{' | '}' | '\\')) => out.push(next),
+            Some(next) => {
+                out.push(c);
+                out.push(next);
+            }
+            None => out.push(c),
         }
     }
     out
@@ -168,7 +222,8 @@ pub(super) fn threads(view: &serde_json::Value) -> Vec<Thread> {
         .unwrap_or_default();
     let names = authors(text);
     let mut out: Vec<Thread> = Vec::new();
-    for line in text.lines() {
+    let mut lines = text.lines();
+    while let Some(line) = lines.next() {
         let line = line.trim_start();
         if let Some(head) = line.strip_prefix("{thread ") {
             // `{thread c20 open · on p2 "in advance"}`
@@ -198,11 +253,16 @@ pub(super) fn threads(view: &serde_json::Value) -> Vec<Thread> {
         let Some(thread) = out.last_mut() else {
             continue;
         };
+        // a long comment goes on over the lines after, each line but the last ending in ` \`
+        let mut words = words.trim_start().to_owned();
+        while let Some(head) = words.strip_suffix(" \\") {
+            words = format!("{head} {}", lines.next().unwrap_or_default());
+        }
         if thread.ids.is_empty() {
             let code = fields.next().unwrap_or_default();
             thread.author = names.get(code).cloned().unwrap_or_else(|| code.to_owned());
             thread.day = fields.next().map(str::to_owned);
-            thread.words = unbrace(words.trim_start());
+            thread.words = unescape_words(&words);
         }
         thread.ids.push(id);
     }

@@ -15,3 +15,12 @@ stetdoc 0.9.3 lists, accepts and rejects all of them. Its `view --revisions` led
 
 Used by `src/revisions/marks/tests.rs` (the papers scan) and `tests/host/revisions_parts.rs`
 (listing and deciding them, with the fake stetdoc and with the real one when it is on `PATH`).
+
+## A deletion inside an insertion
+
+`nested-reject.docx` (written by `make_nested_reject.py`, standard library only): Asha Rao inserts
+"payable " (id 1) and, as a second insertion (id 2), the word "monthly", which Bina Shah then
+deletes (id 3, inside id 2). stetdoc 0.9.6 lists Asha's ids 1 and 2 as one insertion and Bina's
+3 as a deletion; rejecting Asha's insertion takes Bina's deletion with it, so the edited copy holds
+no change at all. Used by `tests/host/revisions_real.rs`: the host refuses that rejection
+(`word.not_as_shown`) and writes nothing, and accepts an acceptance of the same change.

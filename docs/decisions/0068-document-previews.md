@@ -255,10 +255,15 @@ file, it says what it showed, and the host decides only where the file holds exa
   change drawn in part names only the part drawn), its kind, author and part, and its own words as
   drawn (not a change's inside it, a move's landing side only, none for formatting; at most
   `MAX_SHOWN_TEXT_CHARS`). The page reads it from its own elements at the press
-  (`preview/word/render/shown.ts`), never from its model. Accept all adds `whole`: everyone's set,
+  (`preview/word/render/shown.ts`), never from its model: a mark counts only where it is drawn,
+  not hidden by the view or the filter, has a size, and lies whole inside every box on the page
+  that clips what it holds (an exact-height row, a box whose overflow is hidden), so words the
+  lawyer cannot see are never sent as shown; a mark scrolled out of view still counts. Accept all adds `whole`: everyone's set,
   or one person's. `WriteComment` adds `shown`, a `ShownThread`: the first comment's author, date
   and words (paragraphs joined by ` / `) and the words it is anchored to on the page. The
-  tracked-changes list sends its entries as the host listed them.
+  tracked-changes list sends its entries as the host listed them: there the host compares its own
+  listing with the file again, which catches only a file changed in between, as the list shows the
+  host's own reading.
 - **Where the host checks it.** `crates/host/src/revisions/shown.rs`, in `decide` and
   `write_comment`, after the version check and before stetdoc's edit, against stetdoc's `check`
   and ledger of the same bytes, both kept by their `DocVersion` (`revisions/checks.rs`), so a
@@ -270,6 +275,11 @@ file, it says what it showed, and the host decides only where the file holds exa
   must be the one stetdoc lists for the comment: its first comment's author, day and words, and
   its anchor (stetdoc cuts an anchor at 100 characters; a cut one must begin the page's). Anything
   else refuses the whole write with `word.not_as_shown`, and the file stays byte for byte as it was.
+  After stetdoc's edit and before anything is written, the host checks the edited copy too: it
+  must hold every change of the file less exactly the ones named. stetdoc takes another person's
+  deletion inside a rejected insertion with it, and a note's changes with a deleted reference;
+  such an edit is refused the same way. That check of the edited bytes is kept by their version,
+  so the list read after the decision runs no stetdoc check.
 - **What the lawyer sees.** The bar, or the thread's card, says "What this page showed isn't what
   the file holds now, so nothing was written. The page now shows the file as it is."; the tab reads
   the file again and the page draws it, with nothing in hand.
@@ -278,7 +288,8 @@ file, it says what it showed, and the host decides only where the file holds exa
   every change as it was keeps the change in hand; after the lawyer's own decision the next change
   is put in hand only where it is the same change by key and content, and the page scrolls to it;
   any other reload leaves nothing in hand. Pointing at a change no longer takes it in hand; a press
-  does. Accept all is offered only while every change of its set is drawn here. A page that is
+  does. While a page is being drawn no reply field takes words, as a card may show another
+  thread once the page is whole. Accept all is offered only while every change of its set is drawn here. A page that is
   being drawn again is no drawing's whole page, whatever its version, until it is whole.
 
 What the host cannot tell apart: two changes the same in every way it compares (the same words by

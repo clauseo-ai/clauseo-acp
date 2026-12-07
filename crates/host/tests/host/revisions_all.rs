@@ -232,8 +232,10 @@ fn an_id_two_changes_share_is_refused_before_the_edit() {
     rig.host.shutdown();
 }
 
-/// A decision on the bytes its list read runs stetdoc's check once, the list's: the shared-id
-/// test and the edit's chunks read the check kept by those bytes' version.
+/// A decision on the bytes its list read runs stetdoc's check of those bytes once, the list's:
+/// the shared-id test and the edit's chunks read the check kept by those bytes' version. The one
+/// more check is of the edited copy (that it lost only the changes named), which the list read
+/// after the decision then reuses.
 #[test]
 fn a_decision_after_its_list_reuses_the_lists_check() {
     let rig = Rig::new("revisions-check-kept", true);
@@ -246,8 +248,15 @@ fn a_decision_after_its_list_reuses_the_lists_check() {
     ));
     assert_eq!(
         checks(),
-        1,
+        2,
         "the decision ran check again: {:?}",
+        rig.calls()
+    );
+    rig.list("Lease.docx").unwrap();
+    assert_eq!(
+        checks(),
+        2,
+        "the list after ran check again: {:?}",
         rig.calls()
     );
     rig.host.shutdown();

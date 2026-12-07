@@ -40,7 +40,6 @@ export function WordReview({
   onEveryone,
   allHere = true,
   canDecide = true,
-  tied = false,
   reading = false,
   drawn = null,
   unshown = 0,
@@ -72,9 +71,6 @@ export function WordReview({
   allHere?: boolean;
   /** The change in hand may be decided now (use-decide.ts): Accept and Reject are off where not. */
   canDecide?: boolean;
-  /** The change in hand may never be decided here (an id it would send is a change not seen here): the bar says why,
-   * with the way to Word. */
-  tied?: boolean;
   /** A newer version is known and its page is not whole: no change is in hand, every key is off, and the words stay
    * as they were, so nothing moves. */
   reading?: boolean;
@@ -115,10 +111,7 @@ export function WordReview({
             lang,
             "What this page showed isn't what the file holds now, so nothing was written. The page now shows the file as it is.",
           );
-  else if (
-    (spoken !== null && "tied" in spoken) ||
-    (tied && (spoken === null || "decision" in spoken))
-  )
+  else if (spoken !== null && "tied" in spoken)
     line = dw(
       lang,
       "This change is tied to changes not shown here. Open the file in Word to decide it.",
@@ -222,11 +215,16 @@ export function WordReview({
             </>
           )}
         </span>
-        {tied && !reading && refused == null && onOpenInWord !== undefined && (
-          <Button kind="tone" size="small" onClick={onOpenInWord} data-testid="wv-tied-word">
-            {rdt(lang, "Open in Word")}
-          </Button>
-        )}
+        {/* nothing of the change on the page, or the file not holding what was shown: Word decides it */}
+        {spoken !== null &&
+          ("tied" in spoken || "unlike" in spoken) &&
+          !reading &&
+          refused == null &&
+          onOpenInWord !== undefined && (
+            <Button kind="tone" size="small" onClick={onOpenInWord} data-testid="wv-tied-word">
+              {rdt(lang, "Open in Word")}
+            </Button>
+          )}
         {othersLeft && total === 0 && onEveryone !== undefined && (
           <Button kind="tone" size="small" onClick={onEveryone} data-testid="wv-everyone">
             {dw(lang, "Show everyone's changes")}

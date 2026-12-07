@@ -3,7 +3,10 @@
 //! do from files beside itself, which each test writes into a folder of its own:
 //!
 //! - `check.json` and `view.json`: what `check` and `view` print. `check-decided.json`, if
-//!   there: what `check` prints for a file an `edit` here wrote (it holds a batch).
+//!   there: what `check` prints for a file an `edit` here wrote (it holds a batch); without it,
+//!   `check.json` less every change an id of which a batch in the file names, as stetdoc leaves
+//!   it, and less the changes holding an id `swallow.txt` names (comma-separated), as stetdoc's
+//!   edit takes a change inside a rejected insertion with it.
 //! - `edit.txt`: how `edit` answers. Missing or `ok`: it writes `-o`'s file as the input's bytes
 //!   followed by the `--ops` batch, and prints `{}`. `huge`: as `ok`, with the file grown
 //!   (sparse) past the matters' size cap, so the host fails to store it. `hang`: it never ends.
@@ -40,6 +43,12 @@ fn main() -> ExitCode {
                 .is_some_and(|bytes| bytes.windows(4).any(|w| w == b"\nids"));
             if written && decided.exists() {
                 print(&decided)
+            } else if written {
+                let bytes = args
+                    .get(2)
+                    .and_then(|input| std::fs::read(input).ok())
+                    .unwrap_or_default();
+                left_after(&dir, &bytes)
             } else {
                 print(&dir.join("check.json"))
             }
@@ -48,6 +57,48 @@ fn main() -> ExitCode {
         "edit" => edit(&dir, &args),
         _ => ExitCode::from(2),
     }
+}
+
+/// Prints `check.json` less the changes the batches in `bytes` (and `swallow.txt`) name.
+fn left_after(dir: &Path, bytes: &[u8]) -> ExitCode {
+    let ids = |text: &str| -> Vec<u64> {
+        text.split(',')
+            .filter_map(|id| id.trim().parse().ok())
+            .collect()
+    };
+    let text = String::from_utf8_lossy(bytes);
+    let mut gone: Vec<u64> = text
+        .lines()
+        .filter_map(|line| line.strip_prefix("ids: "))
+        .flat_map(ids)
+        .collect();
+    gone.extend(ids(
+        &std::fs::read_to_string(dir.join("swallow.txt")).unwrap_or_default()
+    ));
+    let Ok(check) = std::fs::read(dir.join("check.json")) else {
+        return ExitCode::from(92);
+    };
+    let Ok(mut check) = serde_json::from_slice::<serde_json::Value>(&check) else {
+        return ExitCode::from(94);
+    };
+    for by in check["existing"].as_array_mut().into_iter().flatten() {
+        if let Some(changes) = by["changes"].as_array_mut() {
+            changes.retain(|change| {
+                !change["ids"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .any(|id| id.as_u64().is_some_and(|id| gone.contains(&id)))
+            });
+        }
+    }
+    if std::io::stdout()
+        .write_all(check.to_string().as_bytes())
+        .is_err()
+    {
+        return ExitCode::from(93);
+    }
+    ExitCode::SUCCESS
 }
 
 /// Prints the file `path`.

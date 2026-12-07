@@ -1,8 +1,10 @@
 // What the page shows of a change now, read from the page itself at the moment of a press: the w:ids its drawn,
-// unhidden marks carry, and the words inside them. A decision sends this with its ids, and the host decides only where
-// it matches what stetdoc lists for those ids in the bytes it writes (crates/host/src/revisions/shown.rs): a mark the
-// page does not draw (a merged cell's hidden half, a part it leaves out) or one the filter hides gives no id and no
-// words, so a press that would decide it is refused instead of written.
+// seen marks carry, and the words inside them. A decision sends this with its ids, and the host decides only where it
+// matches what stetdoc lists for those ids in the bytes it writes (crates/host/src/revisions/shown.rs). A mark is seen
+// only where it is drawn, not hidden by the view or the filter, has a size, and lies whole inside every box on the
+// page that clips what it holds (an exact-height row, a box with its overflow hidden): a mark the page does not draw
+// (a merged cell's hidden half, a part it leaves out) or that the lawyer cannot see gives no id and no words, so a
+// press that would decide it is refused instead of written. Scrolled out of view is still seen: the desk scrolls.
 import type { Change, Comment } from "@clauseo/components/docx/model.ts";
 import { piecesOf } from "../said.ts";
 import { HIDDEN_IN_CHANGES } from "./drawn.ts";
@@ -30,13 +32,18 @@ export const MAX_SHOWN = 1_200;
 export const cutShown = (text: string): string => Array.from(text).slice(0, MAX_SHOWN).join("");
 const cut = cutShown;
 
-/** The words thread `id` is anchored to on the page: every piece marked with it, in order. */
+/** The words thread `id` is anchored to on the page: every piece marked with it, in order, its hidden words left
+ * out. */
 export function anchorOf(sheet: ParentNode, id: string): string {
   const k = CSS.escape(id);
-  return [...sheet.querySelectorAll(`[data-cm~="${k}"], [data-cm-at="${k}"]`)]
-    .filter((el) => el.closest(".wv-lane") === null)
-    .map((el) => el.textContent ?? "")
-    .join("");
+  let out = "";
+  for (const el of sheet.querySelectorAll(`[data-cm~="${k}"], [data-cm-at="${k}"]`)) {
+    if (el.closest(".wv-lane") !== null) continue;
+    const walker = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n !== null; n = walker.nextNode())
+      if (n.parentElement?.closest(HIDDEN_IN_CHANGES) == null) out += n.textContent ?? "";
+  }
+  return out;
 }
 
 /** Thread `c` (its first comment) as the page shows it in `sheet`. */
@@ -57,8 +64,45 @@ export function shownThread(sheet: ParentNode, c: Comment): ShownThread {
   };
 }
 
+/** An element's box as drawn. Tests without layout replace it (setBoxes). */
+let boxOf = (
+  el: Element,
+): Pick<DOMRect, "left" | "top" | "right" | "bottom" | "width" | "height"> =>
+  el.getBoundingClientRect();
+
+/** Replaces how boxes are read: for tests whose DOM lays nothing out. */
+export function setBoxes(read: typeof boxOf): void {
+  boxOf = read;
+}
+
+/** Whether `el` has a size and lies whole inside every box above it on the page (up to the desk, which scrolls) that
+ * clips what it holds. */
+function inView(el: Element): boolean {
+  const r = boxOf(el);
+  if (r.width <= 0 || r.height <= 0) return false;
+  const view = el.ownerDocument.defaultView;
+  for (
+    let a = el.parentElement;
+    a !== null && !a.classList.contains("wv-desk");
+    a = a.parentElement
+  ) {
+    const cs = view?.getComputedStyle(a);
+    if (cs === undefined || (cs.overflowX === "visible" && cs.overflowY === "visible")) continue;
+    const c = boxOf(a);
+    // a pixel's slack: rounding, and a border drawn on the clip's edge
+    if (
+      r.left < c.left - 1 ||
+      r.right > c.right + 1 ||
+      r.top < c.top - 1 ||
+      r.bottom > c.bottom + 1
+    )
+      return false;
+  }
+  return true;
+}
+
 const onPage = (el: Element) => el.closest(".wv-lane") === null;
-const seen = (el: Element) => onPage(el) && el.closest(HIDDEN_IN_CHANGES) === null;
+const seen = (el: Element) => onPage(el) && el.closest(HIDDEN_IN_CHANGES) === null && inView(el);
 
 /** What `scope` shows now of `change` (the model gives its kind, author and place, by the key the marks carry);
  * null where no mark of it is drawn and seen. */

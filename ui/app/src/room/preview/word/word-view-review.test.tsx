@@ -484,7 +484,7 @@ test("a link's label is never cut, however long: the place a long label names at
   expect(opened).toEqual([["https://elsewhere.example/", words]]);
 });
 
-test("a comment write dispatched while a newer file is on its way is never sent: Enter in the reply field included", async () => {
+test("while a newer file is on its way no reply field takes words, and nothing is sent: Enter included", async () => {
   const sent: string[] = [];
   const comments = {
     reply: (id: string, text: string, _shown: unknown, drawn: string) =>
@@ -508,7 +508,9 @@ test("a comment write dispatched while a newer file is on its way is never sent:
     field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })),
   );
   expect(sent).toEqual([]);
-  expect(field.value).toBe("Agreed.");
+  // the card may be another thread's once the page is whole: its field takes nothing until then
+  expect(field.disabled).toBe(true);
+  expect(field.value).toBe("");
 });
 
 test("a change whose paragraph a comment covers whole is in reach: a press opens the comment, a second press takes the change", async () => {

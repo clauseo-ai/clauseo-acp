@@ -6,7 +6,7 @@ use clauseo_protocol::{
 };
 
 use super::super::parse::Listed;
-use super::{changes_as_shown, thread_as_shown, threads};
+use super::{bare, changes_as_shown, thread_as_shown, threads};
 use crate::error::Error;
 
 fn listed(ids: &[u32], kind: RevisionKind, author: &str, text: Option<&str>) -> Listed {
@@ -241,4 +241,39 @@ fn a_thread_as_shown_passes_and_any_other_refuses() {
         )
         .is_ok()
     );
+}
+
+#[test]
+fn a_long_comment_stetdoc_wraps_over_lines_and_escaped_words_read_whole() {
+    let long = "word ".repeat(300);
+    let (first, rest) = long.split_at(600);
+    let text = format!(
+        "{{authors: AR \"Asha · Rao\" · B \"Bina\"}}\n{{thread c1 open · on p1 \"Clause one.\"}}\n  \
+         {{c1 AR 2026-12-05}} {first} \\\n{rest}\n{{thread c2 open · on p2 \"Two\"}}\n  \
+         {{c2 B 2026-12-05}} a \\\\ b \\{{c\\}}\n"
+    );
+    let view = serde_json::json!({ "text": text });
+    let all = threads(&view);
+    assert_eq!(all[0].author, "Asha · Rao");
+    assert_eq!(bare(&all[0].words), bare(&long));
+    assert_eq!(all[1].author, "Bina");
+    assert_eq!(all[1].words, "a \\ b {c}");
+    // the page sends the first 1,200 characters of the long one: it begins stetdoc's words
+    let page: String = long.chars().take(1_200).collect();
+    let shown = thread(
+        "Asha · Rao",
+        Some("2026-12-05T10:00:00Z"),
+        &page,
+        "Clause one.",
+    );
+    assert!(thread_as_shown(&view, 1, &shown).is_ok());
+    let other = thread(
+        "Asha · Rao",
+        Some("2026-12-05T10:00:00Z"),
+        &format!("x{page}"),
+        "Clause one.",
+    );
+    assert!(refused(thread_as_shown(&view, 1, &other)));
+    let slash = thread("Bina", Some("2026-12-05T10:00:00Z"), "a \\ b {c}", "Two");
+    assert!(thread_as_shown(&view, 2, &slash).is_ok());
 }

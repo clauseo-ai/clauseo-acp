@@ -120,7 +120,7 @@ test("a reload that renumbers the changes puts none in hand: never one found by 
   expect(ringed()).toEqual([]);
 });
 
-test("two header parts that use the same w:id hold two changes; the drawn one is sent as shown, for the host to refuse the id they share", async () => {
+test("two header parts that use the same w:id hold two changes; the drawn one is sent as shown, its id alone", async () => {
   const T = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
   const later = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ${NAMESPACES}>${p(r("Later pages ") + ins(2, "Asha Rao", r("Alpha")))}</w:hdr>`;
   const bytes = await docx({
@@ -137,8 +137,8 @@ test("two header parts that use the same w:id hold two changes; the drawn one is
   expect(said()).toBe("Change 1 of 2 · Changes not shown here: 1");
   await press($("[data-testid=wv-next]"));
   expect(ringed().map((e) => e.textContent)).toEqual(["Beta"]);
-  // the page sends what it shows: Beta, id 2; the host decides by id and refuses one two changes share
-  // (word.change_id_shared), so Alpha is never decided with it
+  // the page sends what it shows: Beta, id 2; the host refuses an id two changes share (word.change_id_shared, its
+  // test in crates/host/tests/host/revisions_all.rs), so Alpha is never decided with it
   await press($("[data-testid=wv-accept]"));
   expect(sent.accept).toEqual([[2]]);
 });

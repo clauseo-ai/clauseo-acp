@@ -625,6 +625,7 @@ export function WordView(props: WordViewProps) {
                         () => written(drawn),
                       ),
                       busy: props.comments.busy || stale,
+                      filling: !ready,
                       told: review?.refused != null,
                     }
               }

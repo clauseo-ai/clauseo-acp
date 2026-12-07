@@ -15,9 +15,9 @@ use clauseo_host::HostConfig;
 use clauseo_process::{AsyncIoTimer, PassthroughLauncher, SpawnOptions};
 use clauseo_profile::skills::stetdoc::{RunOptions, run_for};
 use clauseo_protocol::{
-    CommandOutcome, CommentAct, DecideRevisions, HostCommand, HostQuery, MatterId, MatterPath,
-    QueryResult, RevisionDecision, RevisionKind, RevisionList, RevisionPlace, ShownChange,
-    ShownThread, WriteComment,
+    CommandOutcome, CommentAct, DecideRevisions, ErrorCode, HostCommand, HostQuery, MatterId,
+    MatterPath, QueryResult, RevisionDecision, RevisionKind, RevisionList, RevisionPlace,
+    ShownChange, ShownThread, WriteComment,
 };
 
 use crate::support::{Dir, FAKE, Running, Scenario};
@@ -28,6 +28,9 @@ const ORIGINAL: &[u8] = include_bytes!("../fixtures/hindi/patra.docx");
 
 /// A file whose six changes are formatting or in its header, footer and notes.
 const NONBODY_ONLY: &[u8] = include_bytes!("../fixtures/revisions/tracked-nonbody-only.docx");
+
+/// Asha's insertion with Bina's deletion inside it (`fixtures/revisions/README.md`).
+const NESTED: &[u8] = include_bytes!("../fixtures/revisions/nested-reject.docx");
 
 /// Text of the letter's third paragraph, and what the setup replaces it with.
 const OLD: &str = "अंतिम फ़ैसला";
@@ -365,5 +368,60 @@ fn the_real_stetdoc_replies_to_and_resolves_comments() {
     ));
     let threads = stetdoc(&program, &["view", file_text, "--comments"]);
     assert!(threads.contains("thread c0 open"), "{threads}");
+    host.shutdown();
+}
+
+/// The real stetdoc: rejecting Asha's insertion would take Bina's deletion inside it along, which
+/// the page never named, so the host refuses it and the file stays byte for byte; accepting the
+/// same insertion leaves Bina's deletion, and is written.
+#[test]
+fn the_real_stetdoc_refuses_a_rejection_that_takes_another_change_along() {
+    let Some(program) = stetdoc_on_path() else {
+        eprintln!("skipped: no stetdoc on PATH");
+        return;
+    };
+    let dir = Dir::new(
+        "revisions-real-nested",
+        &[(FAKE, Scenario::Bundled("prompt-stream"))],
+    );
+    let folder = dir.work_path("fees");
+    write::write(&folder.join("Fees.docx"), NESTED);
+    let host = dir.start_with(0, |config: HostConfig| {
+        config.with_stetdoc(program.clone(), "Clauseo".to_owned())
+    });
+    let matter = host.create_matter("fees", &folder);
+    let path = MatterPath::new("Fees.docx").unwrap();
+    let before = list(&host, matter, &path);
+    let asha: Vec<u32> = before
+        .revisions
+        .iter()
+        .find(|r| r.author == "Asha Rao")
+        .unwrap()
+        .ids
+        .clone();
+    let decide = |decision| {
+        HostCommand::DecideRevisions(DecideRevisions {
+            matter,
+            path: path.clone(),
+            version: before.version,
+            shown: as_listed(&before, &asha),
+            whole: None,
+            decision,
+        })
+    };
+    let refused = host.refused(decide(RevisionDecision::Reject), ErrorCode::WordNotAsShown);
+    assert!(refused.to_string().contains("more than"), "{refused}");
+    assert_eq!(std::fs::read(folder.join("Fees.docx")).unwrap(), NESTED);
+    assert!(matches!(
+        host.ok(decide(RevisionDecision::Accept)),
+        CommandOutcome::RevisionsDecided { .. }
+    ));
+    let after = list(&host, matter, &path);
+    let left: Vec<_> = after
+        .revisions
+        .iter()
+        .map(|r| (r.author.as_str(), r.kind))
+        .collect();
+    assert_eq!(left, [("Bina Shah", RevisionKind::Delete)]);
     host.shutdown();
 }
