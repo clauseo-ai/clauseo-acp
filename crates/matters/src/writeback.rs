@@ -20,6 +20,7 @@ use crate::{Error, clash, fsync, locks, write};
 
 mod deletes;
 mod planned;
+pub(crate) use planned::blob_of_bytes;
 mod renames;
 #[cfg(any(target_os = "macos", all(test, target_os = "linux")))]
 mod saved;

@@ -19,7 +19,8 @@
 //! crashed rewrite's target was in it: the write checks the cache's stat first). Only a backup
 //! whose content the shadow store holds is acted on: a crashed rewrite's is, unless another
 //! party's file was moved aside in that instant (then it stays, under its backup name), while one
-//! an agent wrote, or a stray kept from an earlier open, may not be, and putting that back would bring in a file outside any turn.
+//! an agent wrote, or a stray kept from an earlier open, may not be, and putting that back would
+//! bring in a file outside any turn.
 //! - `<name>` missing: the held backup is renamed back to it. A backup whose target is missing
 //!   is never removed.
 //! - `<name>` there: a held backup is a stray (the rewrite went through, or a later write

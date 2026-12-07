@@ -486,9 +486,9 @@ fn prepare(
 /// and holds bytes `unchanged.is` takes, read from the file now, after the walk, never from the
 /// blob the walk may have reused from its stat cache (on Windows a same-length rewrite that keeps
 /// the write time passes the cache's check), and those bytes are the walk's blob: the one the
-/// write-back then replaces only while the file still holds it. The file is opened without following a link at its
-/// name (`write::open_to_copy`) and must be a regular file: a link swapped in after the walk is
-/// refused, never read through.
+/// write-back then replaces only while the file still holds it. The file is opened without
+/// following a link at its name (`write::open_to_copy`) and must be a regular file: a link
+/// swapped in after the walk is refused, never read through.
 fn still(
     folder: &Path,
     settings: &Settings,
@@ -532,20 +532,12 @@ fn still(
         Ok(bytes)
             if u64::try_from(bytes.len()).is_ok_and(|len| len <= cap)
                 && (unchanged.is)(&bytes)
-                && blob_of(&bytes) == walked_blob =>
+                && writeback::blob_of_bytes(&bytes) == Some(walked_blob) =>
         {
             Ok(())
         }
         Ok(_) | Err(_) => Err(changed()),
     }
-}
-
-/// The git blob id of `bytes`.
-fn blob_of(bytes: &[u8]) -> Oid {
-    let id = gix::objs::compute_hash(gix::hash::Kind::Sha1, gix::objs::Kind::Blob, bytes);
-    Oid(id.map_or([0; 20], |id| {
-        <[u8; 20]>::try_from(id.as_bytes()).unwrap_or([0; 20])
-    }))
 }
 
 /// See [`crate::Matter::restore_record`]: steps 1 to 4 alone.

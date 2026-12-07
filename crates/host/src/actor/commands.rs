@@ -432,7 +432,16 @@ pub(super) fn command_committed(
             | AfterCommand::MatterRows { .. },
             _,
         ) => {}
-        (AfterCommand::Turn(tag), outcome) => turn::committed(actor, tag, outcome),
+        (AfterCommand::Turn(tag), outcome) => {
+            let written = tag.logs_a_write();
+            turn::committed(actor, tag, outcome);
+            if written {
+                // An undo's files are back on disk whether or not the log took them: the
+                // command answers what was done, and the log is sent again (`turn::undo`).
+                actor.finish_command(id, Ok(answer));
+                return;
+            }
+        }
         (AfterCommand::Restore(matter), outcome) => {
             turn::restore_committed(actor, matter, outcome.is_ok());
             // The files are written whether or not the log took them (a restore, an undo of a

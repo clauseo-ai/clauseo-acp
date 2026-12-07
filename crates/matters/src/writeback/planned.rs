@@ -3,8 +3,7 @@
 //! against, and what the file at the name holds, against the new blob. Bytes hashed as git
 //! hashes a blob, never a stat.
 
-use std::fs::File;
-use std::io::{self, Read as _};
+use std::io::{self, Read};
 use std::path::Path;
 
 use crate::history::Oid;
@@ -41,8 +40,14 @@ fn blob_of(path: &Path) -> io::Result<Oid> {
     blob_id(&mut file, len)
 }
 
-/// The git blob id of the `len` bytes of the open `file`, read from its start (its position).
-pub(super) fn blob_id(file: &mut File, len: u64) -> io::Result<Oid> {
+/// The git blob id of `bytes`; `None` only if the hasher fails.
+pub(crate) fn blob_of_bytes(mut bytes: &[u8]) -> Option<Oid> {
+    let len = u64::try_from(bytes.len()).ok()?;
+    blob_id(&mut bytes, len).ok()
+}
+
+/// The git blob id of the `len` bytes `file` reads from its position (an open file's start).
+pub(super) fn blob_id(file: &mut dyn Read, len: u64) -> io::Result<Oid> {
     let mut hasher = gix::hash::hasher(gix::hash::Kind::Sha1);
     hasher.update(format!("blob {len}\0").as_bytes());
     let mut buffer = vec![0_u8; 64 * 1024];
