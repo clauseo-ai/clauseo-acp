@@ -245,7 +245,9 @@ pub struct UndoRequest<'a> {
 pub struct Undone {
     /// The checkpoint of unrecorded edits taken before writing, if the folder had changed.
     pub outside_edits: Option<Checkpoint>,
-    /// The `undo` checkpoint (reused if the folder came out as the last checkpoint).
+    /// The `undo` checkpoint (reused if the folder came out as the last checkpoint, or if the
+    /// files were written and the checkpoint after them failed: the next checkpoint records
+    /// them as outside edits).
     pub checkpoint: Checkpoint,
     /// The files put back as they were before the step (written or deleted), sorted.
     pub restored: Vec<MatterPath>,

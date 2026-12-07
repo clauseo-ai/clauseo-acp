@@ -115,6 +115,11 @@ fn hashed_target(cached: &[String], hash: u64, n: u32) -> Option<&str> {
     found.next().is_none().then_some(first)
 }
 
+/// Whether `name` is a backup name, plain or hashed ([`backup_name`]).
+pub(crate) fn is_backup_name(name: &OsStr) -> bool {
+    target_of(name).is_some() || hashed_of(name).is_some()
+}
+
 /// The name of the file whose backup is named `name`, if it is a backup name. Taken apart at its
 /// dots, so a name that is not UTF-8 keeps its bytes.
 pub(crate) fn target_of(name: &OsStr) -> Option<&OsStr> {

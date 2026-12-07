@@ -2,8 +2,9 @@
 //! target holds the bytes the write was planned against (`write::Staged::rename_checked`), or
 //! written in place where the rename is refused (`write::Staged::rename_or_in_place`, macOS),
 //! and a file refused either way passed over, so the files after it are still written; then each
-//! folder that got one is synced once. A target that holds another file stops the renames with
-//! [`Error::ChangedSince`] naming it.
+//! folder that got one is synced once. A target that holds another file than planned is refused
+//! as [`RefusedBecause::ChangedWhileWriting`], left as that program saved it, and the files after
+//! it are still written.
 
 use std::collections::BTreeSet;
 use std::io;
@@ -66,6 +67,15 @@ pub(super) fn rename_all(
             continue;
         }
         let (planned, blob) = planned(core, path);
+        if planned == Planned::Present && blob.is_none() {
+            // A file the last checkpoint did not read (over the cap, or cloud-only): nothing to
+            // compare with, so it is not replaced, and never read here (no download).
+            tally
+                .refused
+                .push((path.clone(), RefusedBecause::ChangedWhileWriting));
+            drop(file);
+            continue;
+        }
         let mut contents = Hashed {
             planned: blob,
             written,
@@ -98,11 +108,13 @@ pub(super) fn rename_all(
             Err(failed) => failed,
         };
         if failed.other {
-            // Another file at the name: it stays, and so does the rest of the folder.
+            // Another file at the name: it stays as that program saved it, refused, and the
+            // files after it are still written.
             tally.kept.extend(failed.kept);
-            sync_all(&synced);
-            let error = Error::ChangedSince { path: path.clone() };
-            return Err((error, *tally.any_change));
+            tally
+                .refused
+                .push((path.clone(), RefusedBecause::ChangedWhileWriting));
+            continue;
         }
         if let Some(put_back) = failed.torn {
             sync_all(&synced);

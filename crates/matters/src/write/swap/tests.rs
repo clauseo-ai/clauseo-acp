@@ -37,26 +37,27 @@ fn names(dir: &TestDir) -> Vec<String> {
     names
 }
 
-/// The checks by bytes.
+/// The checks by bytes, planned against "old" with "new" the new content; `racer` runs once,
+/// just after the first check of the displaced file, as another program saving in that instant.
 struct Bytes {
-    planned: &'static [u8],
-    written: &'static [u8],
+    racer: Option<Box<dyn FnOnce()>>,
 }
 
 impl Contents for Bytes {
     fn planned(&mut self, path: &Path) -> bool {
-        std::fs::read(path).is_ok_and(|bytes| bytes == self.planned)
+        let planned = std::fs::read(path).is_ok_and(|bytes| bytes == b"old");
+        if let Some(racer) = self.racer.take() {
+            racer();
+        }
+        planned
     }
 
     fn written(&mut self, path: &Path) -> bool {
-        std::fs::read(path).is_ok_and(|bytes| bytes == self.written)
+        std::fs::read(path).is_ok_and(|bytes| bytes == b"new")
     }
 }
 
-const CHECKS: Bytes = Bytes {
-    planned: b"old",
-    written: b"new",
-};
+const CHECKS: Bytes = Bytes { racer: None };
 
 /// How [`Sim`] behaves.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -151,10 +152,7 @@ impl Calls for Sim {
 
 /// The checked replacement of `target` by `temp`, planned against "old", as a lawyer's file.
 fn replace(sim: &Sim, temp: &Path, target: &Path) -> Result<Lost, Failed> {
-    let ours = Os.id(temp);
-    replace_checked(sim, temp, target, true, Planned::Present, ours, &mut {
-        CHECKS
-    })
+    replace_checked(sim, temp, target, true, Planned::Present, &mut { CHECKS })
 }
 
 const MODES: [Mode; 5] = [
@@ -217,8 +215,9 @@ fn a_save_after_the_displacement_stays() {
     }
 }
 
-/// Two saves: one before the displacement, one while it is put back. The later stays at the
-/// name, the earlier is kept beside it under a backup name; the new content is in neither.
+/// Two saves: one before the displacement, one on the new file after it was checked, before the
+/// first goes back. The first goes back to the name, the second is kept beside it under a backup
+/// name; the new content is in neither.
 #[test]
 fn a_second_save_while_putting_back_is_kept_beside() {
     for mode in [Mode::Os, Mode::Windows] {
@@ -227,15 +226,18 @@ fn a_second_save_while_putting_back_is_kept_beside() {
         let temp = file(&dir, ".clauseo-0.tmp", b"new");
         save(&target, b"first");
         let at = target.clone();
-        // Just after the displacement (Os), or just before the put-back's move aside (Windows).
-        let sim = Sim::racing(mode, 2, move || save(&at, b"second"));
-        let failed = replace(&sim, &temp, &target).unwrap_err();
+        // On the new file, after it was checked and before "first" goes back.
+        let mut racing = Bytes {
+            racer: Some(Box::new(move || save(&at, b"second"))),
+        };
+        let sim = Sim::new(mode);
+        let failed =
+            replace_checked(&sim, &temp, &target, true, Planned::Present, &mut racing).unwrap_err();
         let Failed::Other { kept: Some(kept) } = failed else {
             panic!("{failed:?}");
         };
-        let mut found = [read(&target), read(&kept)];
-        found.sort();
-        assert_eq!(found, [b"first".to_vec(), b"second".to_vec()]);
+        assert_eq!(read(&target), b"first");
+        assert_eq!(read(&kept), b"second");
         assert!(kept.to_string_lossy().ends_with(".orig.tmp"));
     }
 }
@@ -284,18 +286,13 @@ fn a_file_made_where_none_was_planned_stays() {
     let dir = TestDir::new("swap-absent");
     let target = file(&dir, "Lease.docx", b"theirs");
     let temp = file(&dir, ".clauseo-0.tmp", b"new");
-    let failed = replace_checked(&Os, &temp, &target, true, Planned::Absent, None, &mut {
-        CHECKS
-    })
-    .unwrap_err();
+    let failed =
+        replace_checked(&Os, &temp, &target, true, Planned::Absent, &mut { CHECKS }).unwrap_err();
     assert!(matches!(failed, Failed::Other { kept: None }), "{failed:?}");
     assert_eq!(read(&target), b"theirs");
 
     let missing = dir.path().join("Memo.docx");
-    replace_checked(&Os, &temp, &missing, true, Planned::Absent, None, &mut {
-        CHECKS
-    })
-    .unwrap();
+    replace_checked(&Os, &temp, &missing, true, Planned::Absent, &mut { CHECKS }).unwrap();
     assert_eq!(read(&missing), b"new");
 }
 
@@ -307,10 +304,7 @@ fn a_target_gone_since_the_checks_is_not_written() {
         let temp = file(&dir, ".clauseo-0.tmp", b"new");
         let target = dir.path().join("Lease.docx");
         let failed = replace(&Sim::new(mode), &temp, &target).unwrap_err();
-        assert!(
-            matches!(failed, Failed::Other { .. } | Failed::Unchanged(_)),
-            "{failed:?}"
-        );
+        assert!(matches!(failed, Failed::Other { kept: None }), "{failed:?}");
         assert!(!target.exists());
     }
 }

@@ -216,6 +216,7 @@ pub(crate) fn files_refused(
             Matters::Permissions => Wire::Permissions,
             Matters::SecondName => Wire::SecondName,
             Matters::SavedCopyUnconfirmed => Wire::SavedCopyUnconfirmed,
+            Matters::ChangedWhileWriting => Wire::ChangedWhileWriting,
         }),
         refused: u32::try_from(files.len()).unwrap_or(u32::MAX),
         of: u32::try_from(of).unwrap_or(u32::MAX),

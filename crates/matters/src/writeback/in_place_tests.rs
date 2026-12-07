@@ -115,8 +115,8 @@ fn a_refused_file_between_two_others_is_named_and_the_others_written() {
     let a = saved(&mut matter, "a.docx", "a now");
     let b = saved(&mut matter, "b.docx", "b now");
     let c = saved(&mut matter, "sub/c.docx", "c now");
-    // b's entry: not in the last checkpoint's tree, so nothing confirms its saved copy.
-    matter.core.cache.entries[1].state = EntryState::Skipped;
+    // b's entry: a blob the history does not hold, so nothing confirms its saved copy.
+    matter.core.cache.entries[1].state = EntryState::Read(crate::history::Oid([7; 20]));
     let ops = [
         Op::Write(path("a.docx"), blob(&mut matter, "a then")),
         Op::Write(path("b.docx"), blob(&mut matter, "b then")),

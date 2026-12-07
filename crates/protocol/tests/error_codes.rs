@@ -250,6 +250,7 @@ fn a_host_error_carries_its_refusal_only_when_given_one() {
             RefusedBecause::SavedCopyUnconfirmed,
             "saved_copy_unconfirmed",
         ),
+        (RefusedBecause::ChangedWhileWriting, "changed_while_writing"),
     ] {
         let mut other = json.clone();
         other["refusal"]["because"] = json!(text);

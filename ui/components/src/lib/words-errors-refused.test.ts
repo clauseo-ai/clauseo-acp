@@ -18,21 +18,24 @@ const say = (files: readonly string[] | undefined, refusal?: FileRefusal) =>
 const ONE = ["Leases/Lease.docx"];
 const TWO = ["Leases/Lease.docx", "Notice.docx"];
 
-test("each of the nine sentences, by how much else the act did and why", () => {
+test("each of the twelve sentences, by how much else the act did and why", () => {
   const cases = [
     [ONE, 1, "permissions", REFUSED.only.permissions],
     [ONE, 1, "second_name", REFUSED.only.second_name],
     [ONE, 1, "saved_copy_unconfirmed", REFUSED.only.saved_copy],
+    [ONE, 1, "changed_while_writing", REFUSED.only.changed],
     [ONE, 3, "permissions", REFUSED.one.permissions],
     [ONE, 3, "second_name", REFUSED.one.second_name],
     [ONE, 3, "saved_copy_unconfirmed", REFUSED.one.saved_copy],
+    [ONE, 3, "changed_while_writing", REFUSED.one.changed],
     [TWO, 3, "permissions", REFUSED.many.permissions],
     [TWO, 3, "second_name", REFUSED.many.second_name],
     [TWO, 3, "saved_copy_unconfirmed", REFUSED.many.saved_copy],
+    [TWO, 3, "changed_while_writing", REFUSED.many.changed],
   ] as const;
   for (const [files, of, because, key] of cases)
     expect(refusedKey({ files, refusal: { because, of } })?.key).toBe(key);
-  expect(new Set(cases.map((c) => c[3])).size).toBe(9);
+  expect(new Set(cases.map((c) => c[3])).size).toBe(12);
 });
 
 test("the sentences as they read, their slots filled", () => {

@@ -324,21 +324,22 @@ pub(crate) fn at_swap(path: &std::path::Path, at: SwapStep) {
     }
 }
 
-/// The paths [`fail_after_restore_write`] armed.
+/// The folders [`fail_checkpoint_after_write`] armed.
 static FAIL_AFTER_RESTORE: std::sync::Mutex<Vec<std::path::PathBuf>> =
     std::sync::Mutex::new(Vec::new());
 
-/// From now on, for the whole process, the next restore of the matter folder `folder` fails
-/// its `restore` checkpoint once its files are written: the checkpoint after the write lost.
-pub fn fail_after_restore_write(folder: impl Into<std::path::PathBuf>) {
+/// From now on, for the whole process, the next restore or undo of the matter folder `folder`
+/// fails its `restore` or `undo` checkpoint once its files are written: the checkpoint after
+/// the write lost.
+pub fn fail_checkpoint_after_write(folder: impl Into<std::path::PathBuf>) {
     FAIL_AFTER_RESTORE
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
         .push(folder.into());
 }
 
-/// A restore of `folder` wrote its files: the failure armed for it, once.
-pub(crate) fn after_restore_write(folder: &std::path::Path) -> Result<(), crate::Error> {
+/// A restore or undo of `folder` wrote its files: the failure armed for it, once.
+pub(crate) fn checkpoint_after_write(folder: &std::path::Path) -> Result<(), crate::Error> {
     let mut armed = FAIL_AFTER_RESTORE
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);

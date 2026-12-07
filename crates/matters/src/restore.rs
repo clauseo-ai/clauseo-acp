@@ -587,21 +587,27 @@ pub(crate) fn restore(
     let ops = plan.ops();
     let ops: Vec<&Op> = ops.iter().collect();
     let applied = writeback::apply(core, folder, settings.trash.as_ref(), &ops)?;
-    // 6. The restore checkpoint, of what was written even when a file was refused: the lawyer
-    // hears which (`Restored::refused`), and the restore so far can be undone. The files are
-    // written whatever fails here: the restore succeeds with the last checkpoint `Reused`, and
-    // the next checkpoint records them as outside edits.
-    let checkpoint = match take_restore(core, folder, settings, request) {
-        Ok(checkpoint) => checkpoint,
-        Err(error) => {
-            tracing::warn!(code = %error.code(), "a restore was written but not checkpointed");
-            reused_head(core)?
-        }
-    };
     let refused = applied.unfinished.refused;
     let done = |path: &MatterPath| !refused.iter().any(|(gone, _)| gone == path);
-    let restored = restored.into_iter().filter(|path| done(path)).collect();
-    let removed = plan.removes.into_iter().filter(|path| done(path)).collect();
+    let restored: Vec<MatterPath> = restored.into_iter().filter(|path| done(path)).collect();
+    let removed: Vec<MatterPath> = plan.removes.into_iter().filter(|path| done(path)).collect();
+    // 6. The restore checkpoint, of what was written even when a file was refused: the lawyer
+    // hears which (`Restored::refused`), and the restore so far can be undone. Every file
+    // refused: no restore checkpoint, so a file another program saved meanwhile is never
+    // recorded as the restore's. The files are written whatever fails here: the restore
+    // succeeds with the last checkpoint `Reused`, and the next checkpoint records them as
+    // outside edits.
+    let checkpoint = if restored.is_empty() && removed.is_empty() {
+        reused_head(core)?
+    } else {
+        match take_restore(core, folder, settings, request) {
+            Ok(checkpoint) => checkpoint,
+            Err(error) => {
+                tracing::warn!(code = %error.code(), "a restore was written but not checkpointed");
+                reused_head(core)?
+            }
+        }
+    };
     Ok(Restored {
         outside_edits,
         checkpoint,
@@ -615,7 +621,7 @@ pub(crate) fn restore(
 }
 
 /// The last checkpoint, `Reused`: what a restore answers when it made no `restore` checkpoint.
-fn reused_head(core: &Core) -> Result<Checkpoint, Error> {
+pub(crate) fn reused_head(core: &Core) -> Result<Checkpoint, Error> {
     let (last, last_commit, _) = core
         .timeline
         .head()
@@ -631,7 +637,7 @@ fn reused_head(core: &Core) -> Result<Checkpoint, Error> {
 }
 
 /// Takes the `restore` checkpoint of `request`, after its files are written. With the
-/// `test-support` feature, first the failure `test_support::fail_after_restore_write` armed for
+/// `test-support` feature, first the failure `test_support::fail_checkpoint_after_write` armed for
 /// the folder.
 fn take_restore(
     core: &mut Core,
@@ -640,7 +646,7 @@ fn take_restore(
     request: &Restore<'_>,
 ) -> Result<Checkpoint, Error> {
     #[cfg(feature = "test-support")]
-    crate::test_support::after_restore_write(folder)?;
+    crate::test_support::checkpoint_after_write(folder)?;
     core.take(
         folder,
         settings,

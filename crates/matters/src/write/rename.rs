@@ -179,14 +179,14 @@ impl Staged {
             Some(check) => check.contents,
             None => &mut unchecked,
         };
-        let (keep, ours) = (self.keep, self.id);
+        let keep = self.keep;
         let mut once = || -> Result<Lost, Failed> {
             #[cfg(test)]
             if keep && refusing() {
                 return Err(Failed::Unchanged(io::ErrorKind::PermissionDenied.into()));
             }
             if keep {
-                swap::replace_checked(calls, &temp, &self.target, true, planned, ours, contents)
+                swap::replace_checked(calls, &temp, &self.target, true, planned, contents)
             } else {
                 plain_rename(&temp, &self.target)
             }

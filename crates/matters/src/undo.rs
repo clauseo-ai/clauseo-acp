@@ -425,26 +425,17 @@ pub(crate) fn undo(
         unfinished,
         ..
     } = writeback::apply(core, folder, settings.trash.as_ref(), &ops)?;
-    let (checkpoint, resurrected) = take_after_deletes(
-        core,
-        folder,
-        settings,
-        &spec(
-            request.checkpoint,
-            CheckpointKind::Undo,
-            request.turn,
-            request,
-        ),
-        &deleted,
-    )?;
     // A refused file: the rest is written and checkpointed (so it can be undone), and the
     // lawyer hears which file was not (`Undone::refused`).
     let refused = unfinished.refused;
-    let restored = acting
+    let restored: Vec<MatterPath> = acting
         .iter()
         .map(|step| step.path.clone())
         .filter(|path| !refused.iter().any(|(gone, _)| gone == path))
         .collect();
+    let (checkpoint, resurrected) = checkpoint_after_write(
+        core, folder, settings, request, &restored, &acting, &deleted,
+    )?;
     kept.sort();
     Ok(Undone {
         outside_edits,
@@ -514,6 +505,52 @@ pub(crate) fn back_again(folder: &Path, paths: &[MatterPath]) -> Vec<MatterPath>
         tracing::debug!(files = failed, "files whose stat failed counted as gone");
     }
     sorted(back)
+}
+
+/// The `undo` checkpoint after `writeback::apply` wrote the files of `restored` (of `acting`'s)
+/// and deleted `deleted`, with the paths found there again ([`take_after_deletes`]). Every file
+/// refused: no undo checkpoint, so a file another program saved meanwhile is never recorded as
+/// the undo's. The files are written whatever fails here: the undo succeeds with the last
+/// checkpoint `Reused`, and the next checkpoint records them as outside edits.
+fn checkpoint_after_write(
+    core: &mut Core,
+    folder: &Path,
+    settings: &Settings,
+    request: &UndoRequest<'_>,
+    restored: &[MatterPath],
+    acting: &[&Step],
+    deleted: &[MatterPath],
+) -> Result<(Checkpoint, Vec<MatterPath>), Error> {
+    if restored.is_empty() && !acting.is_empty() {
+        return Ok((crate::restore::reused_head(core)?, Vec::new()));
+    }
+    let spec = spec(
+        request.checkpoint,
+        CheckpointKind::Undo,
+        request.turn,
+        request,
+    );
+    match take_undo(core, folder, settings, &spec, deleted) {
+        Ok(taken) => Ok(taken),
+        Err(error) => {
+            tracing::warn!(code = %error.code(), "an undo was written but not checkpointed");
+            Ok((crate::restore::reused_head(core)?, Vec::new()))
+        }
+    }
+}
+
+/// [`take_after_deletes`]; with the `test-support` feature, first the failure
+/// `test_support::fail_checkpoint_after_write` armed for the folder.
+fn take_undo(
+    core: &mut Core,
+    folder: &Path,
+    settings: &Settings,
+    spec: &Spec<'_>,
+    deleted: &[MatterPath],
+) -> Result<(Checkpoint, Vec<MatterPath>), Error> {
+    #[cfg(feature = "test-support")]
+    crate::test_support::checkpoint_after_write(folder)?;
+    take_after_deletes(core, folder, settings, spec, deleted)
 }
 
 /// Takes the `undo` checkpoint after `writeback::apply` deleted `deleted`, walking without the

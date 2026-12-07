@@ -436,7 +436,14 @@ fn stage_as(
     let dir = target
         .parent()
         .ok_or_else(|| Error::io("replace", target, io::ErrorKind::InvalidInput.into()))?;
-    let (temp, mut file, id) = temps::new_temp(dir)?;
+    // A lawyer's file that is there: staged under its backup name (`swap`'s exchange leaves the
+    // displaced file under it).
+    let there = keep && std::fs::symlink_metadata(target).is_ok();
+    let (temp, mut file, id) = if there {
+        temps::new_backup_named(target)?
+    } else {
+        temps::new_temp(dir)?
+    };
     let staged = Staged {
         temp: Some(temp),
         id,

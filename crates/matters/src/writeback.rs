@@ -224,10 +224,10 @@ pub(crate) fn writable(
 ///    it, the file that came out compared by content, never by stat, and put back when it is
 ///    another; step 2 is no proof, as a file can be replaced right after it); then each folder
 ///    that got one is synced once (one sync per folder, not per file). Another file at a target
-///    stops the write-back with `matter.file_locked` naming it ([`apply_or_partial`]: with
-///    [`Error::ChangedSince`]), that file left at the name, the files before it written; a second
-///    file of theirs met in that instant is kept beside it under a backup name and named in
-///    [`Unfinished::left_behind`].
+///    is refused ([`crate::RefusedBecause::ChangedWhileWriting`] in [`Unfinished::refused`]),
+///    left at the name as that program saved it, and the files after it are still written; a
+///    second file of theirs met in that instant is kept beside it under a backup name and named
+///    in [`Unfinished::left_behind`].
 ///
 /// A crash in step 1 or 2 leaves the folder's files as they were, with `.clauseo-<n>.tmp` files
 /// beside them at worst (excluded from every checkpoint, and removed by the next write in that
@@ -269,14 +269,7 @@ pub(crate) fn apply(
     trash: &dyn Trash,
     ops: &[&Op],
 ) -> Result<Deleted, Error> {
-    apply_or_partial(core, folder, trash, ops).map_err(|failed| {
-        // Another file at a target: what a stat that moved since the cache says too.
-        if let Error::ChangedSince { path } = failed.error {
-            Error::FileLocked { paths: vec![path] }
-        } else {
-            failed.error
-        }
-    })
+    apply_or_partial(core, folder, trash, ops).map_err(|failed| failed.error)
 }
 
 /// What [`apply`] deleted.

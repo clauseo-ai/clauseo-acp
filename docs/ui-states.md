@@ -262,6 +262,7 @@ its step card, and compare (below) lists the files between any two versions.
 | Refused because the file's permissions refuse the change | `RefusedBecause::Permissions` | the line "set so it can't be changed" |
 | Refused because the file has a second name (a hard link) | `RefusedBecause::SecondName` | the line "also appears somewhere else on this computer" |
 | Refused because Clauseo could not first check its saved copy of the file | `RefusedBecause::SavedCopyUnconfirmed` | the line "couldn't first check its saved copy"; try again |
+| Refused because the file changed while Clauseo was writing it (another program saved it in that instant; left as that program saved it) | `RefusedBecause::ChangedWhileWriting` | the line "changed while Clauseo was changing it" |
 | Refused for a cause from a newer Clauseo | `RefusedBecause::Unknown` | the permissions line |
 | Restore refused: a turn runs in the matter | `ErrorCode::MatterTurnRunning` | retryable |
 | Folder missing (the locate-folder flow) | `ErrorCode::MatterFolderMissing` | the matter's name |

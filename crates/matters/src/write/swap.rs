@@ -9,30 +9,42 @@
 //! content is compared after ([`Contents::planned`]): the bytes, never a stat. The steps:
 //!
 //! 1. The displacement ([`displace`]):
-//!    - macOS and Linux: the temp file and the target exchanged in one call (`renamex_np` with
-//!      `RENAME_SWAP`, `renameat2` with `RENAME_EXCHANGE`), the displaced file then under the
-//!      temp file's name;
+//!    - macOS and Linux: the staged file and the target exchanged in one call (`renamex_np`
+//!      with `RENAME_SWAP`, `renameat2` with `RENAME_EXCHANGE`), the displaced file then under
+//!      the staged file's name. A rewrite of a file that is there is staged under its backup
+//!      name (`<name>.clauseo-<n>.orig.tmp`, [`crate::matter::backups`]), never a temp file's,
+//!      so a crash right after the exchange leaves the displaced file where no sweep removes it:
+//!      the next open removes it only when the history holds its bytes, and keeps it otherwise;
 //!    - Windows: `ReplaceFileW`, which keeps the old file's metadata and moves it to a backup
-//!      name (`<name>.clauseo-<n>.orig.tmp`, [`crate::matter::backups`]); a failed call goes by
-//!      what is on disk after it;
+//!      name; a failed call goes by what is on disk after it;
 //!    - where neither runs (a drive whose file system has no exchange; a `ReplaceFileW` that
-//!      moved nothing), the target renamed to a backup name and the temp file renamed to the
+//!      moved nothing), the target renamed to a backup name and the staged file renamed to the
 //!      free name, each by a rename that never replaces ([`Calls::rename_new`]): a file made at
 //!      the name in between is found, never overwritten.
-//! 2. The checks: the target is the staged file (its identity, or failing that its content is
-//!    the new content), and the displaced file holds the bytes planned against.
+//! 2. The checks, both by bytes: the file at the name holds the new content, and the displaced
+//!    file holds the bytes planned against.
 //! 3. Both hold: the displaced file is removed, and the write is done. The displaced file is not
-//!    the planned bytes: it is put back at the name (exchanged again, or renamed back), and the
-//!    file that comes out must be the staged one; if it is not (a second save landed in that
-//!    instant), it is kept under a backup name, never swept, and named. The target is not the
-//!    staged file (a save landed after the exchange): it is left as it is, and the displaced
-//!    file is removed if it held the planned bytes (the history holds them), kept otherwise.
+//!    the planned bytes: it is put back at the name (exchanged again, or moved aside and renamed
+//!    back), and the file that comes out must hold the new content; if it does not (a second
+//!    save landed in that instant), it is kept under a backup name, never swept (the write-back
+//!    lists it in its `left_behind`, which the log counts; the lawyer is not told). The
+//!    name does not hold the new content (a save landed after the exchange): it is left as it
+//!    is, and the displaced file is removed if it held the planned bytes (the history holds
+//!    them), kept otherwise.
 //!
-//! What stays open: a program that writes in place through a handle it opened before the
-//! exchange writes to the displaced file, whose bytes then change after the check; Windows'
-//! `ReplaceFileW` makes two renames inside one call, and a file made at the name between them
-//! fails the call (handled by step 1's look at the disk); a file system with neither an exchange
-//! nor a rename that never replaces gets a look at the name and a plain rename (logged).
+//! What stays open:
+//! - a program that writes in place through a handle it holds across the exchange writes to the
+//!   displaced file, or to the new one after its check: a write after the last check is lost
+//!   with the file it went to (the displaced one is removed, or the new one when it goes back);
+//! - after a crash between the exchange and the checks, the name holds the new content and the
+//!   other party's save stays under the backup name, kept, not put back (the next open cannot
+//!   tell which of the two is newer);
+//! - Windows' `ReplaceFileW` makes two renames inside one call, and a file made at the name
+//!   between them fails the call (handled by step 1's look at the disk); putting a file back on
+//!   Windows, and on a drive with no exchange, moves the name's file aside first, leaving the
+//!   name empty for that instant;
+//! - a file system with neither an exchange nor a rename that never replaces gets a look at the
+//!   name and a plain rename (logged).
 //!
 //! A target planned as absent is written by the rename that never replaces: a file made there
 //! since fails it as [`Failed::Other`].
@@ -45,7 +57,7 @@ use std::path::{Path, PathBuf};
 
 use super::temps::FileId;
 use super::{Lost, TEMP_TRIES};
-use crate::matter::backups::{backup_name, target_of};
+use crate::matter::backups::{backup_name, is_backup_name};
 
 /// What the write was planned against at its target.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -185,24 +197,22 @@ fn unsupported(err: &io::Error) -> bool {
 /// Where the displaced file went, and what is at the target.
 #[derive(Debug)]
 enum Placed {
-    /// The staged file is at the target (it should be: checked), the displaced one here.
+    /// The displaced file is here, and the staged one should be at the target (checked: a
+    /// file made since may be there instead).
     Swapped(PathBuf),
     /// The target's name is free, the displaced file here.
     Vacated(PathBuf),
-    /// The displaced file is here, and a file made since is at the target.
-    Taken(PathBuf),
 }
 
-/// Puts the staged file `temp` (identity `ours`) at `target`, planned as `planned`, by the
-/// module's steps; what was lost of the old file's metadata. `keep`: a lawyer's file whose
-/// metadata Windows keeps through `ReplaceFileW`.
+/// Puts the staged file `temp` at `target`, planned as `planned`, by the module's steps; what
+/// was lost of the old file's metadata. `keep`: a lawyer's file whose metadata Windows keeps
+/// through `ReplaceFileW`.
 pub(crate) fn replace_checked(
     calls: &dyn Calls,
     temp: &Path,
     target: &Path,
     keep: bool,
     planned: Planned,
-    ours: Option<FileId>,
     contents: &mut dyn Contents,
 ) -> Result<Lost, Failed> {
     #[cfg(feature = "test-support")]
@@ -223,20 +233,10 @@ pub(crate) fn replace_checked(
     let placed = displace(calls, temp, target, keep)?;
     #[cfg(feature = "test-support")]
     crate::test_support::at_swap(target, crate::test_support::SwapStep::After);
-    let at = At {
-        calls,
-        target,
-        ours,
-    };
+    let at = At { calls, target };
     match placed {
         Placed::Swapped(displaced) => at.swapped(&displaced, contents),
         Placed::Vacated(displaced) => at.vacated(temp, &displaced, contents),
-        Placed::Taken(displaced) => {
-            let planned = contents.planned(&displaced);
-            Err(Failed::Other {
-                kept: at.drop_or_keep(&displaced, planned),
-            })
-        }
     }
 }
 
@@ -252,7 +252,8 @@ fn displace(calls: &dyn Calls, temp: &Path, target: &Path, keep: bool) -> Result
             // or holding a file made since.
             Err(_) => match (there(&backup), there(target)) {
                 (true, false) => return Ok(Placed::Vacated(backup)),
-                (true, true) => return Ok(Placed::Taken(backup)),
+                // Both renames made, or a file made at the name since: checked as a swap.
+                (true, true) => return Ok(Placed::Swapped(backup)),
                 (false, _) => return two_step(calls, target),
             },
         }
@@ -276,24 +277,22 @@ fn two_step(calls: &dyn Calls, target: &Path) -> Result<Placed, Failed> {
     }
 }
 
-/// The target and the staged file's identity, for steps 2 and 3.
+/// The target, for steps 2 and 3.
 struct At<'a> {
     calls: &'a dyn Calls,
     target: &'a Path,
-    ours: Option<FileId>,
 }
 
 impl At<'_> {
-    /// Whether the file at `path` is the staged one: its identity, or its content.
-    fn is_ours(&self, path: &Path, contents: &mut dyn Contents) -> bool {
-        self.ours
-            .is_some_and(|ours| self.calls.id(path) == Some(ours))
-            || contents.written(path)
+    /// Whether the file at `path` holds the new content: by its bytes, never its identity (a
+    /// program can write into the staged file in place once it is at the name).
+    fn is_ours(path: &Path, contents: &mut dyn Contents) -> bool {
+        contents.written(path)
     }
 
     /// The staged file should be at the target and the displaced one at `displaced`.
     fn swapped(&self, displaced: &Path, contents: &mut dyn Contents) -> Result<Lost, Failed> {
-        let ours = self.is_ours(self.target, contents);
+        let ours = Self::is_ours(self.target, contents);
         let planned = contents.planned(displaced);
         match (ours, planned) {
             (true, true) => {
@@ -363,15 +362,29 @@ impl At<'_> {
                 if let Err(err) = calls.rename_new(self.target, &aside) {
                     return self.stuck(displaced, &err);
                 }
-                if let Err(err) = calls.rename_new(displaced, self.target) {
-                    let kept = self.keep(displaced);
-                    return Failed::TargetGone(missing(&kept, &aside, &err, &err));
+                match calls.rename_new(displaced, self.target) {
+                    Ok(()) => aside,
+                    // A save made the name again while it was free: it stays, theirs from
+                    // before is kept beside it, and what came out goes if it is the new content.
+                    Err(err) if err.kind() == io::ErrorKind::AlreadyExists => {
+                        if Self::is_ours(&aside, contents) {
+                            remove(&aside);
+                        } else {
+                            let _kept = self.keep(&aside);
+                        }
+                        return Failed::Other {
+                            kept: Some(self.keep(displaced)),
+                        };
+                    }
+                    Err(err) => {
+                        let kept = self.keep(displaced);
+                        return Failed::TargetGone(missing(&kept, &aside, &err, &err));
+                    }
                 }
-                aside
             }
             Err(err) => return self.stuck(displaced, &err),
         };
-        if self.is_ours(&out, contents) {
+        if Self::is_ours(&out, contents) {
             remove(&out);
             Failed::Other { kept: None }
         } else {
@@ -409,10 +422,7 @@ impl At<'_> {
     /// `path` under a backup name of the target, never swept ([`crate::matter::backups`]):
     /// itself when it has one already, or where it is when no rename takes it there (logged).
     fn keep(&self, path: &Path) -> PathBuf {
-        if path
-            .file_name()
-            .is_some_and(|name| target_of(name).is_some())
-        {
+        if path.file_name().is_some_and(is_backup_name) {
             return path.to_owned();
         }
         let renamed = free_backup(self.target)
