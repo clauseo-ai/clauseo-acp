@@ -18,7 +18,8 @@
 //!    sharing): its content now is unknown, so the outside-edits checkpoint cannot record it.
 //! 4. The walk is committed as the `outside-edits` checkpoint if the folder changed. A crash in
 //!    its publish leaves the ref old or new, by decision record 0007's sync order.
-//! 5. `writeback::apply`: stage, check the targets again, rename, then sync each folder once.
+//! 5. `writeback::apply`: stage, check the targets again, and put each file in place only while
+//!    its target holds the bytes the walk found (`write::swap`), then sync each folder once.
 //!    A crash while staging leaves the folder as it was (with `.clauseo-<n>.tmp` files at
 //!    worst, removed by the next write in that folder or by the host's matter worker as it opens
 //!    the matter, `recover_leftovers`); while renaming or before the folder syncs, partly
@@ -26,7 +27,9 @@
 //!    torn), recorded by nothing until the next checkpoint, which takes it as outside edits. A
 //!    retry with fresh ids writes only what still differs.
 //! 6. The `restore` checkpoint. A crash before its publish leaves the folder restored and
-//!    recorded by the next checkpoint as outside edits; a retry finds nothing to write.
+//!    recorded by the next checkpoint as outside edits; a retry finds nothing to write. A failure
+//!    of the checkpoint (its walk, its commit) is no failure of the restore, whose files are
+//!    written: it answers with the last checkpoint `Reused`, and the next checkpoint records them.
 //!
 //! [`record`] runs steps 1 to 4 alone and writes no file, so the host can log the
 //! outside-edits checkpoint, durably, before any file is written: a crash in step 5 then never
@@ -482,7 +485,8 @@ fn prepare(
 /// `ChangedSince` unless `unchanged.path` is a file the walk read (no link on the way, not held)
 /// and holds bytes `unchanged.is` takes, read from the file now, after the walk, never from the
 /// blob the walk may have reused from its stat cache (on Windows a same-length rewrite that keeps
-/// the write time passes the cache's check). The file is opened without following a link at its
+/// the write time passes the cache's check), and those bytes are the walk's blob: the one the
+/// write-back then replaces only while the file still holds it. The file is opened without following a link at its
 /// name (`write::open_to_copy`) and must be a regular file: a link swapped in after the walk is
 /// refused, never read through.
 fn still(
@@ -495,11 +499,18 @@ fn still(
     let changed = || Error::ChangedSince {
         path: unchanged.path.clone(),
     };
-    let read = walked
+    let walked_blob = walked
         .entries()
         .iter()
-        .any(|entry| entry.path == *unchanged.path && matches!(entry.state, EntryState::Read(_)));
-    if !read || walked.held().contains(unchanged.path) {
+        .find(|entry| entry.path == *unchanged.path)
+        .and_then(|entry| match entry.state {
+            EntryState::Read(blob) => Some(blob),
+            EntryState::Unread(_) | EntryState::Skipped => None,
+        });
+    let Some(walked_blob) = walked_blob else {
+        return Err(changed());
+    };
+    if walked.held().contains(unchanged.path) {
         return Err(changed());
     }
     #[cfg(feature = "test-support")]
@@ -516,13 +527,25 @@ fn still(
         },
     );
     match bytes {
+        // The bytes taken are the walk's blob too: the write-back replaces the file only while
+        // it holds that blob (`write::swap`), so what it replaces is what `is` took.
         Ok(bytes)
-            if u64::try_from(bytes.len()).is_ok_and(|len| len <= cap) && (unchanged.is)(&bytes) =>
+            if u64::try_from(bytes.len()).is_ok_and(|len| len <= cap)
+                && (unchanged.is)(&bytes)
+                && blob_of(&bytes) == walked_blob =>
         {
             Ok(())
         }
         Ok(_) | Err(_) => Err(changed()),
     }
+}
+
+/// The git blob id of `bytes`.
+fn blob_of(bytes: &[u8]) -> Oid {
+    let id = gix::objs::compute_hash(gix::hash::Kind::Sha1, gix::objs::Kind::Blob, bytes);
+    Oid(id.map_or([0; 20], |id| {
+        <[u8; 20]>::try_from(id.as_bytes()).unwrap_or([0; 20])
+    }))
 }
 
 /// See [`crate::Matter::restore_record`]: steps 1 to 4 alone.
@@ -552,20 +575,9 @@ pub(crate) fn restore(
     let restored: Vec<MatterPath> = plan.writes.iter().map(|write| write.path.clone()).collect();
     if restored.is_empty() && plan.removes.is_empty() {
         // Nothing to write: no second walk, so nothing edited meanwhile is called a restore.
-        let (last, last_commit, _) = core
-            .timeline
-            .head()
-            .ok_or_else(|| Error::history("restore", "the timeline has no checkpoint"))?;
         return Ok(Restored {
             outside_edits,
-            checkpoint: Checkpoint {
-                outcome: CheckpointOutcome::Reused(last),
-                commit: CommitId::of(last_commit),
-                changes: Vec::new(),
-                skipped: Vec::new(),
-                beside: Vec::new(),
-                left_out: Vec::new(),
-            },
+            checkpoint: reused_head(core)?,
             written: restored,
             removed: Vec::new(),
             deleted: Vec::new(),
@@ -584,12 +596,16 @@ pub(crate) fn restore(
     let ops: Vec<&Op> = ops.iter().collect();
     let applied = writeback::apply(core, folder, settings.trash.as_ref(), &ops)?;
     // 6. The restore checkpoint, of what was written even when a file was refused: the lawyer
-    // hears which (`Restored::refused`), and the restore so far can be undone.
-    let checkpoint = core.take(
-        folder,
-        settings,
-        &spec(request.checkpoint, CheckpointKind::Restore, request),
-    )?;
+    // hears which (`Restored::refused`), and the restore so far can be undone. The files are
+    // written whatever fails here: the restore succeeds with the last checkpoint `Reused`, and
+    // the next checkpoint records them as outside edits.
+    let checkpoint = match take_restore(core, folder, settings, request) {
+        Ok(checkpoint) => checkpoint,
+        Err(error) => {
+            tracing::warn!(code = %error.code(), "a restore was written but not checkpointed");
+            reused_head(core)?
+        }
+    };
     let refused = applied.unfinished.refused;
     let done = |path: &MatterPath| !refused.iter().any(|(gone, _)| gone == path);
     let restored = restored.into_iter().filter(|path| done(path)).collect();
@@ -604,6 +620,40 @@ pub(crate) fn restore(
         kept: plan.kept,
         refused,
     })
+}
+
+/// The last checkpoint, `Reused`: what a restore answers when it made no `restore` checkpoint.
+fn reused_head(core: &Core) -> Result<Checkpoint, Error> {
+    let (last, last_commit, _) = core
+        .timeline
+        .head()
+        .ok_or_else(|| Error::history("restore", "the timeline has no checkpoint"))?;
+    Ok(Checkpoint {
+        outcome: CheckpointOutcome::Reused(last),
+        commit: CommitId::of(last_commit),
+        changes: Vec::new(),
+        skipped: Vec::new(),
+        beside: Vec::new(),
+        left_out: Vec::new(),
+    })
+}
+
+/// Takes the `restore` checkpoint of `request`, after its files are written. With the
+/// `test-support` feature, first the failure `test_support::fail_after_restore_write` armed for
+/// the folder.
+fn take_restore(
+    core: &mut Core,
+    folder: &Path,
+    settings: &Settings,
+    request: &Restore<'_>,
+) -> Result<Checkpoint, Error> {
+    #[cfg(feature = "test-support")]
+    crate::test_support::after_restore_write(folder)?;
+    core.take(
+        folder,
+        settings,
+        &spec(request.checkpoint, CheckpointKind::Restore, request),
+    )
 }
 
 /// `FileFolderClash` for the first of `writes` that now meets an entry of the other kind

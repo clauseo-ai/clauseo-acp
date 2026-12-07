@@ -413,11 +413,11 @@ fn tool_paths_resolve_outside_spellings_into_the_matter() {
     );
 }
 
-/// The worker's open removes a crash's temp file on every OS, and leaves a lawyer's `.tmp` file;
-/// it puts back a crashed rewrite's backup on Windows, the one OS that makes them, and elsewhere
-/// leaves it where it is.
+/// The worker's open removes a crash's temp file and puts back a crashed rewrite's backup, on
+/// every OS (Windows makes one on each rewrite, any OS on a drive with no exchange call), and
+/// leaves a lawyer's `.tmp` file.
 #[test]
-fn the_worker_open_sweeps_temps_and_puts_back_backups_on_windows_alone() {
+fn the_worker_open_sweeps_temps_and_puts_back_backups() {
     let dir = TempDir::new("worker-backups");
     let root = dir.path();
     let folder = root.join("matter");
@@ -473,8 +473,8 @@ fn the_worker_open_sweeps_temps_and_puts_back_backups_on_windows_alone() {
     opened.send(job, 0).unwrap();
     let reply = replies.recv().unwrap();
     assert!(matches!(reply, MatterReply::Opened(Ok(_))), "{reply:?}");
-    assert_eq!(lease.exists(), cfg!(windows));
-    assert_eq!(backup.exists(), !cfg!(windows));
+    assert!(lease.exists());
+    assert!(!backup.exists());
     assert!(!temp.exists());
     assert_eq!(std::fs::read(&lawyers).unwrap(), b"mine");
     opened.stop().unwrap();

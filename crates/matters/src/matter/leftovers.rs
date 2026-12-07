@@ -13,8 +13,8 @@ use crate::write;
 /// Clears what a crash left in the folder of `matter`, from the open of the host's matter worker
 /// (the matter's one writer, before any job, so no write of its own is in flight): on every OS
 /// the temp files of an unfinished write (exactly `.clauseo-<digits>.tmp`, regular files, in the
-/// matter folder and every folder the stat cache has a file in, [`write::sweep_temps`]), and on
-/// Windows the backups (`recover_backups`). A temp file that cannot be removed (held open by
+/// matter folder and every folder the stat cache has a file in, [`write::sweep_temps`]), and the
+/// backups a rewrite made (`recover_backups`). A temp file that cannot be removed (held open by
 /// another process on Windows) stays, tried once and logged as a count; nothing here fails the
 /// open.
 ///
@@ -28,7 +28,6 @@ pub fn recover_leftovers(matter: &mut Matter) {
             write::sweep_temps(dir);
         }
     }
-    #[cfg(windows)]
     super::backups::recover_backups(matter);
 }
 

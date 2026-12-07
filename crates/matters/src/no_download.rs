@@ -18,7 +18,7 @@
 //! - `undo::edited_since`: `Matter::edited_since` (hashes of the step's targets);
 //! - `replace::read_local`: `Matter::read_local` (one file, checked with the probe first);
 //! - [`crate::scan`]: its listings (it reads no content);
-//! - `matter/backups.rs`: `recover_backups` (hashes of backups; Windows and tests).
+//! - `matter/backups.rs`: `recover_backups` (hashes of backups).
 //!
 //! The others read no file in the folder but `matter.json`: `Matter::open`, `locate`,
 //! `relink`, `changes_between`, `files_at`, `read_file`, `compare` of two checkpoints,

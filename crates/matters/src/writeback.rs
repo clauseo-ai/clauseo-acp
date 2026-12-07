@@ -19,6 +19,7 @@ use crate::walk::{self, FoundKind};
 use crate::{Error, clash, fsync, locks, write};
 
 mod deletes;
+mod planned;
 mod renames;
 #[cfg(any(target_os = "macos", all(test, target_os = "linux")))]
 mod saved;
@@ -217,8 +218,15 @@ pub(crate) fn writable(
 ///    and so are the folders step 1 made;
 /// 3. the deletions are made: each file into `trash`, or deleted for good when the trash cannot
 ///    take it and the history holds it ([`Removing`]);
-/// 4. the temp files are renamed over their targets, then each folder that got one is synced
-///    once (one sync per folder, not per file).
+/// 4. each temp file is put in place of its target only while the target holds the bytes the
+///    cache's blob names, or nothing when the cache has no entry (`write::swap`: exchanged with
+///    it, the file that came out compared by content, never by stat, and put back when it is
+///    another; step 2 is no proof, as a file can be replaced right after it); then each folder
+///    that got one is synced once (one sync per folder, not per file). Another file at a target
+///    stops the write-back with `matter.file_locked` naming it ([`apply_or_partial`]: with
+///    [`Error::ChangedSince`]), that file left at the name, the files before it written; a second
+///    file of theirs met in that instant is kept beside it under a backup name and named in
+///    [`Unfinished::left_behind`].
 ///
 /// A crash in step 1 or 2 leaves the folder's files as they were, with `.clauseo-<n>.tmp` files
 /// beside them at worst (excluded from every checkpoint, and removed by the next write in that
@@ -260,7 +268,14 @@ pub(crate) fn apply(
     trash: &dyn Trash,
     ops: &[&Op],
 ) -> Result<Deleted, Error> {
-    apply_or_partial(core, folder, trash, ops).map_err(|failed| failed.error)
+    apply_or_partial(core, folder, trash, ops).map_err(|failed| {
+        // Another file at a target: what a stat that moved since the cache says too.
+        if let Error::ChangedSince { path } = failed.error {
+            Error::FileLocked { paths: vec![path] }
+        } else {
+            failed.error
+        }
+    })
 }
 
 /// What [`apply`] deleted.
@@ -296,8 +311,9 @@ pub(crate) struct Unfinished {
     pub(crate) owner_only: Vec<MatterPath>,
     /// Temp files (`.clauseo-<n>.tmp`) still in a folder written to: ones that could not be
     /// removed (a folder that denies deleting its files, a file a crash left that an agent
-    /// linked to another), or, on Windows, a temp file holding the new content of a file the
-    /// folder lost during the write.
+    /// linked to another), or a temp file holding the new content of a file the folder lost
+    /// during the write. And another party's file a replacement met and kept under a backup
+    /// name beside its target (`write::swap`).
     pub(crate) left_behind: Vec<MatterPath>,
     /// Files neither renamed over nor written in place, or whose delete was refused, and why
     /// ([`renames::rename_all`], [`deletes::delete_all`]): each as it was, while the files after
@@ -318,15 +334,24 @@ pub(crate) fn apply_or_partial(
 ) -> Result<Deleted, Failed> {
     let mut dirs = std::collections::BTreeSet::new();
     let mut unfinished = Unfinished::default();
+    let mut kept = Vec::new();
     let result = write_all(
         core,
         folder,
         trash,
         ops,
         &mut dirs,
-        &mut unfinished.owner_only,
-        &mut unfinished.refused,
+        &mut unfinished,
+        &mut kept,
     );
+    // Another party's files kept beside their targets: named too.
+    for file in &kept {
+        let rel = file.strip_prefix(folder).unwrap_or(file);
+        if let Some(path) = rel.to_str() {
+            let path = path.replace('\\', "/");
+            unfinished.left_behind.extend(MatterPath::new(&path).ok());
+        }
+    }
     // Every temp file is renamed or dropped by now: what is left could not go.
     for dir in &dirs {
         let rel = dir.strip_prefix(folder).unwrap_or(Path::new(""));
@@ -391,16 +416,17 @@ type Written = (Vec<MatterPath>, Removals, Vec<MatterPath>);
 
 /// [`apply_or_partial`]'s steps: the deletions made, their count and those deleted for good, or
 /// the error and whether the folder changed. `dirs` gets each folder a write stages into;
-/// `owner_only` each file renamed into place whose step after the rename failed. Every staged
-/// file is renamed or dropped (its temp file removed) when it returns.
+/// `unfinished` each file renamed into place whose step after the rename failed and each file
+/// refused; `kept` each file of another party's kept under a backup name. Every staged file is
+/// renamed or dropped (its temp file removed) when it returns.
 fn write_all(
     core: &Core,
     folder: &Path,
     trash: &dyn Trash,
     ops: &[&Op],
     dirs: &mut std::collections::BTreeSet<PathBuf>,
-    owner_only: &mut Vec<MatterPath>,
-    refused: &mut Vec<(MatterPath, crate::RefusedBecause)>,
+    unfinished: &mut Unfinished,
+    kept: &mut Vec<PathBuf>,
 ) -> Result<Written, (Error, bool)> {
     let unchanged = |error| (error, false);
     let changed = |error| (error, true);
@@ -420,6 +446,7 @@ fn write_all(
     let mut removing = Removing::new(trash);
     // A delete or a rename made: a failure from here on leaves the folder changed.
     let mut any_change = false;
+    let refused = &mut unfinished.refused;
     let deleted = deletes::delete_all(core, folder, ops, &mut removing, refused, &mut any_change)?;
     // Every rename, then each folder synced once: the renames are durable before the
     // checkpoint that follows records them.
@@ -427,9 +454,10 @@ fn write_all(
     let mut tally = renames::Tally {
         any_change: &mut any_change,
         lost: &mut lost.0,
-        owner_only,
+        owner_only: &mut unfinished.owner_only,
         refused,
         of: ops.len(),
+        kept,
     };
     renames::rename_all(core, folder, staged, &mut tally)?;
     // macOS: the syncs above reach the drive but not past its cache, and the checkpoint's
@@ -469,7 +497,7 @@ fn stage_all<'a>(
     ops: &[&'a Op],
     made: &mut Vec<PathBuf>,
     swept: &mut std::collections::BTreeSet<PathBuf>,
-) -> Result<Vec<(&'a MatterPath, write::Staged)>, Error> {
+) -> Result<Vec<(&'a MatterPath, Oid, write::Staged)>, Error> {
     let mut staged = Vec::new();
     for &op in ops {
         if let Op::Write(path, blob) = op {
@@ -483,7 +511,7 @@ fn stage_all<'a>(
             let file = write::stage(&abs, &mut |file| {
                 core.history.read_blob(*blob, path.as_str(), file).map(drop)
             })?;
-            staged.push((path, file));
+            staged.push((path, *blob, file));
         }
     }
     let moved = moved_since(core, folder, ops)?;

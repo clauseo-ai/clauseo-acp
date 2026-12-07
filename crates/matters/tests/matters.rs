@@ -174,3 +174,7 @@ mod restore_record;
 #[cfg(test)]
 #[path = "matters/bring_in.rs"]
 mod bring_in;
+
+#[cfg(test)]
+#[path = "matters/writeback_race.rs"]
+mod writeback_race;

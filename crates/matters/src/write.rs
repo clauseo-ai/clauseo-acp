@@ -310,8 +310,7 @@ mod macos;
 #[cfg(all(test, target_os = "macos"))]
 pub(crate) use macos::{acl_text, clear_acl, deny_everyone_delete};
 
-#[cfg(any(windows, test))]
-mod replace_keeping;
+mod swap;
 
 mod temps;
 
@@ -412,7 +411,8 @@ mod rename;
 
 #[cfg(any(target_os = "macos", all(test, target_os = "linux")))]
 pub(crate) use rename::SavedCopy;
-pub(crate) use rename::again_while_denied;
+pub(crate) use rename::{Check, again_while_denied};
+pub(crate) use swap::{Contents, Planned};
 
 /// Writes what `fill` writes to a new temp file in `target`'s folder, named `.clauseo-<n>.tmp`
 /// (excluded from every checkpoint), and syncs it. Never touches `target` itself; the temp file
@@ -469,33 +469,12 @@ fn stage_as(
     Ok(staged)
 }
 
-/// `ReplaceFileW`'s shape: `(replaced, replacement, backup)`.
-type ReplaceFn = dyn Fn(&Path, &Path, &Path) -> io::Result<()>;
-
-#[cfg(any(windows, test))]
-use replace_keeping::Failed;
-
-/// Elsewhere a failed rename is the one failure: the target is as it was.
-#[cfg(not(any(windows, test)))]
-#[derive(Debug)]
-struct Failed(io::Error);
-
-#[cfg(not(any(windows, test)))]
-impl Failed {
-    fn into_error(self) -> io::Error {
-        self.0
-    }
-}
-
-/// The plain rename of `temp` over `target`; a failure leaves the target as it was.
-fn plain_rename(temp: &Path, target: &Path) -> Result<Lost, Failed> {
-    #[cfg(any(windows, test))]
-    let failed = Failed::Unchanged;
-    #[cfg(not(any(windows, test)))]
-    let failed = Failed;
+/// The plain rename of `temp` over `target` (one of Clauseo's own files); a failure leaves the
+/// target as it was.
+fn plain_rename(temp: &Path, target: &Path) -> Result<Lost, swap::Failed> {
     rename(temp, target)
         .map(|()| Lost::default())
-        .map_err(failed)
+        .map_err(swap::Failed::Unchanged)
 }
 
 #[cfg(test)]

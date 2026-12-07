@@ -1,7 +1,9 @@
-//! Step 4 of [`super::apply`]: every staged file renamed over its target, or written in place
-//! where the rename is refused (`write::Staged::rename_or_in_place`, macOS), and a file refused
-//! either way passed over, so the files after it are still written; then each folder that got
-//! one is synced once.
+//! Step 4 of [`super::apply`]: every staged file put in place of its target only while the
+//! target holds the bytes the write was planned against (`write::Staged::rename_checked`), or
+//! written in place where the rename is refused (`write::Staged::rename_or_in_place`, macOS),
+//! and a file refused either way passed over, so the files after it are still written; then each
+//! folder that got one is synced once. A target that holds another file stops the renames with
+//! [`Error::ChangedSince`] naming it.
 
 use std::collections::BTreeSet;
 use std::io;
@@ -9,7 +11,11 @@ use std::path::{Path, PathBuf};
 
 use clauseo_protocol::MatterPath;
 
+use super::planned::Hashed;
 use crate::checkpoint::Core;
+use crate::history::Oid;
+use crate::stat::EntryState;
+use crate::write::{Check, Planned};
 use crate::{Error, RefusedBecause, write};
 
 /// What the renames did besides their folders: the caller's tallies.
@@ -24,6 +30,19 @@ pub(super) struct Tally<'a> {
     pub(super) refused: &'a mut Vec<(MatterPath, RefusedBecause)>,
     /// How many files the write-back writes or deletes: [`Error::PartlyWritten`]'s `of`.
     pub(super) of: usize,
+    /// Another party's files a rename met and kept under a backup name beside the target.
+    pub(super) kept: &'a mut Vec<std::path::PathBuf>,
+}
+
+/// What the write of `path` is planned against, by the stat cache of the checkpoint the caller
+/// just committed: no file, or a file whose blob is known (`None`: one not read, which nothing
+/// passes).
+fn planned(core: &Core, path: &MatterPath) -> (Planned, Option<Oid>) {
+    match core.cache.get(path.as_str()).map(|entry| entry.state) {
+        None => (Planned::Absent, None),
+        Some(EntryState::Read(blob)) => (Planned::Present, Some(blob)),
+        Some(EntryState::Unread(_) | EntryState::Skipped) => (Planned::Present, None),
+    }
 }
 
 /// Renames (or writes in place) every file of `staged`, in order, and syncs each folder that got
@@ -35,28 +54,37 @@ pub(super) struct Tally<'a> {
 pub(super) fn rename_all(
     core: &Core,
     folder: &Path,
-    staged: Vec<(&MatterPath, write::Staged)>,
+    staged: Vec<(&MatterPath, Oid, write::Staged)>,
     tally: &mut Tally<'_>,
 ) -> Result<(), (Error, bool)> {
     let mut synced = BTreeSet::new();
-    for (path, file) in staged {
+    for (path, written, file) in staged {
         #[cfg(feature = "test-support")]
         if let Some(because) = crate::test_support::refused_at_write(&folder.join(path.as_str())) {
             tally.refused.push((path.clone(), because));
             drop(file);
             continue;
         }
-        #[cfg(any(target_os = "macos", all(test, target_os = "linux")))]
-        let renamed = file.rename_or_in_place(&mut super::saved::Saved {
-            core,
-            path,
-            blob: None,
-        });
-        #[cfg(not(any(target_os = "macos", all(test, target_os = "linux"))))]
-        let renamed = {
-            let _ = core;
-            file.rename()
+        let (planned, blob) = planned(core, path);
+        let mut contents = Hashed {
+            planned: blob,
+            written,
         };
+        let check = Check {
+            planned,
+            contents: &mut contents,
+        };
+        #[cfg(any(target_os = "macos", all(test, target_os = "linux")))]
+        let renamed = file.rename_or_in_place(
+            &mut super::saved::Saved {
+                core,
+                path,
+                blob: None,
+            },
+            check,
+        );
+        #[cfg(not(any(target_os = "macos", all(test, target_os = "linux"))))]
+        let renamed = file.rename_checked(check);
         let failed = match renamed {
             Ok(renamed) => {
                 *tally.any_change = true;
@@ -69,6 +97,13 @@ pub(super) fn rename_all(
             }
             Err(failed) => failed,
         };
+        if failed.other {
+            // Another file at the name: it stays, and so does the rest of the folder.
+            tally.kept.extend(failed.kept);
+            sync_all(&synced);
+            let error = Error::ChangedSince { path: path.clone() };
+            return Err((error, *tally.any_change));
+        }
         if let Some(put_back) = failed.torn {
             sync_all(&synced);
             let error = partly_written(failed.error, path, put_back, tally.of);

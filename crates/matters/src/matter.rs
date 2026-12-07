@@ -4,7 +4,6 @@
 
 mod aside;
 pub use aside::set_aside_marker;
-#[cfg(any(windows, test, feature = "test-support"))]
 pub(crate) mod backups;
 mod discard;
 mod documents;

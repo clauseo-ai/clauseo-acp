@@ -1,14 +1,14 @@
-//! A staged file renamed over its target ([`Staged::rename`]), or written in place where the
-//! rename is refused (`Staged::rename_or_in_place`, macOS); on Windows a refused rename is
-//! tried again after a short wait first ([`again_while_denied`]).
+//! A staged file renamed over its target: a lawyer's file only while it holds the bytes the
+//! write was planned against ([`Staged::rename_checked`], `super::swap`), or written in place
+//! where the rename is refused (`Staged::rename_or_in_place`, macOS); on Windows a refused
+//! rename is tried again after a short wait first ([`again_while_denied`]).
 
 #[cfg(any(target_os = "macos", all(test, target_os = "linux")))]
 use std::fs::File;
 use std::io;
 
-#[cfg(any(windows, test))]
-use super::replace_keeping;
-use super::{Failed, Lost, ReplaceFn, Staged, plain_rename};
+use super::swap::{self, Contents, Failed, Planned};
+use super::{Lost, Staged, plain_rename};
 #[cfg(test)]
 use super::{injected, refusing};
 use crate::{Error, fsync};
@@ -17,15 +17,34 @@ use crate::{Error, fsync};
 #[derive(Debug)]
 pub(crate) struct RenameFailed {
     pub(crate) error: Error,
-    /// The target is not there any more: the folder changed. The temp file, which holds the new
-    /// content, is kept (Windows, after a failed `ReplaceFileW` that moved the old file away);
-    /// or a write in place failed part way and was not put back ([`Self::torn`]).
+    /// The target is not as planned and could not be put right: the folder changed. The temp
+    /// file, which holds the new content, is kept; or a write in place failed part way and was
+    /// not put back ([`Self::torn`]).
     pub(crate) changed: bool,
     /// The write in place was refused, and why: the target is as it was.
     pub(crate) refused: Option<crate::RefusedBecause>,
     /// The write in place failed after it began (`Staged::rename_or_in_place`): whether the
     /// version from before was put back, so the target is as it was. `error` is the write's.
     pub(crate) torn: Option<bool>,
+    /// Another file than planned was at the target (`super::swap`): the write backed out and
+    /// the target holds that file.
+    pub(crate) other: bool,
+    /// With [`Self::other`]: the backup name a second file of theirs was kept under, if any.
+    pub(crate) kept: Option<std::path::PathBuf>,
+}
+
+impl RenameFailed {
+    /// A failure with the target as it was.
+    fn unchanged(error: Error) -> Self {
+        Self {
+            error,
+            changed: false,
+            refused: None,
+            torn: None,
+            other: false,
+            kept: None,
+        }
+    }
 }
 
 /// A staged file renamed into place ([`Staged::rename`]).
@@ -55,6 +74,28 @@ pub(crate) trait SavedCopy {
     fn write_back(&mut self, file: &mut File) -> io::Result<u64>;
 }
 
+/// What a lawyer's file must hold for [`Staged::rename_checked`] to replace it.
+pub(crate) struct Check<'a> {
+    /// A file planned at the target, or none.
+    pub(crate) planned: Planned,
+    /// The content checks of the displaced file and of the new one.
+    pub(crate) contents: &'a mut dyn Contents,
+}
+
+/// The content checks of a write with nothing planned against: every file passes. Tests alone
+/// replace a lawyer's file this way ([`Staged::rename`]).
+struct Unchecked;
+
+impl Contents for Unchecked {
+    fn planned(&mut self, _: &std::path::Path) -> bool {
+        true
+    }
+
+    fn written(&mut self, _: &std::path::Path) -> bool {
+        true
+    }
+}
+
 impl Staged {
     /// Renames the temp file over the target, then syncs the folder. Never truncates the
     /// target in place.
@@ -64,34 +105,37 @@ impl Staged {
     }
 
     /// Renames the temp file over the target without syncing the folder; returns the folder,
-    /// which the caller syncs (once for many renames in it) before relying on the rename. A
-    /// lawyer's file on Windows goes in by `ReplaceFileW` ([`replace_keeping`]).
+    /// which the caller syncs (once for many renames in it) before relying on the rename. One of
+    /// Clauseo's own files ([`super::replace`]) by the plain rename; a lawyer's file
+    /// ([`super::stage`]) by `super::swap` with nothing compared, which the write-back never
+    /// does ([`Self::rename_checked`]): tests alone.
     pub(crate) fn rename(self) -> Result<Renamed, RenameFailed> {
-        #[cfg(windows)]
-        let replace: Option<&ReplaceFn> = Some(&super::windows::replace_file);
-        #[cfg(not(windows))]
-        let replace: Option<&ReplaceFn> = None;
-        self.rename_with(replace, None)
+        self.rename_with(&swap::Os, None, None)
     }
 
-    /// [`Self::rename`]; a lawyer's file the rename may not replace (macOS: its ACL denies
-    /// `delete`) is written in place instead, once `saved` confirms the history holds what it
-    /// has now, and put back by `saved` if that write fails part way (`super::in_place`).
+    /// [`Self::rename`] of a lawyer's file, replacing it only while it holds what `check` plans
+    /// (`super::swap`): another file there fails it with [`RenameFailed::other`] set. macOS takes
+    /// [`Self::rename_or_in_place`] instead.
+    #[cfg(not(any(target_os = "macos", all(test, target_os = "linux"))))]
+    pub(crate) fn rename_checked(self, check: Check<'_>) -> Result<Renamed, RenameFailed> {
+        self.rename_with(&swap::Os, None, Some(check))
+    }
+
+    /// [`Self::rename_checked`]; a lawyer's file the rename may not replace (macOS: its ACL
+    /// denies `delete`) is written in place instead, once `saved` confirms the history holds
+    /// what it has now, and put back by `saved` if that write fails part way (`super::in_place`).
     #[cfg(any(target_os = "macos", all(test, target_os = "linux")))]
     pub(crate) fn rename_or_in_place(
         self,
         saved: &mut dyn SavedCopy,
+        check: Check<'_>,
     ) -> Result<Renamed, RenameFailed> {
-        #[cfg(windows)]
-        let replace: Option<&ReplaceFn> = Some(&super::windows::replace_file);
-        #[cfg(not(windows))]
-        let replace: Option<&ReplaceFn> = None;
-        self.rename_with(replace, Some(saved))
+        self.rename_with(&swap::Os, Some(saved), Some(check))
     }
 
-    /// [`Self::rename`], with `replace` (`ReplaceFileW`, or a simulation of it in tests) for a
-    /// lawyer's file, or the plain rename. On Windows a rename refused with an access denied is
-    /// tried again after each short wait ([`again_while_denied`]) before it fails.
+    /// [`Self::rename`] by `calls` (the OS's, or a simulation in tests), checked by `check` for
+    /// a lawyer's file. On Windows a rename refused with an access denied is tried again after
+    /// each short wait ([`again_while_denied`]) before it fails.
     #[cfg_attr(
         not(any(target_os = "macos", all(test, target_os = "linux"))),
         expect(
@@ -101,8 +145,9 @@ impl Staged {
     )]
     pub(super) fn rename_with(
         mut self,
-        replace: Option<&ReplaceFn>,
+        calls: &dyn swap::Calls,
         saved: Option<&mut dyn SavedCopy>,
+        check: Option<Check<'_>>,
     ) -> Result<Renamed, RenameFailed> {
         let dir = self.target.parent().unwrap_or(&self.target).to_owned();
         let Some(temp) = self.temp.take() else {
@@ -115,40 +160,40 @@ impl Staged {
         #[cfg(test)]
         if let Err(err) = injected("rename") {
             self.temp = Some(temp);
-            return Err(RenameFailed {
-                error: Error::io("rename", &self.target, err),
-                changed: false,
-                refused: None,
-                torn: None,
-            });
+            return Err(RenameFailed::unchanged(Error::io(
+                "rename",
+                &self.target,
+                err,
+            )));
         }
-        let once = || -> Result<Lost, Failed> {
-            #[cfg(any(windows, test))]
-            let renamed = match replace {
-                #[cfg(test)]
-                _ if self.keep && refusing() => {
-                    Err(Failed::Unchanged(io::ErrorKind::PermissionDenied.into()))
-                }
-                Some(replace) if self.keep => {
-                    replace_keeping::replace_keeping(&temp, &self.target, replace)
-                }
-                _ => plain_rename(&temp, &self.target),
-            };
-            #[cfg(not(any(windows, test)))]
-            let renamed = {
-                // Only Windows keeps metadata at the rename; elsewhere `stage` copied it.
-                let _ = (replace, self.keep);
-                plain_rename(&temp, &self.target)
-            };
-            renamed
+        // Unchecked: whatever is at the name now is what it replaces.
+        let unplanned = || match std::fs::symlink_metadata(&self.target) {
+            Err(err) if err.kind() == io::ErrorKind::NotFound => Planned::Absent,
+            Ok(_) | Err(_) => Planned::Present,
         };
-        let renamed = again_while_denied(once, |failed| match failed {
-            #[cfg(any(windows, test))]
-            Failed::TargetGone(_) => false,
-            #[cfg(any(windows, test))]
+        let (planned, mut unchecked) = (
+            check.as_ref().map_or_else(unplanned, |check| check.planned),
+            Unchecked,
+        );
+        let contents: &mut dyn Contents = match check {
+            Some(check) => check.contents,
+            None => &mut unchecked,
+        };
+        let (keep, ours) = (self.keep, self.id);
+        let mut once = || -> Result<Lost, Failed> {
+            #[cfg(test)]
+            if keep && refusing() {
+                return Err(Failed::Unchanged(io::ErrorKind::PermissionDenied.into()));
+            }
+            if keep {
+                swap::replace_checked(calls, &temp, &self.target, true, planned, ours, contents)
+            } else {
+                plain_rename(&temp, &self.target)
+            }
+        };
+        let renamed = again_while_denied(&mut once, |failed| match failed {
             Failed::Unchanged(err) => err.kind() == io::ErrorKind::PermissionDenied,
-            #[cfg(not(any(windows, test)))]
-            Failed(err) => err.kind() == io::ErrorKind::PermissionDenied,
+            Failed::TargetGone(_) | Failed::Other { .. } => false,
         });
         match renamed {
             Ok(lost) => {
@@ -163,18 +208,41 @@ impl Staged {
                     owner_only: unfinished.is_some(),
                 })
             }
-            #[cfg(any(windows, test))]
-            Err(replace_keeping::Failed::TargetGone(err)) => {
-                // The temp file stays: it holds the new content, and the old file is not there.
+            Err(Failed::TargetGone(err)) => {
+                // The temp file stays: it holds the new content, and the target is not as it
+                // was.
                 Err(RenameFailed {
                     error: Error::io("replace; the folder changed", &self.target, err),
                     changed: true,
                     refused: None,
                     torn: None,
+                    other: false,
+                    kept: None,
                 })
             }
-            Err(failed) => {
-                let err = failed.into_error();
+            Err(Failed::Other { kept }) => {
+                // The temp file goes as `self` drops, but only while its name still holds the
+                // staged file: after an exchange the name holds what came out of the target.
+                if self
+                    .id
+                    .is_some_and(|id| swap::Calls::id(calls, &temp) == Some(id))
+                {
+                    self.temp = Some(temp);
+                }
+                Err(RenameFailed {
+                    error: Error::io(
+                        "replace; another file is at the name",
+                        &self.target,
+                        io::ErrorKind::AlreadyExists.into(),
+                    ),
+                    changed: false,
+                    refused: None,
+                    torn: None,
+                    other: true,
+                    kept,
+                })
+            }
+            Err(Failed::Unchanged(err)) => {
                 #[cfg(any(target_os = "macos", all(test, target_os = "linux")))]
                 if let Some(saved) = saved
                     && self.keep
@@ -185,12 +253,11 @@ impl Staged {
                 #[cfg(not(any(target_os = "macos", all(test, target_os = "linux"))))]
                 let _ = saved;
                 self.temp = Some(temp);
-                Err(RenameFailed {
-                    error: Error::io("rename", &self.target, err),
-                    changed: false,
-                    refused: None,
-                    torn: None,
-                })
+                Err(RenameFailed::unchanged(Error::io(
+                    "rename",
+                    &self.target,
+                    err,
+                )))
             }
         }
     }

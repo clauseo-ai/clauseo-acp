@@ -105,8 +105,11 @@ fn a_failed_restore_commit_keeps_the_writer_and_is_retried() {
 
     rig.fail(1, |event| matches!(event, DomainEvent::VersionRestored(_)));
     assert!(
-        rig.dispatch(20, restore).is_err(),
-        "the command gets the failure"
+        matches!(
+            rig.dispatch(20, restore),
+            Ok(CommandOutcome::VersionRestored { .. })
+        ),
+        "the files are written: the command hears so, never a failure"
     );
     let brief = std::fs::read_to_string(rig.scratch_file("brief.txt")).unwrap();
     assert_eq!(brief, "The lease ends in June.", "R8 restored the file");
@@ -127,8 +130,11 @@ fn a_restore_commit_failing_twice_still_notes_the_files() {
 
     rig.fail(2, |event| matches!(event, DomainEvent::VersionRestored(_)));
     assert!(
-        rig.dispatch(20, restore).is_err(),
-        "the command gets the failure"
+        matches!(
+            rig.dispatch(20, restore),
+            Ok(CommandOutcome::VersionRestored { .. })
+        ),
+        "the files are written: the command hears so, never a failure"
     );
     rig.settle_commits();
     assert_eq!(restores(&mut rig), 0, "neither commit landed");

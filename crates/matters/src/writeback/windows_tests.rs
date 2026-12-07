@@ -178,10 +178,11 @@ fn cached(matter: &mut Matter, name: &str, text: &str) -> PathBuf {
     let file = matter.folder.join(name);
     put_text(&file, text);
     let stat = Stat::from_metadata(&std::fs::symlink_metadata(&file).unwrap());
+    let state = EntryState::Read(blob(matter, text));
     matter.core.cache.entries.push(CacheEntry {
         path: path(name),
         stat,
-        state: EntryState::Skipped,
+        state,
     });
     file
 }

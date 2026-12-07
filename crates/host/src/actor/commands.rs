@@ -435,6 +435,11 @@ pub(super) fn command_committed(
         (AfterCommand::Turn(tag), outcome) => turn::committed(actor, tag, outcome),
         (AfterCommand::Restore(matter), outcome) => {
             turn::restore_committed(actor, matter, outcome.is_ok());
+            // The files are written whether or not the log took them (a restore, an undo of a
+            // Word write, a Word decision): the command answers what was done, and the log is
+            // sent again (`turn::restore`).
+            actor.finish_command(id, Ok(answer));
+            return;
         }
     }
     let result = outcome

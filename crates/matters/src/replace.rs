@@ -114,9 +114,10 @@ pub(crate) fn replace(
             // 6. The revisions checkpoint.
             Ok(_deleted) => break after_write(take_revisions(core, folder, settings, request)),
             // A write in place that failed part way: never a success, whether the file was put
-            // back as it was or may be torn (the version before, `before`, holds it).
+            // back as it was or may be torn (the version before, `before`, holds it). Or another
+            // file than the walk's was at the name as the new one went in: it stays there.
             Err(Failed {
-                error: error @ Error::PartlyWritten { .. },
+                error: error @ (Error::PartlyWritten { .. } | Error::ChangedSince { .. }),
                 ..
             }) => return Err(error),
             // Written, then a sync failed: no checkpoint over a rename that may not last. Only

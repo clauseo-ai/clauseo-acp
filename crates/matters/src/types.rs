@@ -375,7 +375,9 @@ pub struct Restored {
     /// The checkpoint of unrecorded edits taken before writing, if the folder had changed.
     pub outside_edits: Option<Checkpoint>,
     /// The `restore` checkpoint. `Created` when files were written. `Reused` when nothing
-    /// needed writing: no `restore` checkpoint exists, and the id is the last checkpoint's
+    /// needed writing, or when the files were written and the checkpoint after them failed
+    /// (`written` then names them, and the next checkpoint records them as outside edits): no
+    /// `restore` checkpoint exists, and the id is the last checkpoint's
     /// (the `outside-edits` one when `outside_edits` is `Some`). The host then records only
     /// the outside edits, if any (`OutsideEdits` and its `CheckpointRecorded`), and neither a
     /// `CheckpointRecorded` of kind `Restore` nor `VersionRestored`, whose `checkpoint` is
