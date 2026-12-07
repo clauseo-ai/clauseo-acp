@@ -44,7 +44,11 @@
 //!   Windows, and on a drive with no exchange, moves the name's file aside first, leaving the
 //!   name empty for that instant;
 //! - a file system with neither an exchange nor a rename that never replaces gets a look at the
-//!   name and a plain rename (logged).
+//!   name and a plain rename (logged);
+//! - a file another program kept beside the name is counted in the log, not shown to the lawyer;
+//!   the next open removes it only if the history holds its bytes. A staged file a crash left
+//!   before the exchange holds the new content, which the history holds: the next open removes
+//!   it, or puts it at the name if nothing is there.
 //!
 //! A target planned as absent is written by the rename that never replaces: a file made there
 //! since fails it as [`Failed::Other`].
@@ -342,6 +346,12 @@ impl At<'_> {
             }
             Err(err) => match calls.rename_new(displaced, self.target) {
                 Ok(()) => Err(Failed::Unchanged(err)),
+                // A file made at the name meanwhile: it stays, and the old bytes (which the
+                // history holds) go.
+                Err(back) if back.kind() == io::ErrorKind::AlreadyExists => {
+                    remove(displaced);
+                    Err(Failed::Other { kept: None })
+                }
                 Err(back) => Err(Failed::TargetGone(missing(displaced, temp, &back, &err))),
             },
         }

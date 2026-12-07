@@ -68,11 +68,11 @@ pub(super) fn rename_all(
         }
         let (planned, blob) = planned(core, path);
         if planned == Planned::Present && blob.is_none() {
-            // A file the last checkpoint did not read (over the cap, or cloud-only): nothing to
-            // compare with, so it is not replaced, and never read here (no download).
+            // A file the last checkpoint did not read (over the cap, or cloud-only): no saved
+            // copy to compare with, so it is not replaced, and never read here (no download).
             tally
                 .refused
-                .push((path.clone(), RefusedBecause::ChangedWhileWriting));
+                .push((path.clone(), RefusedBecause::SavedCopyUnconfirmed));
             drop(file);
             continue;
         }

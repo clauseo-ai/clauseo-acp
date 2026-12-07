@@ -222,10 +222,13 @@ impl Staged {
             }
             Err(Failed::Other { kept }) => {
                 // The temp file goes as `self` drops, but only while its name still holds the
-                // staged file: after an exchange the name holds what came out of the target.
-                if self
-                    .id
-                    .is_some_and(|id| swap::Calls::id(calls, &temp) == Some(id))
+                // staged file untouched: after an exchange the name holds what came out of the
+                // target, and a file kept there is another program's, never removed.
+                let kept_here = kept.as_deref() == Some(temp.as_path());
+                if !kept_here
+                    && self
+                        .id
+                        .is_some_and(|id| swap::Calls::id(calls, &temp) == Some(id))
                 {
                     self.temp = Some(temp);
                 }

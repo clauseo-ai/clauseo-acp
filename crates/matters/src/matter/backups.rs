@@ -219,7 +219,8 @@ fn one(dir: &Path, backup: &Found, target: &Path, done: &mut Recovered) {
     }
     match std::fs::symlink_metadata(target) {
         Err(err) if err.kind() == io::ErrorKind::NotFound => {
-            match write::rename(&backup.path, target).and_then(|()| fsync::sync_dir(dir)) {
+            // Never over a file made at the name since the look above.
+            match write::rename_new(&backup.path, target).and_then(|()| fsync::sync_dir(dir)) {
                 Ok(()) => done.put_back += 1,
                 Err(_) => done.failed += 1,
             }

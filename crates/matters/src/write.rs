@@ -89,6 +89,12 @@ pub(crate) fn remove_dir_all(path: &Path) -> io::Result<()> {
     std::fs::remove_dir_all(path)
 }
 
+/// Renames `from` to `to` only while nothing is at `to`; "already exists" otherwise
+/// (`swap::Calls::rename_new`).
+pub(crate) fn rename_new(from: &Path, to: &Path) -> io::Result<()> {
+    swap::Calls::rename_new(&swap::Os, from, to)
+}
+
 /// `fs::rename`.
 pub(crate) fn rename(from: &Path, to: &Path) -> io::Result<()> {
     std::fs::rename(from, to)
