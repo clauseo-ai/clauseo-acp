@@ -48,8 +48,8 @@ const RG: &str = "rg.exe";
 const LIFECYCLE: &str = "clauseo_agents::lifecycle";
 
 /// Codex's Windows layouts in an install folder, each with its `rg.exe`'s SHA-256. Both are the
-/// official ripgrep 15.2.0, as `@openai/codex` 0.171.0 ships it, unchanged since 0.162.1 (the
-/// tarballs `codex-0.171.0-win32-x64.tgz` and `codex-0.171.0-win32-arm64.tgz` from
+/// official ripgrep 15.2.0, as `@openai/codex` 0.177.4 ships it, unchanged since 0.162.1 (the
+/// tarballs `codex-0.177.4-win32-x64.tgz` and `codex-0.177.4-win32-arm64.tgz` from
 /// registry.npmjs.org, whose integrity is the lock's), byte for byte the `rg.exe` of
 /// BurntSushi/ripgrep's release zips `ripgrep-15.2.0-x86_64-pc-windows-msvc.zip` and
 /// `ripgrep-15.2.0-aarch64-pc-windows-msvc.zip`. Update them with every Codex bump.
@@ -57,11 +57,11 @@ const LIFECYCLE: &str = "clauseo_agents::lifecycle";
 const LAYOUTS: [(&str, &str); 2] = [
     (
         "node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc",
-        "14231169855ec5205cf5a1b6f1db358ff4aed4247c86b69ce8aae647c77f6680",
+        "a140ac0ec5346e6aa59e13bdb09f001237632bafcede54c13b885e08efcecf64",
     ),
     (
         "node_modules/@openai/codex-win32-arm64/vendor/aarch64-pc-windows-msvc",
-        "d33a29a9ef03c9f4c03be9e8d88498e6e2d2e566d64cdbdef97f9afc8f13120c",
+        "ce4647f65e8b7470eff4915df928d4a1760b5f6ed0a35e24d3b1e28b5db61eb9",
     ),
 ];
 
@@ -69,7 +69,7 @@ const LAYOUTS: [(&str, &str); 2] = [
 /// override another Codex, since a stale hash quietly turns SAC's protection off: re-hash both
 /// `rg.exe` (`.github/scripts/engine-watch.mjs` does, with every bump) and update both.
 #[cfg(test)]
-const LAYOUTS_CODEX: &str = "0.171.0";
+const LAYOUTS_CODEX: &str = "0.177.4";
 
 /// Smart App Control's state: `VerifiedAndReputablePolicyState` under
 /// `HKLM\SYSTEM\CurrentControlSet\Control\CI\Policy`.

@@ -18,7 +18,7 @@ pub(super) const PINS_LOCK: &str = include_str!("../../../limits/tests/live/pack
 /// lock changes and this does not: measure the sizes again, then update both. Only that test
 /// reads it.
 #[cfg(test)]
-pub(super) const SIZES_STAMP: &str = "4fed27d94322ac11";
+pub(super) const SIZES_STAMP: &str = "0c2d18363af29c3b";
 
 /// Download and unpacked bytes of one agent's packages for one platform, measured from the
 /// registry for the lock [`SIZES_STAMP`] names (Linux rows are glibc's; musl uses them too).
@@ -27,55 +27,55 @@ const SIZES: [(&str, Os, Arch, u64, u64); 12] = [
         "claude-acp",
         Os::Darwin,
         Arch::Arm64,
-        183_506_520,
-        432_647_028,
+        157_712_714,
+        368_713_529,
     ),
     (
         "claude-acp",
         Os::Darwin,
         Arch::X64,
-        190_409_080,
-        447_899_996,
+        157_000_795,
+        348_536_657,
     ),
-    ("claude-acp", Os::Win32, Arch::X64, 197_609_077, 456_981_404),
+    ("claude-acp", Os::Win32, Arch::X64, 166_326_796, 359_357_441),
     (
         "claude-acp",
         Os::Win32,
         Arch::Arm64,
-        191_311_883,
-        438_146_468,
+        169_301_851,
+        380_296_201,
     ),
-    ("claude-acp", Os::Linux, Arch::X64, 194_502_363, 449_805_849),
+    ("claude-acp", Os::Linux, Arch::X64, 163_228_553, 355_550_934),
     (
         "claude-acp",
         Os::Linux,
         Arch::Arm64,
-        195_513_342,
-        448_717_257,
+        167_246_832,
+        376_928_886,
     ),
     (
         "codex-acp",
         Os::Darwin,
         Arch::Arm64,
-        160_290_594,
-        409_598_141,
+        144_070_570,
+        388_256_775,
     ),
-    ("codex-acp", Os::Darwin, Arch::X64, 170_457_999, 436_691_957),
-    ("codex-acp", Os::Win32, Arch::X64, 195_922_952, 555_128_046),
+    ("codex-acp", Os::Darwin, Arch::X64, 154_909_178, 410_389_231),
+    ("codex-acp", Os::Win32, Arch::X64, 168_557_499, 507_252_488),
     (
         "codex-acp",
         Os::Win32,
         Arch::Arm64,
-        183_144_037,
-        480_088_302,
+        156_920_362,
+        439_663_880,
     ),
-    ("codex-acp", Os::Linux, Arch::X64, 174_583_082, 458_654_025),
+    ("codex-acp", Os::Linux, Arch::X64, 159_211_561, 434_601_219),
     (
         "codex-acp",
         Os::Linux,
         Arch::Arm64,
-        179_091_982,
-        456_745_715,
+        161_542_138,
+        435_770_381,
     ),
 ];
 
