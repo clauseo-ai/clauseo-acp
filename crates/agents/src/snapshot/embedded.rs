@@ -18,7 +18,7 @@ pub(super) const PINS_LOCK: &str = include_str!("../../../limits/tests/live/pack
 /// lock changes and this does not: measure the sizes again, then update both. Only that test
 /// reads it.
 #[cfg(test)]
-pub(super) const SIZES_STAMP: &str = "4fed27d94322ac11";
+pub(super) const SIZES_STAMP: &str = "545d1826a8223f7d";
 
 /// Download and unpacked bytes of one agent's packages for one platform, measured from the
 /// registry for the lock [`SIZES_STAMP`] names (Linux rows are glibc's; musl uses them too).
@@ -57,25 +57,25 @@ const SIZES: [(&str, Os, Arch, u64, u64); 12] = [
         "codex-acp",
         Os::Darwin,
         Arch::Arm64,
-        160_290_594,
-        409_598_141,
+        146_837_210,
+        394_807_163,
     ),
-    ("codex-acp", Os::Darwin, Arch::X64, 170_457_999, 436_691_957),
-    ("codex-acp", Os::Win32, Arch::X64, 195_922_952, 555_128_046),
+    ("codex-acp", Os::Darwin, Arch::X64, 158_236_024, 418_486_883),
+    ("codex-acp", Os::Win32, Arch::X64, 172_299_716, 518_508_116),
     (
         "codex-acp",
         Os::Win32,
         Arch::Arm64,
-        183_144_037,
-        480_088_302,
+        160_325_974,
+        449_198_684,
     ),
-    ("codex-acp", Os::Linux, Arch::X64, 174_583_082, 458_654_025),
+    ("codex-acp", Os::Linux, Arch::X64, 162_610_945, 442_669_935),
     (
         "codex-acp",
         Os::Linux,
         Arch::Arm64,
-        179_091_982,
-        456_745_715,
+        164_747_969,
+        442_693_057,
     ),
 ];
 
